@@ -1,6 +1,6 @@
 /* Rayı olmayan web sayfalarının ortak parçaları (7f · 7g · 7h · 8b · 8c …).
  *
- *   başlık   göz etiketi 9px .14em #7f868b, altında 31px Rajdhani başlık;
+ *   başlık   göz etiketi 9px .14em #93817e, altında 31px Rajdhani başlık;
  *            sağda sayfanın kendi denetimleri (22 26 0 dolgu)
  *   sırala   görünür düğmeler, açılır liste değil (§22.1 "Sort options are
  *            visible, not in a dropdown"); seçili nötr (.06 zemin, .14

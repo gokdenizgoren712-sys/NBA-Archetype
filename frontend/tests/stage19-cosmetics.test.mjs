@@ -1,10 +1,11 @@
-/* ONARIM Aşama 19 — kozmetik normalizasyon (BUILD §1).
-   RankIt'in bütün CSS'i jetonlarla konuşur: metin rengi beş mürekkepten
-   biri (ya da anlamlı jeton), aralık 7·9·11·13·16·18·22·26·34, yarıçap
-   8·10·14·18·22·999, Rajdhani yalnız 700, Outfit 300–500, düz aile yığını
-   yok. Altın bir şeyi İŞARETLER: hale, yıldız, kaş, avatar altın değil.
-   Bilinçli istisnalar tahtadan: kilit 10'luk aralık (§7.3), 7e'nin 60'ı
-   (§19.2), ≤6 mikro aralık, ≤5 mikro / döndürülmüş / kalkan yarıçaplar. */
+/* RankIt v3 — kozmetik sözleşme (Aşama 19'un BUILD §1 testinin v3 hâli).
+   Sahibin 2026-10-15 kararı: RankIt-Handoff v3 tasarımı; SICAK palet (zemin
+   #120a0b, yüzey #1d1214, kart #281a1c, sayfa #321f21, sıcak çizgi
+   rgba(255,196,176,.13)), kart 6px / kontrol 4px, mono 11px etiket, en küçük
+   yazı 11px, yerinde gölge ve ortam parıltısı yok, odak halkası altın.
+   Değişmeyen: altın bir şeyi İŞARETLER (yıldız, kaş, avatar altın değil);
+   MatchCard ve kartın kendi paleti dondurulmuş. Aralık ölçeği (Aşama 19)
+   aynen geçerli: kilit 10'luk aralık (§7.3), 7e'nin 60'ı (§19.2), ≤6 mikro. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -21,29 +22,36 @@ const read = (...p) => readFileSync(join(root, ...p), "utf8");
 const rules = function* (css) {
   for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) yield { sel: m[1].trim(), body: m[2] };
 };
+// Eski kart ailesi (.ri-match-card, RANKIT_NEW_CARD kapalıyken) ve kart yuvaları
+// dondurulmuş MatchCard'a uyar; v3 onlara dokunmaz.
+const FROZEN = /ri-match-(card|art|foot|top|body|teams|score)|ri-card-holo|ri-player-silhouette|card-slot|hero-slot|shelf-slot|riw-read-card/;
 
-const INK = ["#eceded", "#c9cccd", "#9aa0a6", "#7f868b", "#4d5256"];
+const INK = ["#f4edeb", "#cdbfbc", "#ad9c99", "#93817e", "#4d5256"];
 const TEXT_OK = new Set([...INK, "#ffb11b", "#17120a", "#3fb08c", "#2f5480", "#5b4fa8", "#9a3f96", "#d43a63", "#f5402e", "#fff", "#ffffff", "#8a6a12"]);
 const GAPS = new Set(["0", "7", "9", "11", "13", "16", "18", "22", "26", "34"]);
-const RADII = new Set(["0", "8", "10", "14", "18", "22", "999"]);
 
-test("§1.1 metin rengi yalnız jeton", () => {
+test("v3 metin rengi yalnız sıcak mürekkep ya da anlamlı jeton", () => {
   const off = [];
   for (const { name, css } of sheets) {
-    for (const m of css.matchAll(/(?<![-\w])color\s*:\s*(#[0-9a-fA-F]{3,8})\b/g)) {
-      let c = m[1].toLowerCase();
-      if (c.length === 4) c = "#" + [...c.slice(1)].map((x) => x + x).join("");
-      if (!TEXT_OK.has(c)) off.push(`${name} ${c}`);
+    for (const { sel, body } of rules(css)) {
+      if (FROZEN.test(sel)) continue;
+      for (const m of body.matchAll(/(?<![-\w])color\s*:\s*(#[0-9a-fA-F]{3,8})\b/g)) {
+        let c = m[1].toLowerCase();
+        if (c.length === 4) c = "#" + [...c.slice(1)].map((x) => x + x).join("");
+        if (!TEXT_OK.has(c)) off.push(`${name} ${sel.slice(-40)} ${c}`);
+      }
     }
   }
   assert.deepEqual(off, []);
 });
 
-test("§1.1 zemin hex'leri yüzey ya da jeton (7e skin örneği hariç)", () => {
-  const ok = new Set(["#090a0b", "#121315", "#151618", "#1a1b1e", "#f5402e", "#eceded", "#ffb11b", "#3fb08c", "#17120a", "#d43a63", "#c9cccd", "#5b4fa8"]);
+test("v3 zemin hex'leri sıcak yüzey ya da jeton; nötr gri yüzey kalmadı", () => {
+  const ok = new Set(["#120a0b", "#0e0708", "#1d1214", "#281a1c", "#321f21", "#f5402e", "#f4edeb", "#ffb11b", "#3fb08c",
+    "#17120a", "#d43a63", "#cdbfbc", "#5b4fa8", "#231a3d", "#1f2a18", "#1f6a3f", "#5c2028", "#9a3f96"]);
   const off = [];
   for (const { name, css } of sheets) {
     for (const { sel, body } of rules(css)) {
+      if (FROZEN.test(sel)) continue;
       for (const m of body.matchAll(/background(?:-color)?\s*:\s*(#[0-9a-fA-F]{6})\b/g)) {
         const c = m[1].toLowerCase();
         if (!ok.has(c) && !(c === "#e8e4d9" && /riw-moment-swatches/.test(sel))) off.push(`${name} ${sel.slice(-40)} ${c}`);
@@ -51,6 +59,10 @@ test("§1.1 zemin hex'leri yüzey ya da jeton (7e skin örneği hariç)", () => 
     }
   }
   assert.deepEqual(off, []);
+  const all = sheets.map((s) => s.css).join("\n");
+  for (const neutral of ["#090a0b", "#121315", "#151618", "#1a1b1e", "#eceded", "#c9cccd", "#9aa0a6", "#7f868b"]) {
+    assert.ok(!all.toLowerCase().includes(neutral), `nötr ${neutral} kaldı`);
+  }
 });
 
 test("§1.5 Rajdhani yalnız 700, Outfit en çok 500, düz aile yığını yok", () => {
@@ -63,6 +75,24 @@ test("§1.5 Rajdhani yalnız 700, Outfit en çok 500, düz aile yığını yok",
     for (const m of css.matchAll(/font-weight\s*:\s*(600|800|900)\b/g)) off.push(`${name} ${m[0]}`);
   }
   assert.deepEqual(off, []);
+});
+
+test("v3 yazı: 11px altında yazı yok; küçük etiketler mono 11px .1em büyük harf", () => {
+  const off = [];
+  for (const { name, css } of sheets) {
+    for (const { sel, body } of rules(css)) {
+      if (FROZEN.test(sel)) continue;
+      for (const m of body.matchAll(/(?:font\s*:\s*\d{3}\s+|font-size\s*:\s*)([\d.]+)px/g)) {
+        if (Number(m[1]) < 11) off.push(`${name} ${sel.slice(-40)} ${m[1]}px`);
+      }
+      if (/var\(--font-mono\)/.test(body)) {
+        assert.match(body, /font\s*:\s*500 11px/, `${sel}: mono etiket 500 11px`);
+        assert.match(body, /letter-spacing\s*:\s*\.1em/, `${sel}: mono etiket .1em`);
+      }
+    }
+  }
+  assert.deepEqual(off, []);
+  assert.match(read("rankit.css"), /--font-mono:ui-monospace,SFMono-Regular,Menlo,monospace/);
 });
 
 test("§1.6 aralık ölçeği: yalnız 7·9·11·13·16·18·22·26·34 (mikro ≤6, kilit 10, 7e 60)", () => {
@@ -83,63 +113,71 @@ test("§1.6 aralık ölçeği: yalnız 7·9·11·13·16·18·22·26·34 (mikro �
   assert.deepEqual(off, []);
 });
 
-test("§1.6 yarıçap ölçeği: tek değer 8·10·14·18·22·999 (mikro, döndürülmüş, kalkan hariç)", () => {
+test("v3 köşe: kart 6px, kontrol 4px, yuvarlak öğe 999/50% (mikro, döndürülmüş, kalkan hariç)", () => {
   const off = [];
   for (const { name, css } of sheets) {
     for (const { sel, body } of rules(css)) {
-      if (/rotate\(/.test(body)) continue;
+      if (/rotate\(/.test(body) || FROZEN.test(sel)) continue;
       for (const m of body.matchAll(/border-radius\s*:\s*([^;}]+)/g)) {
         const vals = [...m[1].matchAll(/(\d+(?:\.\d+)?)px/g)].map((x) => x[1]);
         if (vals.length !== 1 || /%/.test(m[1])) continue;
-        if (!RADII.has(vals[0]) && Number(vals[0]) > 5) off.push(`${name} ${sel.slice(-40)} ${vals[0]}`);
+        if (!["4", "6", "999"].includes(vals[0]) && Number(vals[0]) > 5) off.push(`${name} ${sel.slice(-40)} ${vals[0]}`);
       }
     }
   }
   assert.deepEqual(off, []);
 });
 
-test("§1.3 altın hale yok — yalnız RANK elmasının tahtadaki parıltısı", () => {
+test("v3: ortam parıltısı ve altın hale yok; iki renkli dolgu yok (desen, rampa, perde hariç)", () => {
   const halos = [];
   for (const { name, css } of sheets) {
-    for (const m of css.matchAll(/box-shadow\s*:\s*([^;}]+)/g)) {
-      const v = m[1].replace(/\s+/g, "");
-      // İç halka (seçili skin) bir işarettir, hale değil.
-      if (v.startsWith("inset")) continue;
-      if (/rgba\(255,177,27/.test(v) && v !== "0022pxrgba(255,177,27,.35)") halos.push(`${name} ${m[1].trim()}`);
-      if (/0\d+pxvar\(--ri-gold\)/.test(v)) halos.push(`${name} ${m[1].trim()}`);
+    for (const { sel, body } of rules(css)) {
+      if (FROZEN.test(sel)) continue;
+      if (/radial-gradient/.test(body)) halos.push(`${name} ${sel.slice(-40)} radial`);
+      for (const m of body.matchAll(/box-shadow\s*:\s*([^;}]+)/g)) {
+        const v = m[1].replace(/\s+/g, "");
+        if (v.startsWith("inset")) continue;
+        if (/rgba\(255,177,27/.test(v) || /0\d+pxvar\(--ri-gold\)/.test(v)) halos.push(`${name} ${sel.slice(-40)} ${m[1].trim()}`);
+      }
+      for (const m of body.matchAll(/background(?:-image)?\s*:\s*([^;}]*linear-gradient[^;}]*)/g)) {
+        const v = m[1];
+        // iskelet ışıltısı (yükleme hareketi) dolgu değil
+        const ok = /repeating-linear-gradient|#2f5480\s*,\s*#5b4fa8|transparent|,\s*0\)|rgba\([^)]*,\s*0\)/.test(v) || /skeleton/.test(sel);
+        if (!ok) halos.push(`${name} ${sel.slice(-40)} ${v.slice(0, 60)}`);
+      }
     }
   }
   assert.deepEqual(halos, []);
 });
 
-test("gölgeler tahtanın sözlüğü: kart kalkışı, sayfa, diyalog", () => {
+test("v3 gölge: sayfa ve diyaloglar korur, yerinde duranlar gölgesiz", () => {
   const all = sheets.flatMap(({ css }) => [...css.matchAll(/box-shadow\s*:\s*([^;}]+)/g)].map((m) => m[1].replace(/\s+/g, "")));
   assert.ok(all.includes("0-22px80px#000"), "telefon ve 820 sayfası");
   assert.ok(all.includes("026px70pxrgba(0,0,0,.6)"), "diyalog");
-  assert.ok(all.includes("014px34pxrgba(0,0,0,.28)"), "kart kalkışı");
-  for (const off of ["018px40pxrgba(0,0,0,.5)", "026px70pxrgba(0,0,0,.62)", "0-18px50pxrgba(0,0,0,.6)"]) {
-    assert.ok(!all.includes(off), off);
-  }
+  const v3 = stripComments(read("web", "rankit-v3.css"));
+  assert.doesNotMatch(v3, /\.riw-sheet,[^{]*\{\s*box-shadow:\s*none/, "web sayfası gölgesini korur");
+  assert.match(v3, /\.riw-top \{ background: #0e0708; \}/);
+  assert.match(v3, /\.riw \{ background: #120a0b; \}/);
 });
 
-test("yıldızlar mürekkep (tahta #eceded), asla altın", () => {
-  assert.match(read("rankit.css"), /\.ri-star-glyph>span\{position:absolute;inset:0 auto 0 0;width:var\(--star-fill\);overflow:hidden;color:#eceded\}/);
-  assert.match(read("rankit.css"), /\.ri-stars button\.on\{color:#eceded\}/);
-  assert.match(read("web", "rankit-inspector.css"), /\.riw-rate-glyph > span \{[^}]*color: #eceded; \}/);
+test("yıldızlar mürekkep (tahta), asla altın", () => {
+  assert.match(read("rankit.css"), /\.ri-star-glyph>span\{position:absolute;inset:0 auto 0 0;width:var\(--star-fill\);overflow:hidden;color:#f4edeb\}/);
+  assert.match(read("rankit.css"), /\.ri-stars button\.on\{color:#f4edeb\}/);
+  assert.match(read("web", "rankit-inspector.css"), /\.riw-rate-glyph > span \{[^}]*color: #f4edeb; \}/);
   for (const { css } of sheets) assert.doesNotMatch(css, /star[^{]*\{[^}]*color:\s*var\(--ri-gold/);
 });
 
-test("§3.1 REVEAL ANYWAY nötr (tahta: cümle ink-2, eylem ink-3)", () => {
-  assert.match(read("redesign", "CommunityVerdictGate.jsx"), /className="ri-gate-action"[^>]*color: "#9aa0a6"/);
+test("§3.1 REVEAL ANYWAY nötr (cümle ink-2, eylem ink-3)", () => {
+  assert.match(read("redesign", "CommunityVerdictGate.jsx"), /className="ri-gate-action"[^>]*color: "#ad9c99"/);
   assert.match(read("redesign", "MatchCard.jsx"), /className="ri-gate-action"[\s\S]{0,200}color: t\.eyebrow/);
 });
 
 test("telefon: kaşlar ve avatarlar altın değil; 2a'nın boş eylemi nötr", () => {
   const phone = read("rankit.css");
-  assert.match(phone, /\.ri-section-head small,\.ri-page-title small,\.ri-detail-kicker,\.ri-rating-panel>small,\.ri-broadcast>small\{[^}]*letter-spacing:\.14em;color:#7f868b\}/);
-  assert.match(phone, /\.ri-avatar\{[^}]*color:#c9cccd\}/);
-  assert.match(phone, /\.ri-empty\.is-quiet button\{border:1px solid rgba\(255,255,255,\.14\);background:#1a1b1e;color:#eceded\}/);
-  assert.match(read("rankit-v030.css"), /\.rankit-app \.ri-hunt-summary small\{[^}]*color:#7f868b\}/);
+  assert.match(phone, /\.ri-section-head small,\.ri-page-title small,\.ri-detail-kicker,\.ri-rating-panel>small,\.ri-broadcast>small\{font:500 11px\/1 var\(--font-mono\);letter-spacing:\.1em;color:#93817e;text-transform:uppercase\}/);
+  assert.match(phone, /\.ri-avatar\{[^}]*color:#cdbfbc\}/);
+  assert.match(phone, /\.ri-empty\.is-quiet button\{border:1px solid rgba\(255,196,176,\.19\);background:#321f21;color:#f4edeb\}/);
+  assert.match(read("rankit-v030.css"), /\.rankit-app \.ri-hunt-summary small\{[^}]*color:#93817e[^}]*\}/);
   assert.match(read("RankItPrototype.jsx"), /action="Find a match" onAction=\{\(\) => onNavigate\("Discover"\)\} quiet\/>/);
 });
 

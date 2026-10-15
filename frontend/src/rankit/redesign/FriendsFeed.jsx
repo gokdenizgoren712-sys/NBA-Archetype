@@ -1,11 +1,11 @@
 /* Ekran 2q — Activity › Friends: "the feed as a shelf".
  *
  * Görsel kaynak `RankIt Redesign.dc.html#2q`:
- *   kart        18px yarıçap, #151618, hairline; aralarında 13px
+ *   kart        18px yarıçap, #281a1c, hairline; aralarında 13px
  *   baş satır   31px avatar · @kullanıcı Rajdhani 700 12px · alt satır
- *               Outfit 12px #7f868b · sağda 11px yıldızlar
+ *               Outfit 12px #93817e · sağda 11px yıldızlar
  *   kart        kompakt MatchCard, 174px, kesik 12, crest 32, skor 24
- *   yorum       Outfit 12px/1.5 #c9cccd
+ *   yorum       Outfit 12px/1.5 #cdbfbc
  *   eylemler    respect + yanıt sayısı, 44px
  *   koleksiyon  40px ısı halkası + "Finished X — 6 of 6 rated this season."
  *

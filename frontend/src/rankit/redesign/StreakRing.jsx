@@ -14,9 +14,9 @@
 const HEAT_HOT = "#f5402e";
 const HEAT_NEXT = "#d43a63";
 const RING_OFF = "rgba(255,255,255,.1)";
-const INK = "#eceded";
-const INK_2 = "#c9cccd";
-const INK_4 = "#7f868b";
+const INK = "#f4edeb";
+const INK_2 = "#cdbfbc";
+const INK_4 = "#93817e";
 
 export default function StreakRing({ nights = 0 }) {
   const active = nights > 0;
@@ -30,18 +30,18 @@ export default function StreakRing({ nights = 0 }) {
       role="img"
       aria-label={active ? `Streak: ${nights} ${nights === 1 ? "night" : "nights"}` : "No streak yet"}
       style={{ flex: "none", display: "flex", alignItems: "center", gap: 9, height: 44,
-               padding: "0 13px 0 9px", borderRadius: 999, background: "#121315",
+               padding: "0 13px 0 9px", borderRadius: 4, background: "#1d1214",
                border: "1px solid var(--ri-line)" }}
     >
       <div style={{ position: "relative", width: 26, height: 26, display: "grid", placeItems: "center" }} aria-hidden="true">
         <div style={{ position: "absolute", inset: 0, borderRadius: 999, background: fill }} />
-        <div style={{ position: "absolute", inset: 3, borderRadius: 999, background: "#121315" }} />
+        <div style={{ position: "absolute", inset: 3, borderRadius: 999, background: "#1d1214" }} />
         <span style={{ position: "relative", font: "700 12px/1 var(--font-logo)", color: active ? INK : INK_4 }}>
           {nights}
         </span>
       </div>
       {/* §1.5 tip tabanı 9px — eski sürüm burada 7px kullanıyordu. */}
-      <span style={{ font: "700 9px/1 var(--font-logo)", letterSpacing: ".14em", color: INK_2 }} aria-hidden="true">
+      <span style={{ font: "700 11px/1 var(--font-logo)", letterSpacing: ".14em", color: INK_2 }} aria-hidden="true">
         {nights === 1 ? "NIGHT" : "NIGHTS"}
       </span>
     </div>

@@ -33,11 +33,11 @@ test("4i: eski 12-gen + R madalyonu telefon, mobil kabuk ve web'den emekli; heps
   assert.match(src("rankit", "web", "cards.jsx"), /export \{ RankItMark \} from "\.\.\/redesign\/BrandMark"/);
 });
 
-test("2a / §7.2 kilit: isaret 24, aralik 10, kelime 21 .03em, eyebrow 9px .14em; 4g eyebrow altta ortali", () => {
+test("2a / §7.2 kilit: isaret 24, aralik 10, kelime 21 .03em, eyebrow v3 mono 11px .1em; 4g eyebrow altta ortali", () => {
   const css = src("rankit", "rankit-v030.css");
   assert.match(css, /\.rankit-app \.ri-brand\{gap:10px;/);
   assert.match(css, /\.rankit-app \.ri-brand strong\{font:700 21px\/1 var\(--font-logo\);letter-spacing:\.03em;/);
-  assert.match(css, /\.rankit-app \.ri-brand small\{font:700 9px\/1 var\(--font-logo\);letter-spacing:\.14em;color:#7f868b;margin-top:5px\}/);
+  assert.match(css, /\.rankit-app \.ri-brand small\{font:500 11px\/1 var\(--font-mono\);letter-spacing:\.1em;color:#93817e;margin-top:5px;text-transform:uppercase\}/);
   assert.match(css, /\.ri-first-brand\{flex-direction:column;align-items:center;gap:7px\}/);
   assert.match(src("rankit", "redesign", "FirstRun.jsx"),
     /<span>\{mark\}<strong aria-label="RankIt">RANK<span>IT<\/span><\/strong><\/span>\s*<small>BY PRIMARY ARCH<\/small>/);

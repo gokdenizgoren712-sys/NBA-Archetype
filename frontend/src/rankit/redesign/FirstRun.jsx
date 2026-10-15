@@ -27,7 +27,7 @@ import { useBackClose } from "./backStack";
 import { useDialog } from "./useDialog";
 import { externalLinkProps } from "../openExternal";
 
-const INK = "#eceded";
+const INK = "#f4edeb";
 const GOLD = "#ffb11b";
 const GREEN = "#3fb08c";
 

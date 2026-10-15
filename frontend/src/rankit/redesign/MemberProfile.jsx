@@ -53,7 +53,7 @@ function BlockedNote({ memberId, username }) {
   </div>;
 }
 
-const INK_3 = "#9aa0a6";
+const INK_3 = "#ad9c99";
 
 /* Isı rampasında basamak. %72 -> 3 (GOOD): tasarım 72%'yi üç çubuk ve
    #9a3f96 ile çiziyor, yani yuvarlama değil TABAN. */

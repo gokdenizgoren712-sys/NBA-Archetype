@@ -3,7 +3,7 @@
  * "A rating resolved inside a 468px panel would make the payoff physically
  * smaller than the act that earned it." Inspector'ın İÇİNDE değil, duvarın
  * üstünde:
- *   perde  rgba(9,10,11,.88), ısı-5 %15 ışıma 50% 44%
+ *   perde  rgba(18,10,11,.88), ısı-5 %15 ışıma 50% 44%
  *   kart   452 geniş, crest 76, sanat 196, skor 66
  *   metin  400 geniş, kartın sağında, 60 aralık
  *   kapat  sağ üst 44×44 ve Escape

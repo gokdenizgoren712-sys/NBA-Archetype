@@ -24,7 +24,7 @@ import {
   ringFill, huntPercent, collectionPercent, collectionExtra, collectionSentence, unscheduledNote, dayLabel, timeLabel,
 } from "./huntSummary";
 
-function ProgressRing({ pct, size = 48, inset = 5, fontSize = 13, label, hole = "#151618" }) {
+function ProgressRing({ pct, size = 48, inset = 5, fontSize = 13, label, hole = "#281a1c" }) {
   const fill = ringFill(pct);
   return <div className="ri-hunt-ring" style={{ width: size, height: size }} aria-hidden="true">
     <i style={{ background: fill }} />
@@ -68,7 +68,7 @@ export default function HuntIndex({ onClose, onOpenMatch, hideScores, collection
       {error && <ErrorState error={error} onRetry={reload} />}
       {loading && !data && <Loading label="Loading collections"><SkeletonRows count={3} height={96} /></Loading>}
       {summary && <div className="ri-hunt-summary-card">
-        <ProgressRing pct={(summary.pct ?? 0) * 100} size={70} inset={7} fontSize={18} hole="#121315"
+        <ProgressRing pct={(summary.pct ?? 0) * 100} size={70} inset={7} fontSize={18} hole="#1d1214"
           label={pct ?? "—"} />
         <div>
           <strong>{summary.active} collection{summary.active === 1 ? "" : "s"} active</strong>

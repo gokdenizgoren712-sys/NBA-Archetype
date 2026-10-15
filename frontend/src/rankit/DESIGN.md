@@ -5,17 +5,19 @@ colors:
   gold: "#ffb11b"
   gold-ink: "#17120a"
   green: "#3fb08c"
-  ground-app: "#090a0b"
-  ground-web: "#0b0c0e"
-  surface-sunken: "#0c0d0f"
-  surface: "#121315"
-  surface-card: "#151618"
-  surface-sheet: "#1a1b1e"
-  line: "rgba(255,255,255,.09)"
-  text-primary: "#eceded"
-  text-secondary: "#c9cccd"
-  text-muted: "#9aa0a6"
-  text-faint: "#7f868b"
+  ground-app: "#120a0b"
+  ground-web: "#120a0b"
+  surface-sunken: "#0e0708"
+  surface: "#1d1214"
+  surface-card: "#281a1c"
+  surface-sheet: "#321f21"
+  line: "rgba(255,196,176,.13)"
+  line-mid: "rgba(255,196,176,.19)"
+  line-strong: "rgba(255,196,176,.29)"
+  text-primary: "#f4edeb"
+  text-secondary: "#cdbfbc"
+  text-muted: "#ad9c99"
+  text-faint: "#93817e"
 typography:
   display:
     fontFamily: "Rajdhani, var(--font-logo), system-ui, sans-serif"
@@ -39,16 +41,15 @@ typography:
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "Rajdhani, var(--font-logo), system-ui, sans-serif"
-    fontSize: "9px"
-    fontWeight: 700
-    letterSpacing: "0.14em"
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace (var(--font-mono))"
+    fontSize: "11px"
+    fontWeight: 500
+    letterSpacing: "0.1em"
 rounded:
-  pill: "999px"
-  sm: "10px"
-  md: "14px"
-  lg: "18px"
-  xl: "22px"
+  round: "999px"
+  control: "4px"
+  card: "6px"
+  match-card: "22px (MatchCard, frozen)"
   crest: "18px 18px 21px 21px"
 spacing:
   xs: "4px"
@@ -93,6 +94,16 @@ components:
 ---
 
 # Design System: RankIt by Primary Arch
+
+> **v3 (2026-10-15, owner's decision).** The RankIt-Handoff v3 design supersedes the
+> neutral palette and the corner, label and focus rules below wherever they conflict.
+> Palette is warm (tokens in the front matter above). Cards 6px, controls 4px, round
+> elements (avatars, dots, rings, switches) stay round. Micro labels are mono 11px
+> uppercase `.1em` (`var(--font-mono)`); nothing is smaller than 11px. No resting
+> shadows and no ambient glows; sheets, drawers and dialogs keep theirs. The focus ring
+> is 2px gold via `--ri-focus`. Gold still marks one thing per region (One Gold Rule)
+> and MatchCard (with its skins) is frozen. Sections below that describe the old
+> neutral greys, 22px cards, 9px Rajdhani labels or the ink focus ring are history.
 
 ## Overview
 

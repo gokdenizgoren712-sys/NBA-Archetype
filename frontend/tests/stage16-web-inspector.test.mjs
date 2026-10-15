@@ -112,7 +112,7 @@ test("§19 yerleşim: 468 sağa sabit, ray çekilir; 7e 452 + 400, 60 aralık, .
   assert.match(css, /\.riw\.has-inspector \{ grid-template-columns: minmax\(0, 1fr\) 468px; \}/);
   assert.match(css, /\.riw\.has-inspector \.riw-rail \{ display: none; \}/);
   assert.match(css, /\.riw-insp-head \{[^}]*height: 56px;/);
-  assert.match(css, /\.riw-moment \{[^}]*background: rgba\(9, 10, 11, \.88\)/);
+  assert.match(css, /\.riw-moment \{[^}]*background: rgba\(18, 10, 11, \.88\)/);
   assert.match(css, /\.riw-moment-stage \{[^}]*gap: 60px;/);
   assert.match(css, /\.riw-moment-card \{ width: 452px;/);
   assert.match(css, /\.riw-moment-copy \{ width: 400px;/);

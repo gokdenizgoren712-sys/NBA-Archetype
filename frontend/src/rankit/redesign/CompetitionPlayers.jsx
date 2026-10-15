@@ -30,9 +30,9 @@ import { SkeletonRows, Loading, ErrorState } from "./States";
 import { useResource } from "./useResource";
 import { Shield } from "./MatchCard";
 
-const INK = "#eceded";
-const INK_3 = "#9aa0a6";
-const INK_4 = "#7f868b";
+const INK = "#f4edeb";
+const INK_3 = "#ad9c99";
+const INK_4 = "#93817e";
 const GOLD = "#ffb11b";
 
 const LABELS = { potm: "Player of the Match", goals: "Goals", assists: "Assists", minutes: "Minutes" };
