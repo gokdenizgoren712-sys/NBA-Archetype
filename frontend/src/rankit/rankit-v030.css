@@ -347,7 +347,7 @@
 .rankit-app .ri-activity-title h1{margin:0;line-height:1}
 /* 2e toggle: 32px görünür, 44px dokunma (::after). Altın değil — tahtada nötr. */
 .rankit-app .ri-view-toggle{flex:none;display:flex;background:#1d1214;border:1px solid rgba(255,196,176,.13);border-radius:4px;padding:3px}
-.rankit-app .ri-view-toggle button{position:relative;width:auto;height:32px;padding:0 13px;border-radius:999px;background:none;
+.rankit-app .ri-view-toggle button{position:relative;width:auto;height:32px;padding:0 13px;border-radius:4px;background:none;
   color:#93817e;font:500 11px/1 var(--font-mono);letter-spacing:.1em;white-space:nowrap;text-transform:uppercase}
 .rankit-app .ri-view-toggle button::after{content:"";position:absolute;inset:-6px 0}
 .rankit-app .ri-view-toggle button.active{background:rgba(255,255,255,.1);color:#f4edeb}
@@ -902,3 +902,39 @@
    iki kez solmasin. */
 .rankit-app.is-offline :is(.ri-card-slot,.ri-hero-slot,.ri-tonight-row,.ri-drow,.ri-fcard,.ri-coll-row){opacity:.62}
 .rankit-app.is-offline :is(.ri-card-slot,.ri-hero-slot) img{opacity:1}
+
+/* ── RankIt v3 Faz 2 — telefon dokunma hedefleri (handoff Phase 2) ──────────
+   Kontroller GÖRÜNÜR hâlde en az 44px (takip, düzen düğmeleri, eylemler, seçim
+   kutuları). Satır içi sayı bağlantıları görünüşünü korur, 44'lük alanı 16px
+   dolgu + eşit negatif boşlukla alır (tasarım: "All 143 ›"). Durum etiketleri
+   (FULL TIME, LIVE, PLAYED) etkileşimsiz, küçük kalır. Faz 1 düzeltmesi: v3'te
+   mono yalnız mikro etiket; düğme ve bağlantı yazısı Rajdhani 700 11px. */
+.rankit-app .ri-view-toggle button,
+.rankit-app .ri-review-acts button,.rankit-app .ri-reply-acts button,
+.rankit-app .ri-replying-to button,.rankit-app .ri-chat-compose button,
+.rankit-app .ri-entity-actions button,.rankit-app .ri-live-lineup-tabs button,
+.rankit-app .ri-players-teams button,.rankit-app .ri-filter-pills button,
+.rankit-app .ri-auth-switch button,
+.rankit-app .ri-review-options label,.rankit-app .ri-review-options select,
+.rankit-app .ri-set-row select,.rankit-app .ri-filter-redesign select,.rankit-app .ri-filter-panel select{min-height:44px}
+.rankit-app .ri-chat-compose button,.rankit-app .ri-replying-to button{min-width:44px}
+.rankit-app .ri-relationship{border:0;border-radius:4px;padding:0 14px;font:700 11px/1 var(--font-logo);letter-spacing:.1em}
+.rankit-app button.ri-reviews-link{padding:16px 4px;margin:-16px -4px;font-family:var(--font-logo);font-weight:700}
+.rankit-app .ri-carousel-dots button{width:44px;height:44px;margin:-10px 0}
+.rankit-app .ri-view-toggle button,.rankit-app .ri-reply-acts button,.rankit-app .ri-first-clubs>button>span{font-family:var(--font-logo);font-weight:700}
+/* Zil: 19px ikonun 44lik görünmez alanı kalkana biniyordu; gerçek 44x44 kutu, nokta ikonun köşesinde. */
+.rankit-app .ri-header-tools>button:not(.ri-shield){width:44px;height:44px;padding:0;display:grid;place-items:center}
+.rankit-app .ri-header-tools>button:not(.ri-shield) i{right:18px;top:18px}
+/* Başlık (tasarım 2a): sağ grup 9px aralık (tasarımda 8; RankIt aralık ölçeği); kalkan ve zil 44px yuvarlak düğme,
+   #1d1214 zemin, sıcak çizgi; zil noktası köşede, zemin halkalı. Tasarım her
+   durumu ayrı çizdi (seri+zil / yalnız kalkan); uygulamada üçü birlikte durur.
+   375'te lockup kırılmasın diye dar telefonda "NIGHTS" kelimesi görsel olarak
+   gizlenir (halka, sayı ve "Streak: N nights" etiketi kalır). */
+.rankit-app .ri-header-tools{gap:9px}
+.rankit-app .ri-shield,.rankit-app .ri-header-tools>button:not(.ri-shield){width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:999px;background:#1d1214;border:1px solid rgba(255,196,176,.13)}
+.rankit-app .ri-header-tools>button:not(.ri-shield) i{top:10px;right:11px;width:7px;height:7px;border:1.5px solid #1d1214}
+.rankit-app .ri-brand small{white-space:nowrap}
+@media (max-width:419px){
+.rankit-app .ri-streak{padding:0 9px!important}
+.rankit-app .ri-streak-word{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+}

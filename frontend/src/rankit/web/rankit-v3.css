@@ -19,3 +19,6 @@
 .riw-top { background: #0e0708; }
 .riw { background: #120a0b; }
 .riw button:focus-visible, .riw a:focus-visible, .riw input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* v3 Faz 2 düzeltmesi: düğme yazısı mono değil (mono yalnız mikro etiket). */
+.riw .riw-review-actions button { font-family: var(--font-logo); font-weight: 700; }

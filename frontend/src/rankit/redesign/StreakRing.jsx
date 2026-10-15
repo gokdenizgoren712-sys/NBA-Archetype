@@ -27,6 +27,7 @@ export default function StreakRing({ nights = 0 }) {
 
   return (
     <div
+      className="ri-streak"
       role="img"
       aria-label={active ? `Streak: ${nights} ${nights === 1 ? "night" : "nights"}` : "No streak yet"}
       style={{ flex: "none", display: "flex", alignItems: "center", gap: 9, height: 44,
@@ -40,8 +41,8 @@ export default function StreakRing({ nights = 0 }) {
           {nights}
         </span>
       </div>
-      {/* §1.5 tip tabanı 9px — eski sürüm burada 7px kullanıyordu. */}
-      <span style={{ font: "700 11px/1 var(--font-logo)", letterSpacing: ".14em", color: INK_2 }} aria-hidden="true">
+      {/* v3: mikro etiket mono 11px .1em (tasarım 2a). Dar telefonda CSS gizler; sayı ve aria etiketi kalır. */}
+      <span className="ri-streak-word" style={{ font: "500 11px/1 var(--font-mono)", letterSpacing: ".1em", color: INK_2 }} aria-hidden="true">
         {nights === 1 ? "NIGHT" : "NIGHTS"}
       </span>
     </div>
