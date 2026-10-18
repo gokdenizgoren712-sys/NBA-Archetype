@@ -83,14 +83,25 @@ function CompletedRun({ draft, token, view, setView, onReset, onClose, onGuestSi
   return (
     <>
       {screen}
-      {signInOpen && <SignInSheet onClose={() => setSignInOpen(false)}
+      {signInOpen && <SignInSheet pct={score.pct} onClose={() => setSignInOpen(false)}
         onSignIn={() => { setSignInOpen(false); onGuestSignIn?.(); }} />}
     </>
   );
 }
 
+const DRAFT_OPTS = { autoSpin: false, spinMs: 500, jokerSpinMs: 500 };
+
 export default function GamesSurface({ onClose, onGuestSignIn }) {
-  const draft = useLineupDraft();
+  // Telefon akışı (tuval 5): her turda Spin'e basılır (autoSpin kapalı);
+  // motor 500 ms'de iner, makaranın 1.3/1.9 sn çizelgesi onun önünde kalır.
+  const draft = useLineupDraft(DRAFT_OPTS);
+  const [seenSpin, setSeenSpin] = useState(0);       // "See the players"a basılan tur (spinSeq)
+  // Discover OVR sütununu o rosterın (spinSeq) sonuna kadar açık tutar: motor
+  // seçimde discoverActive'i kapatıyor; pozisyon panelinden geri dönünce ya da
+  // Pick 2'nin ikinci seçiminde sütun kaybolmasın.
+  const [ovrSeq, setOvrSeq] = useState(-1);
+  if (draft.discoverActive && ovrSeq !== draft.spinSeq) setOvrSeq(draft.spinSeq);
+  const reveal = draft.discoverActive || ovrSeq === draft.spinSeq;
   const [token] = useState(readToken);
   const [view, setView] = useState("result");       // draft bitince: result | setup | history | season | leaderboard
   const [homeBoard, setHomeBoard] = useState(false); // girişten açılan skor tablosu
@@ -99,13 +110,16 @@ export default function GamesSurface({ onClose, onGuestSignIn }) {
   const [confirm, setConfirm] = useState(null);
   const [runKey, setRunKey] = useState(0);           // her yeni draft kendi sonuç/sezon durumuyla başlar
   const { phase } = draft;
-  const inDraft = ["spin_season", "spin_team", "fetching", "pick_player", "pick_pos", "pick_coach"].includes(phase);
+  const inDraft = ["await_spin", "spin_season", "spin_team", "fetching", "pick_player", "pick_pos", "pick_coach"].includes(phase);
+  const placed = draft.filledSlots.length;
+  const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 
-  const startOver = () => { setConfirm(null); setRosterOpen(false); setView("result"); setRunKey((k) => k + 1); draft.reset(); };
+  const startOver = () => { setConfirm(null); setSeenSpin(0); setOvrSeq(-1); setRosterOpen(false); setView("result"); setRunKey((k) => k + 1); draft.reset(); };
   const askLeave = () => setConfirm({
     title: "Leave the draft?",
-    body: "Your picks so far will be lost.",
-    confirmLabel: "Leave the draft",
+    body: placed ? `You have ${NUM[placed]} player${placed === 1 ? "" : "s"} placed. Leaving clears the draft.` : "Leaving clears the draft.",
+    confirmLabel: "Leave",
+    cancelLabel: "Keep going",
     onConfirm: startOver,
   });
   const askStartOver = () => setConfirm({
@@ -145,13 +159,13 @@ export default function GamesSurface({ onClose, onGuestSignIn }) {
   if (phase === "idle") {
     body = homeBoard
       ? <LeaderboardScreen initialMode={draft.mode} onBack={() => setHomeBoard(false)} />
-      : <HomeScreen draft={draft} onClose={onClose} onLeaderboard={() => setHomeBoard(true)} />;
+      : <HomeScreen draft={draft} isGuest={!token} onClose={onClose} onLeaderboard={() => setHomeBoard(true)} />;
   } else if (phase === "pick_era") {
     body = <EraScreen draft={draft} onBack={draft.reset} />;
-  } else if (phase === "pick_player" || (phase === "pick_pos" && draft.pickedPlayer)) {
+  } else if ((phase === "pick_player" && seenSpin === draft.spinSeq) || (phase === "pick_pos" && draft.pickedPlayer)) {
     // Pozisyon seçildikten sonraki kısa arada (yeni çark başlamadan) eski liste
     // gösterilmez — alttaki else çark ekranına düşer.
-    body = <DraftScreen draft={draft} onLeave={askLeave} onRoster={() => setRosterOpen(true)} />;
+    body = <DraftScreen draft={draft} reveal={reveal} onLeave={askLeave} onRoster={() => setRosterOpen(true)} />;
   } else if (phase === "pick_coach") {
     body = <CoachScreen draft={draft} onLeave={askLeave} onRoster={() => setRosterOpen(true)} />;
   } else if (phase === "complete" && draft.score) {
@@ -159,7 +173,7 @@ export default function GamesSurface({ onClose, onGuestSignIn }) {
       onReset={askStartOver} onClose={onClose} onGuestSignIn={onGuestSignIn}
       signInOpen={signInOpen} setSignInOpen={setSignInOpen} />;
   } else {
-    body = <SpinScreen draft={draft} onLeave={askLeave} />;
+    body = <SpinScreen draft={draft} onLeave={askLeave} onSeePlayers={() => setSeenSpin(draft.spinSeq)} />;
   }
 
   return (
