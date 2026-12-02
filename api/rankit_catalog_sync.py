@@ -46,6 +46,7 @@ REFRESH_HOURS = 6
 REFRESH_RETRY_MINUTES = 30
 POLL_SECONDS = 5 * 60
 OPEN_MATCH_DAYS = 3
+STARTUP_DELAY_SECONDS = 2 * 60    # deploy sonrasi ilk yenileme
 
 
 def _already_done() -> bool:
@@ -137,17 +138,22 @@ def seasons_to_refresh(conn, now: datetime | None = None) -> list[str]:
     return [previous, current] if still_open else [current]
 
 
-def claim_refresh() -> bool:
+def claim_refresh(startup: bool = False) -> bool:
     """Bu process turu alabilir mi? Basari REFRESH_HOURS'ta bir, hata tekrari
-    REFRESH_RETRY_MINUTES'ta bir; iki process ayni turu alamaz."""
+    REFRESH_RETRY_MINUTES'ta bir; iki process ayni turu alamaz.
+
+    startup=True: deploy/yeniden baslatma sonrasi ilk tur. 6 saatlik bekleme
+    atlanir (yeni kodun senkronu hemen gorulsun), ama REFRESH_RETRY_MINUTES
+    korumasi kalir -- ayni anda acilan ikinci process ya da ust uste restart
+    turu tekrarlamaz."""
+    success_rule = "" if startup else f"""(last_success IS NULL
+                       OR last_success < datetime('now','-{REFRESH_HOURS} hours')) AND """
     with get_conn() as conn:
         cur = conn.execute(
             f"""INSERT INTO rankit_sync_state(job_name,last_attempt,last_error)
                 VALUES(?,datetime('now'),'')
                 ON CONFLICT(job_name) DO UPDATE SET last_attempt=datetime('now')
-                WHERE (last_success IS NULL
-                       OR last_success < datetime('now','-{REFRESH_HOURS} hours'))
-                  AND (last_attempt IS NULL
+                WHERE {success_rule}(last_attempt IS NULL
                        OR last_attempt < datetime('now','-{REFRESH_RETRY_MINUTES} minutes'))""",
             (REFRESH_JOB,))
         return cur.rowcount > 0
@@ -198,15 +204,22 @@ def _bootstrap() -> None:
 def _worker() -> None:
     # Health-check'i ve ilk API yanitini katalog indirmeleriyle geciktirme.
     time.sleep(20)
+    # Deploy sonrasi ilk tur STARTUP_DELAY_SECONDS sonra, 6 saati beklemeden;
+    # sonrasi normal REFRESH_HOURS duzeni (sahibin istegi, 2026-12-02).
+    startup = True
+    startup_at = time.monotonic() + max(0, STARTUP_DELAY_SECONDS - 20)
     while True:
         try:
             if not _already_done():
                 _bootstrap()
                 continue
-            if claim_refresh():
+            if startup and time.monotonic() < startup_at:
+                time.sleep(max(1, startup_at - time.monotonic()))
+            if claim_refresh(startup=startup):
                 print(f"[rankit-catalog] refresh: {refresh_catalog()}", flush=True)
         except Exception as exc:
             print(f"[rankit-catalog] refresh failed: {exc}", flush=True)
+        startup = False
         time.sleep(POLL_SECONDS)
 
 

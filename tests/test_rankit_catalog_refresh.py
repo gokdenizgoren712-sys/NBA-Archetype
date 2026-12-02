@@ -215,6 +215,15 @@ def test_refresh_claim_spacing(fresh_db):
     assert catalog.claim_refresh() is True
 
 
+def test_startup_refresh_skips_the_six_hours_but_not_the_retry_guard(fresh_db):
+    assert catalog.claim_refresh() is True
+    catalog._mark_refresh(True)                  # az once basarili tur
+    assert catalog.claim_refresh() is False      # normal kural: 6 saat bekle
+    _age("last_attempt", f"-{catalog.REFRESH_RETRY_MINUTES + 1} minutes")
+    assert catalog.claim_refresh(startup=True) is True    # deploy sonrasi: hemen
+    assert catalog.claim_refresh(startup=True) is False   # ikinci process / restart dongusu
+
+
 def test_failed_refresh_retries_but_not_immediately(fresh_db):
     assert catalog.claim_refresh() is True
     catalog._mark_refresh(False, "provider down")
