@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { TIER_COLOR } from "../constants/prospectTiers";
 import { api } from "../api";
 import { getAwardBadges } from "../game/awards";
+import { useCurrentSeason } from "../hooks/useCurrentSeason";
 import "./PlayerCard.css";
 
 const AWARD_STYLE = {
@@ -204,6 +205,7 @@ function ProspectPanel({ prospect, ceilingNote }) {
 }
 
 export default function PlayerCard({ player, rank, onClick, discover, season, expandable = false, league = "nba", defaultExpanded = false, compact = false, profileHref }) {
+  const currentSeason = useCurrentSeason();
   const isNBA = !league || league === "nba";
   const leagueCfg = LEAGUE_CONFIG[league];
   const smallSampleThreshold = leagueCfg?.smallSample ?? 20;
@@ -347,7 +349,7 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
           <div className="pcard-meta">
             <span className="pcard-team">
               {player.TEAM_ABBREVIATION}{player.POSITION ? ` · ${player.POSITION}` : ""}
-              {season && season !== "2025-26" ? ` · ${season}` : ""}
+              {season && season !== currentSeason ? ` · ${season}` : ""}
             </span>
             {arch && <><span className="pcard-dot">·</span><span className="pcard-arch">{arch}</span></>}
           </div>
@@ -491,7 +493,7 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
                           <div className="pcard-section-lbl" style={{ marginTop: 10 }}>Season-by-Season</div>
                           {career.seasons.slice().reverse().map((s, i) => {
                             const score = s.overall_score != null ? Math.round(s.overall_score * 100) : null;
-                            const isCur = s.season === "2025-26";
+                            const isCur = s.season === currentSeason;
                             return (
                               <div key={i} className={`pcard-season-row${isCur ? " cur" : ""}`}>
                                 <span className="yr">{s.season}</span>

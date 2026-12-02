@@ -150,6 +150,13 @@ cd frontend && npm run dev        # frontend
 - src/scratch/         : tek-seferlik debug/analiz scriptleri (canlı yoldan hiçbiri import
                          edilmiyor) — 2026-07'de src/ kökünden buraya taşındı, prod koddan
                          ayırt edilebilsin diye. Elle çalıştırılabilir, hâlâ ROOT'u doğru bulur.
+- api/season_data.py   : Güncel NBA sezonu (player_scores dosyası olan en yeni sezon) + sezon
+                         dosyalarının yeri (önce Railway volume SEASON_DATA_DIR / DB_PATH klasörü
+                         "season_data", sonra repo data/). "2025-26" sabit yazma — buradan oku.
+                         Lineup/affinity/duo dosyaları LINEUP_SEASON'da (2025-26) kalır.
+- api/nba_season_sync.py + src/build_season.py : güncel NBA sezonunu SUNUCUDA günde bir üretir
+                         (stats.nba.com -> B-Ref -> build_score_table -> versatility, ayrı süreç,
+                         çıktı volume'a). sync-health'te "nba_season"; admin: /api/admin/trigger-refresh.
 - api/main.py          : FastAPI — /api/players, /api/gleague|ncaa|euroleague/players(+/scores,
                          +/seasons), /api/historical/*, /api/lineup-compat, /api/affinity, vb.
 - frontend/            : React/Vite — Players/GLeague/NCAAPage/EuroLeaguePage/Compare/Explore/

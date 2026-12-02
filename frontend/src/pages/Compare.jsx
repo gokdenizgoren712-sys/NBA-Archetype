@@ -6,6 +6,7 @@ import PaIcon from "../components/shell/PaIcon";
 import ExploreHeader from "../components/explore/ExploreHeader";
 import { useLang } from "../contexts/LanguageContext";
 import { ARCHETYPE_COLOR as ARCH_COLOR } from "../constants/archetypeColors";
+import { useCurrentSeason, loadCurrentSeason } from "../hooks/useCurrentSeason";
 
 // ── Explore · Compare (handoff 8b / mobil 19e) ──────────────────────────────
 // İki kart, ortada VS + rol benzerliği (12 arketip skorunun merkezlenmiş
@@ -15,7 +16,6 @@ import { ARCHETYPE_COLOR as ARCH_COLOR } from "../constants/archetypeColors";
 // İlk açılışta boş sayfa yerine sezonun ilk iki oyuncusu yüklenir.
 
 const CORE = ["Engine","Ecosystem","Hub","Connector","Creator","Anchor","Spacer","Finisher","Force","Initiator","Stopper","Rim Runner"];
-const CURRENT = "2025-26";
 const YOU = "#60a5fa", OPP = "#f87171";
 
 const lastName = (n = "") => n.split(" ").slice(-1)[0];
@@ -141,15 +141,18 @@ export default function CompareContent() {
   const { lang } = useLang();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [seasons, setSeasons] = useState([CURRENT]);
+  const CURRENT = useCurrentSeason();
+  const [seasons, setSeasons] = useState([]);
+  // season null = güncel sezon (backend'den gelince ilk yüklemede çözülür)
   const [side, setSide] = useState({
-    a: { name: searchParams.get("a"), season: searchParams.get("as") || CURRENT, detail: null, loading: false },
-    b: { name: searchParams.get("b"), season: searchParams.get("bs") || CURRENT, detail: null, loading: false },
+    a: { name: searchParams.get("a"), season: searchParams.get("as") || null, detail: null, loading: false },
+    b: { name: searchParams.get("b"), season: searchParams.get("bs") || null, detail: null, loading: false },
   });
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    api.seasons().then(d => setSeasons([CURRENT, ...(d.seasons || []).filter(s => s !== CURRENT)])).catch(() => {});
+    // Backend listesi güncel sezonla başlıyor
+    api.seasons().then(d => setSeasons(d.seasons || [])).catch(() => {});
   }, []);
 
   const load = async (k, name, season) => {
@@ -165,15 +168,17 @@ export default function CompareContent() {
   // İlk yükleme: URL'dekiler, yoksa sezonun en yüksek iki overall'ı
   useEffect(() => {
     const a = searchParams.get("a"), b = searchParams.get("b");
-    if (a) load("a", a, side.a.season);
-    if (b) load("b", b, side.b.season);
-    if (!a || !b) {
-      api.players({ limit: 2, sort_by: "overall_score" }).then(d => {
-        const [p1, p2] = d.players || [];
-        if (!a && p1) load("a", p1.PLAYER_NAME, CURRENT);
-        if (!b && p2) load("b", p2.PLAYER_NAME, CURRENT);
-      }).catch(() => {});
-    }
+    loadCurrentSeason().then(cur => {
+      if (a) load("a", a, side.a.season || cur);
+      if (b) load("b", b, side.b.season || cur);
+      if (!a || !b) {
+        api.players({ limit: 2, sort_by: "overall_score" }).then(d => {
+          const [p1, p2] = d.players || [];
+          if (!a && p1) load("a", p1.PLAYER_NAME, cur);
+          if (!b && p2) load("b", p2.PLAYER_NAME, cur);
+        }).catch(() => {});
+      }
+    });
   }, []); // eslint-disable-line
 
   // URL'yi senkron tut (paylaşılabilir karşılaştırma)
@@ -209,14 +214,14 @@ export default function CompareContent() {
     if (navigator.share) await navigator.share({ title: "Primary Arch comparison", url }).catch(() => {});
     else { await navigator.clipboard.writeText(url).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 2000); }
   };
-  const sameSeason = side.a.season === side.b.season;
+  const sameSeason = (side.a.season || CURRENT) === (side.b.season || CURRENT);
   const bpmFmt = (v) => (v > 0 ? `+${v.toFixed(1)}` : v.toFixed(1));
 
   // Bileşen değil düz fonksiyon: her render'da yeniden kurulup aramayı sıfırlamasın
   const renderSide = (k, d, color) => (
     <div className="cmp-side">
       <div className="cmp-card">
-        {d ? <PlayerCard player={toCardShape(d)} season={side[k].season !== CURRENT ? side[k].season : undefined} expandable />
+        {d ? <PlayerCard player={toCardShape(d)} season={(side[k].season || CURRENT) !== CURRENT ? side[k].season : undefined} expandable />
            : <div className="cmp-slot">{side[k].loading ? "Loading…" : "Pick a player"}</div>}
       </div>
       <div className="cmp-av" style={{ "--c": color }}>
@@ -224,7 +229,7 @@ export default function CompareContent() {
         <b>{d?.name || "Pick a player"}</b>
         {d && <em>{d.primary_arch}</em>}
       </div>
-      <Picker season={side[k].season} seasons={seasons} color={color} lang={lang}
+      <Picker season={side[k].season || CURRENT} seasons={seasons.length ? seasons : [CURRENT]} color={color} lang={lang}
         onSeason={(s) => setSide(st => ({ ...st, [k]: { ...st[k], season: s } }))}
         onPick={(n) => load(k, n, side[k].season)} />
     </div>

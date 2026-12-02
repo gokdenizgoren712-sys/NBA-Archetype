@@ -18,7 +18,7 @@ Temel fikir:
                  + 0.12*Finishing + 0.11*"Role Fit" + synergy_bonus (Creation×Spacing, ≤0.05)
 """
 
-import sys, json
+import os, sys, json
 from pathlib import Path
 from itertools import combinations
 
@@ -26,6 +26,10 @@ import pandas as pd
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
+# Sezon girdileri (merged/merged_bref/playoff_merged) için klasör. NBA_DATA_DIR:
+# sunucudaki sezon işinin çalışma klasörü (src/build_season.py); tanımsızsa repo data/.
+# arch_overrides.json gibi elle bakılan dosyalar her zaman repo data/'dan.
+SEASON_INPUT_DIR = Path(os.environ.get("NBA_DATA_DIR") or ROOT / "data")
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "config"))
 
@@ -104,12 +108,12 @@ def build_score_table(season: str = "2025-26", league: str = "nba") -> pd.DataFr
     league: "nba" (varsayılan) veya "gleague" — parquet prefix'ini belirler.
     """
     prefix = "" if league == "nba" else f"{league}__"
-    merged = ROOT / "data" / f"{prefix}{season.replace('/', '-')}__merged.parquet"
+    merged = SEASON_INPUT_DIR / f"{prefix}{season.replace('/', '-')}__merged.parquet"
     if not merged.exists():
         raise FileNotFoundError(merged)
 
     # BBR pozisyon verisi sadece NBA için kullanılır
-    bref_merged = ROOT / "data" / f"{season.replace('/', '-')}__merged_bref.parquet"
+    bref_merged = SEASON_INPUT_DIR / f"{season.replace('/', '-')}__merged_bref.parquet"
     if league == "nba" and bref_merged.exists():
         df = pd.read_parquet(bref_merged)
     else:
@@ -286,7 +290,7 @@ def build_score_table(season: str = "2025-26", league: str = "nba") -> pd.DataFr
     # Playoff blending: playoff parquet varsa comp_score'u harmanlıyoruz.
     # overall = 0.70 * reg_comp + 0.30 * playoff_comp  (GP_playoff >= 5 şartı)
     # NBA dışı ligler için playoff parquet yok — prefix ile kontrol et.
-    playoff_p = ROOT / "data" / f"{prefix}{season.replace('/', '-')}__playoff_merged.parquet"
+    playoff_p = SEASON_INPUT_DIR / f"{prefix}{season.replace('/', '-')}__playoff_merged.parquet"
     if playoff_p.exists():
         try:
             pdf = pd.read_parquet(playoff_p)

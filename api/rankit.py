@@ -855,7 +855,8 @@ def rankit_sync_health():
     — sessizce bozulan bir job ile hiç kurulmamış bir job'ı ayıran tek şey bu.
     """
     with get_conn() as conn:
-        providers = ["nba", "euroleague", "eurocup", "football", "sofascore"]
+        # nba_season: Primary Arch NBA oyuncu verisi (api/nba_season_sync.py), fikstür değil
+        providers = ["nba", "euroleague", "eurocup", "football", "sofascore", "nba_season"]
         out = {}
         for name in providers:
             last = conn.execute("""SELECT ok,matches,players,links,pruned,stale,error,duration_ms,created_at,

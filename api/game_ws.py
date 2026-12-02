@@ -109,14 +109,15 @@ def _build_multiplayer_pool(season: str, team_a: str, team_b: str) -> list[dict]
     NOT: game_players() ile bir miktar mantık tekrarı var (kasıtlı — canlı
     single-player yolunu bu yeni özellik için riske atmamak için ayrıldı)."""
     from .main import (
-        _load_scores, _load_historical, _gp_filter,
+        _season_scores, _load_historical, _gp_filter,
         _fill_position_from_components, _assign_pos5, _assign_secondary_pos,
         _timeless_cutoff,
     )
     import pandas as pd
 
-    if season == "2025-26":
-        full = _load_scores().copy()
+    rich = _season_scores(season)
+    if rich is not None:
+        full = rich.copy()
         full = _gp_filter(full, 20)
     else:
         full = _load_historical().copy()
@@ -149,7 +150,7 @@ def _build_multiplayer_pool(season: str, team_a: str, team_b: str) -> list[dict]
     if "overall_score" in df.columns:
         df["is_timeless"] = (df["overall_score"] >= tl_cutoff).astype(bool)
     # is_versatile: artık burada yeniden hesaplanmıyor — _load_scores()
-    # (2025-26 için) zaten doğru is_versatile'ı sağlıyor, df bunu `full`'dan
+    # (güncel sezon için) zaten doğru is_versatile'ı sağlıyor, df bunu `full`'dan
     # kopyalıyor (2026-07: eski score_Versatile fallback'i buradaydı, o kolon
     # kaldırıldığı için sessizce çalışmıyordu, ayrıca game_players()'la
     # gereksiz mantık tekrarıydı — bkz. versatility.py'nin yeniden yazımı).

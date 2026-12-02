@@ -424,4 +424,4 @@ def test_admin_can_start_a_sync_now_and_health_lists_new_providers(fresh_db, mon
         __import__("time").sleep(0.05)
     assert ran == [1]
     assert set(api.get("/api/rankit/sync-health").json()["providers"]) == {
-        "nba", "euroleague", "eurocup", "football", "sofascore"}
+        "nba", "euroleague", "eurocup", "football", "sofascore", "nba_season"}

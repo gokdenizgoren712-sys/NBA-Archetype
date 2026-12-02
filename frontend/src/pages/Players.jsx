@@ -9,6 +9,7 @@ import {
   ListingHero, LoadMore, CardGrid,
 } from "../components/listing/Listing";
 import { ARCHETYPE_COLOR, ARCHETYPE_BLURB, archetypeArt } from "../constants/archetypeColors";
+import { useCurrentSeason } from "../hooks/useCurrentSeason";
 
 // Handoff 3b / 19b. Filtreler artık sunucuda (tarihsel sezonlar dahil —
 // önceden ilk 200 satıra istemcide uygulanıyordu, sayılar yanlıştı).
@@ -16,7 +17,6 @@ import { ARCHETYPE_COLOR, ARCHETYPE_BLURB, archetypeArt } from "../constants/arc
 const CORE = ["Engine","Ecosystem","Hub","Connector","Creator","Anchor","Spacer","Finisher","Force","Initiator","Stopper","Rim Runner"];
 const POSITIONS = [["", "All"], ["PG","PG"], ["SG","SG"], ["SF","SF"], ["PF","PF"], ["C","C"]];
 const TIERS = ["Elite", "Star", "Starter", "Role Player"];
-const CURRENT = "2025-26";
 const PAGE = 24;
 const GOLD = "#FFB11B";
 
@@ -24,8 +24,11 @@ export default function Players() {
   // ?arch=Engine — Glossary'deki "Top players →" bu filtreyle açılır
   const [params] = useSearchParams();
   const initialArch = CORE.includes(params.get("arch")) ? params.get("arch") : "";
+  const CURRENT = useCurrentSeason();
   const [seasons, setSeasons]   = useState([]);
-  const [season, setSeason]     = useState(CURRENT);
+  // Kullanıcı seçene kadar güncel sezon (backend'den gelince kendiliğinden güncellenir)
+  const [chosenSeason, setSeason] = useState(null);
+  const season = chosenSeason ?? CURRENT;
 
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");

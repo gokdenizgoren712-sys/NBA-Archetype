@@ -81,6 +81,11 @@ def _metric_rows(df: pd.DataFrame, row: pd.Series) -> list[dict]:
     return out
 
 
+def _lineup_season() -> str:
+    from .season_data import LINEUP_SEASON
+    return LINEUP_SEASON
+
+
 def lineup_count(lineups: pd.DataFrame, player_id) -> int:
     """Oyuncunun yer aldığı gerçek beşlilerin sayısı (yalnız yeterli dakikası olanlar)."""
     if lineups is None or lineups.empty or player_id is None or pd.isna(player_id):
@@ -100,14 +105,23 @@ def per_game_row(season: str, row: pd.Series) -> dict:
             "stl": _num(row.get("STL")), "blk": _num(row.get("BLK")), "fg3m": _num(fg3m)}
 
 
-def recent_seasons(hist: pd.DataFrame, name_match: pd.DataFrame | None, current: pd.Series | None, current_season: str = "2025-26",
-                   n: int = 3) -> list[dict]:
-    """En yeni sezon önde, en çok n sezon. `current`: canlı sezonun skor satırı (tarihsel tablo onu içermez)."""
+def recent_seasons(hist: pd.DataFrame, name_match: pd.DataFrame | None, current: pd.Series | None,
+                   current_season: str | None = None, n: int = 3,
+                   scored: dict[str, pd.Series] | None = None) -> list[dict]:
+    """En yeni sezon önde, en çok n sezon. `current`: canlı sezonun skor satırı (tarihsel tablo onu içermez).
+    `scored`: skor dosyası olan eski sezonların satırları (yeni sezon gelince 2025-26 gibi; o da tarihsel tabloda yok)."""
+    if current_season is None:
+        from .season_data import current_season as _current
+        current_season = _current()
     rows: list[dict] = []
     seen: set[str] = set()
     if current is not None:
         rows.append(per_game_row(current_season, current))
         seen.add(current_season)
+    for season, row in (scored or {}).items():
+        if season not in seen and row is not None:
+            rows.append(per_game_row(season, row))
+            seen.add(season)
     if name_match is not None and not name_match.empty:
         h = name_match.sort_values("SEASON", ascending=False)
         for _, r in h.iterrows():
@@ -134,7 +148,8 @@ def role_text(name: str, arch: str, tier: str, strengths: list[dict]) -> str:
     return f"{first} plays as {article} {arch}: {what}.{tier_txt}"
 
 
-def profile_extras(df: pd.DataFrame, row: pd.Series, lineups: pd.DataFrame, hist: pd.DataFrame, name_match: pd.DataFrame | None) -> dict:
+def profile_extras(df: pd.DataFrame, row: pd.Series, lineups: pd.DataFrame, hist: pd.DataFrame, name_match: pd.DataFrame | None,
+                   scored: dict | None = None) -> dict:
     ranked = df[df["overall_score"].notna()] if "overall_score" in df.columns else df.iloc[0:0]
     score = row.get("overall_score")
     rank = None
@@ -155,9 +170,10 @@ def profile_extras(df: pd.DataFrame, row: pd.Series, lineups: pd.DataFrame, hist
         "pool": int(len(ranked)),
         "age": int(row["AGE"]) if pd.notna(row.get("AGE")) else None,
         "lineup_count": lineup_count(lineups, pid),
+        "lineup_season": _lineup_season(),   # lineup dosyalarının sezonu (güncel sezondan farklı olabilir)
         "confidence": "solid" if gp >= SOLID_GP else "early read",
         "role_text": role_text(str(row.get("PLAYER_NAME", "")), arch, tier, strengths),
         "strengths": strengths,
         "weaknesses": weak,
-        "recent_seasons": recent_seasons(hist, name_match, row),
+        "recent_seasons": recent_seasons(hist, name_match, row, scored=scored),
     }
