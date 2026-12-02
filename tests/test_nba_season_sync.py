@@ -154,3 +154,54 @@ def test_bref_failure_still_builds_the_season(tmp_path, monkeypatch):
     assert (out / "2026-27__player_scores.parquet").exists()
     assert (out / "2026-27__versatility.parquet").exists()
     assert not (out / "2026-27__merged_bref.parquet").exists()
+
+
+def test_short_positions_turn_nba_api_names_into_mask_codes():
+    """B-Ref düşünce POSITION nba_api uzun formunda kalıyordu; NOUN_POSITION_MASK
+    kısa kod beklediği için herkes pozisyon cezası yiyordu."""
+    from score_compat import short_positions
+    df = pd.DataFrame({
+        "POSITION": ["Guard", "Guard", "Center", "Center-Forward", "Forward-Center", "Forward",
+                     "Forward", "Guard-Forward", "Forward-Guard", "PG", "C", None],
+        "AST": [8.8, 2.0, 3.0, 2.0, 2.0, 2.0, 2.0, 3.0, 3.0, 9.0, 1.0, 0.0],
+        "REB": [4.0, 3.0, 11.0, 9.0, 7.0, 8.0, 4.0, 6.0, 4.0, 4.0, 10.0, 0.0],
+    })
+    assert short_positions(df).tolist() == ["PG", "SG", "C", "C", "PF", "PF", "SF", "SF", "SF", "PG", "C", ""]
+
+
+def test_thresholds_scale_with_the_season():
+    from score_compat import season_min_games
+    early = pd.DataFrame({"GP": [22, 10, 3]})
+    late = pd.DataFrame({"GP": [82, 60]})
+    assert season_min_games(early, 35) == 19 and season_min_games(early, 20) == 11
+    assert season_min_games(late, 35) == 35                 # biten sezon aynı kalır
+
+
+def test_early_season_without_bref_still_ranks_and_labels(tmp_path, monkeypatch):
+    """2026-27'nin ilk sunucu turu: B-Ref 403 + ~22 maç. Eskiden 14 oyuncu
+    sıralanıyor, arketiplerin %75'i pozisyon cezasıyla kayıyordu."""
+    src_bref = ROOT / "data" / "2025-26__merged_bref.parquet"
+    full = ROOT / "data" / "2025-26__player_scores.parquet"
+    if not (src_bref.exists() and full.exists()):
+        pytest.skip("2025-26 verisi yok")
+    import score_compat
+    df = pd.read_parquet(src_bref).drop(columns=["bref_pos", "bref_pos_raw"], errors="ignore")
+    df["GP"] = (df["GP"] * 22 / df["GP"].max()).round()
+    df.to_parquet(tmp_path / "2025-26__merged.parquet")
+    monkeypatch.setattr(score_compat, "SEASON_INPUT_DIR", tmp_path)
+    t = score_compat.build_score_table("2025-26")
+    assert set(t["POSITION"].dropna()) <= {"PG", "SG", "SF", "PF", "C"}
+    assert t["overall_score"].notna().sum() >= 150
+    agree = pd.read_parquet(full)[["PLAYER_ID", "primary_arch"]].merge(t[["PLAYER_ID", "primary_arch"]], on="PLAYER_ID")
+    assert (agree["primary_arch_x"] == agree["primary_arch_y"]).mean() >= 0.85
+
+
+def test_bref_skip_is_visible_in_health(fresh_db, monkeypatch):
+    from api import nba_season_sync as job, season_data as sd
+    monkeypatch.setattr(sd, "SEASON_DIR", fresh_db / "vol")
+    job.refresh(now=datetime(2026, 12, 2), runner=_fake_runner(
+        {"ok": True, "players": 485, "bref_error": "HTTPError: 403 Client Error: Forbidden"}))
+    from api.db import get_conn
+    with get_conn() as conn:
+        run = conn.execute("SELECT ok, error FROM rankit_sync_runs").fetchone()
+    assert run["ok"] == 1 and "B-Ref skipped" in run["error"] and "403" in run["error"]

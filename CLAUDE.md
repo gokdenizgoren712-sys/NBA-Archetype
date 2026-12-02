@@ -91,6 +91,14 @@ Bu dosya GROUND TRUTH'tur. Yolu run_validation.py içinde TAGS_XLSX ile ayarla.
   normalizasyonu hiç yok. Bir isim normalizasyon tablosu tüm liglere genellenebilir.
 - Lineup verisi gürültülü: MIN_LINEUP_MINUTES=100 (duo=250) eşiği + dakika-ağırlıklı
   ortalama zorunlu. src/affinity.py NBA-only.
+- B-Ref Python requests'e Cloudflare challenge (403) dönüyor (2026-12, sunucuda ve
+  container'da). Sunucu sezon işi o zaman nba_api pozisyonu + proxy BPM ile koşar;
+  score_compat.short_positions() uzun formu PG/SG/SF/PF/C'ye indirir (yoksa herkes
+  pozisyon cezası yer). Cloudflare'i aşmaya çalışma. Sync-health "nba_season" satırı
+  "B-Ref skipped" notunu gösterir.
+- Sezon içi NBA eşikleri (sıralama 700 dk, lineup 35 maç, duo 20 maç) sezonun
+  ilerleyişiyle ölçeklenir: score_compat.season_progress() = max GP / 41. Biten
+  sezonlarda çarpan 1, sonuçlar değişmez.
 - G-League/EuroLeague'de SOS (strength-of-schedule) sinyali YOK — CONF_ADJEM sadece
   NCAA'da mevcut, diğer ikisinde prospect.py nötr 0.5 kullanır.
 - G-League/NCAA/EuroLeague'de modifier etiketleri YOK (FALLBACK_SIGNATURES yalnızca

@@ -107,7 +107,10 @@ def run_build(season: str, runner=None) -> dict:
         summary = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
     ok = bool(summary.get("ok"))
     ms = int((time.time() - started) * 1000)
-    _record(season, ok, summary, "" if ok else str(summary.get("error") or ""), ms)
+    # Başarılı turda B-Ref düştüyse (Cloudflare 403 vb.) sync-health'te görünsün
+    note = str(summary.get("error") or "") if not ok else (
+        f"B-Ref skipped, nba_api positions + proxy BPM used: {summary['bref_error']}" if summary.get("bref_error") else "")
+    _record(season, ok, summary, note, ms)
     _mark(ok, "" if ok else str(summary.get("error") or ""))
     if ok:
         season_data.invalidate()

@@ -946,8 +946,8 @@ def _load_duo_compat_for(key: tuple) -> pd.DataFrame:
     if p.exists():
         return pd.read_parquet(p)
     scores = _load_scores()
-    from score_compat import duo_compatibility
-    return duo_compatibility(scores, affinity_matrix=_affinity_or_none(), min_games=20)
+    from score_compat import duo_compatibility, season_min_games
+    return duo_compatibility(scores, affinity_matrix=_affinity_or_none(), min_games=season_min_games(scores, 20))
 
 
 def _load_lineup_compat() -> pd.DataFrame:
@@ -957,8 +957,9 @@ def _load_lineup_compat() -> pd.DataFrame:
 @lru_cache(maxsize=2)
 def _load_lineup_compat_for(key: tuple) -> pd.DataFrame:
     scores = _load_scores()
-    from score_compat import top_lineup_combos
-    return top_lineup_combos(scores, top_n=3000, min_gp=35, min_mpg=22.0, pool_size=40,
+    from score_compat import top_lineup_combos, season_min_games
+    # Sezon başında kimse 35 maça ulaşmamış olur (2026-27 Aralık: liste boştu)
+    return top_lineup_combos(scores, top_n=3000, min_gp=season_min_games(scores, 35), min_mpg=22.0, pool_size=40,
                              affinity_matrix=_affinity_or_none())
 
 
@@ -969,9 +970,9 @@ def _load_lineup_compat_positional() -> pd.DataFrame:
 @lru_cache(maxsize=2)
 def _load_lineup_compat_positional_for(key: tuple) -> pd.DataFrame:
     scores = _load_scores()
-    from score_compat import top_lineup_combos_positional
+    from score_compat import top_lineup_combos_positional, season_min_games
     # top_n=50: greedy inline tüm 248K üzerinde çalışıyor, 50 unique lineup döner
-    return top_lineup_combos_positional(scores, top_n=50, min_gp=35, min_mpg=22.0, pool_per_pos=12,
+    return top_lineup_combos_positional(scores, top_n=50, min_gp=season_min_games(scores, 35), min_mpg=22.0, pool_per_pos=12,
                                         affinity_matrix=_affinity_or_none())
 
 
