@@ -59,16 +59,22 @@ class Blocked(Exception):
 
 
 _streak = 0
+# Son isteğin sonucu (HTTP kodu ya da istisna adı). api() boş dönünce
+# nedenini çağıran sync-health'e yazabilsin: 2026-12 production'da futbol
+# turu 3,5 sn'de "0 maç, hatasız" bitti ve sebep hiçbir yerde görünmedi.
+last_status = None
 
 
 def api(path, tries=3):
-    global _streak
+    global _streak, last_status
     for i in range(tries):
         try:
             r = cr.get(f"{API}/{path}", impersonate="chrome124", timeout=30)
-        except Exception:
+        except Exception as exc:
+            last_status = type(exc).__name__
             time.sleep(3 * (i + 1))
             continue
+        last_status = r.status_code
         if r.status_code == 200:
             _streak = 0
             try:

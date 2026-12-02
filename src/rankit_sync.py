@@ -412,8 +412,16 @@ def sync_football(season: str) -> dict:
     # o sirada kullanicinin puan kaydi "database is locked" ile duserdi.
     # Tek seferlik aktarimda gorunmuyordu; katalog artik periyodik
     # (api/rankit_catalog_sync.py). Test: test_rankit_catalog_refresh.py.
-    payloads = {slug: ff.api(f"leagues?id={league_id}&season={fotmob_season.replace('/', '%2F')}") or {}
-                for slug, (league_id, _name, _country, _mode) in FOOTBALL_LEAGUES.items()}
+    payloads, empty = {}, []
+    for slug, (league_id, _name, _country, _mode) in FOOTBALL_LEAGUES.items():
+        payloads[slug] = ff.api(f"leagues?id={league_id}&season={fotmob_season.replace('/', '%2F')}") or {}
+        if not payloads[slug]:
+            empty.append((slug, getattr(ff, "last_status", None)))
+    # Hiçbir ligden veri gelmediyse tur BAŞARILI sayılmasın: eskiden 0 maçla
+    # ok=1 yazılıyor, sağlayıcının düştüğü sync-health'te görünmüyordu.
+    if empty and len(empty) == len(payloads):
+        codes = sorted({str(code) for _slug, code in empty})
+        raise RuntimeError(f"FotMob returned no data for all {len(empty)} leagues (last response: {', '.join(codes)})")
     with get_conn() as conn:
         for slug, (league_id, league_name, country, mode) in FOOTBALL_LEAGUES.items():
             payload = payloads[slug]
@@ -497,6 +505,10 @@ def sync_football(season: str) -> dict:
     if mismatched:
         result["skipped"] = mismatched
         print("[rankit-sync] FotMob ad uyuşmazlığı, atlandı: " + "; ".join(mismatched), file=sys.stderr)
+    if empty:
+        # Bazı ligler boş döndü (kimlik yanlış, sezon yok ya da istek reddedildi).
+        result["errors"] = [f"FotMob no data for {len(empty)}/{len(payloads)} leagues: "
+                            + ", ".join(f"{slug} ({code})" for slug, code in empty)]
     return result
 
 
@@ -605,7 +617,7 @@ def _run(provider: str, fn, season: str) -> bool:
         ms = int((time.time() - started) * 1000)
         # Tur çalıştı ama bazı yarışmalar atlandıysa (kimlik çözülemedi, ad
         # uyuşmadı) bu sync-health'te görünmeli: hata sütununa not düşülür.
-        partial = "; ".join(result.get("errors") or result.get("skipped") or [])
+        partial = "; ".join([*(result.get("skipped") or []), *(result.get("errors") or [])])
         _record_run(provider, season, True, result, partial, ms)
         print(provider.upper(), result)
         return True

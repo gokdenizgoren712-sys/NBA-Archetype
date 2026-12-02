@@ -356,6 +356,42 @@ def test_wrong_fotmob_id_never_imports_another_league(fresh_db, monkeypatch):
     assert one("SELECT COUNT(*) FROM rankit_competitions WHERE name='EFL Cup'")[0] == 0
 
 
+def test_fotmob_returning_nothing_is_a_failed_run_with_the_http_code(fresh_db, monkeypatch):
+    """2026-12 production: futbol turu 0 maçla 'ok' yazılıyordu, sebep görünmüyordu."""
+    import src.rankit_sync as rs
+
+    fake = types.ModuleType("fetch_fotmob")
+    fake.last_status = None
+
+    def api(path, tries=3):
+        fake.last_status = 404
+        return None
+    fake.api = api
+    monkeypatch.setitem(sys.modules, "fetch_fotmob", fake)
+    assert rs._run("football", lambda: rs.sync_football("2026-27"), "2026-27") is False
+    run = one("SELECT ok, matches, error FROM rankit_sync_runs WHERE provider='football'")
+    assert run["ok"] == 0 and run["matches"] == 0
+    assert "no data for all" in run["error"] and "404" in run["error"]
+
+
+def test_partly_empty_fotmob_run_names_the_empty_leagues(fresh_db, monkeypatch):
+    import src.rankit_sync as rs
+
+    fake = types.ModuleType("fetch_fotmob")
+    fake.last_status = None
+
+    def api(path, tries=3):
+        fake.last_status = 200 if path.startswith("leagues?id=47&") else 403
+        return {"details": {"name": "Premier League"}, "fixtures": {"allMatches": []}} \
+            if path.startswith("leagues?id=47&") else None
+    fake.api = api
+    monkeypatch.setitem(sys.modules, "fetch_fotmob", fake)
+    assert rs._run("football", lambda: rs.sync_football("2026-27"), "2026-27") is True
+    run = one("SELECT ok, error FROM rankit_sync_runs WHERE provider='football'")
+    assert run["ok"] == 1
+    assert "la-liga (403)" in run["error"] and "premier-league (" not in run["error"]
+
+
 def test_volleyball_is_a_valid_sport_after_migration(fresh_db):
     with db.get_conn() as conn:
         conn.execute("INSERT INTO rankit_competitions(sport,name,season) VALUES('Volleyball','X','2026-27')")
