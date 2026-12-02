@@ -219,9 +219,12 @@ def test_startup_refresh_skips_the_six_hours_but_not_the_retry_guard(fresh_db):
     assert catalog.claim_refresh() is True
     catalog._mark_refresh(True)                  # az once basarili tur
     assert catalog.claim_refresh() is False      # normal kural: 6 saat bekle
-    _age("last_attempt", f"-{catalog.REFRESH_RETRY_MINUTES + 1} minutes")
+    assert catalog.claim_refresh(startup=True) is False   # az once denendi: restart dongusu
+    # Ikinci deploy ilkinden ~20 dk sonra (2026-12-02): acilis turu atlanmamali.
+    _age("last_attempt", f"-{catalog.STARTUP_GUARD_MINUTES + 10} minutes")
+    assert catalog.claim_refresh() is False               # normal kural hala bekler
     assert catalog.claim_refresh(startup=True) is True    # deploy sonrasi: hemen
-    assert catalog.claim_refresh(startup=True) is False   # ikinci process / restart dongusu
+    assert catalog.claim_refresh(startup=True) is False   # ikinci process
 
 
 def test_failed_refresh_retries_but_not_immediately(fresh_db):

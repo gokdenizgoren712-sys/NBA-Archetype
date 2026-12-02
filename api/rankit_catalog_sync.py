@@ -47,6 +47,9 @@ REFRESH_RETRY_MINUTES = 30
 POLL_SECONDS = 5 * 60
 OPEN_MATCH_DAYS = 3
 STARTUP_DELAY_SECONDS = 2 * 60    # deploy sonrasi ilk yenileme
+# Acilis turunun tekrar korumasi. 30 dk (REFRESH_RETRY_MINUTES) fazlaydi:
+# 2026-12-02'de 23 dk arayla iki deploy oldu, ikincisinin acilis turu atlandi.
+STARTUP_GUARD_MINUTES = 10
 
 
 def _already_done() -> bool:
@@ -143,18 +146,19 @@ def claim_refresh(startup: bool = False) -> bool:
     REFRESH_RETRY_MINUTES'ta bir; iki process ayni turu alamaz.
 
     startup=True: deploy/yeniden baslatma sonrasi ilk tur. 6 saatlik bekleme
-    atlanir (yeni kodun senkronu hemen gorulsun), ama REFRESH_RETRY_MINUTES
+    atlanir (yeni kodun senkronu hemen gorulsun), ama STARTUP_GUARD_MINUTES
     korumasi kalir -- ayni anda acilan ikinci process ya da ust uste restart
     turu tekrarlamaz."""
     success_rule = "" if startup else f"""(last_success IS NULL
                        OR last_success < datetime('now','-{REFRESH_HOURS} hours')) AND """
+    guard = STARTUP_GUARD_MINUTES if startup else REFRESH_RETRY_MINUTES
     with get_conn() as conn:
         cur = conn.execute(
             f"""INSERT INTO rankit_sync_state(job_name,last_attempt,last_error)
                 VALUES(?,datetime('now'),'')
                 ON CONFLICT(job_name) DO UPDATE SET last_attempt=datetime('now')
                 WHERE {success_rule}(last_attempt IS NULL
-                       OR last_attempt < datetime('now','-{REFRESH_RETRY_MINUTES} minutes'))""",
+                       OR last_attempt < datetime('now','-{guard} minutes'))""",
             (REFRESH_JOB,))
         return cur.rowcount > 0
 
