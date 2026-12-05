@@ -1,7 +1,7 @@
 # RankIt — Ölçekleme (scaling) yeniden kurgu planı
 
 Parent: [mobile.md](mobile.md) · Visual system: [../DESIGN.md](../DESIGN.md)
-**Tarih:** 2026-12-05 · **Durum:** kararlar alındı, Faz 1 kodda (cihaz doğrulaması bekliyor) · **Branch:** `rankit`
+**Tarih:** 2026-12-05 · **Durum:** Faz 1 + Faz 2 kodda (cihaz doğrulaması bekliyor) · **Branch:** `rankit`
 
 Amaç: RankIt'i tek bir ölçüye (bugün 375×812) göre değil, en yaygın 20
 telefonun ekran yapısına ve işletim sistemi davranışına göre yeniden kurgulamak.
@@ -32,6 +32,27 @@ bu sınıfları seçmek ve test etmek için kullanılan referans listesi.
 - Doğrulama: Playwright 412×915, üst 36px / alt 24px enjekte inset ile Home, Profile ve Rank
   sheet ekranlarında çakışma yok, çift pay yok. 381/381 test geçiyor. Kalan: Honor 600 üzerinde
   gerçek APK ile kontrol.
+
+### Faz 2: yapılanlar (2026-12-05)
+
+- `rankit-tokens.css`: DESIGN.md'nin beş yazı rolü rem tokenı (`--ri-fs-label/body/title/headline/display`
+  = 11/12/13/21/31px), boşluk ölçeği (`--ri-space-xs…xl`), kabuk ölçüleri (`--ri-header-h` 64,
+  `--ri-nav-h` 73).
+- Altı telefon stylesheet'inde (`rankit*.css`) tüm `font-size`, `font:` kısaltması ve `line-height`
+  px değerleri rem'e çevrildi (rol değerleri token, diğerleri N/16 rem). Kalan px font: 0.
+- Header/nav yükseklikleri ve `calc(100% - 137px)` gibi kabuk hesapları token'dan.
+- Satır içi `fontSize` sayıları rem'e çevrildi: States, CompanionPanel, CompetitionMatches.
+  **MatchCard hariç**: DESIGN.md'de frozen ve kaynağı testlerle sabitlenmiş.
+- %130'da bulunan taşmalar düzeltildi: header marka alt satırı butonlara taşıyordu (kesiliyor),
+  Rank sheet başlığı kapatma butonunun altına giriyordu.
+- Faz 1'den kalan: bildirimler, raf, üye sayfası (fixed katmanlar) status bar payı almıyordu, eklendi.
+- Testler birimden bağımsız: `tests/css-units.mjs` CSS'i px'e çevirip aynı boyut kurallarını denetliyor
+  (11px tabanı artık rem değerlerinde de yakalanıyor).
+- Doğrulama: `scripts/rankit-zoom-check.cjs`, 360×780. %100'de önce/sonra ekran görüntüleri
+  9 ekranda birebir aynı. %130'da yatay scroll yok, yeni taşma yok. 381/381 test geçiyor.
+- Bilinen sınır: gerçek WebView textZoom px metni de büyütür. MatchCard px kaldığı için kart metni
+  büyür ama kart geometrisi büyümez. Cihazda %130'la kontrol edilecek. `web/*.css` (web yüzeyi)
+  bu fazda çevrilmedi, Faz 5 (Fold/web) ile birlikte.
 
 ---
 

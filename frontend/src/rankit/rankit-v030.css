@@ -1,24 +1,24 @@
 /* RankIt 0.3.0 — maç detay ekranında bilgi, topluluk ve günlük hiyerarşisi. */
 .ri-v03-hero{position:relative;margin:-1px -20px 0;padding:8px 20px 18px;overflow:hidden;background:#321f21;border-bottom:1px solid var(--ri-line)}
 .ri-v03-hero:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.08;background:repeating-linear-gradient(68deg,transparent 0 10px,#fff 10px 11px,transparent 11px 24px)}
-.ri-v03-hero .ri-detail-kicker{position:relative;z-index:1;margin:0 34px 18px;display:flex;align-items:center;justify-content:space-between;text-align:left}.ri-v03-hero .ri-detail-kicker b{font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:var(--ri-green);border:1px solid rgba(63,176,140,.27);border-radius:4px;padding:4px 7px;text-transform:uppercase}.ri-v03-hero .ri-detail-kicker span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ri-v03-hero .ri-detail-kicker{position:relative;z-index:1;margin:0 34px 18px;display:flex;align-items:center;justify-content:space-between;text-align:left}.ri-v03-hero .ri-detail-kicker b{font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:var(--ri-green);border:1px solid rgba(63,176,140,.27);border-radius:4px;padding:4px 7px;text-transform:uppercase}.ri-v03-hero .ri-detail-kicker span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ri-v03-hero .ri-detail-kicker.live b{color:#f5402e;border-color:rgba(245,64,46,.48);background:rgba(245,64,46,.1);box-shadow:none}
-.ri-v03-hero .ri-detail-teams{position:relative;z-index:1;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);gap:5px}.ri-v03-team{min-width:0;display:grid;grid-template-rows:90px 17px 15px;justify-items:center;align-items:center;gap:0}.ri-v03-team .ri-team-mark{width:66px;height:66px;margin:0}.ri-v03-team>strong{font:700 14px var(--font-logo)}.ri-v03-team>small{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;color:#93817e;font-size:11px}.ri-v03-score{height:122px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.ri-v03-score>small{font-size:11px;color:#93817e}.ri-v03-score>strong{min-height:44px;display:grid;place-items:center;font:700 26px var(--font-logo);color:#fff}.ri-v03-score>span{font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#4d5256;text-transform:uppercase}
+.ri-v03-hero .ri-detail-teams{position:relative;z-index:1;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);gap:5px}.ri-v03-team{min-width:0;display:grid;grid-template-rows:90px 17px 15px;justify-items:center;align-items:center;gap:0}.ri-v03-team .ri-team-mark{width:66px;height:66px;margin:0}.ri-v03-team>strong{font:700 .875rem var(--font-logo)}.ri-v03-team>small{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;color:#93817e;font-size:var(--ri-fs-label)}.ri-v03-score{height:122px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.ri-v03-score>small{font-size:var(--ri-fs-label);color:#93817e}.ri-v03-score>strong{min-height:44px;display:grid;place-items:center;font:700 1.625rem var(--font-logo);color:#fff}.ri-v03-score>span{font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#4d5256;text-transform:uppercase}
 .ri-detail-sheet>.ri-detail-tabs{position:sticky;top:-22px;z-index:4;margin:0 -20px 17px;padding:5px 20px 0;background:rgba(15,16,18,.94);backdrop-filter:blur(15px)}
-.ri-v03-community-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}.ri-v03-community-stats>div{min-width:0;padding:11px 6px;border:1px solid var(--ri-line);border-radius:6px;background:#1d1214;display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:2px 6px}.ri-v03-community-stats svg{color:var(--ri-gold)}.ri-v03-community-stats strong{font:700 17px var(--font-logo)}.ri-v03-community-stats span{grid-column:1/-1;text-align:center;color:#93817e;font:500 11px/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase}
-.ri-v03-consensus{border:1px solid rgba(255,177,27,.18);border-radius:6px;background:#1d1214;padding:12px;margin-bottom:19px}.ri-v03-potm{display:flex;align-items:center;gap:9px}.ri-v03-potm>svg{color:var(--ri-gold)}.ri-v03-potm>span{display:flex;flex:1;flex-direction:column}.ri-v03-potm small{font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}.ri-v03-potm strong{font:700 13px var(--font-logo)}.ri-v03-potm>b{font:700 11px var(--font-logo);color:var(--ri-gold)}.ri-v03-tag-cloud{display:flex;gap:6px;overflow-x:auto;margin-top:11px;padding-top:10px;border-top:1px solid var(--ri-line);scrollbar-width:none}.ri-v03-tag-cloud>span{flex:none;border:1px solid var(--ri-line);border-radius:4px;padding:6px 8px;color:#93817e;font-size:11px}.ri-v03-tag-cloud>span b{margin-left:5px;color:#ad9c99}.ri-v03-tag-cloud>span.dominant{border-color:rgba(255,177,27,.35);color:var(--ri-gold);background:rgba(255,177,27,.06)}
-.ri-v03-log-head{display:flex;align-items:end;justify-content:space-between;margin:4px 1px 10px}.ri-v03-log-head small{font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}.ri-v03-log-head h3{font:700 20px/1 var(--font-logo);margin:4px 0 0}.ri-v03-log-head>b{font:700 11px var(--font-logo);color:var(--ri-green);border:1px solid rgba(63,176,140,.3);border-radius:4px;padding:5px 8px}
-.ri-v03-votes{padding:0;overflow:hidden}.ri-v03-vote-trigger{width:100%;min-height:56px;border:0;background:transparent;color:#f4edeb;padding:10px 12px;display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:9px;text-align:left}.ri-v03-vote-trigger+ .ri-match-player-groups,.ri-v03-vote-trigger.respect{border-top:1px solid var(--ri-line)}.ri-v03-vote-trigger>svg{color:var(--ri-gold)}.ri-v03-vote-trigger.respect>svg{color:var(--ri-green)}.ri-v03-vote-trigger>span{min-width:0;display:flex;flex-direction:column}.ri-v03-vote-trigger small{color:#93817e;font:500 11px/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase}.ri-v03-vote-trigger strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 11px var(--font-logo)}.ri-v03-vote-trigger>b{font:700 11px var(--font-logo);color:var(--ri-gold)}.ri-v03-vote-trigger.respect>b{color:var(--ri-green)}.ri-v03-votes>.ri-match-player-groups{padding:0 10px 10px;margin:0}
-@media(max-width:370px){.ri-v03-team .ri-team-mark{width:58px;height:58px}.ri-v03-hero .ri-detail-teams{grid-template-columns:minmax(0,1fr) 78px minmax(0,1fr)}.ri-v03-community-stats strong{font-size:15px}}
+.ri-v03-community-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}.ri-v03-community-stats>div{min-width:0;padding:11px 6px;border:1px solid var(--ri-line);border-radius:6px;background:#1d1214;display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:2px 6px}.ri-v03-community-stats svg{color:var(--ri-gold)}.ri-v03-community-stats strong{font:700 1.0625rem var(--font-logo)}.ri-v03-community-stats span{grid-column:1/-1;text-align:center;color:#93817e;font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase}
+.ri-v03-consensus{border:1px solid rgba(255,177,27,.18);border-radius:6px;background:#1d1214;padding:12px;margin-bottom:19px}.ri-v03-potm{display:flex;align-items:center;gap:9px}.ri-v03-potm>svg{color:var(--ri-gold)}.ri-v03-potm>span{display:flex;flex:1;flex-direction:column}.ri-v03-potm small{font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}.ri-v03-potm strong{font:700 var(--ri-fs-title) var(--font-logo)}.ri-v03-potm>b{font:700 var(--ri-fs-label) var(--font-logo);color:var(--ri-gold)}.ri-v03-tag-cloud{display:flex;gap:6px;overflow-x:auto;margin-top:11px;padding-top:10px;border-top:1px solid var(--ri-line);scrollbar-width:none}.ri-v03-tag-cloud>span{flex:none;border:1px solid var(--ri-line);border-radius:4px;padding:6px 8px;color:#93817e;font-size:var(--ri-fs-label)}.ri-v03-tag-cloud>span b{margin-left:5px;color:#ad9c99}.ri-v03-tag-cloud>span.dominant{border-color:rgba(255,177,27,.35);color:var(--ri-gold);background:rgba(255,177,27,.06)}
+.ri-v03-log-head{display:flex;align-items:end;justify-content:space-between;margin:4px 1px 10px}.ri-v03-log-head small{font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}.ri-v03-log-head h3{font:700 1.25rem/1 var(--font-logo);margin:4px 0 0}.ri-v03-log-head>b{font:700 var(--ri-fs-label) var(--font-logo);color:var(--ri-green);border:1px solid rgba(63,176,140,.3);border-radius:4px;padding:5px 8px}
+.ri-v03-votes{padding:0;overflow:hidden}.ri-v03-vote-trigger{width:100%;min-height:56px;border:0;background:transparent;color:#f4edeb;padding:10px 12px;display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:9px;text-align:left}.ri-v03-vote-trigger+ .ri-match-player-groups,.ri-v03-vote-trigger.respect{border-top:1px solid var(--ri-line)}.ri-v03-vote-trigger>svg{color:var(--ri-gold)}.ri-v03-vote-trigger.respect>svg{color:var(--ri-green)}.ri-v03-vote-trigger>span{min-width:0;display:flex;flex-direction:column}.ri-v03-vote-trigger small{color:#93817e;font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase}.ri-v03-vote-trigger strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 var(--ri-fs-label) var(--font-logo)}.ri-v03-vote-trigger>b{font:700 var(--ri-fs-label) var(--font-logo);color:var(--ri-gold)}.ri-v03-vote-trigger.respect>b{color:var(--ri-green)}.ri-v03-votes>.ri-match-player-groups{padding:0 10px 10px;margin:0}
+@media(max-width:370px){.ri-v03-team .ri-team-mark{width:58px;height:58px}.ri-v03-hero .ri-detail-teams{grid-template-columns:minmax(0,1fr) 78px minmax(0,1fr)}.ri-v03-community-stats strong{font-size:.9375rem}}
 
-.ri-day-empty{width:100%;min-height:180px;border:1px dashed var(--ri-line);border-radius:6px;background:#1d1214;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#4d5256}.ri-day-empty svg{color:var(--ri-gold)}.ri-day-empty strong{margin-top:8px;color:#ad9c99;font:700 12px var(--font-logo)}.ri-day-empty span{margin-top:4px;color:#4d5256;font-size:11px}
+.ri-day-empty{width:100%;min-height:180px;border:1px dashed var(--ri-line);border-radius:6px;background:#1d1214;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#4d5256}.ri-day-empty svg{color:var(--ri-gold)}.ri-day-empty strong{margin-top:8px;color:#ad9c99;font:700 var(--ri-fs-body) var(--font-logo)}.ri-day-empty span{margin-top:4px;color:#4d5256;font-size:var(--ri-fs-label)}
 
 /* Turnuva yüzeyi yalnızca maç kartı başlığından açılır. */
 .ri-match-top>button{border:0;background:transparent;padding:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:left}.ri-match-top>button:not(:disabled){color:#cdbfbc;text-decoration:underline;text-decoration-color:rgba(255,177,27,.35);text-underline-offset:3px}.ri-match-top>button:disabled{opacity:1}
-.ri-competition-sheet{padding-bottom:34px}.ri-competition-head{padding:9px 19px 16px;border-bottom:1px solid var(--ri-line);background:none}.ri-competition-head small{font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}.ri-competition-head h2{margin:5px 0 3px;font:700 26px var(--font-logo);color:#f4edeb}.ri-competition-head span{font-size:11px;color:#93817e}.ri-competition-tabs{grid-template-columns:1.2fr .9fr 1.25fr;position:sticky;top:0;z-index:4;background:rgba(18,10,11,.96);backdrop-filter:blur(12px)}.ri-competition-tabs button{font-size:11px;white-space:nowrap}
-.ri-competition-fixtures{display:grid;gap:7px;padding:12px 14px}.ri-competition-fixtures>button{width:100%;min-height:58px;border:1px solid var(--ri-line);border-radius:4px;background:#1d1214;color:#f4edeb;padding:10px;display:grid;grid-template-columns:minmax(0,1fr) auto 15px;gap:9px;align-items:center;text-align:left}.ri-competition-fixtures>button>span{min-width:0;display:grid;gap:3px}.ri-competition-fixtures small{font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}.ri-competition-fixtures strong{font:700 11px var(--font-logo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ri-competition-fixtures strong b{color:#93817e;font-weight:700;margin:0 3px}.ri-competition-fixtures time{font:700 11px var(--font-logo);color:var(--ri-gold);white-space:nowrap}
-.ri-competition-table{padding:12px 14px}.ri-competition-table>header,.ri-competition-table>div:not(.ri-empty-state){display:grid;grid-template-columns:22px minmax(0,1fr) 25px 31px 31px;align-items:center;gap:5px;min-height:38px;border-bottom:1px solid rgba(255,196,176,.13);font-size:11px;color:#93817e}.ri-competition-table>header{min-height:28px;font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#4d5256;text-transform:uppercase}.ri-competition-table>div>strong{display:flex;align-items:center;gap:7px;min-width:0;color:#cdbfbc}.ri-competition-table .ri-team-mark{width:25px;height:25px;flex:0 0 25px}.ri-competition-table .ri-team-mark img{width:72%;height:72%}.ri-competition-table>div>strong>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 11px var(--font-logo)}.ri-competition-table>div>span:last-child{color:var(--ri-gold);font-weight:700}
-.ri-popular-players{display:grid;gap:7px;padding:12px 14px}.ri-popular-players>button{border:1px solid var(--ri-line);border-radius:4px;background:#1d1214;color:#f4edeb;min-height:58px;padding:8px;display:grid;grid-template-columns:20px 38px minmax(0,1fr) auto;align-items:center;gap:9px;text-align:left}.ri-popular-players>button>b{font:700 11px var(--font-logo);color:var(--ri-gold);text-align:center}.ri-popular-players>button>img,.ri-popular-players>button>span{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#321f21;display:grid;place-items:center;font:700 11px var(--font-logo)}.ri-popular-players>button>div{min-width:0;display:grid;gap:2px}.ri-popular-players>button>div strong{font:700 11px var(--font-logo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ri-popular-players>button>div small{font-size:11px;color:#93817e}.ri-popular-players>button>em{font:700 11px var(--font-logo);font-style:normal;color:#93817e;white-space:nowrap}
+.ri-competition-sheet{padding-bottom:34px}.ri-competition-head{padding:9px 19px 16px;border-bottom:1px solid var(--ri-line);background:none}.ri-competition-head small{font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}.ri-competition-head h2{margin:5px 0 3px;font:700 1.625rem var(--font-logo);color:#f4edeb}.ri-competition-head span{font-size:var(--ri-fs-label);color:#93817e}.ri-competition-tabs{grid-template-columns:1.2fr .9fr 1.25fr;position:sticky;top:0;z-index:4;background:rgba(18,10,11,.96);backdrop-filter:blur(12px)}.ri-competition-tabs button{font-size:var(--ri-fs-label);white-space:nowrap}
+.ri-competition-fixtures{display:grid;gap:7px;padding:12px 14px}.ri-competition-fixtures>button{width:100%;min-height:58px;border:1px solid var(--ri-line);border-radius:4px;background:#1d1214;color:#f4edeb;padding:10px;display:grid;grid-template-columns:minmax(0,1fr) auto 15px;gap:9px;align-items:center;text-align:left}.ri-competition-fixtures>button>span{min-width:0;display:grid;gap:3px}.ri-competition-fixtures small{font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}.ri-competition-fixtures strong{font:700 var(--ri-fs-label) var(--font-logo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ri-competition-fixtures strong b{color:#93817e;font-weight:700;margin:0 3px}.ri-competition-fixtures time{font:700 var(--ri-fs-label) var(--font-logo);color:var(--ri-gold);white-space:nowrap}
+.ri-competition-table{padding:12px 14px}.ri-competition-table>header,.ri-competition-table>div:not(.ri-empty-state){display:grid;grid-template-columns:22px minmax(0,1fr) 25px 31px 31px;align-items:center;gap:5px;min-height:38px;border-bottom:1px solid rgba(255,196,176,.13);font-size:var(--ri-fs-label);color:#93817e}.ri-competition-table>header{min-height:28px;font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#4d5256;text-transform:uppercase}.ri-competition-table>div>strong{display:flex;align-items:center;gap:7px;min-width:0;color:#cdbfbc}.ri-competition-table .ri-team-mark{width:25px;height:25px;flex:0 0 25px}.ri-competition-table .ri-team-mark img{width:72%;height:72%}.ri-competition-table>div>strong>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 var(--ri-fs-label) var(--font-logo)}.ri-competition-table>div>span:last-child{color:var(--ri-gold);font-weight:700}
+.ri-popular-players{display:grid;gap:7px;padding:12px 14px}.ri-popular-players>button{border:1px solid var(--ri-line);border-radius:4px;background:#1d1214;color:#f4edeb;min-height:58px;padding:8px;display:grid;grid-template-columns:20px 38px minmax(0,1fr) auto;align-items:center;gap:9px;text-align:left}.ri-popular-players>button>b{font:700 var(--ri-fs-label) var(--font-logo);color:var(--ri-gold);text-align:center}.ri-popular-players>button>img,.ri-popular-players>button>span{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#321f21;display:grid;place-items:center;font:700 var(--ri-fs-label) var(--font-logo)}.ri-popular-players>button>div{min-width:0;display:grid;gap:2px}.ri-popular-players>button>div strong{font:700 var(--ri-fs-label) var(--font-logo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ri-popular-players>button>div small{font-size:var(--ri-fs-label);color:#93817e}.ri-popular-players>button>em{font:700 var(--ri-fs-label) var(--font-logo);font-style:normal;color:#93817e;white-space:nowrap}
 
 /* ==========================================================================
    0.5.2 — bildirilen uc gorsel hata + home kart geometrisi.
@@ -67,14 +67,14 @@
    0.5.2 — home kartinin kendisi ("cok bos bu kartlar" + "hangi lig oldugu
    net degil"). Ikisi de olculdu, tahmin degil:
      - sanat alani 282.7px yuksek, kalkanlar 66.9px: %76'si bos.
-     - rankit-next.css:2 `.ri-match-top{font-size:7px}` — lig adi 7 PIKSEL.
+     - rankit-next.css:2 `.ri-match-top{font-size:.4375rem}` — lig adi 7 PIKSEL.
    -------------------------------------------------------------------------- */
 
 /* Lig adi kartin kategori etiketi; 7px'te okunmuyordu. Alt cizgi (dokunulabilir
    oldugunu soyleyen ipucu) kaliyor ama sonuk hale getiriliyor — is artik
    yaziya, punto ve agirliga birakildi. Uzun lig adlari icin tasma emniyeti:
    tarih sabit kalir, lig adi kisalir. */
-.rankit-app .ri-match-top{font-size:10px;color:#ad9c99;gap:11px}
+.rankit-app .ri-match-top{font-size:.625rem;color:#ad9c99;gap:11px}
 .rankit-app .ri-match-top>button:not(:disabled),
 .rankit-app .ri-match-top>span:first-child{color:#f4edeb;font-weight:700;letter-spacing:.11em}
 .rankit-app .ri-match-top>button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration-color:rgba(255,177,27,.28)}
@@ -92,8 +92,8 @@
    calismadi — armalarin uzerine tasip leke gibi duruyordu, o yuzden
    duruyor degil. Bunun yerine alan icerigine gore kisaltildi. */
 .rankit-app .ri-hero-carousel .ri-match-art{height:166px;flex:0 0 auto}
-.rankit-app .ri-hero-carousel .ri-versus small{font-size:11px;letter-spacing:.15em;color:#cdbfbc}
-.rankit-app .ri-hero-carousel .ri-versus strong{font-size:31px;text-shadow:0 4px 18px rgba(0,0,0,.55)}
+.rankit-app .ri-hero-carousel .ri-versus small{font-size:var(--ri-fs-label);letter-spacing:.15em;color:#cdbfbc}
+.rankit-app .ri-hero-carousel .ri-versus strong{font-size:var(--ri-fs-display);text-shadow:0 4px 18px rgba(0,0,0,.55)}
 
 /* Paylas butonu (.ri-card-share, rankit-next.css:2) alt seritteki asama
    yazisinin uzerine biniyordu — olcum: 23px ortusme. Serit artik butona
@@ -106,8 +106,8 @@
    gorunmuyordu, yani gercekte kaybedilen boyut sanildigindan az. */
 .rankit-app .ri-discover-grid .ri-match-art{grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr)}
 .rankit-app .ri-discover-grid .ri-team-mark{width:38px;height:38px;border-radius:12px 12px 14px 14px}
-.rankit-app .ri-discover-grid .ri-versus strong{font-size:19px}
-.rankit-app .ri-discover-grid .ri-versus small{font-size:11px}
+.rankit-app .ri-discover-grid .ri-versus strong{font-size:1.1875rem}
+.rankit-app .ri-discover-grid .ri-versus small{font-size:var(--ri-fs-label)}
 
 /* --------------------------------------------------------------------------
    0.5.2 — olculebilir arayuz borclari (tarayicida denetimle bulundu, goz
@@ -129,32 +129,32 @@
 
 /* <small> tarayicida 0.8em'e kucultuyor: 9px'lik nav yazisi 7.2px olarak
    ciziliyordu. Uygulamanin ANA gezinme etiketleri icin fazla kucuk. */
-.rankit-app .ri-bottom-nav button small{font-size:11px}
+.rankit-app .ri-bottom-nav button small{font-size:var(--ri-fs-label)}
 
 /* Filtre haplari hem 8.5px yaziyla hem 31px yukseklikle geliyordu; ikisi de
    birincil kontrol icin dusuk. Yukseklik 38px'e cikarildi (Android'in 48dp
    onerisine hala yetismiyor ama panelin dikey butcesi sinirli). */
-.rankit-app .ri-filter-pills button{font-size:11px;min-height:38px}
-.rankit-app .ri-filter-heading small{font-size:11px}
-.rankit-app .ri-filter-group > span{font-size:11px}
+.rankit-app .ri-filter-pills button{font-size:var(--ri-fs-label);min-height:38px}
+.rankit-app .ri-filter-heading small{font-size:var(--ri-fs-label)}
+.rankit-app .ri-filter-group > span{font-size:var(--ri-fs-label)}
 /* Kaynak: RankIt Redesign.dc.html #15d; mobil mevcut stil katmaninda. */
-.ri-live-lineup{margin:16px 0 0;color:#f4edeb}.ri-live-lineup-tabs{display:flex;gap:4px;background:#1d1214;border-radius:6px;padding:4px}.ri-live-lineup-tabs button{flex:1;min-width:0;min-height:38px;border:0;border-radius:4px;background:transparent;color:#ad9c99;font:700 12px/1 var(--font-logo);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.ri-live-lineup-tabs button[aria-selected="true"]{background:rgba(255,255,255,.1);color:#f4edeb}
-.ri-live-lineup-label{display:flex;justify-content:space-between;align-items:baseline;gap:9px;padding:16px 2px 9px;font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}.ri-live-lineup-label span{color:#ad9c99;font-size:11px;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ri-live-lineup-card{border-radius:6px;background:#281a1c;border:1px solid rgba(255,196,176,.13);padding:6px 14px 10px}.ri-live-lineup-row{display:flex;align-items:center;gap:11px;min-height:38px}.ri-live-lineup-row+.ri-live-lineup-row{border-top:1px solid rgba(255,196,176,.13)}.ri-live-lineup-row b{flex:0 0 34px;font:700 12px/1 var(--font-logo);color:#93817e}.ri-live-lineup-row strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 12.5px/1 var(--font-logo)}.ri-live-lineup-row small{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#93817e;font-size:11px}.ri-live-lineup-row.came-on b{color:#d43a63}
-.ri-live-lineup-note{border:1px dashed rgba(255,196,176,.19);background:#1d1214;border-radius:6px;padding:14px 15px;margin:14px 0;color:#ad9c99;font-size:12px;line-height:1.45}.ri-live-lineup-cta{width:100%;min-height:48px;border:0;border-radius:4px;background:#ffb11b;color:#17120a;font:700 13px/1 var(--font-logo);letter-spacing:.04em;cursor:pointer}
+.ri-live-lineup{margin:16px 0 0;color:#f4edeb}.ri-live-lineup-tabs{display:flex;gap:4px;background:#1d1214;border-radius:6px;padding:4px}.ri-live-lineup-tabs button{flex:1;min-width:0;min-height:38px;border:0;border-radius:4px;background:transparent;color:#ad9c99;font:700 var(--ri-fs-body)/1 var(--font-logo);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.ri-live-lineup-tabs button[aria-selected="true"]{background:rgba(255,255,255,.1);color:#f4edeb}
+.ri-live-lineup-label{display:flex;justify-content:space-between;align-items:baseline;gap:9px;padding:16px 2px 9px;font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}.ri-live-lineup-label span{color:#ad9c99;font-size:var(--ri-fs-label);letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri-live-lineup-card{border-radius:6px;background:#281a1c;border:1px solid rgba(255,196,176,.13);padding:6px 14px 10px}.ri-live-lineup-row{display:flex;align-items:center;gap:11px;min-height:38px}.ri-live-lineup-row+.ri-live-lineup-row{border-top:1px solid rgba(255,196,176,.13)}.ri-live-lineup-row b{flex:0 0 34px;font:700 var(--ri-fs-body)/1 var(--font-logo);color:#93817e}.ri-live-lineup-row strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 .78125rem/1 var(--font-logo)}.ri-live-lineup-row small{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#93817e;font-size:var(--ri-fs-label)}.ri-live-lineup-row.came-on b{color:#d43a63}
+.ri-live-lineup-note{border:1px dashed rgba(255,196,176,.19);background:#1d1214;border-radius:6px;padding:14px 15px;margin:14px 0;color:#ad9c99;font-size:var(--ri-fs-body);line-height:1.45}.ri-live-lineup-cta{width:100%;min-height:48px;border:0;border-radius:4px;background:#ffb11b;color:#17120a;font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.04em;cursor:pointer}
 
 /* 2f: maç bittikten sonra doğrulanmış olaylar, ev/deplasman tarafıyla. */
-.ri-match-events{margin:18px 0 0}.ri-match-event-list{border:1px solid rgba(255,196,176,.13);border-radius:6px;background:#281a1c;padding:8px 12px}.ri-match-event-teams{display:flex;justify-content:space-between;gap:13px;padding:4px 0 10px;color:#ad9c99;font:500 11px/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase}.ri-match-event{display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);align-items:center;gap:9px;min-height:42px;padding:7px 0;border-top:1px solid rgba(255,196,176,.13)}.ri-match-event>b{text-align:center;color:#cdbfbc;font:700 11px/1 var(--font-logo);font-variant-numeric:tabular-nums}.ri-match-event-detail{display:flex;align-items:center;gap:6px;min-width:0;color:#cdbfbc}.ri-match-event-detail svg{flex:none;color:#ad9c99}.ri-match-event-detail span{min-width:0;overflow-wrap:anywhere;font:500 11px/1.3 var(--font-sans)}.ri-match-event.away .ri-match-event-detail:last-child{justify-content:flex-end}.ri-match-event.away .ri-match-event-detail:last-child span{order:-1;text-align:right}
-.ri-detail-actions .ri-review-cta.secondary{min-height:44px;font-size:11px;white-space:nowrap}
+.ri-match-events{margin:18px 0 0}.ri-match-event-list{border:1px solid rgba(255,196,176,.13);border-radius:6px;background:#281a1c;padding:8px 12px}.ri-match-event-teams{display:flex;justify-content:space-between;gap:13px;padding:4px 0 10px;color:#ad9c99;font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase}.ri-match-event{display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);align-items:center;gap:9px;min-height:42px;padding:7px 0;border-top:1px solid rgba(255,196,176,.13)}.ri-match-event>b{text-align:center;color:#cdbfbc;font:700 var(--ri-fs-label)/1 var(--font-logo);font-variant-numeric:tabular-nums}.ri-match-event-detail{display:flex;align-items:center;gap:6px;min-width:0;color:#cdbfbc}.ri-match-event-detail svg{flex:none;color:#ad9c99}.ri-match-event-detail span{min-width:0;overflow-wrap:anywhere;font:500 var(--ri-fs-label)/1.3 var(--font-sans)}.ri-match-event.away .ri-match-event-detail:last-child{justify-content:flex-end}.ri-match-event.away .ri-match-event-detail:last-child span{order:-1;text-align:right}
+.ri-detail-actions .ri-review-cta.secondary{min-height:44px;font-size:var(--ri-fs-label);white-space:nowrap}
 
 /* BUILD §9 / 2h: Community'de maç öncesi kişisel okuma, puanlama değil.
    Isı renkleri eylem düğmesi olarak kullanılmaz; seçili durum sayı + kenarlık. */
 .ri-appetite-entry{margin:18px 0;border:1px solid rgba(255,196,176,.13);border-radius:6px;background:#281a1c;padding:18px;color:#f4edeb}
-.ri-appetite-entry .ri-block-head{display:flex;justify-content:space-between;gap:13px;font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
-.ri-appetite-entry h2{text-align:left;margin:22px 0 8px;font:700 21px/1.1 var(--font-logo)}
-.ri-appetite-entry p{margin:0;color:#ad9c99;font:400 12px/1.5 var(--font-sans)}
+.ri-appetite-entry .ri-block-head{display:flex;justify-content:space-between;gap:13px;font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
+.ri-appetite-entry h2{text-align:left;margin:22px 0 8px;font:700 var(--ri-fs-headline)/1.1 var(--font-logo)}
+.ri-appetite-entry p{margin:0;color:#ad9c99;font:400 var(--ri-fs-body)/1.5 var(--font-sans)}
 .ri-appetite-choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:20px 0 12px}
-.ri-appetite-choices button{min-width:0;min-height:48px;border:1px solid rgba(255,196,176,.19);border-radius:4px;background:#1d1214;color:#cdbfbc;font:700 17px/1 var(--font-logo);cursor:pointer}
+.ri-appetite-choices button{min-width:0;min-height:48px;border:1px solid rgba(255,196,176,.19);border-radius:4px;background:#1d1214;color:#cdbfbc;font:700 1.0625rem/1 var(--font-logo);cursor:pointer}
 .ri-appetite-choices button[aria-pressed="true"]{border-color:#f4edeb;background:rgba(255,255,255,.12);color:#fff}
 .ri-appetite-choices button:focus-visible{outline:2px solid var(--ri-focus);outline-offset:2px}
 .ri-appetite-choices button:disabled{cursor:wait;opacity:.65}
@@ -162,8 +162,8 @@
 .ri-appetite-entry .ri-appetite-error{margin-top:12px;color:#f5402e}
 /* 15d: canlı kaynak dört yoklamadır yenilenmediyse kırmızı tazelik iddiası yok. */
 .ri-v03-hero .ri-detail-kicker.live.is-stale b{color:#cdbfbc;border-color:rgba(255,196,176,.19);background:rgba(255,255,255,.07);box-shadow:none}
-.ri-crowd-empty{margin:10px 0 2px;color:#ad9c99;font:400 12px/1.5 var(--font-sans)}
-.ri-reviews-count{color:#93817e;font:400 12px/1 var(--font-sans)}
+.ri-crowd-empty{margin:10px 0 2px;color:#ad9c99;font:400 var(--ri-fs-body)/1.5 var(--font-sans)}
+.ri-reviews-count{color:#93817e;font:400 var(--ri-fs-body)/1 var(--font-sans)}
 
 /* ==========================================================================
    §6 dokunma hedefi: "Every target >= 44x44. Filter pills 48."
@@ -219,13 +219,13 @@
 
 /* 3j: gece durumu tek satir. Isi rengi degil, metin — §5.5 isi olcegi
    yalniz puan sayisindan gelir, seri durumu isi degildir. */
-.rankit-app .ri-quick-note{margin:9px 3px 0;font:400 11px/1.45 var(--font-sans);color:#ad9c99}
+.rankit-app .ri-quick-note{margin:9px 3px 0;font:400 var(--ri-fs-label)/1.45 var(--font-sans);color:#ad9c99}
 .rankit-app .ri-quick-note.at-risk{color:#f4edeb}
 
 /* Kesilmis liste kendi kesildigini soyler (§5.4 / HANDOFF §4.10). Bir eylem
    degil, bir bilgi: tiklanacak bir sey yok, o yuzden dugme gibi durmuyor. */
 .rankit-app .ri-find-truncated,
-.rankit-app .ri-alerts-truncated{margin:10px 2px 2px;color:#93817e;font:400 12px/1.45 var(--font-sans)}
+.rankit-app .ri-alerts-truncated{margin:10px 2px 2px;color:#93817e;font:400 var(--ri-fs-body)/1.45 var(--font-sans)}
 
 /* ==========================================================================
    Ekran 15c — inceleme yazma. Görsel kaynak: RankIt Redesign.dc.html#15c,
@@ -243,58 +243,58 @@
   padding:0 16px;border-bottom:1px solid var(--ri-line)}
 .rankit-app .ri-composer-head button{width:44px;height:44px;display:grid;place-items:center;
   border:0;background:none;color:#cdbfbc;margin-left:-10px}
-.rankit-app .ri-composer-head h1{margin:0;font:700 13px/1 var(--font-logo);letter-spacing:.04em}
+.rankit-app .ri-composer-head h1{margin:0;font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.04em}
 .rankit-app .ri-composer-body{flex:1;min-height:0;overflow-y:auto;padding:18px 16px 0;
   display:flex;flex-direction:column}
-.rankit-app .ri-composer-match{margin:0;font:400 12px/1 var(--font-sans);color:#ad9c99}
+.rankit-app .ri-composer-match{margin:0;font:400 var(--ri-fs-body)/1 var(--font-sans);color:#ad9c99}
 .rankit-app .ri-composer-rating{display:flex;align-items:center;gap:9px;margin:7px 0 0;
-  font:400 11.5px/1 var(--font-sans);color:#cdbfbc}
-.rankit-app .ri-composer-classic{font:500 11px/1 var(--font-mono);letter-spacing:.1em;
+  font:400 .71875rem/1 var(--font-sans);color:#cdbfbc}
+.rankit-app .ri-composer-classic{font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;
   color:var(--ri-gold);border:1px solid rgba(255,177,27,.4);border-radius:4px;padding:5px 8px;text-transform:uppercase}
 /* Metin alani: kartin degil, KISININ sesi (§1.5 Outfit). */
 .rankit-app .ri-composer-input{flex:1;min-height:180px;resize:none;margin:16px 0 0;padding:14px;
   border:1px solid var(--ri-line);border-radius:4px;background:#1d1214;color:#f4edeb;
-  font:400 13px/1.65 var(--font-sans);outline:none}
+  font:400 var(--ri-fs-title)/1.65 var(--font-sans);outline:none}
 .rankit-app .ri-composer-input::placeholder{color:#93817e}
 .rankit-app .ri-composer-input:focus-visible{outline:2px solid var(--ri-focus);outline-offset:2px}
 .rankit-app .ri-composer-meter{display:flex;align-items:baseline;justify-content:space-between;
   gap:13px;margin:9px 1px 0}
-.rankit-app .ri-composer-meter span{font:500 11px/1.3 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
-.rankit-app .ri-composer-meter b{font:400 11.5px/1 var(--font-sans);color:#ad9c99;
+.rankit-app .ri-composer-meter span{font:500 var(--ri-fs-label)/1.3 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
+.rankit-app .ri-composer-meter b{font:400 .71875rem/1 var(--font-sans);color:#ad9c99;
   font-variant-numeric:tabular-nums;white-space:nowrap}
 .rankit-app .ri-composer-shield{margin:18px 0;padding:14px;border:1px dashed rgba(255,196,176,.19);
   border-radius:6px;background:#1d1214}
-.rankit-app .ri-composer-shield span{display:block;font:500 11px/1 var(--font-mono);
+.rankit-app .ri-composer-shield span{display:block;font:500 var(--ri-fs-label)/1 var(--font-mono);
   letter-spacing:.1em;color:#93817e;margin-bottom:8px;text-transform:uppercase}
-.rankit-app .ri-composer-shield p{margin:0;font:400 11.5px/1.5 var(--font-sans);color:#ad9c99}
+.rankit-app .ri-composer-shield p{margin:0;font:400 .71875rem/1.5 var(--font-sans);color:#ad9c99}
 .rankit-app .ri-composer-shield b{color:#cdbfbc;font-weight:700}
 .rankit-app .ri-composer-foot{flex:none;padding:12px 16px calc(12px + var(--ri-safe-bottom));
   border-top:1px solid var(--ri-line);background:rgba(18,10,11,.96)}
 /* Bu ekranin tek altini: birincil eylem (§1.2 bolge basina bir altin). */
 .rankit-app .ri-composer-save{width:100%;min-height:52px;border:0;border-radius:6px;
-  background:var(--ri-gold);color:#17120a;font:700 13px/1 var(--font-logo);letter-spacing:.04em}
+  background:var(--ri-gold);color:#17120a;font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.04em}
 .rankit-app .ri-review-trigger strong{white-space:normal;overflow:hidden;display:-webkit-box;
   -webkit-line-clamp:2;-webkit-box-orient:vertical}
 
 /* 2c — Discover üstündeki The Hunt özeti. Yüzde iri, cümle yanında. */
 .rankit-app .ri-hunt-summary{display:flex;align-items:center;gap:13px;margin:0 0 14px;padding:14px 16px;
   border:1px solid var(--ri-line);border-radius:6px;background:#1d1214}
-.rankit-app .ri-hunt-summary>strong{font:700 26px/1 var(--font-logo);color:#f4edeb;
+.rankit-app .ri-hunt-summary>strong{font:700 1.625rem/1 var(--font-logo);color:#f4edeb;
   font-variant-numeric:tabular-nums;flex:none}
 .rankit-app .ri-hunt-summary>span{min-width:0;display:flex;flex-direction:column;gap:4px}
-.rankit-app .ri-hunt-summary small{font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
-.rankit-app .ri-hunt-summary b{font:400 12px/1.4 var(--font-sans);color:#ad9c99;font-weight:400}
+.rankit-app .ri-hunt-summary small{font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
+.rankit-app .ri-hunt-summary b{font:400 var(--ri-fs-body)/1.4 var(--font-sans);color:#ad9c99;font-weight:400}
 
 /* Ayarlar → hesap silme: satır açılınca aynı kartta onay alanı. Kırmızı yalnız
    geri alınamaz eylemin kendisinde; iptal nötr. */
 .rankit-app .ri-delete{display:grid;gap:11px;padding:14px 16px 16px;border-top:1px solid var(--ri-line)}
-.rankit-app .ri-delete strong{font:700 13px/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb}
-.rankit-app .ri-delete p,.rankit-app .ri-delete label{margin:0;font:400 12px/1.45 var(--font-sans);color:#ad9c99}
-.rankit-app .ri-delete input{min-height:44px;border-radius:4px;border:1px solid var(--ri-line);background:#1d1214;color:#f4edeb;padding:0 12px;font:400 14px/1 var(--font-sans)}
+.rankit-app .ri-delete strong{font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb}
+.rankit-app .ri-delete p,.rankit-app .ri-delete label{margin:0;font:400 var(--ri-fs-body)/1.45 var(--font-sans);color:#ad9c99}
+.rankit-app .ri-delete input{min-height:44px;border-radius:4px;border:1px solid var(--ri-line);background:#1d1214;color:#f4edeb;padding:0 12px;font:400 .875rem/1 var(--font-sans)}
 .rankit-app .ri-delete input:focus-visible,.rankit-app .ri-delete button:focus-visible{outline:2px solid var(--ri-focus);outline-offset:2px}
 .rankit-app .ri-delete .ri-delete-error{color:#f5402e}
 .rankit-app .ri-delete-actions{display:flex;gap:9px}
-.rankit-app .ri-delete-actions button{flex:1;min-height:44px;border-radius:4px;background:transparent;font:700 12px/1 var(--font-logo);letter-spacing:.06em;text-transform:uppercase}
+.rankit-app .ri-delete-actions button{flex:1;min-height:44px;border-radius:4px;background:transparent;font:700 var(--ri-fs-body)/1 var(--font-logo);letter-spacing:.06em;text-transform:uppercase}
 .rankit-app .ri-delete-cancel{border:1px solid var(--ri-line);color:#f4edeb}
 .rankit-app .ri-delete-go{border:1px solid #f5402e;color:#f5402e}
 .rankit-app .ri-delete-go:disabled{opacity:.45}
@@ -308,13 +308,13 @@
   justify-content:space-between;gap:11px;border:1px solid var(--ri-line);border-radius:6px;background:#1d1214;color:#f4edeb;text-align:left}
 .rankit-app .ri-games-tile>span{display:flex;align-items:center;justify-content:space-between;color:#93817e}
 .rankit-app .ri-games-tile>span:last-child{flex-direction:column;align-items:flex-start;gap:5px}
-.rankit-app .ri-games-tile strong{font:700 17px/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb}
-.rankit-app .ri-games-tile small{font:500 11px/1.3 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
+.rankit-app .ri-games-tile strong{font:700 1.0625rem/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb}
+.rankit-app .ri-games-tile small{font:500 var(--ri-fs-label)/1.3 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
 .rankit-app .ri-games-row{flex:1 1 auto;display:flex;align-items:center;gap:13px;padding:14px 14px 14px 16px;
   border:1px solid var(--ri-line);border-radius:6px;background:#1d1214;color:#f4edeb;text-align:left}
 .rankit-app .ri-games-row>span{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:4px}
-.rankit-app .ri-games-row small{font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#cdbfbc;text-transform:uppercase}
-.rankit-app .ri-games-row b{font:400 12px/1.4 var(--font-sans);color:#ad9c99}
+.rankit-app .ri-games-row small{font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#cdbfbc;text-transform:uppercase}
+.rankit-app .ri-games-row b{font:400 var(--ri-fs-body)/1.4 var(--font-sans);color:#ad9c99}
 .rankit-app .ri-games-row>svg:last-child{flex:none;color:#93817e}
 .rankit-app .ri-games-tile:focus-visible,.rankit-app .ri-games-row:focus-visible{outline:2px solid var(--ri-focus);outline-offset:2px}
 
@@ -328,8 +328,8 @@
    parlamasi 4i ile gitti (tahtada yok). */
 .rankit-app .ri-brand{gap:10px;min-width:0}
 .rankit-app .ri-brand>svg{filter:none}
-.rankit-app .ri-brand strong{font:700 21px/1 var(--font-logo);letter-spacing:.03em;color:#f4edeb}
-.rankit-app .ri-brand small{font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;margin-top:5px;text-transform:uppercase}
+.rankit-app .ri-brand strong{font:700 var(--ri-fs-headline)/1 var(--font-logo);letter-spacing:.03em;color:#f4edeb}
+.rankit-app .ri-brand small{font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;margin-top:5px;text-transform:uppercase}
 .rankit-app .ri-header i{background:#f5402e;box-shadow:none}
 
 /* ==========================================================================
@@ -348,19 +348,19 @@
 /* 2e toggle: 32px görünür, 44px dokunma (::after). Altın değil — tahtada nötr. */
 .rankit-app .ri-view-toggle{flex:none;display:flex;background:#1d1214;border:1px solid rgba(255,196,176,.13);border-radius:4px;padding:3px}
 .rankit-app .ri-view-toggle button{position:relative;width:auto;height:32px;padding:0 13px;border-radius:4px;background:none;
-  color:#93817e;font:500 11px/1 var(--font-mono);letter-spacing:.1em;white-space:nowrap;text-transform:uppercase}
+  color:#93817e;font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;white-space:nowrap;text-transform:uppercase}
 .rankit-app .ri-view-toggle button::after{content:"";position:absolute;inset:-6px 0}
 .rankit-app .ri-view-toggle button.active{background:rgba(255,255,255,.1);color:#f4edeb}
 .rankit-app .ri-segment.is-tabs{display:flex;gap:26px;margin:0;border-bottom:1px solid rgba(255,196,176,.13)}
 .rankit-app .ri-segment.is-tabs button{min-height:44px;display:flex;align-items:flex-end;padding:0 0 13px;
-  color:#93817e;font:700 13px/1 var(--font-logo);letter-spacing:.06em}
+  color:#93817e;font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.06em}
 .rankit-app .ri-segment.is-tabs button.active{color:var(--ri-gold);box-shadow:inset 0 -2px 0 var(--ri-gold)}
 .rankit-app .ri-segment.is-tabs button.active::after{content:none}
 .rankit-app .ri-diary-meta{display:flex;align-items:center;justify-content:space-between;gap:13px;margin-top:8px}
-.rankit-app .ri-diary-meta>span{min-width:0;font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;
+.rankit-app .ri-diary-meta>span{min-width:0;font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
 .rankit-app .ri-diary-sort{flex:none;min-height:44px;display:inline-flex;align-items:center;gap:4px;padding:0 0 0 12px;
-  border:0;background:none;color:#ad9c99;font:700 11px/1 var(--font-logo);letter-spacing:.06em}
+  border:0;background:none;color:#ad9c99;font:700 var(--ri-fs-label)/1 var(--font-logo);letter-spacing:.06em}
 .rankit-app .ri-diary-sort svg{color:#93817e;transition:transform .16s ease}
 .rankit-app .ri-diary-sort.is-open{color:#f4edeb}
 .rankit-app .ri-diary-sort.is-open svg{transform:rotate(180deg)}
@@ -369,37 +369,37 @@
 .rankit-app .ri-dbar{margin:0 0 14px;padding:12px;border-radius:6px;background:#1d1214;border:1px solid rgba(255,196,176,.13);
   animation:riDbarIn .16s ease-out both}
 @keyframes riDbarIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-.rankit-app .ri-dbar p{margin:0 0 8px;font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
+.rankit-app .ri-dbar p{margin:0 0 8px;font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
 .rankit-app .ri-dbar .ri-diary-filters+p{margin-top:14px}
 .rankit-app .ri-dbar .ri-diary-filters{display:flex;gap:3px;padding:3px;overflow:visible;border-radius:6px;background:#120a0b}
 .rankit-app .ri-dbar .ri-diary-filters button{flex:1 1 0;min-width:0;min-height:48px;padding:0 6px;border:0;border-radius:4px;
-  background:none;box-shadow:none;transform:none;color:#93817e;font:700 11px/1 var(--font-logo);letter-spacing:.06em}
+  background:none;box-shadow:none;transform:none;color:#93817e;font:700 var(--ri-fs-label)/1 var(--font-logo);letter-spacing:.06em}
 .rankit-app .ri-dbar .ri-diary-filters button.active{background:rgba(255,255,255,.1);color:#f4edeb;box-shadow:none;transform:none}
 /* 2d ısı şeridi. Boş gece %22 ve .07; kaydı olup topluluk ısısı olmayan
    gece (§5.5) nötr — renk uydurulmaz. */
 .rankit-app .ri-dstrip{margin:14px 0 18px;padding:16px;border-radius:6px;background:#1d1214;border:1px solid rgba(255,196,176,.13)}
 .rankit-app .ri-dstrip header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:13px}
-.rankit-app .ri-dstrip header span{font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
-.rankit-app .ri-dstrip header strong{font:700 11px/1 var(--font-logo);letter-spacing:.06em;color:#ad9c99}
+.rankit-app .ri-dstrip header span{font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
+.rankit-app .ri-dstrip header strong{font:700 var(--ri-fs-label)/1 var(--font-logo);letter-spacing:.06em;color:#ad9c99}
 .rankit-app .ri-dstrip>div{display:flex;align-items:flex-end;gap:2px;height:36px}
 .rankit-app .ri-dstrip>div>i{flex:1;min-width:0;border-radius:2px;background:rgba(255,255,255,.07)}
 .rankit-app .ri-dstrip>div>i[data-logged]{background:rgba(255,255,255,.3)}
-.rankit-app .ri-dstrip p{margin:9px 0 0;font:400 12px/1.5 var(--font-sans);color:#93817e}
+.rankit-app .ri-dstrip p{margin:9px 0 0;font:400 var(--ri-fs-body)/1.5 var(--font-sans);color:#93817e}
 .rankit-app .ri-dmonth{display:flex;align-items:center;gap:13px;padding:4px 0 13px}
 .rankit-app .ri-dtimeline>div+div .ri-dmonth{padding-top:22px}
-.rankit-app .ri-dmonth span{font:700 13px/1 var(--font-logo);letter-spacing:.1em;text-transform:uppercase;color:#cdbfbc;white-space:nowrap}
+.rankit-app .ri-dmonth span{font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.1em;text-transform:uppercase;color:#cdbfbc;white-space:nowrap}
 .rankit-app .ri-dmonth i{flex:1;height:1px;background:rgba(255,255,255,.09)}
 .rankit-app .ri-drow{display:flex;align-items:center;gap:13px;min-height:72px;border-bottom:1px solid rgba(255,196,176,.13);cursor:pointer}
 .rankit-app .ri-drow-date{width:30px;flex:none;text-align:center}
-.rankit-app .ri-drow-date b{display:block;font:700 21px/1 var(--font-logo);color:#f4edeb}
-.rankit-app .ri-drow-date small{display:block;margin-top:3px;font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
+.rankit-app .ri-drow-date b{display:block;font:700 var(--ri-fs-headline)/1 var(--font-logo);color:#f4edeb}
+.rankit-app .ri-drow-date small{display:block;margin-top:3px;font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
 .rankit-app .ri-drow-text{flex:1;min-width:0}
-.rankit-app .ri-drow-text strong{display:block;font:700 13px/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb;
+.rankit-app .ri-drow-text strong{display:block;font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rankit-app .ri-drow-text>span{display:flex;align-items:center;gap:9px;margin-top:7px}
 .rankit-app .ri-drow-classic{width:11px;height:11px;flex:none;transform:rotate(45deg);border-radius:3px 3px 4px 4px;background:var(--ri-gold)}
 .rankit-app .ri-drow-heat{flex:none;display:flex;align-items:center;gap:7px}
-.rankit-app .ri-drow-heat>b{font:700 11px/1 var(--font-logo);color:#ad9c99;font-variant-numeric:tabular-nums}
+.rankit-app .ri-drow-heat>b{font:700 var(--ri-fs-label)/1 var(--font-logo);color:#ad9c99;font-variant-numeric:tabular-nums}
 .rankit-app .ri-drow-heat>i{width:4px;height:36px;border-radius:2px;background:rgba(255,255,255,.12)}
 .rankit-app .ri-dstars{display:inline-flex;gap:2px}
 .rankit-app .ri-dstar{position:relative;width:11px;height:11px;color:#4d5256}
@@ -410,9 +410,9 @@
 .rankit-app .ri-dlists button{display:flex;align-items:center;gap:13px;min-height:68px;padding:0 14px;border-radius:4px;
   background:#281a1c;border:1px solid rgba(255,196,176,.13);color:inherit;text-align:left}
 .rankit-app .ri-dlists span{flex:1;min-width:0}
-.rankit-app .ri-dlists strong{display:block;font:700 13px/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb;
+.rankit-app .ri-dlists strong{display:block;font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rankit-app .ri-dlists small{display:block;margin-top:6px;font:400 12px/1 var(--font-sans);color:#ad9c99}
+.rankit-app .ri-dlists small{display:block;margin-top:6px;font:400 var(--ri-fs-body)/1 var(--font-sans);color:#ad9c99}
 .rankit-app .ri-dlists svg{flex:none;color:#93817e}
 /* 2e raf: eski .ri-diary-cards>div kutusu (gradyan, kenarlık, çizgi dokusu,
    kesik) yeni kartın ETRAFINA ikinci bir çerçeve çiziyordu. Kart kendi
@@ -454,57 +454,57 @@
 .rankit-app .ri-hunt-head button{width:44px;height:44px;margin-left:-10px;display:grid;place-items:center;
   border:0;background:none;color:#cdbfbc}
 .rankit-app .ri-hunt-body{flex:1;min-height:0;overflow-y:auto;padding:22px 16px 32px}
-.rankit-app .ri-hunt-eyebrow{margin:0;font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
-.rankit-app .ri-hunt-title{margin:8px 0 18px;font:700 31px/1 var(--font-logo);letter-spacing:.02em}
+.rankit-app .ri-hunt-eyebrow{margin:0;font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
+.rankit-app .ri-hunt-title{margin:8px 0 18px;font:700 var(--ri-fs-display)/1 var(--font-logo);letter-spacing:.02em}
 .rankit-app .ri-hunt-ring{position:relative;display:grid;place-items:center;flex:none}
 .rankit-app .ri-hunt-ring>i{position:absolute;inset:0;border-radius:999px}
 .rankit-app .ri-hunt-ring>span{position:relative;font-family:var(--font-logo);font-weight:700;line-height:1;
   font-variant-numeric:tabular-nums}
 .rankit-app .ri-hunt-summary-card{display:flex;align-items:center;gap:16px;padding:16px;margin-bottom:14px;
   border-radius:6px;background:#1d1214;border:1px solid var(--ri-line)}
-.rankit-app .ri-hunt-summary-card strong{display:block;font:700 13px/1 var(--font-logo);letter-spacing:.02em}
-.rankit-app .ri-hunt-summary-card p{margin:7px 0 0;font:400 12px/1.5 var(--font-sans);color:#ad9c99;text-wrap:pretty}
+.rankit-app .ri-hunt-summary-card strong{display:block;font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.02em}
+.rankit-app .ri-hunt-summary-card p{margin:7px 0 0;font:400 var(--ri-fs-body)/1.5 var(--font-sans);color:#ad9c99;text-wrap:pretty}
 .rankit-app .ri-hunt-list{display:flex;flex-direction:column;gap:9px}
 .rankit-app .ri-hunt-row{width:100%;text-align:left;padding:16px;border-radius:6px;background:#281a1c;
   border:1px solid var(--ri-line);color:inherit;font:inherit}
 .rankit-app .ri-hunt-row:disabled{cursor:default}
 .rankit-app .ri-hunt-row-top{display:flex;align-items:center;justify-content:space-between;gap:13px}
 .rankit-app .ri-hunt-row-top>span{min-width:0;display:flex;flex-direction:column}
-.rankit-app .ri-hunt-row strong{font:700 13px/1 var(--font-logo);letter-spacing:.02em}
-.rankit-app .ri-hunt-row small{margin-top:6px;font:400 12px/1.3 var(--font-sans);color:#ad9c99}
+.rankit-app .ri-hunt-row strong{font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.02em}
+.rankit-app .ri-hunt-row small{margin-top:6px;font:400 var(--ri-fs-body)/1.3 var(--font-sans);color:#ad9c99}
 .rankit-app .ri-hunt-row.is-closed strong{color:#ad9c99}
-.rankit-app .ri-hunt-row small.is-note{font-size:12px;line-height:1.5;color:#93817e;text-wrap:pretty}
+.rankit-app .ri-hunt-row small.is-note{font-size:var(--ri-fs-body);line-height:1.5;color:#93817e;text-wrap:pretty}
 .rankit-app .ri-hunt-extra{margin:13px 0 0;padding-top:13px;border-top:1px solid var(--ri-line);
-  font:400 12px/1 var(--font-sans);color:#ad9c99}
-.rankit-app .ri-hunt-extra.is-reward{font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:var(--ri-gold);text-transform:uppercase}
+  font:400 var(--ri-fs-body)/1 var(--font-sans);color:#ad9c99}
+.rankit-app .ri-hunt-extra.is-reward{font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:var(--ri-gold);text-transform:uppercase}
 .rankit-app .ri-hunt-extra.is-done{color:var(--ri-green)}
 
 /* 2n */
 .rankit-app .ri-coll-head{display:flex;align-items:center;gap:16px}
 .rankit-app .ri-coll-count{flex:none;display:flex;flex-direction:column;align-items:center;min-width:64px}
-.rankit-app .ri-coll-count strong{font:700 44px/1 var(--font-logo);font-variant-numeric:tabular-nums}
-.rankit-app .ri-coll-count span{margin-top:4px;font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
-.rankit-app .ri-coll-title{margin:6px 0 0;font:700 26px/1.05 var(--font-logo);letter-spacing:.02em;text-wrap:balance}
-.rankit-app .ri-coll-sentence{margin:16px 0 22px;font:400 13px/1.55 var(--font-sans);color:#cdbfbc;text-wrap:pretty}
+.rankit-app .ri-coll-count strong{font:700 2.75rem/1 var(--font-logo);font-variant-numeric:tabular-nums}
+.rankit-app .ri-coll-count span{margin-top:4px;font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
+.rankit-app .ri-coll-title{margin:6px 0 0;font:700 1.625rem/1.05 var(--font-logo);letter-spacing:.02em;text-wrap:balance}
+.rankit-app .ri-coll-sentence{margin:16px 0 22px;font:400 var(--ri-fs-title)/1.55 var(--font-sans);color:#cdbfbc;text-wrap:pretty}
 .rankit-app .ri-coll-section{display:flex;align-items:baseline;justify-content:space-between;margin:18px 2px 9px}
-.rankit-app .ri-coll-section span{font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
-.rankit-app .ri-coll-section small{font:400 11px/1 var(--font-sans);color:#93817e}
+.rankit-app .ri-coll-section span{font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
+.rankit-app .ri-coll-section small{font:400 var(--ri-fs-label)/1 var(--font-sans);color:#93817e}
 .rankit-app .ri-coll-rows{border-radius:6px;background:#281a1c;border:1px solid var(--ri-line);overflow:hidden}
 .rankit-app .ri-coll-row{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;
   gap:13px;padding:0 14px;border:0;background:none;color:#f4edeb;text-align:left;font:inherit}
 .rankit-app .ri-coll-row+.ri-coll-row{border-top:1px solid rgba(255,196,176,.13)}
 .rankit-app .ri-coll-row strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  font:700 13px/1 var(--font-logo);letter-spacing:.02em}
-.rankit-app .ri-coll-row b{font:700 13px/1 var(--font-logo);font-variant-numeric:tabular-nums;color:#cdbfbc}
-.rankit-app .ri-coll-row small{flex:none;font:400 12px/1 var(--font-sans);color:#ad9c99}
+  font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.02em}
+.rankit-app .ri-coll-row b{font:700 var(--ri-fs-title)/1 var(--font-logo);font-variant-numeric:tabular-nums;color:#cdbfbc}
+.rankit-app .ri-coll-row small{flex:none;font:400 var(--ri-fs-body)/1 var(--font-sans);color:#ad9c99}
 .rankit-app .ri-coll-row.is-open{color:#f4edeb}
 .rankit-app .ri-coll-row.is-open svg{color:#93817e}
 .rankit-app .ri-coll-next{width:100%;margin-top:18px;padding:16px;display:flex;flex-direction:column;gap:6px;
   text-align:left;border-radius:6px;background:#281a1c;border:1px solid rgba(255,196,176,.19);color:#f4edeb}
-.rankit-app .ri-coll-next small{font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#cdbfbc;text-transform:uppercase}
-.rankit-app .ri-coll-next strong{font:700 17px/1.1 var(--font-logo);letter-spacing:.02em}
+.rankit-app .ri-coll-next small{font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#cdbfbc;text-transform:uppercase}
+.rankit-app .ri-coll-next strong{font:700 1.0625rem/1.1 var(--font-logo);letter-spacing:.02em}
 .rankit-app .ri-coll-note{margin:18px 2px 0;padding:14px;border:1px dashed rgba(255,196,176,.19);border-radius:6px;
-  font:400 12px/1.5 var(--font-sans);color:#ad9c99}
+  font:400 var(--ri-fs-body)/1.5 var(--font-sans);color:#ad9c99}
 .rankit-app .ri-hunt-row:focus-visible,.rankit-app .ri-coll-row:focus-visible,
 .rankit-app .ri-coll-next:focus-visible{outline:2px solid var(--ri-focus);outline-offset:2px}
 
@@ -528,14 +528,14 @@
 @media (prefers-reduced-motion:reduce){.rankit-app .ri-drawer,.rankit-app .ri-drawer-scrim{animation:none}}
 .rankit-app .ri-drawer-head{flex:none;height:64px;display:flex;align-items:center;justify-content:space-between;
   padding:0 18px;border-bottom:1px solid var(--ri-line)}
-.rankit-app .ri-drawer-head span{font:700 13px/1 var(--font-logo);letter-spacing:.1em;text-transform:uppercase;color:#f4edeb}
+.rankit-app .ri-drawer-head span{font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.1em;text-transform:uppercase;color:#f4edeb}
 .rankit-app .ri-drawer-head button{width:44px;height:44px;margin-right:-11px;display:grid;place-items:center;
   border:0;background:none;color:#cdbfbc}
 .rankit-app .ri-drawer-body{flex:1;min-height:0;overflow-y:auto;padding:18px}
-.rankit-app .ri-drawer-eyebrow{margin:0 0 13px;font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
+.rankit-app .ri-drawer-eyebrow{margin:0 0 13px;font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
 .rankit-app .ri-drawer-pills{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:26px}
 .rankit-app .ri-drawer-pills button{height:48px;padding:0 16px;display:flex;align-items:center;border:0;border-radius:4px;
-  background:#1d1214;color:#cdbfbc;font:700 12px/1 var(--font-logo);letter-spacing:.06em}
+  background:#1d1214;color:#cdbfbc;font:700 var(--ri-fs-body)/1 var(--font-logo);letter-spacing:.06em}
 .rankit-app .ri-drawer-pills button.on{background:var(--ri-gold);color:#17120a}
 /* Isı kaydırıcısı: yerel range, görünüm tahtadan. 44px dokunma yüksekliği
    izin kendisinden (8px) bağımsız. */
@@ -553,20 +553,20 @@
 .rankit-app .ri-drawer-heat input::-moz-range-thumb{width:28px;height:28px;border-radius:999px;background:#f4edeb;
   border:3px solid #321f21;cursor:pointer}
 .rankit-app .ri-drawer-heat input:focus-visible{outline:2px solid var(--ri-focus);outline-offset:2px}
-.rankit-app .ri-drawer-sentence{margin:0 0 26px;font:400 12px/1.5 var(--font-sans);color:#ad9c99}
+.rankit-app .ri-drawer-sentence{margin:0 0 26px;font:400 var(--ri-fs-body)/1.5 var(--font-sans);color:#ad9c99}
 .rankit-app .ri-drawer-sentence b{font-weight:500}
 .rankit-app .ri-drawer-selects{display:grid;gap:9px}
 .rankit-app .ri-drawer-selects label{display:grid;gap:6px}
-.rankit-app .ri-drawer-selects span{font:400 11px/1 var(--font-sans);color:#ad9c99}
+.rankit-app .ri-drawer-selects span{font:400 var(--ri-fs-label)/1 var(--font-sans);color:#ad9c99}
 .rankit-app .ri-drawer-selects select{min-height:44px;padding:0 12px;border-radius:4px;border:1px solid var(--ri-line);
-  background:#1d1214;color:#f4edeb;font:400 13px/1 var(--font-sans)}
+  background:#1d1214;color:#f4edeb;font:400 var(--ri-fs-title)/1 var(--font-sans)}
 .rankit-app .ri-drawer-foot{flex:none;display:flex;align-items:center;gap:9px;
   padding:18px 18px calc(18px + var(--ri-safe-bottom));border-top:1px solid var(--ri-line)}
 .rankit-app .ri-drawer-show{flex:1;height:48px;border:0;border-radius:4px;background:var(--ri-gold);color:#17120a;
-  font:700 13px/1 var(--font-logo);letter-spacing:.06em}
+  font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.06em}
 .rankit-app .ri-drawer-show:disabled{background:#1d1214;color:#93817e}
 .rankit-app .ri-drawer-clear{flex:none;min-height:44px;padding:0 4px;border:0;background:none;color:#ad9c99;
-  font:700 11px/1 var(--font-logo);letter-spacing:.08em;text-transform:uppercase}
+  font:700 var(--ri-fs-label)/1 var(--font-logo);letter-spacing:.08em;text-transform:uppercase}
 .rankit-app .ri-drawer-pills button:focus-visible,.rankit-app .ri-drawer-show:focus-visible,
 .rankit-app .ri-drawer-clear:focus-visible,.rankit-app .ri-drawer-head button:focus-visible{outline:2px solid var(--ri-focus);outline-offset:2px}
 
@@ -577,9 +577,9 @@
   border:0;border-radius:4px;background:none;color:#cdbfbc}
 .rankit-app .ri-filter-trigger.is-active{color:var(--ri-gold)}
 .rankit-app .ri-filter-trigger b{position:absolute;top:5px;right:4px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;
-  display:grid;place-items:center;background:var(--ri-gold);color:#17120a;font:700 11px/1 var(--font-logo)}
+  display:grid;place-items:center;background:var(--ri-gold);color:#17120a;font:700 var(--ri-fs-label)/1 var(--font-logo)}
 .rankit-app .ri-filter-trigger:focus-visible{outline:2px solid var(--ri-focus);outline-offset:2px}
-.rankit-app .ri-discover-count{flex:none;font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;white-space:nowrap;text-transform:uppercase}
+.rankit-app .ri-discover-count{flex:none;font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;white-space:nowrap;text-transform:uppercase}
 
 /* ==========================================================================
    2j — Skin secici. Kaynak `RankIt Redesign.dc.html#2j` + `#4d`.
@@ -597,13 +597,13 @@
   align-items:center;padding:0 15px}
 .rankit-app .ri-skins-head button{width:44px;height:44px;display:grid;place-items:center;border:0;
   background:none;color:#cdbfbc;border-radius:4px}
-.rankit-app .ri-skins-head h1{margin:0;text-align:center;font:700 13px/1 var(--font-logo);letter-spacing:.1em;
+.rankit-app .ri-skins-head h1{margin:0;text-align:center;font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.1em;
   text-transform:uppercase;color:#f4edeb}
 .rankit-app .ri-skins-body{flex:1;min-height:0;overflow-y:auto;padding:0 26px 18px}
 .rankit-app .ri-skins-tabs{display:flex;gap:4px;padding:4px;margin-bottom:18px;border-radius:6px;
   background:#321f21;border:1px solid rgba(255,196,176,.13)}
 .rankit-app .ri-skins-tabs button{flex:1;height:44px;border:0;border-radius:4px;background:none;
-  font:700 12px/1 var(--font-logo);letter-spacing:.06em;color:#93817e;font-variant-numeric:tabular-nums}
+  font:700 var(--ri-fs-body)/1 var(--font-logo);letter-spacing:.06em;color:#93817e;font-variant-numeric:tabular-nums}
 .rankit-app .ri-skins-tabs button.on{background:rgba(255,255,255,.1);color:#f4edeb}
 .rankit-app .ri-skins-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
 .rankit-app .ri-skin-tile{display:block;min-width:0;padding:0;border:0;background:none;text-align:center;
@@ -621,28 +621,28 @@
 .rankit-app .ri-skin-thumb>i{position:absolute;inset:0;pointer-events:none}
 .rankit-app .ri-skin-thumb>i.ri-skin-tear{inset:auto 0 auto 0;height:0;border-top:1px dashed}
 .rankit-app .ri-skin-eyebrow{position:relative;display:block;padding:9px 10px 0;overflow:hidden;white-space:nowrap;
-  text-overflow:ellipsis;font:500 11px/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase}
-.rankit-app .ri-skin-eyebrow.is-ruled{margin:0 10px;padding:9px 0 6px;border-bottom:1px solid;font-size:11px;letter-spacing:.16em}
-.rankit-app .ri-skin-score{position:absolute;left:10px;bottom:9px;font:700 22px/1 var(--font-logo);white-space:nowrap}
-.rankit-app .ri-skin-report{position:relative;display:block;padding:11px 10px 0;font:700 19px/1.05 var(--font-logo)}
+  text-overflow:ellipsis;font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase}
+.rankit-app .ri-skin-eyebrow.is-ruled{margin:0 10px;padding:9px 0 6px;border-bottom:1px solid;font-size:var(--ri-fs-label);letter-spacing:.16em}
+.rankit-app .ri-skin-score{position:absolute;left:10px;bottom:9px;font:700 1.375rem/1 var(--font-logo);white-space:nowrap}
+.rankit-app .ri-skin-report{position:relative;display:block;padding:11px 10px 0;font:700 1.1875rem/1.05 var(--font-logo)}
 .rankit-app .ri-skin-locked{background:#281a1c;border:1px solid rgba(255,196,176,.13)}
 .rankit-app .ri-skin-locked>i{position:absolute;inset:0;opacity:.3}
 .rankit-app .ri-skin-locked>div{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:7px;
   background:rgba(18,10,11,.5);color:#ad9c99;text-align:center}
-.rankit-app .ri-skin-locked>div>span{font:500 11px/1.4 var(--font-mono);letter-spacing:.1em;text-transform:uppercase}
-.rankit-app .ri-skin-name{display:block;margin-top:9px;font:700 11px/1 var(--font-logo);letter-spacing:.06em;color:#cdbfbc;
+.rankit-app .ri-skin-locked>div>span{font:500 var(--ri-fs-label)/1.4 var(--font-mono);letter-spacing:.1em;text-transform:uppercase}
+.rankit-app .ri-skin-name{display:block;margin-top:9px;font:700 var(--ri-fs-label)/1 var(--font-logo);letter-spacing:.06em;color:#cdbfbc;
   overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .rankit-app .ri-skin-tile.is-selected .ri-skin-name{color:var(--ri-gold)}
 .rankit-app .ri-skin-tile.is-locked .ri-skin-name{color:#93817e}
 .rankit-app .ri-skin-tile:focus-visible,.rankit-app .ri-skins-tabs button:focus-visible,
 .rankit-app .ri-skins-head button:focus-visible,.rankit-app .ri-skins-apply:focus-visible{outline:2px solid var(--ri-focus);outline-offset:2px}
 .rankit-app .ri-skins-note{margin:18px 0 0;padding:13px 14px;border-radius:6px;background:#321f21;
-  border:1px solid rgba(255,196,176,.13);font:400 12px/1.5 var(--font-sans);color:#ad9c99;text-wrap:pretty}
-.rankit-app .ri-skins-empty{margin:24px 0;text-align:center;font:400 13px/1.5 var(--font-sans);color:#ad9c99}
+  border:1px solid rgba(255,196,176,.13);font:400 var(--ri-fs-body)/1.5 var(--font-sans);color:#ad9c99;text-wrap:pretty}
+.rankit-app .ri-skins-empty{margin:24px 0;text-align:center;font:400 var(--ri-fs-title)/1.5 var(--font-sans);color:#ad9c99}
 .rankit-app .ri-skins-foot{flex:none;padding:0 26px 26px}
-.rankit-app .ri-skins-failure{margin:0 0 10px;font:400 12px/1.45 var(--font-sans);color:#f5402e;text-align:center}
+.rankit-app .ri-skins-failure{margin:0 0 10px;font:400 var(--ri-fs-body)/1.45 var(--font-sans);color:#f5402e;text-align:center}
 .rankit-app .ri-skins-apply{width:100%;height:48px;border:0;border-radius:6px;background:var(--ri-gold);color:#17120a;
-  font:700 13px/1 var(--font-logo);letter-spacing:.06em}
+  font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.06em}
 .rankit-app .ri-skins-apply:disabled{opacity:.55}
 
 /* 6a dorduncu satir — "TURF UNLOCKED ... Use it" (6a / 4i: "the unlock is
@@ -655,10 +655,10 @@
 .rankit-app .ri-result-unlock .ri-unlock-swatch>b{position:absolute;top:3.5px;right:-1.5px;width:9.9px;height:1px;
   background:var(--ri-gold);transform:rotate(45deg)}
 .rankit-app .ri-result-unlock>div:nth-child(2){flex:1;min-width:0}
-.rankit-app .ri-result-unlock strong{display:block;font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:var(--ri-gold);text-transform:uppercase}
-.rankit-app .ri-result-unlock p{margin:7px 0 0;font:400 11.5px/1.45 var(--font-sans);color:#ad9c99;text-wrap:pretty}
+.rankit-app .ri-result-unlock strong{display:block;font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:var(--ri-gold);text-transform:uppercase}
+.rankit-app .ri-result-unlock p{margin:7px 0 0;font:400 .71875rem/1.45 var(--font-sans);color:#ad9c99;text-wrap:pretty}
 .rankit-app .ri-result-unlock button{flex:none;min-height:44px;padding:0 4px;border:0;background:none;
-  font:700 11px/1 var(--font-logo);letter-spacing:.09em;text-transform:uppercase;color:#cdbfbc}
+  font:700 var(--ri-fs-label)/1 var(--font-logo);letter-spacing:.09em;text-transform:uppercase;color:#cdbfbc}
 .rankit-app .ri-result-unlock button:focus-visible{outline:2px solid var(--ri-focus);outline-offset:2px}
 
 /* 2n — bu kulup sezonunu bitirmek ligin skinini acar. */
@@ -666,7 +666,7 @@
   background:#1d1214;border:1px solid var(--ri-line)}
 .rankit-app .ri-coll-reward>i{position:relative;width:26px;height:33px;flex:none;border-radius:5px;opacity:.6;
   clip-path:polygon(0 0,calc(100% - 5px) 0,100% 5px,100% 100%,5px 100%,0 calc(100% - 5px))}
-.rankit-app .ri-coll-reward span{font:500 11px/1.4 var(--font-mono);letter-spacing:.1em;color:#ad9c99;text-transform:uppercase}
+.rankit-app .ri-coll-reward span{font:500 var(--ri-fs-label)/1.4 var(--font-mono);letter-spacing:.1em;color:#ad9c99;text-transform:uppercase}
 .rankit-app .ri-coll-reward.is-owned span{color:#93817e}
 
 /* ==========================================================================
@@ -681,8 +681,8 @@
   border-radius:6px;background:#1d1214;border:1px solid rgba(255,196,176,.13);color:#3fb08c}
 .rankit-app .ri-shield-row svg{flex:none}
 .rankit-app .ri-shield-row span{flex:1;min-width:0}
-.rankit-app .ri-shield-row strong{display:block;font:700 13px/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb}
-.rankit-app .ri-shield-row small{display:block;margin-top:5px;font:400 12px/1 var(--font-sans);color:#ad9c99}
+.rankit-app .ri-shield-row strong{display:block;font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb}
+.rankit-app .ri-shield-row small{display:block;margin-top:5px;font:400 var(--ri-fs-body)/1 var(--font-sans);color:#ad9c99}
 .rankit-app .ri-shield-row button{position:relative;flex:none;width:46px;height:28px;padding:3px;border:0;border-radius:999px;
   background:#3fb08c;display:flex;justify-content:flex-end}
 .rankit-app .ri-shield-row button::after{content:"";position:absolute;inset:-8px -2px}
@@ -697,23 +697,23 @@
    ========================================================================== */
 .rankit-app .ri-home-hero{margin-top:4px}
 .rankit-app .ri-label-row{display:flex;align-items:center;justify-content:space-between;gap:13px;padding:4px 0 0}
-.rankit-app .ri-label-row span{font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
+.rankit-app .ri-label-row span{font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
 .rankit-app .ri-label-row button{min-height:44px;padding:0 0 0 12px;border:0;background:none;color:#ad9c99;
-  font:700 11px/1 var(--font-logo);letter-spacing:.06em}
+  font:700 var(--ri-fs-label)/1 var(--font-logo);letter-spacing:.06em}
 .rankit-app .ri-tonight-list{display:grid;gap:11px}
 .rankit-app .ri-tonight-row{position:relative;display:flex;align-items:center;gap:13px;min-height:64px;padding:0 16px 0 10px;
   border-radius:6px;background:#281a1c;border:1px solid rgba(255,196,176,.13);color:inherit;text-align:left;overflow:hidden}
 .rankit-app .ri-tonight-row.is-live::before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:3px;
   border-radius:0 3px 3px 0;background:#f5402e}
 .rankit-app .ri-tonight-row>span{flex:1;min-width:0}
-.rankit-app .ri-tonight-row strong{display:block;font:700 13px/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb;
+.rankit-app .ri-tonight-row strong{display:block;font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rankit-app .ri-tonight-row small{display:flex;align-items:center;gap:6px;margin-top:6px;font:500 11px/1 var(--font-mono);
+.rankit-app .ri-tonight-row small{display:flex;align-items:center;gap:6px;margin-top:6px;font:500 var(--ri-fs-label)/1 var(--font-mono);
   letter-spacing:.1em;color:#93817e;text-transform:uppercase}
 .rankit-app .ri-tonight-row.is-live small{color:#f5402e}
 .rankit-app .ri-tonight-row small i{width:5px;height:5px;border-radius:999px;background:#f5402e;animation:riLiveDot 1.4s ease-in-out infinite}
 @keyframes riLiveDot{0%,100%{opacity:1}50%{opacity:.25}}
-.rankit-app .ri-tonight-row b{flex:none;font:700 11px/1 var(--font-logo);letter-spacing:.06em;color:#ad9c99}
+.rankit-app .ri-tonight-row b{flex:none;font:700 var(--ri-fs-label)/1 var(--font-logo);letter-spacing:.06em;color:#ad9c99}
 .rankit-app :is(.ri-tonight-row,.ri-label-row button):focus-visible{outline:2px solid var(--ri-focus);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.rankit-app .ri-tonight-row small i{animation:none}}
 
@@ -733,26 +733,26 @@
 .rankit-app .ri-fcard.is-collection .ri-fcard-head{padding:0}
 .rankit-app .ri-fcard-avatar{width:31px;height:31px;flex:none;border-radius:999px;display:grid;place-items:center;
   background:#321f21;border:1px solid rgba(255,196,176,.13);
-  font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#cdbfbc;text-transform:uppercase}
+  font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#cdbfbc;text-transform:uppercase}
 .rankit-app .ri-fcard-who{flex:1;min-width:0}
-.rankit-app .ri-fcard-who strong{display:block;font:700 12px/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb;
+.rankit-app .ri-fcard-who strong{display:block;font:700 var(--ri-fs-body)/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rankit-app .ri-fcard-who small{display:block;margin-top:5px;font:400 12px/1 var(--font-sans);color:#93817e}
+.rankit-app .ri-fcard-who small{display:block;margin-top:5px;font:400 var(--ri-fs-body)/1 var(--font-sans);color:#93817e}
 .rankit-app .ri-fcard-card{padding:0 14px;min-width:0}
 .rankit-app .ri-fcard-card>[data-match-card]{min-height:174px}
-.rankit-app .ri-fcard-review{margin:0;padding:13px 14px 0;font:400 12px/1.5 var(--font-sans);color:#cdbfbc;text-wrap:pretty}
+.rankit-app .ri-fcard-review{margin:0;padding:13px 14px 0;font:400 var(--ri-fs-body)/1.5 var(--font-sans);color:#cdbfbc;text-wrap:pretty}
 .rankit-app .ri-fcard-gate{padding:0 14px 14px}
 .rankit-app .ri-fcard-actions{display:flex;align-items:center;gap:18px;padding:9px 14px 13px}
-.rankit-app .ri-fcard-actions>span{display:flex;align-items:center;gap:7px;height:44px;font:700 12px/1 var(--font-logo);color:#ad9c99}
+.rankit-app .ri-fcard-actions>span{display:flex;align-items:center;gap:7px;height:44px;font:700 var(--ri-fs-body)/1 var(--font-logo);color:#ad9c99}
 .rankit-app .ri-fcard-respect{flex:none;width:13px;height:13px;transform:rotate(45deg);border:1.5px solid #ad9c99;
   border-radius:3.8px 3.8px 4.4px 4.4px}
 .rankit-app .ri-fcard-closed{display:flex;align-items:center;gap:13px;margin-top:13px;padding-top:13px;border-top:1px solid rgba(255,196,176,.13)}
-.rankit-app .ri-fcard-closed p{margin:0;font:400 12px/1.5 var(--font-sans);color:#cdbfbc;text-wrap:pretty}
+.rankit-app .ri-fcard-closed p{margin:0;font:400 var(--ri-fs-body)/1.5 var(--font-sans);color:#cdbfbc;text-wrap:pretty}
 .rankit-app .ri-fcard-closed strong{font-weight:500;color:#f4edeb}
 .rankit-app .ri-fcard-ring{position:relative;width:40px;height:40px;flex:none;display:grid;place-items:center}
 .rankit-app .ri-fcard-ring i{position:absolute;inset:0;border-radius:999px}
 .rankit-app .ri-fcard-ring i+i{inset:4px;background:#281a1c}
-.rankit-app .ri-fcard-ring b{position:relative;font:700 11px/1 var(--font-logo);color:#f4edeb}
+.rankit-app .ri-fcard-ring b{position:relative;font:700 var(--ri-fs-label)/1 var(--font-logo);color:#f4edeb}
 .rankit-app .ri-fcard:focus-visible{outline:2px solid var(--ri-focus);outline-offset:2px}
 
 /* 3f bildirim avatari: `.ri-alert-body>span` (0,1,1) avatarin kendi grid
@@ -776,19 +776,19 @@
    ========================================================================== */
 .rankit-app .ri-competition-sheet{background:#321f21}
 .rankit-app .ri-competition-head{padding:4px 44px 0 0;border:0;background:none;text-align:left}
-.rankit-app .ri-competition-head small{display:block;font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
-.rankit-app .ri-competition-head h2{margin:9px 0 0;text-align:left;font:700 31px/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb}
-.rankit-app .ri-competition-head span{display:block;margin-top:9px;font:400 12px/1 var(--font-sans);color:#ad9c99}
+.rankit-app .ri-competition-head small{display:block;font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#93817e;text-transform:uppercase}
+.rankit-app .ri-competition-head h2{margin:9px 0 0;text-align:left;font:700 var(--ri-fs-display)/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb}
+.rankit-app .ri-competition-head span{display:block;margin-top:9px;font:400 var(--ri-fs-body)/1 var(--font-sans);color:#ad9c99}
 .rankit-app .ri-competition-tabs{display:flex;gap:26px;margin:0 -20px;padding:18px 20px 0;background:#321f21;
   border-bottom:1px solid rgba(255,196,176,.13);backdrop-filter:none}
 .rankit-app .ri-competition-tabs button{flex:none;min-height:44px;display:flex;align-items:flex-end;padding:0 0 13px;border:0;
-  background:none;color:#93817e;font:700 13px/1 var(--font-logo);letter-spacing:.06em;white-space:nowrap}
+  background:none;color:#93817e;font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.06em;white-space:nowrap}
 .rankit-app .ri-competition-tabs button.active{color:var(--ri-gold);box-shadow:inset 0 -2px 0 var(--ri-gold)}
 .rankit-app .ri-competition-tabs button::after{content:none}
 .rankit-app .ri-competition-table{padding:0}
 .rankit-app .ri-competition-table>header,
 .rankit-app .ri-competition-table>div:not(.ri-empty-state){grid-template-columns:24px minmax(0,1fr) 28px 34px 34px;gap:0}
-.rankit-app .ri-competition-table>header{min-height:0;padding:13px 0 9px;border:0;font:500 11px/1 var(--font-mono);
+.rankit-app .ri-competition-table>header{min-height:0;padding:13px 0 9px;border:0;font:500 var(--ri-fs-label)/1 var(--font-mono);
   letter-spacing:.1em;color:#93817e;text-transform:uppercase}
 .rankit-app .ri-competition-table>header>strong{padding-left:44px;font:inherit;color:inherit}
 .rankit-app .ri-competition-table>header>span:nth-child(3),
@@ -798,18 +798,18 @@
 .rankit-app .ri-competition-table>header>span:last-child,
 .rankit-app .ri-competition-table>div>span:last-child{text-align:right}
 .rankit-app .ri-competition-table>div:not(.ri-empty-state){min-height:52px;border-top:1px solid rgba(255,196,176,.13);border-bottom:0}
-.rankit-app .ri-competition-table>div>span{font:700 12px/1 var(--font-logo);color:#cdbfbc}
-.rankit-app .ri-competition-table>div>span:first-child{font-size:13px;color:#f4edeb}
-.rankit-app .ri-competition-table>div>span:last-child{font-size:15px;font-weight:700;color:#f4edeb}
+.rankit-app .ri-competition-table>div>span{font:700 var(--ri-fs-body)/1 var(--font-logo);color:#cdbfbc}
+.rankit-app .ri-competition-table>div>span:first-child{font-size:var(--ri-fs-title);color:#f4edeb}
+.rankit-app .ri-competition-table>div>span:last-child{font-size:.9375rem;font-weight:700;color:#f4edeb}
 .rankit-app .ri-competition-table>div>strong{gap:0;color:#f4edeb}
 .rankit-app .ri-competition-table>div>strong>[data-shield-footprint]{width:44px!important;height:44px!important}
-.rankit-app .ri-competition-table>div>strong>b{font:700 13px/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb}
+.rankit-app .ri-competition-table>div>strong>b{font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.02em;color:#f4edeb}
 
 /* 2a / 4g kelime markasi: "RANK" + altin "IT" (iki tahtada da). */
 .rankit-app .ri-brand strong span,.ri-first-brand strong span{color:var(--ri-gold,#ffb11b)}
 .ri-first-brand{flex-direction:column;align-items:center;gap:7px}
 .ri-first-brand>span{display:flex;align-items:center;gap:9px}
-.ri-first-brand strong{font:700 21px/1 var(--font-logo);letter-spacing:.03em;color:#f4edeb}
+.ri-first-brand strong{font:700 var(--ri-fs-headline)/1 var(--font-logo);letter-spacing:.03em;color:#f4edeb}
 
 /* ==========================================================================
    2f / 2g / 15a — maç sayfasının başı. Tahta: düz #1a1b1e zemin (çizgili
@@ -822,35 +822,35 @@
 .rankit-app .ri-match-sheet .ri-v03-hero.is-2f{margin:0 -20px;padding:6px 20px 18px;background:none;overflow:visible}
 .rankit-app .ri-match-sheet .ri-v03-hero.is-2f::after{content:none}
 .rankit-app .ri-match-sheet .is-2f .ri-detail-kicker{margin:0 44px 16px;display:block;text-align:center;
-  font:500 11px/1.4 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:#93817e}
+  font:500 var(--ri-fs-label)/1.4 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:#93817e}
 .rankit-app .ri-match-sheet .is-2f .ri-kicker-comp{color:inherit;text-align:center;text-transform:inherit}
 .rankit-app .ri-match-sheet .is-2f .ri-detail-teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:9px}
 .rankit-app .ri-match-sheet .is-2f .ri-v03-team{display:grid;place-items:center;grid-template-rows:none}
 .rankit-app .ri-match-sheet .is-2f .ri-v03-score{height:auto;gap:11px}
-.rankit-app .ri-match-sheet .is-2f .ri-v03-score>strong{min-height:0;font:700 46px/1 var(--font-logo);color:#fff}
+.rankit-app .ri-match-sheet .is-2f .ri-v03-score>strong{min-height:0;font:700 2.875rem/1 var(--font-logo);color:#fff}
 .rankit-app .ri-status-pill{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:4px;
-  background:rgba(0,0,0,.42);border:1px solid rgba(255,196,176,.19);font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:#f4edeb;white-space:nowrap;text-transform:uppercase}
+  background:rgba(0,0,0,.42);border:1px solid rgba(255,196,176,.19);font:500 var(--ri-fs-label)/1 var(--font-mono);letter-spacing:.1em;color:#f4edeb;white-space:nowrap;text-transform:uppercase}
 .rankit-app .ri-status-pill.live{color:#f5402e;border-color:rgba(245,64,46,.45)}
 .rankit-app .ri-status-pill.live.is-stale{color:#cdbfbc;border-color:rgba(255,196,176,.19)}
 .rankit-app .ri-v03-names{margin-top:14px;text-align:center}
-.rankit-app .ri-v03-names strong{display:block;font:700 13px/1.2 var(--font-logo);letter-spacing:.02em;color:#f4edeb}
-.rankit-app .ri-v03-names small{display:block;margin-top:6px;font:400 12px/1.3 var(--font-sans);color:#ad9c99}
+.rankit-app .ri-v03-names strong{display:block;font:700 var(--ri-fs-title)/1.2 var(--font-logo);letter-spacing:.02em;color:#f4edeb}
+.rankit-app .ri-v03-names small{display:block;margin-top:6px;font:400 var(--ri-fs-body)/1.3 var(--font-sans);color:#ad9c99}
 /* X (44px, ust 18) ile ayni satir: kompakt blok tutamacin altindan 16px yukari
    cekiliyor, merkezler hizali (olculdu: 41 / 41). */
 .rankit-app .ri-sheet-compact{min-height:44px;margin-top:-16px;padding:0 0 0 44px;display:flex;flex-direction:column;justify-content:center}
-.rankit-app .ri-sheet-compact strong{font:700 14px/1.1 var(--font-logo);letter-spacing:.02em;color:#f4edeb;
+.rankit-app .ri-sheet-compact strong{font:700 .875rem/1.1 var(--font-logo);letter-spacing:.02em;color:#f4edeb;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rankit-app .ri-sheet-compact small{margin-top:5px;font:400 12px/1 var(--font-sans);color:#ad9c99}
+.rankit-app .ri-sheet-compact small{margin-top:5px;font:400 var(--ri-fs-body)/1 var(--font-sans);color:#ad9c99}
 .rankit-app .ri-match-sheet>.ri-detail-tabs{display:flex;gap:26px;margin:0 -20px 17px;padding:14px 20px 0;background:#321f21;
   backdrop-filter:none;border-bottom:1px solid rgba(255,196,176,.13)}
 .rankit-app .ri-match-sheet>.ri-detail-tabs button{flex:none;min-height:44px;display:flex;align-items:flex-end;gap:6px;padding:0 0 13px;
-  color:#93817e;font:700 13px/1 var(--font-logo);letter-spacing:.06em}
+  color:#93817e;font:700 var(--ri-fs-title)/1 var(--font-logo);letter-spacing:.06em}
 .rankit-app .ri-match-sheet>.ri-detail-tabs button.active{color:var(--ri-gold);box-shadow:inset 0 -2px 0 var(--ri-gold)}
 .rankit-app .ri-match-sheet>.ri-detail-tabs button.active::after{content:none}
 /* 2f: rozet sekme yazisinin YANINDA ("Companion [LIVE]"), ustune binmiyor.
    Taban kural eski ortali duzen icin mutlak konumluydu. */
 .rankit-app .ri-match-sheet>.ri-detail-tabs .ri-tab-badge{position:static;height:16px;min-width:0;padding:0 5px;border-radius:4px;
-  align-self:flex-end;margin-bottom:-1px;font:500 11px/16px var(--font-mono);letter-spacing:.1em;background:rgba(245,64,46,.14);color:#f5402e;text-transform:uppercase}
+  align-self:flex-end;margin-bottom:-1px;font:500 var(--ri-fs-label)/1rem var(--font-mono);letter-spacing:.1em;background:rgba(245,64,46,.14);color:#f5402e;text-transform:uppercase}
 .rankit-app .ri-match-sheet>.ri-detail-tabs .ri-tab-badge:not(.live){background:rgba(255,255,255,.1);color:#cdbfbc}
 
 /* 3d POTM cetveli: # · oyuncu · WON · SHARE OF VOTES (çubuk + yüzde). */
@@ -859,10 +859,10 @@
 .rankit-app .ri-leaderboard-head.is-potm>span:last-child{text-align:right;line-height:1.3}
 .rankit-app .ri-leaderboard-row.is-potm .ri-leaderboard-value{text-align:center}
 .rankit-app .ri-leaderboard-share{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
-.rankit-app .ri-leaderboard-share>b{font:700 11px/1 var(--font-logo);color:#f4edeb;font-variant-numeric:tabular-nums}
+.rankit-app .ri-leaderboard-share>b{font:700 var(--ri-fs-label)/1 var(--font-logo);color:#f4edeb;font-variant-numeric:tabular-nums}
 .rankit-app .ri-leaderboard-share>i{display:block;width:62px;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
 .rankit-app .ri-leaderboard-share>i>i{display:block;height:100%;border-radius:2px;background:#cdbfbc}
-.rankit-app .ri-leaderboard-share.is-few{font:500 11px/1.6 var(--font-mono);letter-spacing:.1em;color:#93817e;text-align:right;text-transform:uppercase}
+.rankit-app .ri-leaderboard-share.is-few{font:500 var(--ri-fs-label)/1.6 var(--font-mono);letter-spacing:.1em;color:#93817e;text-align:right;text-transform:uppercase}
 .rankit-app .ri-leaderboard-note strong{font-weight:500;color:#f4edeb}
 
 /* ==========================================================================
@@ -875,11 +875,11 @@
   border-radius:4px;background:#281a1c}
 .rankit-app .ri-quick-sheet .ri-quick-group>small+.ri-quick-row,.rankit-app .ri-quick-sheet .ri-quick-note+.ri-quick-row{margin-top:0}
 .rankit-app .ri-quick-sheet .ri-quick-note{margin:0 3px 10px}
-.rankit-app .ri-quick-sheet .ri-quick-row small{font:400 12px/1.2 var(--font-sans);color:#ad9c99}
+.rankit-app .ri-quick-sheet .ri-quick-row small{font:400 var(--ri-fs-body)/1.2 var(--font-sans);color:#ad9c99}
 .rankit-app .ri-quick-sheet .ri-quick-row.is-streak{border-color:rgba(255,177,27,.55)}
 .rankit-app .ri-quick-sheet .ri-quick-row em{color:var(--ri-gold);font-weight:400}
 .rankit-app .ri-quick-sheet .ri-quick-row>svg:last-child{color:#ad9c99}
-.rankit-app .ri-quick-sheet .ri-quick-count{color:#ad9c99;font:700 12px/1 var(--font-logo)}
+.rankit-app .ri-quick-sheet .ri-quick-count{color:#ad9c99;font:700 var(--ri-fs-body)/1 var(--font-logo)}
 .rankit-app .ri-quick-sheet .ri-quick-row:focus-visible{outline:2px solid var(--ri-focus);outline-offset:2px}
 
 /* ==========================================================================
@@ -918,7 +918,7 @@
 .rankit-app .ri-review-options label,.rankit-app .ri-review-options select,
 .rankit-app .ri-set-row select,.rankit-app .ri-filter-redesign select,.rankit-app .ri-filter-panel select{min-height:44px}
 .rankit-app .ri-chat-compose button,.rankit-app .ri-replying-to button{min-width:44px}
-.rankit-app .ri-relationship{border:0;border-radius:4px;padding:0 14px;font:700 11px/1 var(--font-logo);letter-spacing:.1em}
+.rankit-app .ri-relationship{border:0;border-radius:4px;padding:0 14px;font:700 var(--ri-fs-label)/1 var(--font-logo);letter-spacing:.1em}
 .rankit-app button.ri-reviews-link{padding:16px 4px;margin:-16px -4px;font-family:var(--font-logo);font-weight:700}
 .rankit-app .ri-carousel-dots button{width:44px;height:44px;margin:-10px 0}
 .rankit-app .ri-view-toggle button,.rankit-app .ri-reply-acts button,.rankit-app .ri-first-clubs>button>span{font-family:var(--font-logo);font-weight:700}
@@ -934,6 +934,7 @@
 .rankit-app .ri-shield,.rankit-app .ri-header-tools>button:not(.ri-shield){width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:999px;background:#1d1214;border:1px solid rgba(255,196,176,.13)}
 .rankit-app .ri-header-tools>button:not(.ri-shield) i{top:10px;right:11px;width:7px;height:7px;border:1.5px solid #1d1214}
 .rankit-app .ri-brand small{white-space:nowrap}
+.ri-brand>div{min-width:0}.ri-brand strong,.ri-brand small{overflow:hidden;text-overflow:ellipsis}
 @media (max-width:419px){
 .rankit-app .ri-streak{padding:0 9px!important}
 .rankit-app .ri-streak-word{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}

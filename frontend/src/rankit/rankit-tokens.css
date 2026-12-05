@@ -8,3 +8,23 @@
   --ri-safe-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));
   --ri-safe-left:var(--safe-area-inset-left,env(safe-area-inset-left,0px));
 }
+
+/* Tipografi — scaling-plan.md Faz 2. DESIGN.md'nin beş rolü (31/21/13/12/11px) rem'de.
+   rem: Android textZoom / tarayıcı yazı boyutu büyüyünce rem tabanlı kutular da büyür,
+   px kutular büyümez (taşmanın kaynağı buydu). %100'de görünüm birebir aynı.
+   Rol dışı boyutlar dosyalarda doğrudan rem (N/16) olarak duruyor; yeni iş rollere otursun. */
+:root{
+  --ri-fs-label:.6875rem;    /* 11px — mono/uppercase etiket, taban: altına inme */
+  --ri-fs-body:.75rem;       /* 12px — Outfit gövde */
+  --ri-fs-title:.8125rem;    /* 13px — kart/satır başlığı */
+  --ri-fs-headline:1.3125rem;/* 21px — h2 */
+  --ri-fs-display:1.9375rem; /* 31px — h1 */
+}
+
+/* Boşluk ölçeği (DESIGN.md spacing) ve kabuk ölçüleri. Boşluk px kalır:
+   yazı büyüyünce kenar boşluklarının büyümesi dar ekranda içerik alanını yer. */
+:root{
+  --ri-space-xs:4px;--ri-space-sm:8px;--ri-space-md:13px;--ri-space-lg:18px;--ri-space-xl:26px;
+  --ri-header-h:64px;
+  --ri-nav-h:73px;
+}

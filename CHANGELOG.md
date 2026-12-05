@@ -15,10 +15,16 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - Bu CHANGELOG.md dosyası eklendi.
 - Ölçekleme planı taslağı: `frontend/src/rankit/product/scaling-plan.md` (20 referans telefon, boyut sınıfları, Faz 0–6; kod değişikliği yok).
 - `rankit-tokens.css`: tek kaynaklı güvenli alan tokenları (`--ri-safe-*`).
+- Yazı tokenları (`--ri-fs-*`, DESIGN.md'nin beş rolü), boşluk ve kabuk tokenları (`--ri-space-*`, `--ri-header-h`, `--ri-nav-h`).
+- `scripts/rankit-zoom-check.cjs`: %100/%130 yazı ölçeğinde ekran görüntüsü + taşma raporu.
+- `tests/css-units.mjs`: CSS boyut testlerini birimden bağımsız yapan yardımcı.
 
 ### Düzeltildi
 - Mobil: header status bar ile, alt nav gesture bar ile çakışıyordu (Honor 600'de görüldü). `viewport-fit=cover` + kök `.rankit-app` güvenli alan payı; tam ekran katmanlar kendi payını alıyor.
+- Mobil: bildirimler, raf ve üye sayfası status bar payı almıyordu.
+- Mobil (%130 yazı): header marka satırı butonlara taşıyordu; Rank sheet başlığı kapatma butonunun altına giriyordu.
 
 ### Değişti
 - Android: sistem yazı boyutuna %130'a kadar uyuluyor, üstü sınırlanıyor (`MainActivity` textZoom).
+- Mobil yazı boyutları px → rem (telefon stylesheet'leri + satır içi stiller, MatchCard hariç). %100'de görünüm birebir aynı, sistem yazı boyutu büyüyünce kutular da büyür.
 - Ölçekleme planı kararlarla güncellendi (iOS var, Fold iç ekranı web'e yakın).

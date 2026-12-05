@@ -5,11 +5,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { pxify } from "./css-units.mjs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "rankit");
-const read = (...p) => readFileSync(join(root, ...p), "utf8");
+const read = (...p) => pxify(readFileSync(join(root, ...p), "utf8"));
 const phone = read("rankit-v030.css");
 const block = phone.slice(phone.indexOf("RankIt v3 Faz 2"));
 
