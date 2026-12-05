@@ -22,3 +22,19 @@
 
 /* v3 Faz 2 düzeltmesi: düğme yazısı mono değil (mono yalnız mikro etiket). */
 .riw .riw-review-actions button { font-family: var(--font-logo); font-weight: 700; }
+
+/* v3 Faz 4 (web kontrolü, 1440): masaüstü kontrolleri en az 36px tıklama alanı.
+   Görünüş değişmez; ölçüm her denetimde merkezden ±17.5px yoklamayla yapıldı. */
+/* Metin içi bağlantı ve @kullanıcı düğmesi: tıklama alanı görünmez ::before ile açılır;
+   düzen ve odak halkası metnin kendi kutusunda kalır. */
+.riw p a, .riw .riw-linkish { position: relative; }
+.riw p a::before, .riw .riw-linkish::before { content: ""; position: absolute; inset: -11px -4px; }
+/* Günlük satırındaki maç düğmesi: ::after alanı düğmenin overflow:hidden'ına takılıp
+   14px'e iniyordu; dolgu + negatif boşlukla aynı görünüşte 36px. */
+.riw .riw-entry header button { padding: 11px 0; margin: -11px 0; }
+.riw .riw-entry header button::after { content: none; }
+.riw .riw-entry header button:focus-visible { outline-offset: -9px; }
+/* Heat kaydırıcısı: iz 8px kalır, kutu 36px; düzen yüksekliği aynı (28px). */
+.riw .riw-heat-range { height: 36px; margin: -2px 0 -6px; }
+/* Ayarlar: ülke seçimi (22px idi). */
+.riw .riw-set-row select { min-height: 36px; }
