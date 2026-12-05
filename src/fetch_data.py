@@ -19,8 +19,10 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-DATA_DIR.mkdir(exist_ok=True)
+# NBA_DATA_DIR: sunucudaki sezon işi (src/build_season.py) her turu temiz bir
+# çalışma klasöründe yapar; tanımsızsa repo data/ (eski davranış).
+DATA_DIR = Path(os.environ.get("NBA_DATA_DIR") or Path(__file__).resolve().parent.parent / "data")
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 SLEEP = 0.8  # istekler arası saniye; agresif olma
 

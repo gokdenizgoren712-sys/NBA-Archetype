@@ -25,25 +25,13 @@ from . import rankit_notify
 from . import rankit_hunt
 from .rankit_live_sync import clean_minute
 from . import moderation_words
+from . import rankit_competitions as rc
 
 router = APIRouter(prefix="/api/rankit", tags=["RankIt"])
 IS_PROD = bool(os.environ.get("RAILWAY_ENVIRONMENT") or os.environ.get("RENDER") == "true" or os.environ.get("IS_PROD") == "true")
 
-FOTMOB_LEAGUE_IDS = {
-    "Premier League": [47],
-    "La Liga": [87],
-    "Serie A": [55],
-    "Bundesliga": [54],
-    "Ligue 1": [53],
-    "FA Cup": [132],
-    "Copa del Rey": [138],
-    "Coppa Italia": [141],
-    "DFB-Pokal": [209],
-    "Coupe de France": [134],
-    "UEFA Champions League": [42, 10611],
-    "UEFA Europa League": [73, 10613],
-    "UEFA Conference League": [10216, 10615],
-}
+# Lig listesi tek kaynaktan: api/rankit_competitions.py.
+FOTMOB_LEAGUE_IDS = rc.fotmob_league_ids()
 
 
 def _team_key(value: str) -> str:
@@ -144,7 +132,10 @@ def backfill_rankit_team_logos() -> dict:
 #    degil. Kilitli baslar; Turf gibi bir kez acilan kalir.
 LEAGUE_SKINS = (("premier", "Premier League"), ("laliga", "La Liga"), ("seriea", "Serie A"),
                 ("bundesliga", "Bundesliga"), ("ligue1", "Ligue 1"), ("euroleague", "EuroLeague"),
-                ("nba", "NBA"))
+                ("nba", "NBA"),
+                # Turkiye lansman paketi (2026-10-18): yeni Hunt ligleri.
+                ("superlig", "Süper Lig"), ("bsl", "Basketbol Süper Ligi"),
+                ("sultanlar", "Sultanlar Ligi"), ("efeler", "Efeler Ligi"))
 SKINS = (("default", "Default", None), ("broadsheet", "Broadsheet", None),
          ("holofoil", "Holofoil", None), ("ember", "Ember", None), ("ink", "Ink", None),
          ("stub", "Stub", None), ("chalk", "Chalk", None), ("scarf", "Scarf", None),
@@ -864,7 +855,8 @@ def rankit_sync_health():
     — sessizce bozulan bir job ile hiç kurulmamış bir job'ı ayıran tek şey bu.
     """
     with get_conn() as conn:
-        providers = ["nba", "euroleague", "football"]
+        # nba_season: Primary Arch NBA oyuncu verisi (api/nba_season_sync.py), fikstür değil
+        providers = ["nba", "euroleague", "eurocup", "football", "sofascore", "nba_season"]
         out = {}
         for name in providers:
             last = conn.execute("""SELECT ok,matches,players,links,pruned,stale,error,duration_ms,created_at,
@@ -882,6 +874,31 @@ def rankit_sync_health():
             SUM(status='finished') finished, SUM(status='upcoming') upcoming, SUM(status='live') live
             FROM rankit_matches""").fetchone()
         return {"providers": out, "catalog": dict(totals)}
+
+
+_ADMIN_SYNC_LOCK = threading.Lock()
+
+
+@router.post("/admin/sync")
+def rankit_admin_sync(user=Depends(require_admin)):
+    """Katalog taramasini HEMEN baslat (yeni yarisma eklendikten sonra 6 saatlik
+    turu beklememek icin). Arka planda calisir; sonucu /sync-health gosterir.
+    Ayni anda ikinci bir elle tur baslatilamaz."""
+    if not _ADMIN_SYNC_LOCK.acquire(blocking=False):
+        return {"started": False, "reason": "A sync is already running"}
+
+    def run():
+        try:
+            from .rankit_catalog_sync import refresh_catalog
+            logging.warning("ADMIN SYNC: %s", refresh_catalog())
+        except Exception as exc:  # noqa: BLE001
+            logging.error("Admin sync failed: %s", exc)
+        finally:
+            _ADMIN_SYNC_LOCK.release()
+
+    threading.Thread(target=run, daemon=True).start()
+    logging.warning("ADMIN AUDIT: user %s started a catalog sync", user["sub"])
+    return {"started": True}
 
 
 DISCOVER_WHEN = ("today", "tomorrow", "weekend", "next7", "past7")
@@ -1036,7 +1053,7 @@ class CollectionIn(BaseModel):
     id: Optional[int] = Field(default=None, gt=0)
     title: str = Field(min_length=1, max_length=80)
     subtitle: str = Field(default="", max_length=160)
-    sport: Optional[Literal["Football", "Basketball"]] = None
+    sport: Optional[Literal["Football", "Basketball", "Volleyball"]] = None
     season: Optional[str] = Field(default=None, max_length=16)
     declared_total: Optional[int] = Field(default=None, ge=0, le=500)
     opens_note: Optional[str] = Field(default=None, max_length=160)
@@ -3464,7 +3481,7 @@ def watchalong_history(match_id: int, room: str = "community",
 # yok; sohbet soketi ise panel acilinca baglaniyor. Sure, baglantinin macin
 # CANLI penceresiyle ortusen kismi: baslama anindan itibaren, spora gore en
 # uzun mac suresiyle sinirli. Istemci sayi gonderip hile yapamaz.
-MATCH_SPAN_SECONDS = {"Football": 130 * 60, "Basketball": 180 * 60}
+MATCH_SPAN_SECONDS = {"Football": 130 * 60, "Basketball": 180 * 60, "Volleyball": 160 * 60}
 PRESENCE_FIRST_REPORT_SECONDS = 60
 
 

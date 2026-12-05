@@ -27,6 +27,9 @@ DATA = Path(os.environ.get("DATA_DIR", str(ROOT / "data")))
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "config"))
 
+# Güncel NBA sezonu + sezon dosyalarının yeri (volume önce, sonra repo).
+from . import season_data
+
 from signatures import COMPONENT_SIGNATURES, CORE_NOUNS, MODIFIER_TAGS, POSITION_COMPONENTS
 from roles import ROLE_SLOTS, compute_role_vec
 
@@ -151,6 +154,10 @@ app.include_router(_rankit_router)
 # Basketbol fantezi (Yahoo formatları) — api/fantasy.py, plan: docs/FANTASY_PLAN.md
 from .fantasy import router as _fantasy_router
 app.include_router(_fantasy_router)
+
+# Guess — sezon öncesi tahmin odaları (link ile paylaşım) — api/guess.py
+from .guess import router as _guess_router
+app.include_router(_guess_router)
 
 # Güvenlik header'ları
 # CSP önce YALNIZ RAPOR modunda (hiçbir şeyi engellemez): ihlaller
@@ -620,12 +627,20 @@ _SCORES_MTIME: float = 0.0
 _HIST_MTIME:   float = 0.0
 
 
-@lru_cache(maxsize=1)
 def _load_scores() -> pd.DataFrame:
-    p = DATA / "2025-26__player_scores.parquet"
+    """Güncel NBA sezonunun skor tablosu. Sezon ve dosya yeri season_data'dan:
+    yeni sezonun verisi volume'a yazılınca ya da dosya değişince önbellek
+    anahtarı (yol, mtime) değiştiği için kendiliğinden yeniden okunur."""
+    season = season_data.current_season()
+    p = season_data.season_file(season, "player_scores")
     if not p.exists():
         raise FileNotFoundError("player_scores bulunamadı — önce export_excel.py çalıştır")
-    df = pd.read_parquet(p)
+    return _load_scores_cached(season, str(p), p.stat().st_mtime)
+
+
+@lru_cache(maxsize=2)
+def _load_scores_cached(season: str, path: str, _mtime: float) -> pd.DataFrame:
+    df = pd.read_parquet(path)
     score_cols = [c for c in df.columns if c.startswith("score_")]
     df[score_cols] = df[score_cols].fillna(0)
     df["POS5"]           = _assign_pos5(df)
@@ -636,7 +651,7 @@ def _load_scores() -> pd.DataFrame:
     # FGA artık build_score_table() çıktısına doğrudan kopyalanıyor (score_compat.py),
     # bu yüzden bu blok prod'da artık no-op — sadece yerel/eski parquet'lerde
     # eksik bir kolon varsa diye güvenlik ağı olarak bırakıldı.
-    base_p = DATA / "2025-26__player_Base.parquet"
+    base_p = season_data.season_file(season, "player_Base")
     if base_p.exists():
         try:
             base = pd.read_parquet(base_p)
@@ -651,7 +666,7 @@ def _load_scores() -> pd.DataFrame:
     # canlı score_X'ten türetilir, önceden bayat/kopuk bir Aşama-3 boolean
     # pipeline'ına bağlıydı). game/awards.js isVersatile() bu bayrağı score_
     # All-Around fallback'inden ÖNCE tercih ediyor.
-    versatility_p = DATA / "2025-26__versatility.parquet"
+    versatility_p = season_data.season_file(season, "versatility")
     if versatility_p.exists():
         try:
             vers = pd.read_parquet(versatility_p)
@@ -695,7 +710,7 @@ def _load_scores_for_season(season: str) -> pd.DataFrame | None:
     sezon-parametreli hale getirilmesi). Yalnızca get_historical() kullanır.
     Dosya yoksa None döner — o sezon eski boolean historical__labeled.parquet
     yoluna düşmeye devam eder (bkz. çağıran kod)."""
-    p = DATA / f"{season}__player_scores.parquet"
+    p = season_data.season_file(season, "player_scores")
     if not p.exists():
         return None
     df = pd.read_parquet(p)
@@ -716,6 +731,20 @@ def _load_scores_for_season(season: str) -> pd.DataFrame | None:
                 return "Role Player"
             df["overall_tier"] = df["overall_pct"].apply(_tier)
     return df
+
+
+# Eski çağıranlar (_auto_invalidate, apply-corrections, bakım modu) cache_clear() kullanıyor.
+_load_scores.cache_clear = _load_scores_cached.cache_clear
+
+
+def _season_scores(season: str) -> pd.DataFrame | None:
+    """Sezonun zengin skor tablosu: güncel sezon -> _load_scores(), skor dosyası
+    olan eski sezon (ör. yeni sezon gelince 2025-26) -> _load_scores_for_season(),
+    ikisi de yoksa None (çağıran eski boolean historical yoluna düşer).
+    Eskiden bu kontrol her uçta `season == "2025-26"` diye sabitti."""
+    if season == season_data.current_season():
+        return _load_scores()
+    return _load_scores_for_season(season)
 
 
 def _apply_prospect(df: pd.DataFrame, max_age=None) -> pd.DataFrame:
@@ -894,30 +923,51 @@ def _load_ncaa_scores(season: str = "2025-26") -> pd.DataFrame:
     return df
 
 
-@lru_cache(maxsize=1)
+def _scores_key() -> tuple:
+    """Güncel skor tablosunun kimliği: (sezon, dosya mtime). Skorlardan türeyen
+    önbellekler bununla anahtarlanır — sunucudaki sezon işi skorları her gün
+    yeniden üretiyor, sezon da değişebiliyor (api/nba_season_sync.py)."""
+    season = season_data.current_season()
+    p = season_data.season_file(season, "player_scores")
+    return (season, p.stat().st_mtime if p.exists() else 0.0)
+
+
 def _load_duo_compat() -> pd.DataFrame:
-    # Önce hazır parquet'ten oku (export_excel.py çıktısı)
-    p = DATA / "2025-26__duo_compat.parquet"
+    return _load_duo_compat_for(_scores_key())
+
+
+@lru_cache(maxsize=2)
+def _load_duo_compat_for(key: tuple) -> pd.DataFrame:
+    # Takım içi duo'lar güncel sezonun kadrolarından. Hazır parquet (export_excel.py
+    # çıktısı) o sezon için varsa okunur; yoksa güncel skorlardan hesaplanır
+    # (~30 sn, ilk seferde). Diske yazılmaz: skorlar her gün yenileniyor.
+    season = key[0]
+    p = season_data.season_file(season, "duo_compat")
     if p.exists():
         return pd.read_parquet(p)
-    # Yoksa hesapla ve kaydet (yalnızca ilk seferde, ~30sn)
     scores = _load_scores()
     from score_compat import duo_compatibility
-    df = duo_compatibility(scores, affinity_matrix=_affinity_or_none(), min_games=20)
-    df.to_parquet(p)
-    return df
+    return duo_compatibility(scores, affinity_matrix=_affinity_or_none(), min_games=20)
 
 
-@lru_cache(maxsize=1)
 def _load_lineup_compat() -> pd.DataFrame:
+    return _load_lineup_compat_for(_scores_key())
+
+
+@lru_cache(maxsize=2)
+def _load_lineup_compat_for(key: tuple) -> pd.DataFrame:
     scores = _load_scores()
     from score_compat import top_lineup_combos
     return top_lineup_combos(scores, top_n=3000, min_gp=35, min_mpg=22.0, pool_size=40,
                              affinity_matrix=_affinity_or_none())
 
 
-@lru_cache(maxsize=1)
 def _load_lineup_compat_positional() -> pd.DataFrame:
+    return _load_lineup_compat_positional_for(_scores_key())
+
+
+@lru_cache(maxsize=2)
+def _load_lineup_compat_positional_for(key: tuple) -> pd.DataFrame:
     scores = _load_scores()
     from score_compat import top_lineup_combos_positional
     # top_n=50: greedy inline tüm 248K üzerinde çalışıyor, 50 unique lineup döner
@@ -925,19 +975,28 @@ def _load_lineup_compat_positional() -> pd.DataFrame:
                                         affinity_matrix=_affinity_or_none())
 
 
+# Sezon anahtarlı (yeni sezon gelince eski kadrolarla hesaplanmış sonuç kalmasın);
+# bakım modu vb. eski çağıranlar cache_clear() kullanıyor.
+_load_duo_compat.cache_clear = _load_duo_compat_for.cache_clear
+_load_lineup_compat.cache_clear = _load_lineup_compat_for.cache_clear
+_load_lineup_compat_positional.cache_clear = _load_lineup_compat_positional_for.cache_clear
+
+
 @lru_cache(maxsize=1)
 def _load_affinity() -> pd.DataFrame:
     """Gerçek NBA lineup NET_RATING/win% verisinden hesaplanmış ampirik arketip-
     arketip uyum matrisi (bkz. src/affinity.py + run_affinity.py).
     ÖNEMLİ — SADECE 2025-26 NBA sezonu için geçerli: bu, o sezonun gerçek
-    lineup verisinden türetildi. _load_scores() (= 2025-26 NBA) üzerinde
+    lineup verisinden türetildi (season_data.LINEUP_SEASON; güncel NBA sezonu
+    değişse de dosya o sezondan okunur, yeni lineup verisi üretilene kadar
+    arketip-çifti harmanı güncel NBA skorlarına da uygulanır). _load_scores() (= güncel NBA) üzerinde
     çalışan lineup/duo fonksiyonlarına (duo_compatibility, top_lineup_combos,
     top_lineup_combos_positional, lineup_score_from_names) affinity_matrix=
     olarak geçirilebilir. Tarihsel sezonlar / G-League / NCAA / EuroLeague için
     böyle bir dosya yok — o yollar her zaman roles.AFFINITY_MATRIX (elle
     yazılmış öncül) varsayılanına düşer; bu fonksiyonun sonucu kör kopyalanıp
     başka bir sezon/lig skorlamasına geçirilmemeli."""
-    p = DATA / "2025-26__affinity_matrix.parquet"
+    p = season_data.season_file(season_data.LINEUP_SEASON, "affinity_matrix")
     return pd.read_parquet(p) if p.exists() else pd.DataFrame()
 
 
@@ -1068,7 +1127,7 @@ def sitemap_xml():
     )
     player_urls = ""
     try:
-        sp = DATA / "2025-26__player_scores.parquet"
+        sp = season_data.season_file(season_data.current_season(), "player_scores")
         if sp.exists():
             names = pd.read_parquet(sp, columns=["PLAYER_NAME"])["PLAYER_NAME"].dropna()
             player_urls = "\n".join(
@@ -1117,7 +1176,8 @@ def get_meta():
     import datetime
     _auto_invalidate()
     df = _load_scores()
-    scores_path = ROOT / "data" / "2025-26__player_scores.parquet"
+    season = season_data.current_season()
+    scores_path = season_data.season_file(season, "player_scores")
     last_updated = None
     if scores_path.exists():
         mtime = scores_path.stat().st_mtime
@@ -1125,7 +1185,7 @@ def get_meta():
     ranked = df[df["overall_score"].notna()] if "overall_score" in df.columns else df
     on, retry = _maintenance()
     return {
-        "season":       "2025-26",
+        "season":       season,
         "player_count": int(len(ranked)),
         "last_updated": last_updated,
         "maintenance":  on,
@@ -1247,14 +1307,10 @@ def backfill_roster_json(_user=Depends(_require_admin_early)):
 
 def _auto_invalidate():
     """Parquet dosyaları değiştiyse lru_cache'i otomatik temizle."""
-    global _SCORES_MTIME, _HIST_MTIME
-    sp = DATA / "2025-26__player_scores.parquet"
+    global _HIST_MTIME
+    # Güncel sezonun skorları artık (sezon, yol, mtime) anahtarıyla önbellekte
+    # (_load_scores): dosya ya da sezon değişince kendiliğinden yeniden okunur.
     hp = DATA / "historical__labeled.parquet"
-    if sp.exists():
-        mt = sp.stat().st_mtime
-        if mt != _SCORES_MTIME:
-            _load_scores.cache_clear()
-            _SCORES_MTIME = mt
     if hp.exists():
         mt = hp.stat().st_mtime
         if mt != _HIST_MTIME:
@@ -1405,7 +1461,7 @@ def get_player_scores(player_name: str):
 
 @lru_cache(maxsize=1)
 def _lineups_raw() -> pd.DataFrame:
-    p = DATA / "2025-26__lineups_5man.parquet"
+    p = season_data.season_file(season_data.LINEUP_SEASON, "lineups_5man")
     return pd.read_parquet(p, columns=["GROUP_ID", "MIN"]) if p.exists() else pd.DataFrame(columns=["GROUP_ID", "MIN"])
 
 
@@ -1421,9 +1477,31 @@ def _player_history(pid, name: str) -> pd.DataFrame:
     return _match_player(hist, name)
 
 
+def _scored_season_rows(name: str, hist_match: pd.DataFrame | None, limit: int = 3) -> dict:
+    """Güncel sezon dışında skor dosyası olan ama tarihsel tabloda OLMAYAN
+    sezonlardaki satırlar (yeni sezon gelince 2025-26 gibi). Tarihsel tabloda
+    olan sezonlar oradan gelmeye devam eder: iki uç aynı satırları vermeli
+    (/api/player/career ve /api/players/{name}/scores)."""
+    in_hist = set(hist_match["SEASON"]) if hist_match is not None and not hist_match.empty else set()
+    current = season_data.current_season()
+    out: dict = {}
+    for s in season_data.scored_seasons():
+        if s == current or s in in_hist:
+            continue
+        prev = _season_scores(s)
+        m = _match_player(prev, name) if prev is not None else None
+        if m is not None and not m.empty:
+            out[s] = m.iloc[0]
+        if len(out) >= limit:
+            break
+    return out
+
+
 def _player_profile_extras(df: pd.DataFrame, row: pd.Series) -> dict:
     from . import player_profile as pp
-    return pp.profile_extras(df, row, _lineups_raw(), _load_historical(), _player_history(row.get("PLAYER_ID"), str(row["PLAYER_NAME"])))
+    name_match = _player_history(row.get("PLAYER_ID"), str(row["PLAYER_NAME"]))
+    return pp.profile_extras(df, row, _lineups_raw(), _load_historical(), name_match,
+                             scored=_scored_season_rows(str(row["PLAYER_NAME"]), name_match))
 
 
 @app.get("/api/players/{player_name}/duo-partners")
@@ -1511,13 +1589,16 @@ def get_lineup_compat(
 @lru_cache(maxsize=1)
 def _load_real_lineups() -> pd.DataFrame:
     """Gerçek oynanmış 5'li lineup'ları fit_score ile zenginleştirir."""
-    p5 = DATA / "2025-26__lineups_5man.parquet"
+    p5 = season_data.season_file(season_data.LINEUP_SEASON, "lineups_5man")
     if not p5.exists():
         return pd.DataFrame()
     lineups = pd.read_parquet(p5)
     lineups = lineups[lineups["MIN"] >= 50].copy().reset_index(drop=True)
 
-    scores = _load_scores()
+    # Lineup'lar LINEUP_SEASON'da oynandı: arketipler de o sezonun skorlarından.
+    scores = _season_scores(season_data.LINEUP_SEASON)
+    if scores is None:
+        scores = _load_scores()
     # İsim lookup: kısaltılmış (A. Edwards) → tam isim
     from collections import defaultdict
     init_last: dict = {}
@@ -1590,9 +1671,8 @@ def get_real_lineups(
     r(fit, NET_RATING) ≈ 0.53 (Pearson, n≈79 @MIN>=100).
     """
     # Playoff seçimi
-    key_p = "2025-26__playoff_lineups_5man.parquet"
-    key_r = "2025-26__lineups_5man.parquet"
-    p5 = DATA / (key_p if playoff else key_r)
+    p5 = season_data.season_file(season_data.LINEUP_SEASON,
+                                 "playoff_lineups_5man" if playoff else "lineups_5man")
     if not p5.exists():
         return {"total": 0, "lineups": []}
 
@@ -1648,7 +1728,7 @@ def custom_lineup_compat(body: dict):
                 "name": str(r.get("PLAYER_NAME", nm)),
                 "primary_arch": str(r.get("primary_arch", "")),
                 "overall_score": float(r.get("overall_score", 0) or 0),
-                "_season": "2025-26",
+                "_season": season_data.current_season(),
             }
             for k in SCORE_KEYS:
                 col = f"score_{k}"
@@ -1795,8 +1875,12 @@ def get_affinity_lineups(
     }
 
 
-@lru_cache(maxsize=1)
 def _load_role_stats() -> dict:
+    return _load_role_stats_for(_scores_key())
+
+
+@lru_cache(maxsize=2)
+def _load_role_stats_for(key: tuple) -> dict:
     """
     Lig genelinde 11 fonksiyonel rol istatistikleri:
     - coverage_rate: kaç % oyuncu o rolde ≥0.70 skora sahip
@@ -1811,13 +1895,14 @@ def _load_role_stats() -> dict:
     (bkz. _load_duo_compat/_load_lineup_compat) buraya da uygulandı.
     """
     from roles import ROLE_SLOTS, compute_role_vec
+    season = key[0]
     df = _load_scores()
     qualified = df[df["GP"].fillna(0) >= 35].copy().reset_index(drop=True)
 
     # NET_RATING için merged dosyasına bak
-    merged_p = DATA / "2025-26__merged_bref.parquet"
+    merged_p = season_data.season_file(season, "merged_bref")
     if not merged_p.exists():
-        merged_p = DATA / "2025-26__merged.parquet"
+        merged_p = season_data.season_file(season, "merged")
     if merged_p.exists():
         merged = pd.read_parquet(merged_p, columns=["PLAYER_NAME", "NET_RATING", "BPM"])
         qualified = qualified.merge(merged[["PLAYER_NAME","NET_RATING","BPM"]],
@@ -1854,7 +1939,7 @@ def _load_role_stats() -> dict:
     stats_sorted = sorted(stats, key=lambda x: -x["net_corr"])
 
     return {
-        "season": "2025-26",
+        "season": season,
         "n_qualified": len(qualified),
         "roles": stats,
         "by_impact": [s["slot"] for s in stats_sorted],
@@ -1868,17 +1953,20 @@ def get_role_stats():
 
 @app.get("/api/seasons")
 def get_seasons():
-    """Mevcut tarihsel sezonlar (2025-26 dahil)."""
-    seasons = []
-    # Güncel sezon her zaman listenin başında
-    if (DATA / "2025-26__player_scores.parquet").exists():
-        seasons.append("2025-26")
+    """Mevcut sezonlar: güncel sezon başta, sonra skor dosyası olan eski
+    sezonlar (yeni sezon gelince 2025-26 dahil), sonra tarihsel tablo.
+    `current`: frontend'in varsayılan sezonu (eskiden "2025-26" sabitti)."""
+    current = season_data.current_season()
+    seasons = [current] if season_data.season_file(current, "player_scores").exists() else []
+    for s in season_data.scored_seasons():
+        if s not in seasons:
+            seasons.append(s)
     df = _load_historical()
     if not df.empty:
         for s in sorted(df["SEASON"].unique().tolist(), reverse=True):
             if s not in seasons:
                 seasons.append(s)
-    return {"seasons": seasons}
+    return {"seasons": seasons, "current": current}
 
 
 _HIST_EXTRA = ["STL","BLK","FG_PCT","FG3_PCT","TEAM_ABBREVIATION","overall_score","primary_arch","POSITION"]
@@ -1896,11 +1984,11 @@ def get_historical(
     team: Optional[str] = Query(None),
     min_gp: Optional[int] = Query(None, ge=0),
 ):
-    """Tarihsel sezon oyuncu listesi — 2025-26 dahil."""
-    # 2025-26 için güncel player_scores kullan
-    if season == "2025-26":
+    """Tarihsel sezon oyuncu listesi — güncel sezon dahil."""
+    # Güncel sezon için güncel player_scores kullan (versatility vb. dahil)
+    if season == season_data.current_season():
         df = _load_scores().copy()
-        df["SEASON"] = "2025-26"
+        df["SEASON"] = season
     else:
         # 2013-14+ tracking-era sezonlar için zengin percentile veri varsa
         # (fetch_full_season + build_score_table ile üretilmiş) onu kullan —
@@ -2180,8 +2268,9 @@ def _bool_lineup_compat(df_season: pd.DataFrame, top_n: int = 50) -> list[dict]:
 
 @app.get("/api/historical/{season}/duo-compat")
 def get_historical_duo(season: str, limit: int = Query(50, ge=1, le=200)):
-    if season == "2025-26":
-        df = _load_scores().copy()
+    rich = _season_scores(season)
+    if rich is not None:
+        df = rich.copy()
     else:
         df = _load_historical()
         df = df[df["SEASON"] == season]
@@ -2193,8 +2282,9 @@ def get_historical_duo(season: str, limit: int = Query(50, ge=1, le=200)):
 
 @app.get("/api/historical/{season}/lineup-compat")
 def get_historical_lineup(season: str, limit: int = Query(30, ge=1, le=100)):
-    if season == "2025-26":
-        df = _load_scores().copy()
+    rich = _season_scores(season)
+    if rich is not None:
+        df = rich.copy()
     else:
         df = _load_historical()
         df = df[df["SEASON"] == season]
@@ -2514,10 +2604,12 @@ def get_ncaa_player_scores(player_name: str, season: str = "2025-26"):
 # ─── Takım bazlı endpointler ──────────────────────────────────────────────────
 
 @app.get("/api/teams")
-def get_teams(season: str = "2025-26"):
-    """Belirtilen sezondaki takım listesi."""
-    if season == "2025-26":
-        df = _load_scores()
+def get_teams(season: Optional[str] = None):
+    """Belirtilen sezondaki takım listesi (varsayılan: güncel sezon)."""
+    season = season or season_data.current_season()
+    rich = _season_scores(season)
+    if rich is not None:
+        df = rich
         col = "TEAM_ABBREVIATION"
     else:
         df = _load_historical()
@@ -2529,10 +2621,12 @@ def get_teams(season: str = "2025-26"):
 
 
 @app.get("/api/teams/{team}/players")
-def get_team_players(team: str, season: str = "2025-26"):
-    """Takımın oyuncuları (skor vektörleriyle, 2025-26 için; tarihsel için boolean)."""
-    if season == "2025-26":
-        df = _load_scores()
+def get_team_players(team: str, season: Optional[str] = None):
+    """Takımın oyuncuları (skor dosyası olan sezonlarda skor vektörleriyle; eski tarihsel için boolean)."""
+    season = season or season_data.current_season()
+    rich = _season_scores(season)
+    if rich is not None:
+        df = rich
         df = df[df["TEAM_ABBREVIATION"].str.upper() == team.upper()]
         return _safe(df.sort_values("overall_score", ascending=False))
     else:
@@ -2548,9 +2642,10 @@ def get_team_players(team: str, season: str = "2025-26"):
 
 
 @app.get("/api/teams/{team}/duo-compat")
-def get_team_duo_compat(team: str, season: str = "2025-26"):
-    """Takım içi duo uyum tablosu."""
-    if season == "2025-26":
+def get_team_duo_compat(team: str, season: Optional[str] = None):
+    """Takım içi duo uyum tablosu (varsayılan: güncel sezon)."""
+    season = season or season_data.current_season()
+    if season == season_data.current_season():
         df = _load_duo_compat()
         mask = ((df["Takım_1"].str.upper() == team.upper()) &
                 (df["Takım_2"].str.upper() == team.upper()))
@@ -2565,9 +2660,10 @@ def get_team_duo_compat(team: str, season: str = "2025-26"):
 
 @app.get("/api/historical/{season}/player/{player_name}/scores")
 def get_historical_player_scores(season: str, player_name: str):
-    """Tarihsel sezonda oyuncunun bileşen profili (radar için). 2025-26 destekli."""
-    if season == "2025-26":
-        df = _load_scores().copy()
+    """Tarihsel sezonda oyuncunun bileşen profili (radar için). Güncel sezon ve skor dosyası olan sezonlar destekli."""
+    rich = _season_scores(season)
+    if rich is not None:
+        df = rich.copy()
         # score_ sütunlarını boolean gibi kullan
         score_cols = [c for c in df.columns if c.startswith("score_")]
         comp_avail = [c.replace("score_","") for c in score_cols if c.replace("score_","") in COMP_COLS]
@@ -2582,7 +2678,7 @@ def get_historical_player_scores(season: str, player_name: str):
         raise HTTPException(404, f"{player_name} not found ({season})")
     row = match.iloc[0]
 
-    if season == "2025-26":
+    if rich is not None:
         scores = {c: round(float(row.get(f"score_{c}", 0)), 3) for c in comp_avail}
     else:
         scores = {c: round(float(row.get(f"score_{c}", 0)), 3) for c in comp_avail}
@@ -2644,7 +2740,7 @@ def get_historical_player_scores(season: str, player_name: str):
         "primary_arch":       primary if isinstance(primary, str) else "",
         "confidence_margin":  _confidence_margin(_gp_val),
     }
-    if season != "2025-26":
+    if rich is None:
         result["modifier_scores"]  = modifier_scores
         result["active_modifiers"] = active_modifiers
     return result
@@ -2657,8 +2753,9 @@ def post_historical_custom_lineup(season: str, body: dict):
     if len(names) < 2:
         raise HTTPException(400, "En az 2 oyuncu gerekli")
 
-    if season == "2025-26":
-        df = _load_scores().copy()
+    rich = _season_scores(season)
+    if rich is not None:
+        df = rich.copy()
     else:
         hist = _load_historical()
         df = hist[hist["SEASON"] == season].copy()
@@ -2774,7 +2871,10 @@ def _gp_filter(df: pd.DataFrame, min_gp: int = 15) -> pd.DataFrame:
 def game_seasons():
     """Mevcut tüm sezonlar — oyun için (güncel + tarihsel)."""
     _auto_invalidate()
-    seasons = ["2025-26"]
+    seasons = [season_data.current_season()]
+    for s in season_data.scored_seasons():
+        if s not in seasons:
+            seasons.append(s)
     hist = _load_historical()
     if not hist.empty and "SEASON" in hist.columns:
         hist_seasons = sorted(hist["SEASON"].unique().tolist(), reverse=True)
@@ -2783,12 +2883,14 @@ def game_seasons():
 
 
 @app.get("/api/game/teams")
-def game_teams(season: str = Query("2025-26")):
+def game_teams(season: Optional[str] = Query(None)):
     """Belirtilen sezonda veri olan takımlar.
     Tarihsel kısaltmalar (NJN, SEA…) modern karşılıklarına (BKN, OKC…) çevrilir."""
     _auto_invalidate()
-    if season == "2025-26":
-        df = _load_scores()
+    season = season or season_data.current_season()
+    rich = _season_scores(season)
+    if rich is not None:
+        df = rich
         if df.empty or "TEAM_ABBREVIATION" not in df.columns:
             return {"teams": []}
         raw = df["TEAM_ABBREVIATION"].dropna().unique().tolist()
@@ -2823,12 +2925,14 @@ def _timeless_cutoff(overall_series, n: int = 2, floor: float = 0.80) -> float:
 
 
 @app.get("/api/game/players")
-def game_players(season: str = Query("2025-26"), team: str = Query("")):
+def game_players(season: Optional[str] = Query(None), team: str = Query("")):
     """Oyun için oyuncu listesi. Modern takım adı (BKN) tarihsel karşılığa (NJN)
     otomatik çevrilir; score_* kolonları + is_timeless bayrağı döner."""
     _auto_invalidate()
-    if season == "2025-26":
-        full = _load_scores().copy()
+    season = season or season_data.current_season()
+    rich = _season_scores(season)
+    if rich is not None:
+        full = rich.copy()
         full = _gp_filter(full, 20)
         tl_cutoff = _timeless_cutoff(full["overall_score"]) if "overall_score" in full.columns else 1.0
         df = full[full["TEAM_ABBREVIATION"].str.upper() == team.upper()] if team else full
@@ -3018,7 +3122,9 @@ def get_player_career(name: str = Query(..., description="Oyuncu adı")):
     # Son üç sezon maç başı (UI v3 B7): canlı sezon tarihsel tabloda yok, skor tablosundan eklenir
     from . import player_profile as pp
     cur = _match_player(_load_scores(), player_name_canonical)
-    recent = pp.recent_seasons(hist, match, cur.iloc[0] if not cur.empty else None)
+    recent = pp.recent_seasons(hist, match, cur.iloc[0] if not cur.empty else None,
+                               season_data.current_season(),
+                               scored=_scored_season_rows(player_name_canonical, match))
     return {
         "name":          player_name_canonical,
         "slug":          slug,
@@ -3090,7 +3196,7 @@ from . import moderation_words
 from .auth import (hash_password, verify_password, create_token,
                    get_current_user, get_optional_user, require_admin,
                    burn_password_check)
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 import re as _re
 
 init_db()
@@ -3138,6 +3244,12 @@ try:
     _start_rankit_catalog_sync()
 except Exception as _e:
     print(f"[startup] RankIt catalog sync failed to start: {_e}", flush=True)
+
+try:
+    from .nba_season_sync import start_nba_season_sync as _start_nba_season_sync
+    _start_nba_season_sync()
+except Exception as _e:
+    print(f"[startup] NBA season sync failed to start: {_e}", flush=True)
 
 # Faz 4 sonrası tek-seferlik otomatik migration'lar — deploy'da HER başlangıçta
 # çalışır, admin'in elle bir endpoint çağırmasına gerek YOK (ikisi de idempotent,
@@ -3273,7 +3385,7 @@ class CommentBody(BaseModel):
 
 class SavePlayerBody(BaseModel):
     player_name: str
-    season: str = "2025-26"
+    season: str = Field(default_factory=season_data.current_season)
 
 class SaveLineupBody(BaseModel):
     players: list
@@ -4349,7 +4461,7 @@ class GameScoreBody(BaseModel):
 
 class CorrectionBody(BaseModel):
     player_name: str
-    season: str = "2025-26"
+    season: str = Field(default_factory=season_data.current_season)
     current_arch: str
     suggested_arch: str
     note: str = ""
@@ -6028,32 +6140,29 @@ def apply_corrections(user=Depends(require_admin)):
         overrides.setdefault(r["player_name"], {})[r["season"]] = r["suggested_arch"]
     overrides_path.write_text(_json.dumps(overrides, ensure_ascii=False, indent=2))
     # Rebuild scores in background
-    def _rebuild():
-        try:
-            from src.score_compat import build_score_table
-            build_score_table("2025-26")
-            _load_scores.cache_clear()
-            _load_lineup_compat.cache_clear()
-        except Exception as e:
-            import logging; logging.getLogger(__name__).error("apply-corrections rebuild: %s", e)
-    threading.Thread(target=_rebuild, daemon=True).start()
+    # Skorları yeniden üret: güncel sezonun işi (overrides build_score_table'da
+    # uygulanır). Eskiden build_score_table("2025-26") çağrılıyor ama sonucu
+    # hiçbir yere yazılmıyordu — düzeltmeler siteye hiç yansımıyordu.
+    from .nba_season_sync import start_now as _season_start_now
+    _season_start_now()
     return {"ok": True, "applied": len(rows)}
 
 
 # ── Manual Refresh ───────────────────────────────────────────────────────────
 
 @app.post("/api/admin/trigger-refresh")
-def trigger_refresh(season: str = "2025-26", user=Depends(require_admin)):
-    import sys as _sys
-    _scripts = ROOT / "scripts"
-    if str(_scripts) not in _sys.path:
-        _sys.path.insert(0, str(_scripts))
-    from refresh import start_refresh, is_running
-    if is_running():
-        return {"ok": False, "reason": "already running"}
-    start_refresh(season)
+def trigger_refresh(user=Depends(require_admin)):
+    """Güncel NBA sezonunu hemen yeniden üret (api/nba_season_sync.py). Sonuç
+    /api/rankit/sync-health'te 'nba_season' satırında görünür (~5-15 dk)."""
+    from .nba_season_sync import start_now, season_for
     from datetime import datetime as _dt, timezone as _tz
-    return {"ok": True, "started_at": _dt.now(_tz.utc).isoformat()}
+    season = season_for(_dt.now(_tz.utc))
+    if season is None:
+        return {"ok": False, "reason": "NBA off-season (July-September)"}
+    if not start_now():
+        return {"ok": False, "reason": "already running"}
+    logging.warning("ADMIN AUDIT: user %s started an NBA season build (%s)", user["sub"], season)
+    return {"ok": True, "season": season, "started_at": _dt.now(_tz.utc).isoformat()}
 
 @app.get("/api/admin/data-sources")
 def get_data_sources(user=Depends(require_admin)):
@@ -6064,8 +6173,8 @@ def get_data_sources(user=Depends(require_admin)):
     ve dosya sayısı döner (parquet okunmaz, ucuz)."""
     from datetime import datetime as _dt, timezone as _tz
     sources = [
-        ("nba", "NBA · current season", "2025-26__player_scores.parquet", "Scores used across the site", "trigger-refresh"),
-        ("nba_raw", "NBA · box score + tracking", "2025-26__player_*.parquet", "stats.nba.com via nba_api", "trigger-refresh"),
+        ("nba", "NBA · current season", f"{season_data.current_season()}__player_scores.parquet", "Scores used across the site", "trigger-refresh"),
+        ("nba_raw", "NBA · B-Ref positions + real BPM", f"{season_data.current_season()}__merged_bref.parquet", "stats.nba.com via nba_api + Basketball-Reference", "trigger-refresh"),
         ("history", "NBA · historical seasons", "*__hist_merged.parquet", "Every season since 1983-84", "src/fetch_historical.py"),
         ("bref", "Basketball-Reference BPM", "*__bref_advanced.parquet", "Real BPM for NBA seasons", "src/fetch_bref.py"),
         ("gleague", "G League", "gleague__*__player_scores.parquet", "Scores + prospect grades", "src/fetch_gleague.py"),
@@ -6075,7 +6184,7 @@ def get_data_sources(user=Depends(require_admin)):
     ]
     out = []
     for key, name, pattern, desc, how in sources:
-        files = [p for p in DATA.glob(pattern) if p.is_file()]
+        files = [p for d in season_data.dirs() if d.is_dir() for p in d.glob(pattern) if p.is_file()]
         latest = max((p.stat().st_mtime for p in files), default=None)
         out.append({
             "key": key, "name": name, "desc": desc, "how": how, "files": len(files),

@@ -6,6 +6,7 @@ import PlayerCard from "../components/PlayerCard";
 import PaIcon from "../components/shell/PaIcon";
 import ExploreHeader from "../components/explore/ExploreHeader";
 import { ARCHETYPE_COLOR as ARCH_COLORS } from "../constants/archetypeColors";
+import { useCurrentSeason } from "../hooks/useCurrentSeason";
 
 // ── Explore · Map (handoff 8a / mobil 19d) ──────────────────────────────────
 // Lejant çipleri artık haritayı filtreliyor (önceden yalnızca açıklamaydı,
@@ -72,6 +73,7 @@ function cosine(a, b) {
 const initials = (n = "") => n.split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
 
 export default function ExploreContent() {
+  const currentSeason = useCurrentSeason();
   const { lang } = useLang();
   const info = INFO[lang] || INFO.en;
   const navigate = useNavigate();
@@ -245,7 +247,7 @@ export default function ExploreContent() {
               <input value={searchQ} onChange={e => setSearchQ(e.target.value)}
                 placeholder={lang === "tr" ? "Oyuncu ara" : "Search player"} aria-label="Search player" />
             </label>
-            <span className="ex-count">{loading ? "Loading…" : `${matchCount} players · 2025-26`}</span>
+            <span className="ex-count">{loading ? "Loading…" : `${matchCount} players · ${currentSeason}`}</span>
           </>
         } />
 

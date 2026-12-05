@@ -91,8 +91,9 @@ export const api = {
   playerCareer:   (name)         => get("/player/career", { name }),
 
   // Takımlar
-  teams:       (season = "2025-26")       => get("/teams", { season }),
-  teamPlayers: (team, season = "2025-26") => get(`/teams/${encodeURIComponent(team)}/players`, { season }),
+  // season verilmezse backend güncel sezonu kullanır (api/season_data.py)
+  teams:       (season)       => get("/teams", { season }),
+  teamPlayers: (team, season) => get(`/teams/${encodeURIComponent(team)}/players`, { season }),
 
   // Gerçek oynanmış lineup'lar
   realLineups:     (p) => get("/real-lineups", p),

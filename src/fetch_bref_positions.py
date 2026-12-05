@@ -10,6 +10,7 @@ Kullanım:
     python src/fetch_bref_positions.py
 """
 
+import os
 import time
 import re
 from pathlib import Path
@@ -19,7 +20,10 @@ import requests
 from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data"
+# NBA_DATA_DIR: bkz. fetch_data.py (sunucudaki sezon işinin çalışma klasörü)
+DATA = Path(os.environ.get("NBA_DATA_DIR") or ROOT / "data")
+# B-Ref robots.txt: Crawl-delay 3 (iki tablo art arda çekiliyordu, beklemesiz)
+CRAWL_DELAY = 3
 
 # BBR sezon yılı: 2025-26 sezonu → URL'de NBA_2026
 BBR_YEAR     = 2026   # varsayılan: canlı/güncel sezon (geriye dönük uyumluluk)
@@ -157,6 +161,7 @@ def fetch_bref_advanced(use_cache: bool = True, bbr_year: int = BBR_YEAR) -> pd.
         return pd.read_parquet(cache)
 
     print(f"[bref-adv] Cekiliyor: {url}")
+    time.sleep(CRAWL_DELAY)
     resp = requests.get(url, headers=HEADERS, timeout=30)
     resp.raise_for_status()
     resp.encoding = "utf-8"

@@ -8,6 +8,7 @@ import { EmptyState } from "../components/states/States";
 import { Button } from "../components/ui";
 import { ARCHETYPE_COLOR } from "../constants/archetypeColors";
 import { getAwardBadges } from "../game/awards";
+import { useCurrentSeason } from "../hooks/useCurrentSeason";
 import "./player-profile.css";
 
 // ── Oyuncu profili (handoff 9a / mobil 19c) ─────────────────────────────────
@@ -17,7 +18,6 @@ import "./player-profile.css";
 // Mobilde bölümler sekmelere ayrılıyor (Overview / Archetype / Seasons / Similar).
 
 const CORE = ["Engine","Ecosystem","Hub","Connector","Creator","Anchor","Spacer","Finisher","Force","Initiator","Stopper","Rim Runner"];
-const CURRENT = "2025-26";
 const AWARD = {
   MVP:   { c: "#facc15", l: (n) => `${n}× MVP` },
   DPOY:  { c: "#38bdf8", l: (n) => `${n}× DPOY` },
@@ -82,6 +82,7 @@ function CareerChart({ seasons, tint }) {
 }
 
 export default function PlayerProfile() {
+  const CURRENT = useCurrentSeason();
   const { name: rawName } = useParams();
   const navigate = useNavigate();
   const name = decodeURIComponent(rawName || "");
@@ -143,7 +144,7 @@ export default function PlayerProfile() {
       list.push({ season: CURRENT, team: detail.team, primary_arch: detail.primary_arch, overall_score: detail.overall_score });
     }
     return list.sort((a, b) => a.season.localeCompare(b.season));
-  }, [career, detail]);
+  }, [career, detail, CURRENT]);
 
   if (loading) return (
     <div className="pp-page"><div className="pp-skel" aria-busy="true" aria-label="Loading" /></div>
@@ -188,7 +189,7 @@ export default function PlayerProfile() {
           <div className="pp-top">
             <div className="pp-card">
               <PlayerCard player={cardPlayer} expandable />
-              {detail.lineup_count != null && <p className="pp-cap">Found in {detail.lineup_count} lineups · {CURRENT}</p>}
+              {detail.lineup_count != null && <p className="pp-cap">Found in {detail.lineup_count} lineups · {detail.lineup_season || CURRENT}</p>}
             </div>
 
             <header className="pp-head">

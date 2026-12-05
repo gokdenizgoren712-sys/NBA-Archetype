@@ -9,6 +9,7 @@ export const NAV = {
     { title: "Play", items: [
       { to: "/basketball/game",    icon: "game",    label: "Game" },
       { to: "/basketball/lineups", icon: "lineups", label: "Lineups" },
+      { to: "/basketball/guess",   icon: "guess",   label: "Guess" },
       { to: "/leaderboard",        icon: "trophy",  label: "Leaderboard" },
       // Fantezi: etkinken alt sayfaları açılır (tasarım L1-1). Sezon içi
       // sayfalar (This week, Trade) açılış gecesinden sonra eklenecek.
@@ -107,6 +108,7 @@ export function isActive(item, pathname) {
 /* ── Breadcrumb ─────────────────────────────────────────────────────
    Masaüstünde sayfanın ilk satırı, mobilde üst barın başlığı (son parça). */
 const CRUMBS = [
+  [/^\/basketball\/guess(\/.+)?$/,      ["Guess"]],
   [/^\/basketball\/game$/,            ["Game"]],
   [/^\/basketball\/game\/single$/,    ["Game", "Lineup Builder"]],
   [/^\/basketball\/game\/same-screen$/, ["Game", "Same Screen"]],

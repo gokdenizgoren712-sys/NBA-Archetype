@@ -9,6 +9,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { SEO } from "../hooks/useSEO";
 import { computeLineupFit, GRADE_COLOR, PILLAR_LABELS } from "../utils/lineupScoring";
 import { ARCHETYPE_COLOR as ARCH_HEX } from "../constants/archetypeColors";
+import { useCurrentSeason } from "../hooks/useCurrentSeason";
 import "./lineups.css";
 
 // ── Lineups (handoff 10a / mobil 21a) ───────────────────────────────────────
@@ -178,8 +179,11 @@ export default function Lineups() {
   const { t, lang } = useLang();
   const { token, isLoggedIn } = useAuth();
 
-  const [seasons, setSeasons]           = useState(["2025-26"]);
-  const [season, setSeason]             = useState("2025-26");
+  const CURRENT = useCurrentSeason();
+  const [seasons, setSeasons]           = useState([]);
+  // Kullanıcı seçene kadar güncel sezon
+  const [chosenSeason, setSeason]       = useState(null);
+  const season = chosenSeason ?? CURRENT;
   const [topLineups, setTopLineups]     = useState([]);
   const [loading, setLoading]           = useState(false);
   const [slots, setSlots]               = useState(["", "", "", "", ""]);
@@ -195,10 +199,10 @@ export default function Lineups() {
   const [lineupSaved, setLineupSaved]   = useState(false);
   const [playerMap, setPlayerMap]       = useState(null);
 
-  const isCurrent = season === "2025-26";
+  const isCurrent = season === CURRENT;
 
   useEffect(() => {
-    api.seasons().then(d => setSeasons(d.seasons || ["2025-26"])).catch(() => {});
+    api.seasons().then(d => setSeasons(d.seasons || [])).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -330,7 +334,7 @@ export default function Lineups() {
             <label className="lu-season">
               <span>Season</span>
               <select value={season} onChange={e => { setSeason(e.target.value); setTab("theoretical"); }} aria-label="Season">
-                {seasons.map(s => <option key={s} value={s}>{s}</option>)}
+                {(seasons.length ? seasons : [CURRENT]).map(s => <option key={s} value={s}>{s}</option>)}
               </select>
               <PaIcon name="chevron" size={16} color="var(--text-muted)" />
             </label>

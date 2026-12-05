@@ -24,3 +24,7 @@ nh3>=0.2.14          # makale HTML temizleme (blog XSS koruması)
 # (2026-07 modifier denetiminde fark edildi). RUNTIME'da gerekmiyor (api/'de
 # hiç import edilmiyor), o yüzden yorum satırıyla ayrı not edildi, ana listeye
 # değil: `pip install beautifulsoup4` (fetch_bref_positions.py çalıştırmadan önce).
+# 2026-12: ARTIK RUNTIME'DA GEREKLİ — güncel NBA sezonu sunucuda üretiliyor
+# (api/nba_season_sync.py -> src/build_season.py -> fetch_bref_positions.py).
+# Saf Python, html.parser kullanıyor (lxml gerekmez).
+beautifulsoup4>=4.12
