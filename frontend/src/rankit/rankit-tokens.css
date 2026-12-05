@@ -1,0 +1,10 @@
+/* RankIt ölçek tokenları — scaling-plan.md Faz 1.
+   Güvenli alan TEK kaynaktan: önce Capacitor 8 SystemBars'ın enjekte ettiği
+   --safe-area-inset-* (eski WebView'da env() 0 döner), yoksa env() (iOS / tarayıcı).
+   Bunun çalışması için index.html'de viewport-fit=cover şart. */
+:root{
+  --ri-safe-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));
+  --ri-safe-right:var(--safe-area-inset-right,env(safe-area-inset-right,0px));
+  --ri-safe-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));
+  --ri-safe-left:var(--safe-area-inset-left,env(safe-area-inset-left,0px));
+}

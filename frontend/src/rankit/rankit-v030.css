@@ -237,7 +237,7 @@
      etiketler   Rajdhani 700 9px/1       · sayac    Outfit 400 11.5px/1
      dugme       Rajdhani 700 13px/1
    ========================================================================== */
-.rankit-app .ri-composer{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;
+.rankit-app .ri-composer{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;padding-top:var(--ri-safe-top);
   background:#120a0b}
 .rankit-app .ri-composer-head{flex:none;display:flex;align-items:center;gap:13px;height:64px;
   padding:0 16px;border-bottom:1px solid var(--ri-line)}
@@ -268,7 +268,7 @@
   letter-spacing:.1em;color:#93817e;margin-bottom:8px;text-transform:uppercase}
 .rankit-app .ri-composer-shield p{margin:0;font:400 11.5px/1.5 var(--font-sans);color:#ad9c99}
 .rankit-app .ri-composer-shield b{color:#cdbfbc;font-weight:700}
-.rankit-app .ri-composer-foot{flex:none;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+.rankit-app .ri-composer-foot{flex:none;padding:12px 16px calc(12px + var(--ri-safe-bottom));
   border-top:1px solid var(--ri-line);background:rgba(18,10,11,.96)}
 /* Bu ekranin tek altini: birincil eylem (§1.2 bolge basina bir altin). */
 .rankit-app .ri-composer-save{width:100%;min-height:52px;border:0;border-radius:6px;
@@ -447,7 +447,7 @@
    geri dugmeli basligi uygulama basliginin altinda kaliyordu (olculdu) --
    ama mac sayfasinin (.ri-sheet-wrap, z 20) ALTINDA: buradan acilan mac
    bu ekranin uzerine gelir. */
-.rankit-app .ri-hunt{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;
+.rankit-app .ri-hunt{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;padding:var(--ri-safe-top) 0 var(--ri-safe-bottom);
   background:#120a0b;color:#f4edeb}
 .rankit-app .ri-hunt-head{flex:none;height:64px;display:flex;align-items:center;padding:0 16px;
   border-bottom:1px solid var(--ri-line)}
@@ -522,7 +522,7 @@
   animation:riDrawerFade .2s ease both}
 .rankit-app .ri-drawer{position:absolute;left:0;top:0;bottom:0;width:288px;max-width:85%;display:flex;flex-direction:column;
   background:#321f21;border-right:1px solid var(--ri-line);box-shadow:18px 0 44px -16px rgba(0,0,0,.75);
-  padding-top:env(safe-area-inset-top,0px);animation:riDrawerIn .26s cubic-bezier(.2,.8,.25,1) both}
+  padding-top:var(--ri-safe-top);animation:riDrawerIn .26s cubic-bezier(.2,.8,.25,1) both}
 @keyframes riDrawerIn{from{transform:translateX(-100%)}to{transform:none}}
 @keyframes riDrawerFade{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.rankit-app .ri-drawer,.rankit-app .ri-drawer-scrim{animation:none}}
@@ -561,7 +561,7 @@
 .rankit-app .ri-drawer-selects select{min-height:44px;padding:0 12px;border-radius:4px;border:1px solid var(--ri-line);
   background:#1d1214;color:#f4edeb;font:400 13px/1 var(--font-sans)}
 .rankit-app .ri-drawer-foot{flex:none;display:flex;align-items:center;gap:9px;
-  padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--ri-line)}
+  padding:18px 18px calc(18px + var(--ri-safe-bottom));border-top:1px solid var(--ri-line)}
 .rankit-app .ri-drawer-show{flex:1;height:48px;border:0;border-radius:4px;background:var(--ri-gold);color:#17120a;
   font:700 13px/1 var(--font-logo);letter-spacing:.06em}
 .rankit-app .ri-drawer-show:disabled{background:#1d1214;color:#93817e}
@@ -591,7 +591,7 @@
      eylem      48px altin "Apply {Name}"
    Skin yalniz karoyu boyar; ekranin kendisi uygulama kabugu (§4.2).
    ========================================================================== */
-.rankit-app .ri-skins{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;
+.rankit-app .ri-skins{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;padding:var(--ri-safe-top) 0 var(--ri-safe-bottom);
   background:#120a0b;color:#f4edeb}
 .rankit-app .ri-skins-head{flex:none;height:64px;display:grid;grid-template-columns:44px 1fr 44px;
   align-items:center;padding:0 15px}

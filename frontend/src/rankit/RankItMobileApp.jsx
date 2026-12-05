@@ -10,6 +10,7 @@ import { RankItMark } from "./redesign/BrandMark";
 // Games by Primary Arch: misafirin bitmiş sonucu giriş sırasında cihazda bekler
 // (giriş kabuğu yeniden kurar, oyun söner) — hesap gelince buradan gönderilir.
 import { flushPendingScore } from "../arcade/pendingScore";
+import "./rankit-tokens.css";
 import "./rankit.css";
 import "./rankit-mobile.css";
 

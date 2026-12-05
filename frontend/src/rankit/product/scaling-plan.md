@@ -1,12 +1,37 @@
 # RankIt — Ölçekleme (scaling) yeniden kurgu planı
 
 Parent: [mobile.md](mobile.md) · Visual system: [../DESIGN.md](../DESIGN.md)
-**Tarih:** 2026-12-05 · **Durum:** taslak, tartışma için · **Branch:** `rankit`
+**Tarih:** 2026-12-05 · **Durum:** kararlar alındı, Faz 1 kodda (cihaz doğrulaması bekliyor) · **Branch:** `rankit`
 
 Amaç: RankIt'i tek bir ölçüye (bugün 375×812) göre değil, en yaygın 20
 telefonun ekran yapısına ve işletim sistemi davranışına göre yeniden kurgulamak.
 Bunu telefon telefon değil, **boyut sınıfları** üzerinden yapacağız. 20 cihaz
 bu sınıfları seçmek ve test etmek için kullanılan referans listesi.
+
+## 0. Kararlar (2026-12-05, Gökdeniz)
+
+| Soru | Karar |
+|---|---|
+| Asıl sorun | **Honor 600**: header üstteki status bar (bildirim çubuğu) ile çakışıyor. En acil olan bu |
+| iOS | **Var**: iOS uygulaması planda. iPhone satırları web için değil, native uygulama için de test edilir |
+| Yazı boyutu | **b**: sistem yazı boyutuna %130'a kadar uy, üstünü sınırla |
+| Fold iç ekranı | **Web'e daha yakın**: 600dp+ genişlikte telefon düzenini germek yerine web düzenine (`RankItWeb`) yaklaş |
+
+### Faz 1: yapılanlar (2026-12-05)
+
+- `index.html`: `viewport-fit=cover`.
+- `rankit-tokens.css` (yeni): `--ri-safe-top/right/bottom/left`, önce Capacitor'ın enjekte
+  ettiği `--safe-area-inset-*`, yoksa `env()`.
+- `.rankit-app` kökü dört kenarda güvenli alan payı alıyor. Header, ana içerik ve nav
+  barların arasında kalıyor, bar alanlarını kökün arka planı dolduruyor.
+- Kökün padding kutusunu kaplayan katmanlar kendi payını alıyor: standing, people/member,
+  find, settings, composer, hunt, skins, drawer, sheet'ler, floating search, toast.
+- Akıştaki içerikte çift pay kaldırıldı (profile6 `.ri-main`, collectible result, people body).
+- Tüm `env(safe-area-inset-*)` kullanımları tokenlara taşındı (rankit / v030 / mobile css).
+- `MainActivity`: `setTextZoom(min(fontScale×100, 130))`.
+- Doğrulama: Playwright 412×915, üst 36px / alt 24px enjekte inset ile Home, Profile ve Rank
+  sheet ekranlarında çakışma yok, çift pay yok. 381/381 test geçiyor. Kalan: Honor 600 üzerinde
+  gerçek APK ile kontrol.
 
 ---
 
@@ -53,13 +78,13 @@ Faz 0'da gerçek cihazda/emülatörde `window.innerWidth/innerHeight` ile doğru
 | 11 | Redmi 14C/15C, Redmi A5 | Android 14–15 | 360×800 | S | Giriş segmenti |
 | 12 | Poco X7 / F7 | Android 15–16 | 393×873 | M | |
 | 13 | Oppo A5 / Realme C75 | Android 15 / ColorOS | 360×802 | S | |
-| 14 | Honor X8c / X9c | Android 15 / MagicOS | 393×873 | M | |
+| 14 | **Honor 600** / X8c / X9c | Android 15–16 / MagicOS | 393×873 (600: ölçülecek) | M | **Kullanıcının cihazı: status bar çakışması burada görüldü** |
 | 15 | Tecno Spark / Infinix Hot | Android 14–15 / HiOS | 360×800 – 412×938 | S–L | Özelleştirilmiş WebView güncellemeleri yavaş |
 | 16 | Pixel 9a / 10 | Android 16 | 412×915 | L | Stok Android referansı |
-| 17 | iPhone 17 / 17 Pro | iOS 26 | 402×874 | M | Yalnız web |
-| 18 | iPhone 17 Pro Max / 18 Pro Max | iOS 26 | 440×956 | L | Yalnız web |
-| 19 | iPhone 16 / 16e / 15 | iOS 18–26 | 393×852 / 390×844 | M | Yalnız web |
-| 20 | iPhone 13 / 14 / SE | iOS 18–26 | 390×844 / SE 375×667 | M / S-short | SE çok kısa |
+| 17 | iPhone 17 / 17 Pro | iOS 26 | 402×874 | M | Dynamic Island |
+| 18 | iPhone 17 Pro Max / 18 Pro Max | iOS 26 | 440×956 | L | Dynamic Island |
+| 19 | iPhone 16 / 16e / 15 | iOS 18–26 | 393×852 / 390×844 | M | 16e çentikli |
+| 20 | iPhone 13 / 14 / SE | iOS 18–26 | 390×844 / SE 375×667 | M / S-short | SE çok kısa, alt home indicator yok |
 
 ### İşletim sistemi davranışı (ölçeği bozan asıl şeyler)
 
@@ -114,11 +139,8 @@ Faz 0'da gerçek cihazda/emülatörde `window.innerWidth/innerHeight` ile doğru
    web aynı bileşeni kullanır.
 5. **Yükseklik sorguları ve klavye.** `@media (max-height: 700px)` ile short sınıfı.
    Klavye açıkken bottom nav gizlenir (`visualViewport` veya Capacitor Keyboard).
-6. **Yazı boyutu politikası (karar senin):**
-   - a) Tamamen saygı göster (%200'e kadar). Erişilebilir ama en çok iş.
-   - b) **%130'da tavan** (`MainActivity` → `WebSettings.setTextZoom`), üstü
-     layout'u bozmadan sınırlanır. Önerim bu.
-   - c) Yok say (textZoom=100). Önerilmez, erişilebilirlik ve Play değerlendirmesi açısından kötü.
+6. **Yazı boyutu politikası: KARAR b.** %130'da tavan (`MainActivity` → `WebSettings.setTextZoom`).
+   iOS'ta karşılığı: Dynamic Type `-webkit-text-size-adjust` ile aynı %130 tavanı (iOS fazında).
 7. **CSS sırasını sadeleştir.** Ölçekleme tokenları `rankit-tokens.css` adlı yeni bir
    dosyada, ilk sırada. Beş dosyadaki çakışan boyut kuralları bu iş sırasında
    tokenlara taşınır (yeni bir altıncı override katmanı eklenmez).
@@ -134,7 +156,8 @@ Faz 0'da gerçek cihazda/emülatörde `window.innerWidth/innerHeight` ile doğru
 | **2 — Tokenlar** | Tipografi + boşluk ölçeği (rem/clamp), textZoom politikası (`MainActivity`) | 11px sabit sayısı ~0, %130'da taşma yok |
 | **3 — Ekranlar** | Öncelik sırası: Discover/maç kartı → maç detayı/puanlama sheet'i → Companion → profil/koleksiyon → auth/onboarding. Sabit yükseklik → min-height, container query | Her ekran S ve XS sınıfında eksiksiz |
 | **4 — Kısa ekran + klavye** | short sınıfı, klavye açıkken nav gizleme, sheet'lerde `max-height` dvh/svh | SE ve A07'de klavye açıkken form ve gönder butonu görünür |
-| **5 — Fold / geniş** | 600+ için iki sütun ya da merkez sütun kararı | Fold iç ekranında boş ya da gerilmiş görünüm yok |
+| **5 — Fold / geniş** | KARAR: web'e yakın. 600dp+ genişlikte web bileşenleri (`web/`) ve web ızgarası kullanılır | Fold iç ekranında boş ya da gerilmiş görünüm yok |
+| **iOS** | `npx cap add ios` (Mac + Xcode gerekir), status bar stili, home indicator, Dynamic Island. Safe-area tokenları iOS'ta `env()` üzerinden zaten çalışıyor | iPhone 13 → 17 Pro Max ve SE'de çakışma yok |
 | **6 — Regresyon kapısı** | Faz 0 matrisi `tests/` altına kalıcı test olarak girer (taşma ve sınır kutusu kontrolü: yatay scroll yok, hedef ≥44px, metin kesilmesi yok) | Her PR'da otomatik koşar |
 
 Tahmini sıra: 0 → 1 en acil (edge-to-edge Android 16'da zorunlu), 2 ve 3 en büyük iş.
@@ -143,8 +166,6 @@ Tahmini sıra: 0 → 1 en acil (edge-to-edge Android 16'da zorunlu), 2 ve 3 en b
 
 ## 6. Açık sorular
 
-1. Şu anki "scaling problemi" tam olarak ne görünüyor, hangi telefonda? (Ekran görüntüsü
-   Faz 0'ı kısaltır.)
-2. iOS uygulaması planda var mı? Yoksa iPhone satırları yalnız web için test edilir.
-3. Yazı boyutu politikası: a / **b (önerilen)** / c?
-4. Fold iç ekranı: iki sütun mu, merkez sütun mu?
+1. Honor 600'deki APK hangi commit'ten derlenmişti? Capacitor 8 (2026-10-05'ten beri)
+   eski WebView'da inset'leri kendisi uygular. Çakışma görüldüyse ya APK daha eskiydi ya da
+   MagicOS inset'leri farklı raporluyor. Yeni APK ile tekrar bakılacak.
