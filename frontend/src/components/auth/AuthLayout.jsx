@@ -42,7 +42,7 @@ export default function AuthLayout({ eyebrow, title, sub, children, foot }) {
       </header>
       <main className="au-card">
         <aside className="au-art" aria-hidden="true">
-          <div className="au-art-top"><span className="pa-eyebrow">Archetype scouting</span><span className="pa-eyebrow">Basketball · Football</span></div>
+          <div className="au-art-top"><span className="pa-eyebrow">Archetype scouting</span><span className="pa-eyebrow">Basketball · Games · RankIt</span></div>
           <Court />
           <p className="au-slogan">Read the game <i>/</i> <b>by archetype</b></p>
         </aside>

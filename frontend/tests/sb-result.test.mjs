@@ -8,14 +8,13 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const src = (...p) => readFileSync(join(here, "..", "src", ...p), "utf8");
 
-test("koç/menajer: tek bileşen, iki spor; CTA 'Hire <ad>'", () => {
+test("koç: tek bileşen; CTA 'Hire <ad>' (futbol menajeri 2026-12'de kaldırıldı)", () => {
   const c = src("game", "CoachPicker.jsx");
   assert.match(c, /sport = "basketball"/);
-  assert.match(c, /\["Attack", o\.att\], \["Defence", o\.def\]/);
+  assert.doesNotMatch(c, /football|Attack|Defence/);
   assert.match(c, /\["Offense", o\.off\], \["Defense", o\.def\]/);
   assert.match(c, /`Hire \$\{full\}`/);
   assert.match(src("pages", "LineupGame.jsx"), /<CoachPicker sport="basketball"/);
-  assert.match(src("pages", "football", "FootballGame.jsx"), /<CoachPicker sport="football" shape=\{shape\}/);
 });
 
 test("basketbol sonuç: Lineup Fit + Five Pillars | rotasyon; sezon motoru ScoreReveal'da", () => {
@@ -37,12 +36,10 @@ test("SeasonSimPanel: görünüm ayrıldı, eski kullanım (kendi motorunu kuran
   assert.match(s, /hideIdle && stage === "idle"/);
 });
 
-test("futbol: tek sonuç ekranı, eski render silindi", () => {
-  const f = src("pages", "football", "FootballGame.jsx");
-  assert.match(f, /className="sb-skin"/);
-  assert.match(f, /<SquadResult /);
-  assert.doesNotMatch(f, /fb-play|g-draft-head|g-fb-wheels/);
-  assert.match(src("game", "football", "SquadResult.jsx"), /sb-fres-big/);
+test("futbol kaldırıldı: sayfa ve oyun klasörleri yok", () => {
+  assert.equal(existsSync(join(here, "..", "src", "pages", "football")), false);
+  assert.equal(existsSync(join(here, "..", "src", "game", "football")), false);
+  assert.doesNotMatch(src("game", "game.css"), /fb-play|g-fb-wheels|g-tie-score/);
 });
 
 test("eski koç/sonuç CSS'i silindi", () => {

@@ -4,15 +4,14 @@ import { useAuth } from "../contexts/AuthContext";
 import { SEO } from "../hooks/useSEO";
 import { EmptyState, ErrorState } from "../components/states/States";
 import { ARCHETYPE_COLOR } from "../constants/archetypeColors";
-import { PHASE_COLOR } from "../game/football/theme";
 import "./profile.css";
 
 // ── Profil (handoff 11d) ────────────────────────────────────────────────────
 // Başlık: 84px avatar, kullanıcı adı, üyelik tarihi, sağda sayılar. Alt çizgili
 // sekmeler; her kayıt 68px'lik bir satır (ad + meta · arketip noktaları · mod ·
-// not · skor). Kadro tablosu iki sporu `sport` kolonuyla tutuyor — sekmeler
-// buna göre ayrılıyor. Skorlar doğru adıyla: basketbolda 100 üzerinden Lineup
-// Fit (persantil değil), futbolda 100 üzerinden kimya.
+// not · skor). Skor doğru adıyla: 100 üzerinden Lineup Fit (persantil değil).
+// Futbol kadroları 2026-12'de kaldırıldı; kadro tablosunun `sport` kolonu
+// yalnız basketbol satırlarına göre süzülüyor.
 
 const BASE = "/api";
 function authFetch(path, token, opts = {}) {
@@ -80,18 +79,17 @@ export default function Profile() {
 
   const rosters = data.saved_rosters || [];
   const bb = rosters.filter(r => (r.sport || "basketball") === "basketball");
-  const fb = rosters.filter(r => r.sport === "football");
   const u = data.user || {};
 
   const TABS = [
-    ["bb", "Basketball rosters", bb.length], ["fb", "Football squads", fb.length],
+    ["bb", "Rosters", bb.length],
     ["lineups", "Lineups", data.saved_lineups.length], ["players", "Players", data.saved_players.length],
     ["comments", "Comments", data.comments.length],
   ];
   // "Runs" ve "Rank on the board": /api/leaderboard/me (B9).
   const best = bb.reduce((m, r) => (r.overall_pct != null ? Math.max(m, Math.round(r.overall_pct)) : m), 0);
   const STATS = [
-    { v: bb.length + fb.length, l: "Saved rosters" }, { v: best || "—", l: "Best rating" },
+    { v: bb.length, l: "Saved rosters" }, { v: best || "—", l: "Best rating" },
     { v: data.saved_lineups.length, l: "Saved lineups" },
     ...(board ? [
       { v: board.runs ?? 0, l: "Runs" },
@@ -142,20 +140,6 @@ export default function Profile() {
               );
             }) : <EmptyState title="No saved rosters yet" body="Draft a roster in the game and save it from the result screen."
                     actions={[{ label: "Play the game", primary: true, onClick: () => navigate("/basketball/game") }]} />)}
-
-            {tab === "fb" && (fb.length ? fb.map(r => {
-              const raw = r.overall_pct ?? null;
-              const score = raw == null ? null : Math.round(raw <= 1 ? raw * 100 : raw);
-              const starters = (r.roster || []).filter(p => !String(p._slot || "").startsWith("SUB")).slice(0, 11);
-              return (
-                <Row key={r.id} title={r.name}
-                  meta={[fmtDate(r.created_at), SOURCE[r.source_mode] || null].filter(Boolean).join(" · ")}
-                  dots={starters.map(p => ({ a: `${p.PLAYER_NAME} · ${p.primary_arch || ""}`, c: PHASE_COLOR[p.PHASE] || "#5a5650" }))}
-                  mode={r.mode} modeC="#3FB08C" score={score} scoreLabel="Chemistry"
-                  onRemove={() => remove(`/rosters/${r.id}`, "saved_rosters", r.id)} />
-              );
-            }) : <EmptyState tint="#3FB08C" title="No saved squads yet" body="Build an eleven in Spin & Build and save it from the result screen."
-                    actions={[{ label: "Play football", primary: true, onClick: () => navigate("/football/game") }]} />)}
 
             {tab === "lineups" && (data.saved_lineups.length ? data.saved_lineups.map(l => {
               const score = l.pct != null ? Math.round(l.pct) : null;

@@ -1,24 +1,23 @@
 /* Spin & Build — Faz 1 giriş ekranları (docs/GAME_UI_REBUILD_PLAN.md).
-   Mockup: In Site 3a/3b/3g/4g, Football Single Player 11a. Metin final. */
+   Mockup: In Site 3a/3b/3g/4g. Metin final. (Futbol girişi 2026-12'de kaldırıldı.) */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ERA_UI } from "../src/game/ui/eraUi.js";
-import { COURT_SLOTS, PITCH_LINES, COURT_LINES, footballSlotPos, slotLabel } from "../src/game/ui/boardGeometry.js";
+import { COURT_SLOTS, COURT_LINES, slotLabel } from "../src/game/ui/boardGeometry.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = (...p) => readFileSync(join(here, "..", "src", ...p), "utf8");
 
-test("mod seçimi: dört kart, mockup metni, iki spor aynı bileşen", () => {
+test("mod seçimi: dört kart, mockup metni", () => {
   const m = src("game", "ui", "ModeSelect.jsx");
   for (const t of ["Spin & Build", "Same Screen", "With a Friend", "Online Opponent",
     "Build solo and chase the leaderboard.", "Two players, one device, take turns.",
     "Share a 6-character code. Build privately, then face off.", "Jump into an open room and get matched.",
     "Spin a team and season. Pick one player. Fill your lineup."]) assert.ok(m.includes(t), t);
   assert.match(src("pages", "GameModeSelect.jsx"), /<ModeSelect sport="basketball"/);
-  assert.match(src("pages", "football", "FootballModeSelect.jsx"), /<ModeSelect sport="football"/);
 });
 
 test("eski ModeGrid ve ProcessSteps kaldırıldı, eski mod/idle/step CSS'i silindi", () => {
@@ -44,25 +43,10 @@ test("hub: mockup adımları, kural setleri ve kort önizlemesi", () => {
   assert.match(g, /<EraStep eras=\{ERAS\}/);
   assert.equal(COURT_SLOTS.length, 5);
   assert.equal(COURT_LINES[0], "M1 1H99V69H1Z");
+  assert.equal(slotLabel({ id: "B1", pos: "PG" }), "PG");
 });
 
-test("futbol girişi: diziliş + lig + liderlik tek ekran, 7 diziliş, yatay saha", () => {
-  const f = src("pages", "football", "FootballGame.jsx");
-  assert.match(f, /<ShapeStep shape=\{shape\}/);
-  const s = src("game", "ui", "ShapeStep.jsx");
-  assert.match(s, /SHAPE_KEYS\.map/);
-  assert.match(s, /Choose your <span className="sb-accent">shape<\/span>/);
-  assert.equal(PITCH_LINES.length, 5);
-  // kendi kalen solda: y=93 (GK) → left=7
-  assert.deepEqual(footballSlotPos({ x: 50, y: 93 }), { left: 7, top: 50 });
-  assert.equal(slotLabel({ id: "LCB", pos: "CB" }), "CB");
-  assert.equal(slotLabel({ id: "LW", pos: "W" }), "W");
-});
-
-test("liderlik: iki spor aynı kartı kullanır, futbol persantili dürüstçe etiketler", () => {
+test("liderlik: LeaderboardCard, skor 100 üzerinden Lineup Fit", () => {
   assert.match(src("game", "LeaderboardPanel.jsx"), /<LeaderboardCard/);
-  const f = src("game", "football", "LeaderboardPanel.jsx");
-  assert.match(f, /<LeaderboardCard/);
-  assert.match(f, /RANKED AGAINST/);
   assert.match(src("game", "LeaderboardPanel.jsx"), /LINEUP FIT SCORE OUT OF 100/);
 });

@@ -40,7 +40,6 @@ const UserList       = lazy(() => import("./pages/admin/UserList"));
 const RankItBroadcasts = lazy(() => import("./pages/admin/RankItBroadcasts"));
 const RankItReleases = lazy(() => import("./pages/admin/RankItReleases"));
 const RankItDownload = lazy(() => import("./pages/RankItDownload"));
-const PhotoLayout     = lazy(() => import("./pages/admin/PhotoLayout"));
 const CorrectionList = lazy(() => import("./pages/admin/CorrectionList"));
 const LineupModeration = lazy(() => import("./pages/admin/LineupModeration"));
 const AdminReports   = lazy(() => import("./pages/admin/Reports"));
@@ -65,21 +64,11 @@ const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword  = lazy(() => import("./pages/ResetPassword"));
 const AccountDelete  = lazy(() => import("./pages/AccountDelete"));
 const PlayerProfile  = lazy(() => import("./pages/PlayerProfile"));
-const SportSelect    = lazy(() => import("./pages/SportSelect"));
-const FootballPlayers = lazy(() => import("./pages/football/FootballPlayers"));
-const FootballPlayerProfile = lazy(() => import("./pages/football/FootballPlayerProfile"));
+const Home           = lazy(() => import("./pages/Home"));
 const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const Guess = lazy(() => import("./pages/Guess"));
 const Methodology = lazy(() => import("./pages/Methodology"));
 const ConfirmEmail = lazy(() => import("./pages/ConfirmEmail"));
-const FootballLineups = lazy(() => import("./pages/football/FootballLineups"));
-const FootballGame    = lazy(() => import("./pages/football/FootballGame"));
-const FootballMap     = lazy(() => import("./pages/football/FootballMap"));
-const FootballCompare = lazy(() => import("./pages/football/FootballCompare"));
-const FootballAbout   = lazy(() => import("./pages/football/FootballAbout"));
-const FootballGlossary = lazy(() => import("./pages/football/FootballGlossary"));
-const FootballVersus  = lazy(() => import("./pages/football/FootballVersus"));
-const FootballModeSelect = lazy(() => import("./pages/football/FootballModeSelect"));
 const RankItPrototype = lazy(() => import("./rankit/RankItPrototype"));
 // Faz 1 tezgahi: MatchCard izole onizlemesi. Urun ekrani DEGIL, hicbir
 // mevcut ekran buna bakmiyor; yalnizca preset dogrulamasi icin bir rota.
@@ -152,7 +141,7 @@ function AppInner() {
             <Suspense fallback={<PageLoading />}>
             <Routes>
               {/* Kök: spor seçimi */}
-              <Route path="/"                         element={<SportSelect />} />
+              <Route path="/"                         element={<Home />} />
               <Route path="/rankit"                   element={<RankItWeb section="home" />} />
               <Route path="/rankit/discover"          element={<RankItWeb section="discover" />} />
               <Route path="/rankit/activity"          element={<RankItWeb section="activity" />} />
@@ -213,28 +202,13 @@ function AppInner() {
               <Route path="/basketball/ncaa"                element={<NCAAPage />} />
               <Route path="/basketball/euroleague"          element={<EuroLeaguePage />} />
 
-              {/* ── Futbol (geliştirme aşaması) ── */}
-              <Route path="/football"                 element={<Navigate to="/football/game" replace />} />
-              <Route path="/football/players"         element={<FootballPlayers />} />
-              <Route path="/football/players/:id"     element={<FootballPlayerProfile />} />
               <Route path="/leaderboard"              element={<Leaderboard />} />
               <Route path="/basketball/methodology"  element={<Methodology />} />
               <Route path="/confirm-email"            element={<ConfirmEmail />} />
-              <Route path="/football/lineups"         element={<FootballLineups />} />
-              {/* Basketbolla aynı yapı: /football/game mod seçimi, oyun alt
-                  rotalarda. Önceden Spin & Build doğrudan buradaydı ve kafa
-                  kafaya modları ayrı bir sayfada gizli kalıyordu. */}
-              <Route path="/football/game"            element={<FootballModeSelect />} />
-              <Route path="/football/game/single"     element={<FootballGame />} />
-              <Route path="/football/game/same-screen" element={<FootballVersus mode="same" />} />
-              <Route path="/football/game/friend"     element={<FootballVersus mode="friend" />} />
-              <Route path="/football/game/online"     element={<FootballVersus mode="online" />} />
-              <Route path="/football/map"             element={<FootballMap />} />
-              <Route path="/football/compare"         element={<FootballCompare />} />
-              <Route path="/football/about"           element={<FootballAbout />} />
-              <Route path="/football/glossary"        element={<FootballGlossary />} />
-              {/* Eski adres — paylaşılmış olabilir, kırmıyoruz */}
-              <Route path="/football/versus"          element={<Navigate to="/football/game/same-screen" replace />} />
+
+              {/* ── Futbol 2026-12'de kaldırıldı: paylaşılmış eski linkler ana ekrana ── */}
+              <Route path="/football"                 element={<Navigate to="/" replace />} />
+              <Route path="/football/*"               element={<Navigate to="/" replace />} />
 
               {/* ── Eski spor-öneksiz URL'ler → /basketball/* (301 muadili) ── */}
               <Route path="/game"                     element={<Legacy to="/basketball/game" />} />
@@ -278,7 +252,6 @@ function AppInner() {
               <Route path="/admin/corrections"        element={<CorrectionList />} />
               <Route path="/admin/lineups"            element={<LineupModeration />} />
               <Route path="/admin/reports"            element={<AdminReports />} />
-              <Route path="/admin/photo-layout"       element={<PhotoLayout />} />
               <Route path="/admin/rankit-broadcasts"  element={<RankItBroadcasts />} />
               <Route path="/admin/rankit-builds"      element={<RankItReleases />} />
               {/* Legal — taslak, bkz. pages/legal/LegalPageLayout.jsx notu */}

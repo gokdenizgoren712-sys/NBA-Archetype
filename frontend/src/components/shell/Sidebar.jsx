@@ -3,26 +3,26 @@ import { Logo } from "../BrandIcons";
 import { RankItMark } from "../../rankit/redesign/BrandMark";
 import { useAuth } from "../../contexts/AuthContext";
 import PaIcon from "./PaIcon";
-import { NAV, SPORT_ACCENT, isActive } from "./nav";
-import { useNavSport, useSidebarCollapsed } from "./useShell";
+import { NAV, SECTION_ACCENT, SECTION_HOME, isActive } from "./nav";
+import { useNavSection, useSidebarCollapsed } from "./useShell";
 
 // ── Masaüstü kenar çubuğu (handoff v2 PaSidebar) ──────────────────────────
 // 220px etiketli / 72px ikon. Eski 64px rayın yerine: logo, spor anahtarı ve
-// gruplu nav tek yerde. Aktif öğe spor aksanının hafif zemini + aksan ikonu;
+// gruplu nav tek yerde. Anahtar artık spor değil bölüm: Analysis / Games. Aktif öğe spor aksanının hafif zemini + aksan ikonu;
 // lig öğeleri kendi renginde küçük bir nokta taşır.
 
-export function SportSwitch({ sport, compact = false }) {
+export function SectionSwitch({ section, compact = false }) {
   const navigate = useNavigate();
-  const opts = [["basketball", "nba", "Basketball"], ["football", "football", "Football"]];
+  const opts = [["analysis", "nba", "Analysis"], ["games", "game", "Games"]];
   return (
-    <div className={`pa-sport${compact ? " compact" : ""}`} role="tablist" aria-label="Sport">
+    <div className={`pa-sport${compact ? " compact" : ""}`} role="tablist" aria-label="Section">
       {opts.map(([key, icon, label]) => {
-        const on = sport === key;
+        const on = section === key;
         return (
           <button key={key} role="tab" aria-selected={on} title={label}
             className={`pa-sport-btn${on ? " on" : ""}`}
-            onClick={() => !on && navigate(`/${key}/game`)}>
-            <PaIcon name={icon} size={compact ? 18 : 15} color={on ? SPORT_ACCENT[key] : "#8b857e"} />
+            onClick={() => !on && navigate(SECTION_HOME[key])}>
+            <PaIcon name={icon} size={compact ? 18 : 15} color={on ? SECTION_ACCENT[key] : "#8b857e"} />
             {!compact && label}
           </button>
         );
@@ -35,10 +35,10 @@ export default function Sidebar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { isAdmin } = useAuth();
-  const sport = useNavSport();
+  const section = useNavSection();
   const [collapsed, toggle] = useSidebarCollapsed();
-  const accent = SPORT_ACCENT[sport];
-  const groups = NAV[sport];
+  const accent = SECTION_ACCENT[section];
+  const groups = NAV[section];
 
   // Bileşen değil düz fonksiyon: her render'da yeni bir bileşen tipi yaratıp
   // NavLink'leri yeniden bağlamasın.
@@ -88,7 +88,7 @@ export default function Sidebar() {
         )}
       </button>
 
-      <SportSwitch sport={sport} compact={collapsed} />
+      <SectionSwitch section={section} compact={collapsed} />
 
       <nav className="pa-nav" aria-label="Main">
         {groups.map((g, gi) => (
