@@ -19,6 +19,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   Games: Play (Lineup Builder, Guess, Leaderboard), Fantasy (Fantasy Basketball).
 - Breadcrumb başı bölüm adı ("Basketball Analysis" / "Games").
 - `tests/home-sections.test.mjs`: bölümler, ana ekran ve futbol yönlendirmesi testi.
+- `DESIGN.md` tek spor / tek aksana göre güncellendi (futbol teal'i, futbol CTA'sı çıkarıldı).
 - `frontend` branch'i `main`'den (2a00b92, v2.3.0 sonrası) açıldı.
 - Bu CHANGELOG.md dosyası eklendi.
 
