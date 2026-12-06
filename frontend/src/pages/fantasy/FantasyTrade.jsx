@@ -18,7 +18,70 @@ const EMPTY = { key: null, give: [], get: [], partner: null, extra: {} };
 const sgnPct = (v) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(Math.round(v * 100))}`;
 const tone = (v, eps = 0.005) => (v > eps ? GOOD : v < -eps ? BAD : "#8a8a8a");
 
-function PlayerRow({ p, on, onClick, right }) {
+const SIG = {
+  sell_high: { l: "Sell high", c: "#FFB11B", d: "Ranking well above our rest-of-season projection: sell while the numbers look good." },
+  buy_low:   { l: "Buy low",   c: "#60a5fa", d: "Ranking well below our rest-of-season projection: we expect a bounce-back." },
+};
+const rk = (v) => (v == null ? "–" : `#${v}`);
+
+function SignalChip({ s }) {
+  const v = s && SIG[s.signal];
+  if (!v) return null;
+  return <span className="fz-flag" style={{ color: v.c }} title={`${v.d} Now ${rk(s.std_rank)}, rest of season ${rk(s.ros_rank)}.`}>{v.l}</span>;
+}
+
+// Takas önerileri: ADP kıyasındaki sinyallerden (api /trade/ideas). Karar analizörün; kart yalnız seçimi doldurur.
+function Ideas({ data, onPick, active, phone }) {
+  const [all, setAll] = useState(false);
+  const ideas = (data.ideas || []).slice(0, phone && !all ? 3 : undefined);
+  const more = (data.ideas || []).length - ideas.length;
+  return (
+    <div className="fz-card" style={{ padding: "18px 20px", display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+        <span className="fz-h2">Trade ideas</span>
+        <span className="fz-meta">Season to date through {new Date(`${data.as_of}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
+      </div>
+      <span className="fz-sub" style={{ fontSize: 13, lineHeight: 1.5 }}>
+        Rival managers judge players by how they rank now; we look at the rest of the season. Each idea sends a player whose current rank
+        looks at least as good as the one you get back, while ours projects the incoming player higher. Tap one to run it through the analyzer.
+      </span>
+      {ideas.length === 0 ? (
+        <span className="fz-sub" style={{ fontSize: 13 }}>
+          {data.buy_low?.length
+            ? "No one-for-one idea fits right now: your players already project better than the buy-low targets around the league."
+            : "No buy-low targets on rival rosters right now."}
+        </span>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: phone ? "1fr" : "repeat(2, minmax(0,1fr))", gap: 8 }}>
+          {ideas.map((i) => {
+            const on = active(i);
+            return (
+              <button key={`${i.give}-${i.get}`} className="fz-row" onClick={() => onPick(i)} aria-pressed={on}
+                style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 18px minmax(0,1fr)", gap: 10, alignItems: "center", textAlign: "left",
+                         padding: "10px 12px", borderRadius: 8, border: 0, color: "inherit", cursor: "pointer",
+                         background: on ? "rgba(255,177,27,.09)" : "#101010", boxShadow: on ? "inset 0 0 0 1px rgba(255,177,27,.55)" : undefined }}>
+                <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+                  <span className="fz-meta" style={{ color: i.kind === "sell_high" ? SIG.sell_high.c : "#8a8a8a" }}>{i.kind === "sell_high" ? "Sell high" : "You give"}</span>
+                  <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{i.give_info.name}</span>
+                  <span className="fz-meta" style={{ whiteSpace: "nowrap", fontSize: phone ? 11 : undefined }}>Now {rk(i.give_info.std_rank)} · ROS {rk(i.give_info.ros_rank)}</span>
+                </span>
+                <span className="fz-muted" aria-hidden>→</span>
+                <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+                  <span className="fz-meta" style={{ color: SIG.buy_low.c, whiteSpace: "nowrap" }}>Buy low · Team {i.partner}</span>
+                  <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{i.get_info.name}</span>
+                  <span className="fz-meta" style={{ whiteSpace: "nowrap", fontSize: phone ? 11 : undefined }}>Now {rk(i.get_info.std_rank)} · ROS <span style={{ color: GOOD }}>{rk(i.get_info.ros_rank)}</span></span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {more > 0 && <button className="fz-btn sm" style={{ alignSelf: "flex-start" }} onClick={() => setAll(true)}>Show {more} more</button>}
+    </div>
+  );
+}
+
+function PlayerRow({ p, on, onClick, right, sig }) {
   return (
     <button className="fz-row" onClick={onClick} aria-pressed={on}
       style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 10, alignItems: "center", minHeight: 48, width: "100%", textAlign: "left",
@@ -26,7 +89,7 @@ function PlayerRow({ p, on, onClick, right }) {
                boxShadow: on ? "inset 0 0 0 1px rgba(255,177,27,.55)" : undefined, color: "inherit" }}>
       <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
         <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>
-        <span className="fz-meta">{p.team} · {p.eligible.join(",") || "Util"}</span>
+        <span className="fz-meta" style={{ display: "flex", gap: 8, alignItems: "center" }}>{p.team} · {p.eligible.join(",") || "Util"}<SignalChip s={sig} /></span>
       </span>
       <span className="fz-num" style={{ fontSize: 16 }}>{right ?? fmt1(p.value)}</span>
     </button>
@@ -112,6 +175,7 @@ export default function FantasyTrade() {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState([]);
   const seq = useRef(0);
+  const [ideas, setIdeas] = useState({ key: null, data: null });
   const [tryN, setTryN] = useState(0);
 
   const sel = selRaw.key === ctxKey ? selRaw : { ...EMPTY, key: ctxKey };
@@ -125,6 +189,18 @@ export default function FantasyTrade() {
       .catch((error) => { if (live) setLeague({ key: ctxKey, data: null, error }); });
     return () => { live = false; };
   }, [ctxKey]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Öneriler: sezon içi veri yoksa (503) ya da hata olursa panel görünmez; analizör etkilenmez.
+  useEffect(() => {
+    if (!body) return undefined;
+    let live = true;
+    fz.tradeIdeas({ ...body, league_seed: LEAGUE_SEED })
+      .then((data) => { if (live) setIdeas({ key: ctxKey, data }); })
+      .catch(() => { if (live) setIdeas({ key: ctxKey, data: null }); });
+    return () => { live = false; };
+  }, [ctxKey]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const idea = ideas.key === ctxKey ? ideas.data : null;
+  const sigOf = (id) => idea?.signals?.[String(id)];
 
   const lg = league.key === ctxKey ? league : { data: null, error: null };
   const slot = body?.slot;
@@ -202,12 +278,17 @@ export default function FantasyTrade() {
 
         {lg.data && (
           <>
+            {idea && (
+              <Ideas data={idea} phone={phone}
+                active={(i) => sel.give.length === 1 && sel.get.length === 1 && sel.give[0] === i.give && sel.get[0] === i.get}
+                onPick={(i) => update({ give: [i.give], get: [i.get], partner: i.partner })} />
+            )}
             <div style={{ display: "grid", gridTemplateColumns: phone ? "1fr" : "minmax(0,1fr) minmax(0,1fr)", gap: phone ? 22 : 28 }}>
               <div style={sideStyle}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", paddingBottom: 4 }}>
                   <span className="fz-h2">You give</span><span className="fz-meta">Your roster · value</span>
                 </div>
-                {mine.map((p) => <PlayerRow key={p.player_id} p={p} on={sel.give.includes(p.player_id)} onClick={() => toggle("give", p.player_id)} />)}
+                {mine.map((p) => <PlayerRow key={p.player_id} p={p} sig={sigOf(p.player_id)} on={sel.give.includes(p.player_id)} onClick={() => toggle("give", p.player_id)} />)}
               </div>
               <div style={sideStyle}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, paddingBottom: 4 }}>
@@ -216,7 +297,7 @@ export default function FantasyTrade() {
                     {others.map((t) => <option key={t} value={t}>Team {t}</option>)}
                   </select>
                 </div>
-                {theirs.map((p) => <PlayerRow key={p.player_id} p={p} on={sel.get.includes(p.player_id)} onClick={() => toggle("get", p.player_id)} />)}
+                {theirs.map((p) => <PlayerRow key={p.player_id} p={p} sig={sigOf(p.player_id)} on={sel.get.includes(p.player_id)} onClick={() => toggle("get", p.player_id)} />)}
                 {extras.map((id) => (
                   <PlayerRow key={id} p={lookup(id)} on right="×" onClick={() => toggle("get", id)} />
                 ))}

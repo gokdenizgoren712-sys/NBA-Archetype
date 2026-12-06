@@ -12,6 +12,15 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## [Yayınlanmamış]
 
 ### Eklendi
+- **Takas önerileri** (Trade sayfası, "Trade ideas" paneli): ADP kıyasındaki Sell high / Buy low sinyallerinden
+  1'e 1 takas adayları. Mantık algı farkı: rakip oyuncuyu şimdiki sırasına göre, biz sezonun kalanına (ROS) göre
+  değerlendiririz — verilen oyuncunun şimdiki sırası alınanınkinden kötü değil (%10 pay), alınanın ROS sırası daha iyi.
+  Satılacak oyuncu sell_high ise öne çıkar; değilse "ucuza al" önerisi olarak yine listelenir. Karta dokununca seçim
+  analizöre yüklenir, kararı mevcut sezon simülasyonu verir. Kadro satırlarında Sell high / Buy low etiketleri.
+  Telefonda ilk 3 öneri + "Show more".
+- `src/fantasy/trade_ideas.py` (trade_ideas, signal_map) ve `POST /api/fantasy/trade/ideas` (takas sayfasıyla aynı kadro
+  kaynağı: picks / roster + league_seed; sezon içi veri yoksa 503 → panel gizlenir).
+- Testler: öneri eşleştirme kuralları + API uçtan uca (sentetik sezon).
 - **ADP vs actual** (`/basketball/fantasy/adp`): Yahoo sezon öncesi ADP'si (2026-10-05 anlık görüntüsü) ile sezon
   başından bugüne gerçekleşen değer sırası ve güncellenmiş projeksiyon (ROS) sırası yan yana. Her oyuncuya karar:
   Steal / On track / Bust / Waiver gem (ADP'siz ama ilk 150) / Small sample; ayrıca Sell high / Buy low sinyali

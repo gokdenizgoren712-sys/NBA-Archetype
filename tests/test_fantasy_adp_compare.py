@@ -116,3 +116,49 @@ def test_api_returns_503_without_gamelogs_and_rows_with_them(tmp_path, monkeypat
     pg = client.get("/api/fantasy/adp-compare", params={"basis": "per_game", "format": "yahoo_h2h_points"})
     assert pg.status_code == 200 and pg.json()["basis"] == "per_game"
     assert client.get("/api/fantasy/adp-compare", params={"sort": "bogus"}).status_code == 422
+
+
+def _rows(**kw):
+    base = {"adp": 50.0, "VERDICT": "on_track", "SIGNAL": None}
+    return pd.DataFrame([{**base, **r} for r in kw["rows"]])
+
+
+def test_trade_ideas_pairs_my_sell_high_with_their_buy_low():
+    from src.fantasy.trade_ideas import signal_map, trade_ideas
+    rows = _rows(rows=[
+        {"PLAYER_ID": 1, "STD_RANK": 20, "ROS_RANK": 70, "SIGNAL": "sell_high", "VERDICT": "steal"},   # benim, satılacak
+        {"PLAYER_ID": 2, "STD_RANK": 60, "ROS_RANK": 25, "SIGNAL": "buy_low", "VERDICT": "bust"},      # rakip 2, alınacak
+        {"PLAYER_ID": 3, "STD_RANK": 10, "ROS_RANK": 15, "SIGNAL": "buy_low"},                          # şimdiki sırası çok iyi: adil görünmez
+        {"PLAYER_ID": 4, "STD_RANK": 90, "ROS_RANK": 80, "SIGNAL": "buy_low"},                          # ROS'u benimkinden kötü
+        {"PLAYER_ID": 5, "STD_RANK": 30, "ROS_RANK": 30},
+    ])
+    out = trade_ideas(rows, {1: [1, 5], 2: [2, 3], 3: [4]}, slot=1)
+    assert [x["player_id"] for x in out["sell_high"]] == [1]
+    assert [i["get"] for i in out["ideas"]] == [2]
+    i = out["ideas"][0]
+    assert i["give"] == 1 and i["partner"] == 2 and i["ros_gain"] > 0
+    sig = signal_map(rows, {1, 2, 3, 4, 5})
+    assert sig[1]["signal"] == "sell_high" and sig[2]["signal"] == "buy_low" and 5 not in sig
+
+
+@needs
+def test_trade_ideas_api(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from api import main as api_main
+    from api import fantasy_adp
+    client = TestClient(api_main.app)
+    api_main._RL.clear()
+    proj = pd.read_parquet(PROJ)
+    ids = proj["PLAYER_ID"].tolist()
+    boost = {p: (1.8 if i % 7 == 0 else 0.5 if i % 5 == 0 else 1.0) for i, p in enumerate(ids)}
+    p = tmp_path / "logs.parquet"
+    _synth(proj, games=15, boost=boost).to_parquet(p, index=False)
+    monkeypatch.setattr(fantasy_adp, "GAMELOGS", p)
+    fantasy_adp._cache.clear()
+    top = client.get("/api/fantasy/rankings", params={"limit": 13}).json()["players"]
+    r = client.post("/api/fantasy/trade/ideas", json={"format": "yahoo_h2h_9cat", "slot": 1, "roster": [x["player_id"] for x in top], "league_seed": 1})
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert set(d) >= {"signals", "sell_high", "buy_low", "ideas"}
+    for i in d["ideas"]:
+        assert i["give_info"]["ros_rank"] > i["get_info"]["ros_rank"] and i["partner"] != 1 and i["get_info"]["name"]
