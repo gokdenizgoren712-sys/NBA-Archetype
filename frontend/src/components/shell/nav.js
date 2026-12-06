@@ -16,6 +16,7 @@ export const NAV = {
       { to: "/basketball/fantasy", icon: "fantasy", label: "Fantasy", kids: [
         { to: "/basketball/fantasy",             label: "Home", exact: true },
         { to: "/basketball/fantasy/rankings",    label: "Rankings", also: ["/basketball/fantasy/player"] },
+        { to: "/basketball/fantasy/adp",         label: "ADP vs actual" },
         { to: "/basketball/fantasy/draft-plan",  label: "Draft plan" },
         { to: "/basketball/fantasy/mock",        label: "Mock draft" },
         { to: "/basketball/fantasy/assistant",   label: "Assistant" },
@@ -125,6 +126,7 @@ const CRUMBS = [
   [/^\/basketball\/fantasy$/,             ["Fantasy"]],
   [/^\/basketball\/fantasy\/rankings$/,    ["Fantasy", "Rankings"]],
   [/^\/basketball\/fantasy\/player\/.+$/,  ["Fantasy", "Rankings", "Player"]],
+  [/^\/basketball\/fantasy\/adp$/,         ["Fantasy", "ADP vs actual"]],
   [/^\/basketball\/fantasy\/draft-plan$/,  ["Fantasy", "Draft plan"]],
   [/^\/basketball\/fantasy\/mock$/,        ["Fantasy", "Mock draft"]],
   [/^\/basketball\/fantasy\/assistant$/,   ["Fantasy", "Draft assistant"]],
