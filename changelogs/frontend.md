@@ -26,6 +26,10 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - `frontend` branch'i `main`'den (2a00b92, v2.3.0 sonrası) açıldı.
 - Bu CHANGELOG.md dosyası eklendi.
 
+### Düzeltildi
+- Güvenlik: `dompurify` 3.4.17 → 3.5.1 (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j — SAFE_FOR_TEMPLATES
+  atlatması; blog yazısı HTML'ini temizleyen paket). CI "Dependency advisories" `main`'de de kırmızıydı.
+
 ### Kaldırıldı
 - Futbol sitenin her yerinden kaldırıldı: `pages/football/`, `game/football/`,
   `FootballDraft`, `VersusFootball`, `ShapeStep`, `FootballPlayerCard`, futbol sözlüğü,
