@@ -27,6 +27,7 @@ Birleşen branch'ler: `frontend`, `basketball`, `fantasy`, `rankit`.
   normalize ediliyor). Sezon başında sıralama eşikleri oynanan maç oranıyla ölçekleniyor.
   Fantasy Rankings ile oyuncu sayfaları aynı arketipi gösteriyor.
 - **rankit:** Mobilde status/gesture bar çakışmaları, %130 yazıda taşmalar.
+- **basketball:** Bilinmeyen `/api/*` yolları 200 + index.html yerine JSON 404 dönüyor.
 
 ### Değişti
 - **rankit:** Android'de sistem yazı boyutu %130'a kadar uygulanıyor; mobil yazılar px → rem.

@@ -29,6 +29,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - **Fantasy Rankings ile oyuncu sayfaları farklı arketip gösteriyordu** (ilk 33'ün 27'si).
   Fantasy etiketi artık güncel sezonun `player_scores` dosyasından canlı okunuyor.
 
+### Düzeltildi (SPA)
+- **Bilinmeyen `/api/*` yolları 200 + index.html dönüyordu** (frontend/dist varken SPA yedek
+  rotası her şeyi yakalıyordu). Artık JSON 404; kaldırılan `/api/football/*` uçları da 404.
+  Test: `tests/test_spa_static_paths.py`.
+
 ### Kaldırıldı
 - **Futbol arketip bölümü backend'den kaldırıldı** (frontend tarafı `frontend` branch'inde;
   iki branch `main`'e BİRLİKTE çıkmalı, yoksa eski frontend olmayan uçları çağırır):
