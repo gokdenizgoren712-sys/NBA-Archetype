@@ -1,0 +1,39 @@
+{
+ "items": [
+  {
+   "id": "n22",
+   "kind": "broadcast",
+   "channel": "heat",
+   "created_at": "2026-12-06 17:24:45",
+   "unread": true,
+   "actor": null,
+   "detail": "GB · Sky Sports",
+   "entry_id": null,
+   "match_id": 5,
+   "list_id": null,
+   "match": "Arsenal vs Tottenham",
+   "match_short": "ARS vs TOT",
+   "list_title": null,
+   "viewer_rated": false
+  },
+  {
+   "id": "n21",
+   "kind": "list_respect",
+   "channel": "social",
+   "created_at": "2026-12-06 17:24:44",
+   "unread": true,
+   "actor": "user2",
+   "detail": null,
+   "entry_id": null,
+   "match_id": null,
+   "list_id": 1,
+   "match": null,
+   "match_short": null,
+   "list_title": "Nights I'd watch again",
+   "viewer_rated": null
+  }
+ ],
+ "unread": 2,
+ "states": 0,
+ "has_more": false
+}

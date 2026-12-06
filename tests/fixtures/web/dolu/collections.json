@@ -1,0 +1,97 @@
+{
+ "summary": {
+  "collected": 4,
+  "total": 11,
+  "pct": 0.364,
+  "active": 2,
+  "one_left": 0
+ },
+ "collections": [
+  {
+   "id": 5,
+   "kind": "curated",
+   "title": "Every London Derby",
+   "subtitle": "Rate all four this season.",
+   "sport": null,
+   "season": null,
+   "year": null,
+   "competition": null,
+   "team": null,
+   "collected": 1,
+   "total": 4,
+   "known": 3,
+   "unscheduled": 1,
+   "remaining": 3,
+   "status": "active",
+   "opens_note": null,
+   "reward": "TURF",
+   "next": {
+    "match_id": 5,
+    "starts_at": "2026-12-08T17:24:44Z",
+    "status": "upcoming",
+    "home_name": "Arsenal",
+    "home_short": "ARS",
+    "away_name": "Tottenham",
+    "away_short": "TOT"
+   }
+  },
+  {
+   "id": 1,
+   "kind": "club_season",
+   "title": "The 6",
+   "subtitle": "Every Arsenal match in the Premier League",
+   "sport": "Football",
+   "season": "2026-27",
+   "year": null,
+   "competition": {
+    "id": 1,
+    "name": "Premier League",
+    "sport": "Football",
+    "season": "2026-27"
+   },
+   "team": {
+    "id": 1,
+    "name": "Arsenal",
+    "short_name": "ARS",
+    "color": "#C8102E"
+   },
+   "collected": 2,
+   "total": 6,
+   "known": 3,
+   "unscheduled": 3,
+   "remaining": 4,
+   "status": "active",
+   "opens_note": null,
+   "reward": null,
+   "next": {
+    "match_id": 5,
+    "starts_at": "2026-12-08T17:24:44Z",
+    "status": "upcoming",
+    "home_name": "Arsenal",
+    "home_short": "ARS",
+    "away_name": "Tottenham",
+    "away_short": "TOT"
+   }
+  },
+  {
+   "id": 3,
+   "kind": "classics_year",
+   "title": "Classics of 2026",
+   "subtitle": "Community-voted",
+   "sport": null,
+   "season": null,
+   "year": 2026,
+   "competition": null,
+   "team": null,
+   "collected": 1,
+   "total": 1,
+   "known": 1,
+   "unscheduled": 0,
+   "remaining": 0,
+   "status": "complete",
+   "opens_note": null,
+   "reward": null,
+   "next": null
+  }
+ ]
+}

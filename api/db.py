@@ -1063,7 +1063,7 @@ def init_db():
         # (sıra, havuz, iki kadro). Basketbolun game_rooms.state_json'ıyla aynı
         # gerekçe: durum yalnız bellekte dururken deploy/çökme aktif draftı
         # siliyordu. Her seçimde buraya yazılıyor, bağlantı yeniden kurulunca
-        # buradan geri yükleniyor (bkz. api/football_ws.py).
+        # buradan geri yükleniyordu (api/football_ws.py, 2026-12 kaldırıldı; tablo eski veri için duruyor).
         try:
             conn.execute("ALTER TABLE football_h2h_rooms ADD COLUMN draft_state_json TEXT")
         except Exception:

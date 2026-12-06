@@ -36,8 +36,9 @@ comparables engine, and a full "Lineup Builder" game (draft, head-to-head multip
 and a deep "Rewrite History" mode that replays real historical seasons with a
 user-drafted roster against real simulated opponents).
 
-A parallel football (soccer) adaptation for the big-5 European leagues is being built by
-the user independently — see "Scope boundary" below.
+The site is basketball-only (football was removed in 2026-12) and opens on three entries:
+**Basketball Analysis** (scouting, Explore, Lineups), **Games** (Lineup Builder, Guess,
+Leaderboard, Fantasy Basketball) and **RankIt** — see "Scope boundary" below.
 
 ## Positioning
 
@@ -108,13 +109,10 @@ philosophy (see `CLAUDE.md`'s "ONAYLANMIŞ TASARIM KARARLARI").
 
 ## Scope boundary
 
-The user is building a **football (soccer) adaptation** (top-5 European leagues) as a
-parallel, independent effort — evidence of this is already visible in the working tree
-(`config/football_signatures.py`, `src/football/`, `frontend/src/pages/football/`, a
-dual-sport nav split in `App.jsx`). This PRODUCT.md describes the basketball product;
-the football side is being built by the user directly, not through this assistant, and
-should be treated as its own product with its own eventual PRODUCT.md rather than an
-extension of this one.
+2026-12: the football (soccer) archetype section was removed from the site entirely —
+its pages, game, API endpoints, scoring code and data. Primary Arch is basketball-only.
+RankIt is a separate product and still rates football matches; it keeps its own FotMob
+catalog fetcher (`src/fetch_fotmob.py`). Old `/football/*` links redirect to the home page.
 
 ## Brand Commitments
 

@@ -1,0 +1,62 @@
+{
+ "total": 2,
+ "sort": "respected",
+ "scope": "all",
+ "offset": 0,
+ "next_offset": null,
+ "followed": [
+  {
+   "id": 82,
+   "user_id": 2,
+   "rating": 4.0,
+   "review": "The away end never sat down.",
+   "classic": 0,
+   "spoiler": 0,
+   "created_at": "2026-12-06 17:24:44",
+   "username": "user2",
+   "respect": 0,
+   "replies": 0,
+   "respected": 0,
+   "followed": 1,
+   "on_the_night": false,
+   "is_mine": false
+  }
+ ],
+ "everyone": [
+  {
+   "id": 80,
+   "user_id": 1,
+   "rating": 5.0,
+   "review": "Stayed on my feet from the 70th minute.",
+   "classic": 1,
+   "spoiler": 0,
+   "created_at": "2026-12-06 17:24:44",
+   "username": "user1",
+   "respect": 0,
+   "replies": 0,
+   "respected": 0,
+   "followed": 0,
+   "on_the_night": false,
+   "is_mine": true
+  }
+ ],
+ "top_tags": [
+  {
+   "tag": "Atmosphere",
+   "count": 1
+  },
+  {
+   "tag": "End-to-end",
+   "count": 1
+  }
+ ],
+ "spread": {
+  "1": 0,
+  "2": 0,
+  "3": 0,
+  "4": 1,
+  "5": 21
+ },
+ "rating_count": 22,
+ "community_rating": 4.6
+}
