@@ -28,6 +28,8 @@ Birleşen branch'ler: `frontend`, `basketball`, `fantasy`, `rankit`.
   Fantasy Rankings ile oyuncu sayfaları aynı arketipi gösteriyor.
 - **rankit:** Mobilde status/gesture bar çakışmaları, %130 yazıda taşmalar.
 - **basketball:** Bilinmeyen `/api/*` yolları 200 + index.html yerine JSON 404 dönüyor.
+- **frontend:** Güvenlik — `dompurify` 3.5.1 (yüksek önemli SAFE_FOR_TEMPLATES atlatması).
+- **rankit:** Site derlemesinden `viewport-fit=cover` çıkarıldı (yalnız mobil paketlerde).
 
 ### Düzeltildi (CI)
 - Site derlemesinde `viewport-fit=cover` vardı, CI `check-build.mjs site` kırmızıydı (site mobil
