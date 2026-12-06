@@ -1,0 +1,169 @@
+{
+ "owner_id": 1,
+ "sort": "newest",
+ "cards": [
+  {
+   "id": 4,
+   "sport": "Football",
+   "competition": "Premier League",
+   "competition_id": 1,
+   "season": "2026-27",
+   "stage": "Matchday 2",
+   "provider": "fotmob",
+   "status": "finished",
+   "starts_at": "2026-11-22T17:24:44Z",
+   "live_minute": null,
+   "live_updated_at": null,
+   "home": {
+    "id": 4,
+    "name": "Everton",
+    "short": "EVE",
+    "color": "#00843D",
+    "crest_url": null
+   },
+   "away": {
+    "id": 1,
+    "name": "Arsenal",
+    "short": "ARS",
+    "color": "#C8102E",
+    "crest_url": null
+   },
+   "score": "0 – 3",
+   "home_score": 0,
+   "away_score": 3,
+   "broadcaster": null,
+   "editorial": false,
+   "summary": null,
+   "cover_variant": null,
+   "community_rating": 4.2,
+   "rating_count": 21,
+   "review_count": 0,
+   "classic_count": 0,
+   "instant_classic": false,
+   "potm": null,
+   "potm_votes": 0,
+   "tags": [],
+   "dominant_tag": null,
+   "my_rating": 3.5,
+   "my_classic": false,
+   "my_review": "",
+   "my_tags": [],
+   "my_spoiler": false,
+   "my_visibility": "public",
+   "my_rewatch": false,
+   "my_watched_date": "2026-12-06",
+   "my_skin": "default",
+   "my_potm_id": null,
+   "my_respect_ids": [],
+   "my_entry_id": 81,
+   "watchlisted": false,
+   "favorited": false,
+   "expected_heat": null,
+   "expected_rating_count": null,
+   "watchlist_count": null,
+   "my_appetite": null,
+   "entry": {
+    "id": 81,
+    "rating": 3.5,
+    "classic": false,
+    "skin": "default",
+    "watched_date": "2026-12-06",
+    "rewatch": false
+   }
+  },
+  {
+   "id": 1,
+   "sport": "Football",
+   "competition": "Premier League",
+   "competition_id": 1,
+   "season": "2026-27",
+   "stage": "Matchday 1",
+   "provider": "fotmob",
+   "status": "finished",
+   "starts_at": "2026-11-15T17:24:44Z",
+   "live_minute": null,
+   "live_updated_at": null,
+   "home": {
+    "id": 1,
+    "name": "Arsenal",
+    "short": "ARS",
+    "color": "#C8102E",
+    "crest_url": null
+   },
+   "away": {
+    "id": 2,
+    "name": "Chelsea",
+    "short": "CHE",
+    "color": "#0B3D91",
+    "crest_url": null
+   },
+   "score": "2 – 0",
+   "home_score": 2,
+   "away_score": 0,
+   "broadcaster": null,
+   "editorial": false,
+   "summary": null,
+   "cover_variant": null,
+   "community_rating": 4.6,
+   "rating_count": 22,
+   "review_count": 2,
+   "classic_count": 21,
+   "instant_classic": true,
+   "potm": {
+    "id": 10,
+    "name": "Saka",
+    "shirt_no": null,
+    "image_url": null,
+    "votes": 20
+   },
+   "potm_votes": 20,
+   "tags": [
+    {
+     "tag": "Atmosphere",
+     "count": 1
+    },
+    {
+     "tag": "End-to-end",
+     "count": 1
+    }
+   ],
+   "dominant_tag": "Atmosphere",
+   "my_rating": 5.0,
+   "my_classic": true,
+   "my_review": "Stayed on my feet from the 70th minute.",
+   "my_tags": [
+    "Atmosphere",
+    "End-to-end"
+   ],
+   "my_spoiler": false,
+   "my_visibility": "public",
+   "my_rewatch": false,
+   "my_watched_date": "2026-12-06",
+   "my_skin": "ember",
+   "my_potm_id": null,
+   "my_respect_ids": [],
+   "my_entry_id": 80,
+   "watchlisted": false,
+   "favorited": false,
+   "expected_heat": null,
+   "expected_rating_count": null,
+   "watchlist_count": null,
+   "my_appetite": null,
+   "entry": {
+    "id": 80,
+    "rating": 5.0,
+    "classic": true,
+    "skin": "ember",
+    "watched_date": "2026-12-06",
+    "rewatch": false
+   }
+  }
+ ],
+ "total": 2,
+ "counts": {
+  "cards": 2,
+  "classic_cards": 1
+ },
+ "offset": 0,
+ "next_offset": null
+}

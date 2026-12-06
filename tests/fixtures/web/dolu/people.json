@@ -1,0 +1,29 @@
+{
+ "owner": {
+  "id": 1,
+  "username": "user1"
+ },
+ "counts": {
+  "following": 1,
+  "followers": 1
+ },
+ "people": [
+  {
+   "id": 2,
+   "username": "user2",
+   "following": true,
+   "follows_you": true,
+   "matches": 1,
+   "classics": 0,
+   "overlap": {
+    "shared": 1,
+    "agree": 0,
+    "pct": null,
+    "bias": null,
+    "min_shared": 10
+   }
+  }
+ ],
+ "total": 1,
+ "next_offset": null
+}

@@ -1,0 +1,35 @@
+{
+ "matches": [],
+ "total": 0,
+ "limit": 60,
+ "offset": 0,
+ "sort": "nearest",
+ "facets": {
+  "sport": [],
+  "status": [],
+  "competition": [],
+  "season": [],
+  "when": [
+   {
+    "value": "today",
+    "count": 0
+   },
+   {
+    "value": "tomorrow",
+    "count": 0
+   },
+   {
+    "value": "weekend",
+    "count": 0
+   },
+   {
+    "value": "next7",
+    "count": 0
+   },
+   {
+    "value": "past7",
+    "count": 0
+   }
+  ]
+ }
+}

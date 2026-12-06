@@ -25,3 +25,21 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   oynanan maç oranıyla (lider GP / 82) ölçekleniyor; 82 maçlık tam sezonda çıktı aynı.
 - **Fantasy Rankings ile oyuncu sayfaları farklı arketip gösteriyordu** (ilk 33'ün 27'si).
   Fantasy etiketi artık güncel sezonun `player_scores` dosyasından canlı okunuyor.
+
+### Kaldırıldı
+- **Futbol arketip bölümü backend'den kaldırıldı** (frontend tarafı `frontend` branch'inde;
+  iki branch `main`'e BİRLİKTE çıkmalı, yoksa eski frontend olmayan uçları çağırır):
+  `api/football_ws.py`, `api/main.py`'deki tüm `/api/football/*`, `/api/admin/football*`
+  uçları (oyuncular, profil, çark oyunu, XI uyumu, kimya, h2h odaları, sezon simi, foto
+  atfı/yerleşimi, sözlük geri bildirimi), `src/football/`, `config/football_*.py`,
+  `data/football__*` skor/real-XI/affinity parquet'leri ve foto manifestleri, futbol testleri.
+- `/api/leaderboard/me` artık yalnız `sport=basketball` kabul ediyor; `/api/rosters`
+  futbol kadrosu kaydetmiyor; `/api/auth/me` `saved_roster_count` eski futbol satırlarını saymıyor.
+- Admin › Data kaynak listesinden "Football · five leagues" satırı.
+
+### Değişti
+- RankIt futbol maç kataloğu için `src/football/fetch_fotmob.py` → `src/fetch_fotmob.py`
+  taşındı (RankIt'e dokunulmadı; arketip oranlarını hesaplayan `derive()` çıkarıldı).
+- DB'deki futbol tabloları (`football_h2h_*`, `football_photo_layout` vb.) ve eski
+  `saved_rosters` futbol satırları SİLİNMEDİ — kullanıcı verisi, yalnız artık kullanılmıyor.
+- `PRODUCT.md`: site basketbol-only, üç giriş (Basketball Analysis / Games / RankIt).
