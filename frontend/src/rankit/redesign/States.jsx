@@ -84,7 +84,7 @@ export function SkeletonCard({ compact = false, crestSize, cut, artHeight = 150,
           <div style={{ marginTop: 9, minWidth: 0 }}>
             {/* Skor punto'su cagri yerindeki kartla AYNI (Discover 30, raf 28). */}
             <div style={{ fontSize: scoreSize, lineHeight: 1, whiteSpace: "nowrap" }}>{ph("3 – 1", scoreSize, { borderRadius: 6 })}</div>
-            <div style={{ fontSize: 11, lineHeight: 1.35, marginTop: 7 }}>
+            <div style={{ fontSize: "0.6875rem", lineHeight: 1.35, marginTop: 7 }}>
               <div style={{ whiteSpace: "nowrap" }}>{ph("Arsenal", 11)}</div>
               <div style={{ whiteSpace: "nowrap" }}>{ph("Spurs", 11)}</div>
             </div>
@@ -113,8 +113,8 @@ export function SkeletonCard({ compact = false, crestSize, cut, artHeight = 150,
         <Diamond side={crest} />
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 13, padding: "0 18px 13px" }}>
-        <div style={{ minWidth: 0, flex: 1 }}><div style={{ fontSize: 13, whiteSpace: "nowrap" }}>{ph("Arsenal", 13)}</div></div>
-        <div style={{ minWidth: 0, flex: 1, textAlign: "right" }}><div style={{ fontSize: 13, whiteSpace: "nowrap" }}>{ph("Arsenal", 13)}</div></div>
+        <div style={{ minWidth: 0, flex: 1 }}><div style={{ fontSize: "0.8125rem", whiteSpace: "nowrap" }}>{ph("Arsenal", 13)}</div></div>
+        <div style={{ minWidth: 0, flex: 1, textAlign: "right" }}><div style={{ fontSize: "0.8125rem", whiteSpace: "nowrap" }}>{ph("Arsenal", 13)}</div></div>
       </div>
       <div style={{ padding: "0 18px 13px" }}>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 9, marginBottom: 6 }}>

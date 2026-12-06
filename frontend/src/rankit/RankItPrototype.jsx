@@ -63,6 +63,7 @@ import ProfileRoot from "./redesign/ProfileRoot";
 import { createCollectible, collectibleEditMatch } from "./collectibleState";
 import { rankitHaptics } from "./rankitHaptics";
 import { useDialog, closeTopDialog } from "./redesign/useDialog";
+import "./rankit-tokens.css";
 import "./rankit.css";
 import "./rankit-motion.css";
 import "./rankit-filter.css";
