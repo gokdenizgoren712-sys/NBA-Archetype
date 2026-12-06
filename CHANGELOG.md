@@ -31,11 +31,6 @@ Birleşen branch'ler: `frontend`, `basketball`, `fantasy`, `rankit`.
 - **frontend:** Güvenlik — `dompurify` 3.5.1 (yüksek önemli SAFE_FOR_TEMPLATES atlatması).
 - **rankit:** Site derlemesinden `viewport-fit=cover` çıkarıldı (yalnız mobil paketlerde).
 
-### Düzeltildi (CI)
-- Site derlemesinde `viewport-fit=cover` vardı, CI `check-build.mjs site` kırmızıydı (site mobil
-  Safari'de çentiğe taşmasın diye yasak). `index.html`'den çıkarıldı; mobil paketlere (sideload /
-  store) `vite.config.js` mobileViewport eklentisi zaten ekliyor — üç kanal da kontrolden geçiyor.
-
 ### Değişti
 - **rankit:** Android'de sistem yazı boyutu %130'a kadar uygulanıyor; mobil yazılar px → rem.
 - **basketball:** RankIt'in FotMob çekicisi `src/fetch_fotmob.py`'ye taşındı.
