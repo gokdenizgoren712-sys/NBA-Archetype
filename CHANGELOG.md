@@ -24,6 +24,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - Mobil: bildirimler, raf ve üye sayfası status bar payı almıyordu.
 - Mobil (%130 yazı): header marka satırı butonlara taşıyordu; Rank sheet başlığı kapatma butonunun altına giriyordu.
 
+### Düzeltildi (CI)
+- Site derlemesinde `viewport-fit=cover` vardı, CI `check-build.mjs site` kırmızıydı (site mobil
+  Safari'de çentiğe taşmasın diye yasak). `index.html`'den çıkarıldı; mobil paketlere (sideload /
+  store) `vite.config.js` mobileViewport eklentisi zaten ekliyor — üç kanal da kontrolden geçiyor.
+
 ### Değişti
 - Android: sistem yazı boyutuna %130'a kadar uyuluyor, üstü sınırlanıyor (`MainActivity` textZoom).
 - Mobil yazı boyutları px → rem (telefon stylesheet'leri + satır içi stiller, MatchCard hariç). %100'de görünüm birebir aynı, sistem yazı boyutu büyüyünce kutular da büyür.
