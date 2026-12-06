@@ -516,69 +516,10 @@ def _confidence_margin(gp: int) -> float:
 
 
 def _assign_pos5(df: pd.DataFrame) -> pd.Series:
-    """
-    POSITION string → birincil PG/SG/SF/PF/C.
-    Boy heuristiği KULLANILMAZ — API'nin position designation'ı öncelikli.
-    Listedeki ilk kelime birincil rolü gösterir (ör. "Forward-Center" → PF).
-
-      Center            → C
-      Center-Forward    → C  (Center birincil)
-      Forward-Center    → PF (Forward birincil, ama paint oyuncusu)
-      Forward           → PF (REB≥6.5) veya SF
-      Forward-Guard     → SF (forward leaning)
-      Guard-Forward     → SG (REB≥5.0) veya SF → SG
-      Guard             → PG (AST≥5.0) veya SG
-    """
-    def _s(col, default=""):
-        return df[col].fillna(default) if col in df.columns else pd.Series([default]*len(df), index=df.index)
-    def _n(col):
-        return pd.to_numeric(_s(col, 0), errors="coerce").fillna(0)
-    pos = _s("POSITION","").str.strip()
-    ast = _n("AST"); reb = _n("REB")
-
-    result = []
-    for p, a, r in zip(pos, ast, reb):
-        pu = p.upper().strip()
-        # --- BBR kısa kodları (C, PG, SG, SF, PF, PG-SG, vb.) ---
-        if pu in ("C",):
-            result.append("C")
-        elif pu in ("PG",):
-            result.append("PG")
-        elif pu in ("SG",):
-            result.append("SG")
-        elif pu in ("SF",):
-            result.append("SF")
-        elif pu in ("PF",):
-            result.append("PF")
-        elif pu in ("PG-SG",):
-            # BBref PG-SG: PG birincil — yüksek eşik ile gerçek playmaker'ları seç
-            result.append("PG" if a >= 6.5 else "SG")
-        elif pu in ("SG-PG",):
-            # BBref SG-PG: SG birincil — sadece çok yüksek AST'ta PG ver
-            result.append("PG" if a >= 7.5 else "SG")
-        elif pu in ("SG-SF", "SF-SG"):
-            result.append("SF" if r >= 5.0 else "SG")
-        elif pu in ("SF-PF", "PF-SF"):
-            result.append("PF" if r >= 6.5 else "SF")
-        elif pu in ("PF-C", "C-PF"):
-            result.append("C" if r >= 8.5 else "PF")
-        # --- nba_api uzun string'leri (fallback) ---
-        elif "CENTER-FORWARD" in pu or pu in ("CENTER",):
-            result.append("C")
-        elif "FORWARD-CENTER" in pu:
-            result.append("PF")
-        elif "FORWARD-GUARD" in pu:
-            result.append("SF")
-        elif "GUARD-FORWARD" in pu:
-            result.append("SF" if r >= 5.0 else "SG")
-        elif "FORWARD" in pu:
-            result.append("PF" if r >= 6.5 else "SF")
-        elif "GUARD" in pu:
-            # nba_api "Guard": gerçek playmaker eşiği daha yüksek tutulur
-            result.append("PG" if a >= 6.5 else "SG")
-        else:
-            result.append("SF")
-    return pd.Series(result, index=df.index)
+    """POSITION -> birincil PG/SG/SF/PF/C. Tek kaynak: score_compat.assign_pos5
+    (skor motoru da aynı eşlemeyi kullanır, ikisi ayrışmasın)."""
+    from score_compat import assign_pos5
+    return assign_pos5(df)
 
 
 def _assign_secondary_pos(df: pd.DataFrame, primary: pd.Series) -> pd.Series:
