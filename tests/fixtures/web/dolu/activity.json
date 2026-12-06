@@ -1,0 +1,48 @@
+{
+ "scope": "following",
+ "items": [
+  {
+   "kind": "entry",
+   "id": "e82",
+   "at": "2026-12-06 17:24:44",
+   "entry_id": 82,
+   "user": {
+    "id": 2,
+    "username": "user2"
+   },
+   "match": {
+    "id": 1,
+    "status": "finished",
+    "starts_at": "2026-11-15T17:24:44Z",
+    "sport": "Football",
+    "stage": "Matchday 1",
+    "competition": "Premier League",
+    "home_name": "Arsenal",
+    "home_short": "ARS",
+    "away_name": "Chelsea",
+    "away_short": "CHE",
+    "home_color": "#C8102E",
+    "away_color": "#0B3D91",
+    "home_crest": null,
+    "away_crest": null,
+    "home_score": 2,
+    "away_score": 0,
+    "rating_count": 22,
+    "community_rating": 4.6
+   },
+   "skin": "default",
+   "rating": 4.0,
+   "classic": false,
+   "review": "The away end never sat down.",
+   "spoiler": false,
+   "review_withheld": false,
+   "respect": 0,
+   "respected": false,
+   "replies": 0,
+   "on_the_night": false,
+   "viewer_rated": true
+  }
+ ],
+ "offset": 0,
+ "has_more": false
+}

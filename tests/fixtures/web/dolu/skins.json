@@ -1,0 +1,198 @@
+{
+ "skins": [
+  {
+   "id": "default",
+   "name": "Default",
+   "rule": null,
+   "locked": false,
+   "league": null,
+   "available": true
+  },
+  {
+   "id": "broadsheet",
+   "name": "Broadsheet",
+   "rule": null,
+   "locked": false,
+   "league": null,
+   "available": true
+  },
+  {
+   "id": "holofoil",
+   "name": "Holofoil",
+   "rule": null,
+   "locked": false,
+   "league": null,
+   "available": true
+  },
+  {
+   "id": "ember",
+   "name": "Ember",
+   "rule": null,
+   "locked": false,
+   "league": null,
+   "available": true
+  },
+  {
+   "id": "ink",
+   "name": "Ink",
+   "rule": null,
+   "locked": false,
+   "league": null,
+   "available": true
+  },
+  {
+   "id": "stub",
+   "name": "Stub",
+   "rule": null,
+   "locked": false,
+   "league": null,
+   "available": true
+  },
+  {
+   "id": "chalk",
+   "name": "Chalk",
+   "rule": null,
+   "locked": false,
+   "league": null,
+   "available": true
+  },
+  {
+   "id": "scarf",
+   "name": "Scarf",
+   "rule": null,
+   "locked": false,
+   "league": null,
+   "available": true
+  },
+  {
+   "id": "scoreboard",
+   "name": "Scoreboard",
+   "rule": null,
+   "locked": false,
+   "league": null,
+   "available": true
+  },
+  {
+   "id": "rain",
+   "name": "Rain",
+   "rule": null,
+   "locked": false,
+   "league": null,
+   "available": true
+  },
+  {
+   "id": "gilt",
+   "name": "Gilt",
+   "rule": "classic",
+   "locked": false,
+   "league": null,
+   "available": false
+  },
+  {
+   "id": "turf",
+   "name": "Turf",
+   "rule": "collection",
+   "locked": true,
+   "league": null,
+   "available": false
+  },
+  {
+   "id": "floodlight",
+   "name": "Floodlight",
+   "rule": "streak",
+   "locked": true,
+   "league": null,
+   "available": false
+  },
+  {
+   "id": "premier",
+   "name": "Premier League",
+   "rule": "league:Premier League",
+   "locked": true,
+   "league": "Premier League",
+   "available": false
+  },
+  {
+   "id": "laliga",
+   "name": "La Liga",
+   "rule": "league:La Liga",
+   "locked": true,
+   "league": "La Liga",
+   "available": false
+  },
+  {
+   "id": "seriea",
+   "name": "Serie A",
+   "rule": "league:Serie A",
+   "locked": true,
+   "league": "Serie A",
+   "available": false
+  },
+  {
+   "id": "bundesliga",
+   "name": "Bundesliga",
+   "rule": "league:Bundesliga",
+   "locked": true,
+   "league": "Bundesliga",
+   "available": false
+  },
+  {
+   "id": "ligue1",
+   "name": "Ligue 1",
+   "rule": "league:Ligue 1",
+   "locked": true,
+   "league": "Ligue 1",
+   "available": false
+  },
+  {
+   "id": "euroleague",
+   "name": "EuroLeague",
+   "rule": "league:EuroLeague",
+   "locked": true,
+   "league": "EuroLeague",
+   "available": false
+  },
+  {
+   "id": "nba",
+   "name": "NBA",
+   "rule": "league:NBA",
+   "locked": true,
+   "league": "NBA",
+   "available": false
+  },
+  {
+   "id": "superlig",
+   "name": "Süper Lig",
+   "rule": "league:Süper Lig",
+   "locked": true,
+   "league": "Süper Lig",
+   "available": false
+  },
+  {
+   "id": "bsl",
+   "name": "Basketbol Süper Ligi",
+   "rule": "league:Basketbol Süper Ligi",
+   "locked": true,
+   "league": "Basketbol Süper Ligi",
+   "available": false
+  },
+  {
+   "id": "sultanlar",
+   "name": "Sultanlar Ligi",
+   "rule": "league:Sultanlar Ligi",
+   "locked": true,
+   "league": "Sultanlar Ligi",
+   "available": false
+  },
+  {
+   "id": "efeler",
+   "name": "Efeler Ligi",
+   "rule": "league:Efeler Ligi",
+   "locked": true,
+   "league": "Efeler Ligi",
+   "available": false
+  }
+ ],
+ "selected": null,
+ "floodlight_nights": 7
+}

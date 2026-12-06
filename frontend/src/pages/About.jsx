@@ -13,6 +13,18 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.1.0", date: "December 2026",
+    label: "Basketball only, three ways in, and ADP vs actual",
+    items: [
+      "Primary Arch is now basketball only. The football section is gone, and old football links open the home page",
+      "The home page has three entries: Basketball Analysis (scouting across four leagues, Explore, Lineups), Games (Lineup Builder, Guess, Leaderboard, Fantasy Basketball) and RankIt",
+      "The sidebar switch now moves between Analysis and Games instead of between sports",
+      "Current-season archetypes fixed: every player can carry all twelve roles again, and early in the season far more players are ranked",
+      "Fantasy rankings and player pages now show the same archetype",
+      "Fantasy: ADP vs actual compares preseason ADP with value so far this season, with Steal, Bust and Waiver gem calls and Sell high / Buy low signals",
+    ],
+  },
+  {
     version: "v2.0.0", date: "October 2026",
     label: "A new look, real accounts, and the team simulation in fantasy",
     items: [

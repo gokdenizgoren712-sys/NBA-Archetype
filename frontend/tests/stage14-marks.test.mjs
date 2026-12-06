@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { pxify } from "./css-units.mjs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -34,7 +35,7 @@ test("4i: eski 12-gen + R madalyonu telefon, mobil kabuk ve web'den emekli; heps
 });
 
 test("2a / §7.2 kilit: isaret 24, aralik 10, kelime 21 .03em, eyebrow v3 mono 11px .1em; 4g eyebrow altta ortali", () => {
-  const css = src("rankit", "rankit-v030.css");
+  const css = pxify(src("rankit", "rankit-v030.css"));
   assert.match(css, /\.rankit-app \.ri-brand\{gap:10px;/);
   assert.match(css, /\.rankit-app \.ri-brand strong\{font:700 21px\/1 var\(--font-logo\);letter-spacing:\.03em;/);
   assert.match(css, /\.rankit-app \.ri-brand small\{font:500 11px\/1 var\(--font-mono\);letter-spacing:\.1em;color:#93817e;margin-top:5px;text-transform:uppercase\}/);

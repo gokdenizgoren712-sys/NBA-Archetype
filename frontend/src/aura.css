@@ -194,8 +194,7 @@
 
 /* "Rating badge" button — the card's skewed shine-sweep treatment, promoted
    to a real clickable CTA for hero actions (Calculate Fit, etc). */
-/* Birincil CTA — handoff: 42–56px, r12, Rajdhani; basketbolda altın gradyan
-   + shine, futbolda düz teal (aşağıda, main[data-sport]). */
+/* Birincil CTA — handoff: 42–56px, r12, Rajdhani; altın gradyan + shine. */
 .aura-rating-btn {
   position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 42px; text-decoration: none;
@@ -206,12 +205,6 @@
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 .aura-rating-btn:focus-visible { outline: 2px solid #ffe9b0; outline-offset: 3px; }
-main[data-sport="football"] .aura-rating-btn {
-  background: #3FB08C; color: #06140f;
-  box-shadow: 0 0 22px rgba(63, 176, 140, 0.4);
-}
-main[data-sport="football"] .aura-rating-btn:hover { box-shadow: 0 4px 26px rgba(63, 176, 140, 0.55); }
-main[data-sport="football"] .aura-rating-btn::after { display: none; }
 .aura-rating-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(255, 177, 27, 0.5), 0 1px 0 rgba(255, 255, 255, 0.5) inset; }
 .aura-rating-btn:active { transform: translateY(0); }
 .aura-rating-btn::after {
@@ -245,7 +238,7 @@ main[data-sport="football"] .aura-rating-btn::after { display: none; }
 /* Akışkan (liquid) varyant — .aura-blob'un üstüne, sabit organik şekli
    zamanla başka organik şekillere yumuşakça morph eder + auraDrift'in
    konum kaymasıyla birleşince "canlı sıvı ışık" hissi verir. Sadece giriş
-   ekranlarında (SportSelect/GameModeSelect/FootballModeSelect) kullanılıyor
+   ekranlarında (Home/GameModeSelect) kullanılıyor
    — her yerde olsa ambient katmanın kendisi dikkat çekerdi. */
 @keyframes auraLiquidMorph {
   0%, 100% { border-radius: 72% 28% 55% 45% / 35% 65% 40% 60%; }

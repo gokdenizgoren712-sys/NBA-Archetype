@@ -1,12 +1,11 @@
 ---
 name: Primary Arch
-description: A scout's card binder for basketball and football — validated player archetypes, presented as collectible cards. Handoff v2 ("from terminal to collection").
+description: A scout's card binder for basketball — validated player archetypes, presented as collectible cards. Handoff v2 ("from terminal to collection").
 source: docs/design/handoff-v2 (README + Primary Arch Screens v2) — wins over this file on any conflict
 colors:
   draft-card-foil: "#FFB11B"
   foil-highlight: "#ffe9b0"
   foil-ink: "#14110a"
-  pitch-teal: "#3FB08C"
   logo-teal: "#00A3AF"
   void-black: "#0b0b0b"
   frame: "#1a1a1a"
@@ -195,11 +194,6 @@ components:
     textColor: "{colors.foil-ink}"
     height: "42-56px"
     rounded: "{rounded.r12}"
-  button-primary-football:
-    backgroundColor: "{colors.pitch-teal}"
-    textColor: "#06140f"
-    height: "42-56px"
-    rounded: "{rounded.r12}"
   button-secondary:
     backgroundColor: "{colors.fill-2}"
     textColor: "{colors.ink-primary}"
@@ -231,9 +225,9 @@ panels, heavy uppercase. The game's colour and glow now spread to the data pages
 but as page-level ambient light rather than a blob behind every panel. Typography and
 spacing carry the brand. The Panini player card is untouchable and stays as it is.
 
-Two sports, one product, two accents: basketball gold `#FFB11B`, football teal
-`#3FB08C`. The accent follows the section you are in. Gold separately always means
-trophy / #1 / champion, on either sport.
+One sport, one accent: basketball gold `#FFB11B` (football was removed in 2026-12).
+The home screen has three entries (Basketball Analysis / Games / RankIt) and the sidebar
+switches between the Analysis and Games sections. Gold also means trophy / #1 / champion.
 
 Confirmed rejections (unchanged): no light theme, no gradient-clipped text, no
 purple-to-blue hero gradients, no `rounded-lg` sameness, no emoji-as-icon.
@@ -241,10 +235,8 @@ purple-to-blue hero gradients, no `rounded-lg` sameness, no emoji-as-icon.
 ## Colors
 
 ### Accents
-- **Draft Card Foil** `#FFB11B` — basketball accent, and the trophy/champion colour on
-  both sports (`var(--yamabuki)` where it must stay gold regardless of sport).
-- **Pitch Teal** `#3FB08C` — football accent. `main[data-sport="football"]` sets
-  `--accent` to teal, so any `var(--accent)` on a football page is teal.
+- **Draft Card Foil** `#FFB11B` — the accent, and the trophy/champion colour
+  (`var(--yamabuki)` where it must stay gold whatever `--accent` is).
 - **Logo Teal** `#00A3AF` — wordmark ring, the Explore nav icon. Deliberately scarce.
 
 ### Neutrals
@@ -265,9 +257,6 @@ purple-to-blue hero gradients, no `rounded-lg` sameness, no emoji-as-icon.
   (identical to the handoff's `ARCH_COLOR`).
 - **Position colours** — single source `frontend/src/constants/positionColors.js`
   (identical to the handoff's `POS_COLOR`).
-- **Football phases** — keeper `#F2C14E`, defence `#4C9BE8`, midfield `#3FB08C`,
-  attack `#E8654C`; single source `frontend/src/game/football/theme.js`. Semantic,
-  never reassigned per page.
 
 ## Typography
 
@@ -327,8 +316,8 @@ score, room code). Reusing it elsewhere stops it meaning "this is the reveal".
 
 ## Components
 
-- **Primary button** `.aura-rating-btn` — 42–56px, r12, Rajdhani. Basketball: gold
-  gradient with a 3.2s shine sweep. Football: flat teal with a teal glow, no sweep.
+- **Primary button** `.aura-rating-btn` — 42–56px, r12, Rajdhani. Gold
+  gradient with a 3.2s shine sweep.
 - **Secondary button** — `--fill-2` fill, primary ink.
 - **Tabs** — text only, 15px/500, active `inset 0 -2px 0 <accent>`.
 - **Segmented control** `.g-seg` — track `.04` r12 p4, active segment `.08`, 14px/500.
@@ -367,8 +356,6 @@ These were confirmed earlier and are now overridden by the handoff:
 - *Solid `#131313` / `#1a1a1a` surfaces with `#262626` hairline borders and an accent
   edge bevel* → translucent fills, borderless cards.
 - *Icon rail with 13px uppercase labels* → labelled sidebar.
-- *"Primary CTA is gold everywhere, football included; no teal CTA variant"* → the
-  handoff specifies a flat teal primary on football.
-- *"Gold is the only colour that glows"* → teal CTAs, coloured stat values and the
+- *"Gold is the only colour that glows"* → coloured stat values and the
   two-player sides also glow.
 - *Holo/foil as the ancestor of every surface* → card only.

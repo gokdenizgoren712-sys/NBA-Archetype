@@ -59,7 +59,6 @@
   --accent-dim:   rgba(255,177,27,0.12);
   --accent-border:rgba(255,177,27,0.32);
   --yamabuki:     #FFB11B;   /* her zaman altın — spor/sayfa bağımsız (kupa, şampiyon vb.) */
-  --accent-football: #3FB08C;
   /* Metin: 5 seviyeli sıcak skala. --text-faint artık okunur (#3a3a3a
      metinde görünmüyordu); #3a3a3a yalnız ayırıcıya kaldı (--ink-divider). */
   --text-primary:   #f2f2f4;   /* v3 (#f2efea idi) */

@@ -39,6 +39,7 @@ import { DISCOVER_SORTS, activeFilterCount, discoverEmpty, discoverEyebrow, disc
 import { rankitDayContext, tonightLabel, tonightRows } from "../redesign/homeTonight";
 import CommunityVerdictGate from "../redesign/CommunityVerdictGate";
 import { communityVerdictCovered } from "../redesign/heat";
+import "../rankit-tokens.css";
 import "../rankit.css";
 import "./rankit-web.css";
 import "./rankit-inspector.css";

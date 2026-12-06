@@ -1,0 +1,53 @@
+# CHANGELOG — `basketball` branch (changelogs/basketball.md)
+
+Kapsam: Basketbol veri hattı, skor motoru, arketipler ve API (src/, config/, api/)
+
+Bu dosya `basketball` branch'indeki güncelleme notlarını tutar (v2.1.0'da kökteki
+CHANGELOG.md'den buraya taşındı; kökteki dosya artık `main`'in birleşik sürüm notları). Her commit, aynı notları
+commit mesajında da taşır. `main`'e sürüm PR'ı açılırken "Yayınlanmamış" bölümü
+yeni bir sürüm başlığına (tarih + sürüm) taşınır.
+
+Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlıkları altında.
+
+## [Yayınlanmamış]
+
+## v2.1.0 — 2026-12-06 (main'e çıktı)
+
+### Eklendi
+- `basketball` branch'i `main`'den (2a00b92, v2.3.0 sonrası) açıldı.
+- Bu CHANGELOG.md dosyası eklendi.
+- `tests/test_position_normalize.py`: pozisyon eşleme, B-Ref'siz 12 arketip, sezon başı sıralama testleri.
+
+### Düzeltildi
+- **Güncel sezonda sadece 5 arketip çıkıyordu** (Stopper/Creator/Connector/Initiator/Ecosystem).
+  Sunucu derlemesinde B-Ref pozisyonu yoktu, POSITION uzun formda kaldı ("Guard", "Center");
+  `NOUN_POSITION_MASK` kimseyi tanımadı ve maskeli 7 arketip (Engine, Hub, Anchor, Spacer,
+  Finisher, Force, Rim Runner) herkeste 0.3x cezaya düştü. `build_score_table` artık maskeden
+  önce pozisyonu PG/SG/SF/PF/C'ye çeviriyor; tek kaynak `score_compat.assign_pos5`.
+- **Sezon başında 490 oyuncudan sadece 26'sı sıralanıyordu.** 700/1400 dk eşikleri artık
+  oynanan maç oranıyla (lider GP / 82) ölçekleniyor; 82 maçlık tam sezonda çıktı aynı.
+- **Fantasy Rankings ile oyuncu sayfaları farklı arketip gösteriyordu** (ilk 33'ün 27'si).
+  Fantasy etiketi artık güncel sezonun `player_scores` dosyasından canlı okunuyor.
+
+### Düzeltildi (SPA)
+- **Bilinmeyen `/api/*` yolları 200 + index.html dönüyordu** (frontend/dist varken SPA yedek
+  rotası her şeyi yakalıyordu). Artık JSON 404; kaldırılan `/api/football/*` uçları da 404.
+  Test: `tests/test_spa_static_paths.py`.
+
+### Kaldırıldı
+- **Futbol arketip bölümü backend'den kaldırıldı** (frontend tarafı `frontend` branch'inde;
+  iki branch `main`'e BİRLİKTE çıkmalı, yoksa eski frontend olmayan uçları çağırır):
+  `api/football_ws.py`, `api/main.py`'deki tüm `/api/football/*`, `/api/admin/football*`
+  uçları (oyuncular, profil, çark oyunu, XI uyumu, kimya, h2h odaları, sezon simi, foto
+  atfı/yerleşimi, sözlük geri bildirimi), `src/football/`, `config/football_*.py`,
+  `data/football__*` skor/real-XI/affinity parquet'leri ve foto manifestleri, futbol testleri.
+- `/api/leaderboard/me` artık yalnız `sport=basketball` kabul ediyor; `/api/rosters`
+  futbol kadrosu kaydetmiyor; `/api/auth/me` `saved_roster_count` eski futbol satırlarını saymıyor.
+- Admin › Data kaynak listesinden "Football · five leagues" satırı.
+
+### Değişti
+- RankIt futbol maç kataloğu için `src/football/fetch_fotmob.py` → `src/fetch_fotmob.py`
+  taşındı (RankIt'e dokunulmadı; arketip oranlarını hesaplayan `derive()` çıkarıldı).
+- DB'deki futbol tabloları (`football_h2h_*`, `football_photo_layout` vb.) ve eski
+  `saved_rosters` futbol satırları SİLİNMEDİ — kullanıcı verisi, yalnız artık kullanılmıyor.
+- `PRODUCT.md`: site basketbol-only, üç giriş (Basketball Analysis / Games / RankIt).

@@ -1,39 +1,45 @@
-# CHANGELOG — `fantasy` branch
+# CHANGELOG — Primary Arch (`main`)
 
-Kapsam: Fantasy basketbol — projeksiyonlar, draft, canlı skor ve formatlar
-(api/fantasy*.py, config/fantasy_*.py, data/*fantasy*).
+`main` = canlı site (Railway her push'ta deploy eder). Bu dosya `main`'e çıkan
+sürümlerin birleşik notlarıdır. Çalışma branch'leri kendi notlarını
+`changelogs/<branch>.md` dosyasında tutar (rankit, basketball, frontend, fantasy):
+dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çakışma
+çıkarıyordu, bu yüzden branch notları kendi dosyalarına ayrıldı.
 
-Bu dosya `fantasy` branch'indeki güncelleme notlarını tutar. Her commit, aynı notları
-commit mesajında da taşır. `main`'e sürüm PR'ı açılırken "Yayınlanmamış" bölümü
-yeni bir sürüm başlığına (tarih + sürüm) taşınır.
+Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
+buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
-Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlıkları altında.
+## v2.1.0 — 2026-12-06
 
-## [Yayınlanmamış]
+Birleşen branch'ler: `frontend`, `basketball`, `fantasy`, `rankit`.
 
 ### Eklendi
-- **Takas önerileri** (Trade sayfası, "Trade ideas" paneli): ADP kıyasındaki Sell high / Buy low sinyallerinden
-  1'e 1 takas adayları. Mantık algı farkı: rakip oyuncuyu şimdiki sırasına göre, biz sezonun kalanına (ROS) göre
-  değerlendiririz — verilen oyuncunun şimdiki sırası alınanınkinden kötü değil (%10 pay), alınanın ROS sırası daha iyi.
-  Satılacak oyuncu sell_high ise öne çıkar; değilse "ucuza al" önerisi olarak yine listelenir. Karta dokununca seçim
-  analizöre yüklenir, kararı mevcut sezon simülasyonu verir. Kadro satırlarında Sell high / Buy low etiketleri.
-  Telefonda ilk 3 öneri + "Show more".
-- `src/fantasy/trade_ideas.py` (trade_ideas, signal_map) ve `POST /api/fantasy/trade/ideas` (takas sayfasıyla aynı kadro
-  kaynağı: picks / roster + league_seed; sezon içi veri yoksa 503 → panel gizlenir).
-- Testler: öneri eşleştirme kuralları + API uçtan uca (sentetik sezon).
-- **ADP vs actual** (`/basketball/fantasy/adp`): Yahoo sezon öncesi ADP'si (2026-10-05 anlık görüntüsü) ile sezon
-  başından bugüne gerçekleşen değer sırası ve güncellenmiş projeksiyon (ROS) sırası yan yana. Her oyuncuya karar:
-  Steal / On track / Bust / Waiver gem (ADP'siz ama ilk 150) / Small sample; ayrıca Sell high / Buy low sinyali
-  (şimdiki sıra ↔ ROS ayrışması) ve hayal kırıklığında "Missed games" (maç kaçırma mı, üretim mi) nedeni.
-  Totals (oynanan maçı sayar) / Per game (yalnız üretim, min. maç kapısı) seçimi, pozisyon / arama / sıralama filtreleri.
-- `src/fantasy/adp_compare.py`: maç loglarından projeksiyon şeklinde gerçekleşen tablo kurar, mevcut değerleme
-  motoruyla (valuation.value_players) formatın kendi ölçüsünde sıralar. Karar göreli: log2((ADP+15)/(sıra+15)), eşik ±0.5.
-- `GET /api/fantasy/adp-compare` (api/fantasy_adp.py): format, teams, basis, min_gp, verdict, signal, position, team,
-  search, sort, dir, limit, offset. Kaynak: sunucunun saatlik sezon içi işinin yazdığı
-  `data/2026-27__player_gamelogs.parquet`; yoksa 503. Sonuç dosya mtime'larıyla önbellekte.
-- `reference.adp_snapshot_date()`: ADP dosyasının başlığındaki anlık görüntü tarihi.
-- Fantasy ana sayfası: sezon başladıysa "Draft assistant" kısayolunun yerini "ADP vs actual" alır; menüye ve
-  breadcrumb'a eklendi.
-- Testler: tests/test_fantasy_adp_compare.py (kararlar, sinyaller, uçtan uca sentetik sezon, API 503/sıralama/filtre).
-- `fantasy` branch'i `main`'den (2a00b92, v2.3.0 sonrası) açıldı.
-- Bu CHANGELOG.md dosyası eklendi.
+- **frontend:** Üç girişli ana ekran — Basketball Analysis / Games / RankIt. Kenar çubuğu
+  ve mobil menüde Analysis / Games bölüm anahtarı; Fantasy Basketball Games altında.
+- **fantasy:** ADP vs actual (`/basketball/fantasy/adp`, `GET /api/fantasy/adp-compare`) —
+  sezon öncesi ADP ile sezon başından bugüne değer; Steal / Bust / Waiver gem kararları,
+  Sell high / Buy low sinyalleri.
+- **rankit:** Mobil güvenli alan, yazı ve kabuk tokenları; %130 yazı ölçeği kontrol betiği;
+  ölçekleme planı taslağı.
+
+### Düzeltildi
+- **basketball:** Güncel sezonda yalnız 5 arketip çıkıyordu → 12 arketip (pozisyon PG/SG/SF/PF/C'ye
+  normalize ediliyor). Sezon başında sıralama eşikleri oynanan maç oranıyla ölçekleniyor.
+  Fantasy Rankings ile oyuncu sayfaları aynı arketipi gösteriyor.
+- **rankit:** Mobilde status/gesture bar çakışmaları, %130 yazıda taşmalar.
+- **basketball:** Bilinmeyen `/api/*` yolları 200 + index.html yerine JSON 404 dönüyor.
+- **frontend:** Güvenlik — `dompurify` 3.5.1 (yüksek önemli SAFE_FOR_TEMPLATES atlatması).
+- **rankit:** Site derlemesinden `viewport-fit=cover` çıkarıldı (yalnız mobil paketlerde).
+
+### Değişti
+- **rankit:** Android'de sistem yazı boyutu %130'a kadar uygulanıyor; mobil yazılar px → rem.
+- **basketball:** RankIt'in FotMob çekicisi `src/fetch_fotmob.py`'ye taşındı.
+- Eski `/football/*` linkleri ana ekrana yönleniyor.
+- Branch notları kökteki `CHANGELOG.md` yerine `changelogs/<branch>.md`'de.
+
+### Kaldırıldı
+- **frontend + basketball:** Futbol arketip bölümü tamamen (sayfalar, oyun, API uçları, kod,
+  veri, testler). RankIt'e dokunulmadı; DB'deki eski futbol tabloları/kadroları silinmedi.
+
+Ayrıntılar: `changelogs/frontend.md`, `changelogs/basketball.md`, `changelogs/fantasy.md`,
+`changelogs/rankit.md`.
