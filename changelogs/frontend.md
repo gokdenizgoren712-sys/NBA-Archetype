@@ -1,0 +1,44 @@
+# CHANGELOG — `frontend` branch (changelogs/frontend.md)
+
+Kapsam: React/Vite arayüzü — Primary Arch marka kimliği (frontend/)
+
+Bu dosya `frontend` branch'indeki güncelleme notlarını tutar (v2.1.0'da kökteki
+CHANGELOG.md'den buraya taşındı; kökteki dosya artık `main`'in birleşik sürüm notları). Her commit, aynı notları
+commit mesajında da taşır. `main`'e sürüm PR'ı açılırken "Yayınlanmamış" bölümü
+yeni bir sürüm başlığına (tarih + sürüm) taşınır.
+
+Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlıkları altında.
+
+## [Yayınlanmamış]
+
+## v2.1.0 — 2026-12-06 (main'e çıktı)
+
+### Eklendi
+- Yeni ana ekran: üç giriş kartı — **Basketball Analysis**, **Games**, **RankIt**
+  (`pages/Home.jsx`, eski `SportSelect.jsx` yerine). Games eskiden futbolun durduğu
+  ikinci kartta; RankIt alttaki şeritten üçüncü karta çıktı. Kartlar subgrid ile hizalı.
+- Kenar çubuğu / mobil menü artık spor değil bölüm anahtarı: **Analysis / Games**.
+  Analysis: Scout (NBA, G League, NCAA, EuroLeague), Analyze (Explore, Lineups), Learn.
+  Games: Play (Lineup Builder, Guess, Leaderboard), Fantasy (Fantasy Basketball).
+- Breadcrumb başı bölüm adı ("Basketball Analysis" / "Games").
+- `tests/home-sections.test.mjs`: bölümler, ana ekran ve futbol yönlendirmesi testi.
+- `DESIGN.md` tek spor / tek aksana göre güncellendi (futbol teal'i, futbol CTA'sı çıkarıldı).
+- `frontend` branch'i `main`'den (2a00b92, v2.3.0 sonrası) açıldı.
+- Bu CHANGELOG.md dosyası eklendi.
+
+### Düzeltildi
+- Güvenlik: `dompurify` 3.4.17 → 3.5.1 (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j — SAFE_FOR_TEMPLATES
+  atlatması; blog yazısı HTML'ini temizleyen paket). CI "Dependency advisories" `main`'de de kırmızıydı.
+
+### Kaldırıldı
+- Futbol sitenin her yerinden kaldırıldı: `pages/football/`, `game/football/`,
+  `FootballDraft`, `VersusFootball`, `ShapeStep`, `FootballPlayerCard`, futbol sözlüğü,
+  futbol API çağrıları, futbol ikonları/teması, admin "Photos" (futbol foto yerleşimi) sayfası.
+- Leaderboard'dan Football sekmesi, Profile'dan "Football squads" sekmesi.
+- Kullanılmayan futbol CSS'i (`game/game.css`), futbol frontend testleri.
+- RankIt'e dokunulmadı (futbol maçlarını puanlamaya devam ediyor).
+
+### Değişti
+- Eski `/football/*` linkleri ana ekrana (`/`) yönleniyor.
+- Not: backend'deki futbol uçları `basketball` branch'inde ayrıca kaldırılıyor;
+  iki branch `main`'e birlikte çıkmalı.

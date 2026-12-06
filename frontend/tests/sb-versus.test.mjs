@@ -36,21 +36,6 @@ test("seri: 7 maç çipi, seçilen maçın box score'u, 4 galibiyette 'See resul
   assert.match(a, /Box score/);
 });
 
-test("futbol Same Screen: giriş, draft, kilitli XI, eleme ve final yeni dilde; draft mantığı draft.js'te", () => {
-  const d = src("game", "football", "SameScreenDraft.jsx");
-  assert.match(d, /<FootballVersusEntry/);
-  assert.match(d, /<FootballVersusDraft/);
-  assert.match(d, /<FootballVersusLocked/);
-  assert.match(d, /import \* as D from "\.\/draft"/);
-  const v = src("pages", "football", "FootballVersus.jsx");
-  for (const c of ["FootballVersusHire", "FootballVersusMatchup", "FootballVersusLegs", "FootballVersusFinal"]) assert.match(v, new RegExp(`<${c}`), c);
-  // yedek, joker ve menajer artık Same Screen futbolunda da var
-  assert.match(d, /doubleActive/);
-  assert.match(d, /useCounter/);
-  assert.match(v, /drawManagers\(4\)/);
-  assert.match(v, /fixedMode === "same"/);
-});
-
 test("iki taraf rengi tek yerde (versus.css), kapsam sport-theme sarmalayıcısında", () => {
   const css = src("game", "ui", "versus.css");
   assert.match(css, /--seat-1: #7db2ff/);
@@ -69,13 +54,6 @@ test("With a Friend (basketbol): oda ekranları RoomUi'den, oyun ekranları Vers
   assert.doesNotMatch(p, /SeatPanel|FullCourtBoard|RoomLobby/);
 });
 
-test("futbol odası: giriş ve kod paylaşımı RoomUi'de", () => {
-  const v = src("pages", "football", "FootballVersus.jsx");
-  assert.match(v, /<RoomEntry sport="football"/);
-  assert.match(v, /<RoomShare sport="football"/);
-  assert.match(v, /<RoomGate sport="football"/);
-});
-
 test("Online (basketbol): Board ve Live yeni bileşenlerde, ağ mantığı yerinde", () => {
   const p = src("pages", "OnlineGame.jsx");
   assert.match(p, /<OnlineBoard /);
@@ -86,21 +64,19 @@ test("Online (basketbol): Board ve Live yeni bileşenlerde, ağ mantığı yerin
   assert.doesNotMatch(p, /FullCourtBoard|RoomLobby|QueuePanel/);
 });
 
-test("Faz 7: kural penceresi erişilebilir (odak, Tab döngüsü, Esc), iki spor aynı bileşeni kullanıyor", () => {
+test("Faz 7: kural penceresi erişilebilir (odak, Tab döngüsü, Esc), basketbol ModeAboutModal kullanıyor", () => {
   const r = src("game", "RulesSheet.jsx");
   assert.match(r, /role="dialog" aria-modal="true"/);
   assert.match(r, /e\.key === "Escape"/);
   assert.match(r, /e\.key !== "Tab"/);
   assert.match(r, /prev\?\.focus/);
   assert.match(src("game", "ModeAboutModal.jsx"), /sport="basketball"/);
-  assert.match(src("game", "football", "ModeAbout.jsx"), /sport="football"/);
   assert.match(src("game", "ui", "rules.css"), /max-width: 700px/);
 });
 
 test("Faz 7: hata durumu boş durumdan ayrı (liderlik), hareket azaltma sonsuz animasyonları durduruyor", () => {
   assert.match(src("game", "ui", "LeaderboardCard.jsx"), /role="alert"/);
   assert.match(src("game", "LeaderboardPanel.jsx"), /Could not load the leaderboard/);
-  assert.match(src("game", "football", "LeaderboardPanel.jsx"), /onRetry/);
   assert.match(src("game", "ui", "versus.css"), /prefers-reduced-motion: reduce[\s\S]*animation: none/);
   assert.match(src("game", "ui", "sport-theme.css"), /--sb-faint: +#80808a/);
 });

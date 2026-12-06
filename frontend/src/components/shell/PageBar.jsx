@@ -2,18 +2,18 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../BrandIcons";
 import PaIcon from "./PaIcon";
 import Avatar from "./Avatar";
-import { crumbsFor, SPORT_ACCENT } from "./nav";
-import { useNavSport } from "./useShell";
+import { crumbsFor, SECTION_ACCENT } from "./nav";
+import { useNavSection } from "./useShell";
 
 // ── Sayfa başlığı ──────────────────────────────────────────────────────────
 // Eski 48px üst barın yerine. Masaüstünde breadcrumb + hesap (handoff 3a/3b:
 // sayfanın ilk satırı), mobilde menü düğmesi + sayfa adı + hesap (19b).
-// Kök spor seçiminde kenar çubuğu yok; orada logo + hesap (4a).
+// Kök ana ekranda (Analysis / Games / RankIt) kenar çubuğu yok; orada logo + hesap (4a).
 export default function PageBar({ onMenu }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const sport = useNavSport();
-  const accent = SPORT_ACCENT[sport];
+  const section = useNavSection();
+  const accent = SECTION_ACCENT[section];
   const crumbs = crumbsFor(pathname);
   const title = crumbs.length ? crumbs[crumbs.length - 1].label : "Primary Arch";
 

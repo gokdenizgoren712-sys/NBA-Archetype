@@ -1,0 +1,64 @@
+{
+ "username": "user1",
+ "matches": 2,
+ "breakdown": [
+  {
+   "kind": "rate_same_day",
+   "count": 0,
+   "points": 0
+  },
+  {
+   "kind": "rate_late",
+   "count": 2,
+   "points": 10
+  },
+  {
+   "kind": "respect",
+   "count": 0,
+   "points": 0
+  },
+  {
+   "kind": "companion",
+   "count": 0,
+   "points": 0
+  },
+  {
+   "kind": "season",
+   "count": 0,
+   "points": 0
+  }
+ ],
+ "rank": {
+  "tier": 1,
+  "name": "New Voice",
+  "points": 10,
+  "floor": 0,
+  "next_name": "Regular",
+  "next_at": 250,
+  "progress": 0.04
+ },
+ "streak": {
+  "current": 0,
+  "best": 0,
+  "rated_nights": 0,
+  "tonight_counted": false,
+  "followed_competitions": 1,
+  "rest_nights_enforced": true
+ },
+ "ledger": [
+  {
+   "kind": "rate_late",
+   "points": 5,
+   "subject_type": "match",
+   "subject_id": 4,
+   "created_at": "2026-12-06 17:24:44"
+  },
+  {
+   "kind": "rate_late",
+   "points": 5,
+   "subject_type": "match",
+   "subject_id": 1,
+   "created_at": "2026-12-06 17:24:44"
+  }
+ ]
+}

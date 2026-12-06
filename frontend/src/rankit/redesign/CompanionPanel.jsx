@@ -331,7 +331,7 @@ export default function CompanionPanel({ matchId, isLoggedIn = true, rated = fal
           </p>
         ))}
         {!messages.length && (
-          <span style={{ fontSize: 11, color: INK_3 }}>
+          <span style={{ fontSize: "0.6875rem", color: INK_3 }}>
             {live ? "Nobody has said anything yet."
               : state.status === "upcoming" ? "Be the first before the whistle."
               : "Nobody talked through this one."}

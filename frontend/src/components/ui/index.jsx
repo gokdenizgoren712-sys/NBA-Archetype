@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import "./ui.css";
 
 // Primary Arch v3 primitive'leri (handoff 00-README Phase 0). Saf sunum: davranış sayfada kalır.
-// Dondurulmuş kartlar (PlayerCard, FootballPlayerCard, MatchCard) bunları kullanmaz.
+// Dondurulmuş kartlar (PlayerCard, MatchCard) bunları kullanmaz.
 
 const cx = (...a) => a.filter(Boolean).join(" ");
 

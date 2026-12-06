@@ -57,18 +57,47 @@ def _path(name: str) -> Path:
     return DATA_DIR / f"{SEASON}__{name}.parquet"
 
 
+def _scores_key() -> tuple:
+    """Sitenin geri kalanının gösterdiği güncel sezon skor dosyası (yol, mtime)."""
+    from . import season_data
+    sp = season_data.season_file(season_data.current_season(), "player_scores")
+    return (str(sp), sp.stat().st_mtime if sp.exists() else None)
+
+
+def _live_archetypes(proj: pd.DataFrame, scores_path: str) -> pd.DataFrame:
+    """ARCHETYPE'ı güncel sezonun primary_arch'ıyla değiştirir.
+
+    Projeksiyon dosyası etiketi YAYIN anında geçen sezondan donduruyordu; oyuncu
+    sayfaları güncel sezonu gösterdiği için iki sayfa aynı oyuncuya farklı
+    archetype basıyordu (2026-12, Alp'in notu). Güncel sezonda olmayan oyuncu
+    (çaylak öncesi, sakat) dosyadaki etiketini korur."""
+    p = Path(scores_path)
+    if not p.exists():
+        return proj
+    try:
+        s = pd.read_parquet(p, columns=["PLAYER_ID", "primary_arch"])
+    except Exception:                               # noqa: BLE001 — eski etiketle devam
+        return proj
+    live = {int(a): b for a, b in zip(s["PLAYER_ID"], s["primary_arch"]) if isinstance(b, str) and b}
+    proj = proj.copy()
+    cur = proj["ARCHETYPE"] if "ARCHETYPE" in proj.columns else pd.Series(None, index=proj.index)
+    proj["ARCHETYPE"] = proj["PLAYER_ID"].map(lambda i: live.get(int(i))).fillna(cur)
+    return proj
+
+
 def _load() -> dict:
-    """Artefaktları yükler; projeksiyon dosyası değiştiyse yeniden yükler."""
+    """Artefaktları yükler; projeksiyon ya da güncel sezon skor dosyası değiştiyse yeniden yükler."""
     p = _path("fantasy_projections")
     if not p.exists():
         raise HTTPException(503, "Fantasy projections are not built yet.")
-    mtime = p.stat().st_mtime
+    skey = _scores_key()
+    mtime = (p.stat().st_mtime, skey)
     with _lock:
         if _state["mtime"] != mtime:
             bt = DATA_DIR / "fantasy_backtest.json"
             _state.update({
                 "mtime": mtime,
-                "proj": pd.read_parquet(p),
+                "proj": _live_archetypes(pd.read_parquet(p), skey[0]),
                 "team_weeks": pd.read_parquet(_path("fantasy_team_weeks")),
                 "weeks": pd.read_parquet(_path("fantasy_weeks")),
                 "backtest": json.loads(bt.read_text(encoding="utf-8")) if bt.exists() else None,
@@ -569,5 +598,7 @@ def fantasy_backtest():
 # satır yok. Dosyanın SONUNDA olmalı: fantasy_draft bu modülün yardımcılarını
 # (_load, _valued, _num) import ediyor.
 from .fantasy_draft import router as _draft_router  # noqa: E402
+from .fantasy_adp import router as _adp_router  # noqa: E402
 
 router.include_router(_draft_router)
+router.include_router(_adp_router)

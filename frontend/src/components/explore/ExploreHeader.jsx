@@ -11,14 +11,13 @@ export const EXPLORE_TABS = [
 ];
 
 export default function ExploreHeader({ active, aside, title = "Explore", tabs = EXPLORE_TABS, eyebrow }) {
-  const sport = tabs[0]?.path?.startsWith("/football") ? "Football" : "Basketball";
   const label = tabs.find(t => t.key === active)?.label;
   const navigate = useNavigate();
   return (
     <header className="ex-head">
       <div className="ex-head-l">
         <div>
-          <p className="pa-eyebrow">{eyebrow || `${sport} · ${title}${label ? ` · ${label}` : ""}`}</p>
+          <p className="pa-eyebrow">{eyebrow || `Analysis · ${title}${label ? ` · ${label}` : ""}`}</p>
           <h1>{title}</h1>
         </div>
         <nav className="ex-tabs" role="tablist">

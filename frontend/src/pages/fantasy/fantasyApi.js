@@ -41,6 +41,8 @@ export const fz = {
   formats: () => req("GET", "/formats"),
   schedule: () => req("GET", "/schedule"),
   backtest: () => req("GET", "/backtest"),
+  /** Sezon öncesi Yahoo ADP ↔ sezon başından bugüne gerçekleşen sıra (yalnız hazır formatlar). */
+  adpCompare: (params) => req("GET", "/adp-compare", { params }),
 
   /** fmt: hazır anahtar ya da özel format; teams yalnız hazırda ayrı parametre. */
   rankings: (fmt, teams, o = {}) => isPreset(fmt)

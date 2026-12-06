@@ -9,6 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { pxify } from "./css-units.mjs";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,8 +18,8 @@ const root = join(here, "..", "src", "rankit");
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
   d.isDirectory() ? walk(join(dir, d.name)) : [join(dir, d.name)]);
 const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "");
-const sheets = walk(root).filter((f) => f.endsWith(".css")).map((f) => ({ name: relative(root, f), css: stripComments(readFileSync(f, "utf8")) }));
-const read = (...p) => readFileSync(join(root, ...p), "utf8");
+const sheets = walk(root).filter((f) => f.endsWith(".css")).map((f) => ({ name: relative(root, f), css: pxify(stripComments(readFileSync(f, "utf8"))) }));
+const read = (...p) => pxify(readFileSync(join(root, ...p), "utf8"));
 const rules = function* (css) {
   for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) yield { sel: m[1].trim(), body: m[2] };
 };

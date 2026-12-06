@@ -1,0 +1,30 @@
+{
+ "owned": [
+  {
+   "id": 1,
+   "title": "Nights I'd watch again",
+   "description": "",
+   "visibility": "public",
+   "ranked": 1,
+   "updated_at": "2026-12-06 17:24:44",
+   "match_count": 2,
+   "rated": 2,
+   "respect": 1,
+   "saves": 0
+  }
+ ],
+ "saved": [
+  {
+   "id": 2,
+   "title": "The 38",
+   "description": "",
+   "visibility": "public",
+   "ranked": 0,
+   "username": "user2",
+   "match_count": 1,
+   "rated": 0,
+   "respect": 0,
+   "saves": 1
+  }
+ ]
+}

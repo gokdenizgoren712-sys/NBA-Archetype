@@ -4,12 +4,12 @@ import { Logo } from "../BrandIcons";
 import { RankItMark } from "../../rankit/redesign/BrandMark";
 import { useAuth } from "../../contexts/AuthContext";
 import PaIcon from "./PaIcon";
-import { SportSwitch } from "./Sidebar";
-import { NAV, SPORT_ACCENT, isActive } from "./nav";
-import { useNavSport } from "./useShell";
+import { SectionSwitch } from "./Sidebar";
+import { NAV, SECTION_ACCENT, isActive } from "./nav";
+import { useNavSection } from "./useShell";
 
 // ── Mobil menü (handoff 19a) ──────────────────────────────────────────────
-// 320px panel: logo + kapat, spor anahtarı, masaüstüyle aynı gruplu nav
+// 320px panel: logo + kapat, bölüm anahtarı (Analysis / Games), masaüstüyle aynı gruplu nav
 // (46px satırlar), altta hesap kartı.
 export default function MobileDrawer({ open, onClose }) {
   const { pathname } = useLocation();
@@ -20,8 +20,8 @@ export default function MobileDrawer({ open, onClose }) {
     fetch("/api/auth/me", { headers: { Authorization: `Bearer ${authToken}` } })
       .then((r) => (r.ok ? r.json() : null)).then((d) => setSavedCount(d?.saved_roster_count ?? null)).catch(() => {});
   }, [isLoggedIn, open, authToken]);
-  const sport = useNavSport();
-  const accent = SPORT_ACCENT[sport];
+  const section = useNavSection();
+  const accent = SECTION_ACCENT[section];
 
   useEffect(() => {
     if (!open) return;
@@ -84,10 +84,10 @@ export default function MobileDrawer({ open, onClose }) {
           </button>
         </div>
 
-        <SportSwitch sport={sport} />
+        <SectionSwitch section={section} />
 
         <div className="pa-drawer-groups">
-          {NAV[sport].map(g => (
+          {NAV[section].map(g => (
             <div key={g.title} className="pa-nav-group">
               <span className="pa-nav-title">{g.title}</span>
               {g.items.map(row)}
