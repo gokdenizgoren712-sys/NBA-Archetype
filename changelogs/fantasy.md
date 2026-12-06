@@ -1,15 +1,18 @@
-# CHANGELOG — `fantasy` branch
+# CHANGELOG — `fantasy` branch (changelogs/fantasy.md)
 
 Kapsam: Fantasy basketbol — projeksiyonlar, draft, canlı skor ve formatlar
 (api/fantasy*.py, config/fantasy_*.py, data/*fantasy*).
 
-Bu dosya `fantasy` branch'indeki güncelleme notlarını tutar. Her commit, aynı notları
+Bu dosya `fantasy` branch'indeki güncelleme notlarını tutar (v2.1.0'da kökteki
+CHANGELOG.md'den buraya taşındı; kökteki dosya artık `main`'in birleşik sürüm notları). Her commit, aynı notları
 commit mesajında da taşır. `main`'e sürüm PR'ı açılırken "Yayınlanmamış" bölümü
 yeni bir sürüm başlığına (tarih + sürüm) taşınır.
 
 Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlıkları altında.
 
 ## [Yayınlanmamış]
+
+## v2.1.0 — 2026-12-06 (main'e çıktı)
 
 ### Eklendi
 - **ADP vs actual** (`/basketball/fantasy/adp`): Yahoo sezon öncesi ADP'si (2026-10-05 anlık görüntüsü) ile sezon
