@@ -29,6 +29,11 @@ Birleşen branch'ler: `frontend`, `basketball`, `fantasy`, `rankit`.
 - **rankit:** Mobilde status/gesture bar çakışmaları, %130 yazıda taşmalar.
 - **basketball:** Bilinmeyen `/api/*` yolları 200 + index.html yerine JSON 404 dönüyor.
 
+### Düzeltildi (CI)
+- Site derlemesinde `viewport-fit=cover` vardı, CI `check-build.mjs site` kırmızıydı (site mobil
+  Safari'de çentiğe taşmasın diye yasak). `index.html`'den çıkarıldı; mobil paketlere (sideload /
+  store) `vite.config.js` mobileViewport eklentisi zaten ekliyor — üç kanal da kontrolden geçiyor.
+
 ### Değişti
 - **rankit:** Android'de sistem yazı boyutu %130'a kadar uygulanıyor; mobil yazılar px → rem.
 - **basketball:** RankIt'in FotMob çekicisi `src/fetch_fotmob.py`'ye taşındı.
