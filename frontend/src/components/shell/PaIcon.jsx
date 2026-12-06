@@ -8,13 +8,6 @@ const BRAND = {
 
 const PATHS = {
   game: (c) => <polygon stroke={c.gold} points="12,2 17,3.35 20.65,7 22,12 20.65,17 17,20.65 12,22 7,20.65 3.35,17 2,12 3.35,7 7,3.35" />,
-  football: (c) => (
-    <g stroke={c.teal}>
-      <circle cx="12" cy="12" r="9" /><polygon points="12,7.6 15.7,10.3 14.3,14.6 9.7,14.6 8.3,10.3" />
-      <path d="M12 3v4.6" /><path d="M20.6 9.6l-4.9.7" /><path d="M17.2 19.4l-2.9-4.8" />
-      <path d="M6.8 19.4l2.9-4.8" /><path d="M3.4 9.6l4.9.7" />
-    </g>
-  ),
   nba: (c) => (
     <g stroke={c.l1}>
       <circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3v18" />

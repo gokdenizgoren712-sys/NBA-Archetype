@@ -11,5 +11,26 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## [Yayınlanmamış]
 
 ### Eklendi
+- Yeni ana ekran: üç giriş kartı — **Basketball Analysis**, **Games**, **RankIt**
+  (`pages/Home.jsx`, eski `SportSelect.jsx` yerine). Games eskiden futbolun durduğu
+  ikinci kartta; RankIt alttaki şeritten üçüncü karta çıktı. Kartlar subgrid ile hizalı.
+- Kenar çubuğu / mobil menü artık spor değil bölüm anahtarı: **Analysis / Games**.
+  Analysis: Scout (NBA, G League, NCAA, EuroLeague), Analyze (Explore, Lineups), Learn.
+  Games: Play (Lineup Builder, Guess, Leaderboard), Fantasy (Fantasy Basketball).
+- Breadcrumb başı bölüm adı ("Basketball Analysis" / "Games").
+- `tests/home-sections.test.mjs`: bölümler, ana ekran ve futbol yönlendirmesi testi.
 - `frontend` branch'i `main`'den (2a00b92, v2.3.0 sonrası) açıldı.
 - Bu CHANGELOG.md dosyası eklendi.
+
+### Kaldırıldı
+- Futbol sitenin her yerinden kaldırıldı: `pages/football/`, `game/football/`,
+  `FootballDraft`, `VersusFootball`, `ShapeStep`, `FootballPlayerCard`, futbol sözlüğü,
+  futbol API çağrıları, futbol ikonları/teması, admin "Photos" (futbol foto yerleşimi) sayfası.
+- Leaderboard'dan Football sekmesi, Profile'dan "Football squads" sekmesi.
+- Kullanılmayan futbol CSS'i (`game/game.css`), futbol frontend testleri.
+- RankIt'e dokunulmadı (futbol maçlarını puanlamaya devam ediyor).
+
+### Değişti
+- Eski `/football/*` linkleri ana ekrana (`/`) yönleniyor.
+- Not: backend'deki futbol uçları `basketball` branch'inde ayrıca kaldırılıyor;
+  iki branch `main`'e birlikte çıkmalı.
