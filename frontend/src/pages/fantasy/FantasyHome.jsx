@@ -33,11 +33,14 @@ export default function FantasyHome() {
 
   const days = daysUntil(f.meta?.opening_night);
   const go = (path) => navigate(`/basketball/fantasy${path}`);
+  // Sezon başladıysa draft asistanının yerini ADP kıyası alır (ızgara 5 sütun).
+  const inSeason = !!f.meta?.inseason_as_of;
   const shortcuts = [
+    ...(inSeason ? [{ t: "ADP vs actual", d: "Steals, busts and waiver gems against draft cost.", m: "Season to date", to: "/adp" }] : []),
     { t: "Rankings", d: "Format-correct values, tiers, punt builds.", m: f.meta ? `${f.meta.players} players` : "", to: "/rankings" },
     { t: "Draft plan", d: "Your pick numbers and three builds for your slot.", m: `Slot ${f.s} of ${f.t}`, to: "/draft-plan" },
     { t: "Mock draft", d: `Draft against ${f.t - 1} bots with different styles.`, m: `${f.rosterSize} rounds`, to: "/mock" },
-    { t: "Draft assistant", d: "Track a real draft on your phone, one hand.", m: "Taken · Mine · Undo", to: "/assistant" },
+    ...(inSeason ? [] : [{ t: "Draft assistant", d: "Track a real draft on your phone, one hand.", m: "Taken · Mine · Undo", to: "/assistant" }]),
     { t: "Schedule", d: "Games per week, back-to-backs, playoff weeks 20–22.", m: f.meta ? `${f.meta.weeks} weeks` : "", to: "/schedule" },
   ];
 

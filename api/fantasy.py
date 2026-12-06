@@ -598,5 +598,7 @@ def fantasy_backtest():
 # satır yok. Dosyanın SONUNDA olmalı: fantasy_draft bu modülün yardımcılarını
 # (_load, _valued, _num) import ediyor.
 from .fantasy_draft import router as _draft_router  # noqa: E402
+from .fantasy_adp import router as _adp_router  # noqa: E402
 
 router.include_router(_draft_router)
+router.include_router(_adp_router)
