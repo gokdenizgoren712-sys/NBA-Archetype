@@ -4664,6 +4664,11 @@ if frontend_dist.exists():
     # Catch-all: React Router path'lerini index.html'e yönlendir (SPA routing)
     @app.get("/{full_path:path}", include_in_schema=False)
     async def spa_fallback(full_path: str):
+        # Bilinmeyen /api/* yolu SPA'ya düşmesin: önceden 200 + index.html
+        # dönüyordu, istemci JSON beklerken HTML alıyor, kaldırılan uçlar
+        # (ör. 2026-12'de /api/football/*) "çalışıyor" görünüyordu.
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(404, "Not Found")
         return FileResponse(str(_spa_file(frontend_dist, full_path)))
 
     # assets/ AYRICA kontrol ediliyor: `vite build` işe başlarken dist'i
