@@ -10,6 +10,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.4.0 — 2026-12-07 (main'e çıktı)
+
 ### Eklendi
 - **Chemistry Puzzle** (`/basketball/game/chemistry`, commit 0eb82e2): günlük 10 oyuncu, en uyumlu beşliyi seç.
   Günlük = güncel NBA sezonu (ampirik affinity ile), Practice = tohumdan tarihsel sezon. Sunucu C(10,5)=252

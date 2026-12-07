@@ -71,11 +71,15 @@ def env(monkeypatch):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(fa, "_pool_df", lambda scoring: pool_df())
     monkeypatch.setattr(fa, "_ideas_fn", lambda df, scoring: (lambda r, m: (_ for _ in ()).throw(RuntimeError("no logs"))))
+    from api import main as api_main
+    api_main._RL.clear()                       # IP başına hız sınırı kovası testler arası PAYLAŞILIR; bırakma
     who = {"id": 9001}
     app.dependency_overrides[get_current_user] = lambda: {"sub": str(who["id"]), "role": "user"}
     app.dependency_overrides[get_optional_user] = lambda: {"sub": str(who["id"]), "role": "user"}
     yield who
-    app.dependency_overrides.clear()
+    app.dependency_overrides.pop(get_current_user, None)      # yalnız kendi override'larımız (diğer modüllerinkine dokunma)
+    app.dependency_overrides.pop(get_optional_user, None)
+    api_main._RL.clear()
 
 
 @pytest.fixture
