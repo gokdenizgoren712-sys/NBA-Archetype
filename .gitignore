@@ -36,6 +36,7 @@ data/*
 !data/historical__labeled.parquet
 # RankIt tarihsel NBA maç kataloğu (1983-84 → 2024-25 normal sezon, ev sahibi satırları)
 !data/nba_hist_games.parquet
+!data/nba_hist_playoffs.parquet
 !data/2025-26__lineups_5man.parquet
 !data/2025-26__lineups_2man.parquet
 !data/2025-26__playoff_lineups_5man.parquet
