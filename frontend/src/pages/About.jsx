@@ -13,6 +13,15 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.3.0", date: "December 2026",
+    label: "Daily games: Higher / Lower",
+    items: [
+      "Games: Higher / Lower, two player-seasons and one question: higher overall, more of an archetype, more points or higher BPM",
+      "Ten daily questions shared by everyone, plus an endless mode that ends at the first miss",
+      "A new Daily games section on the Games page and in the menu, with streaks and a shareable result",
+    ],
+  },
+  {
     version: "v2.2.2", date: "December 2026",
     label: "Player of the Match fixed on RankIt",
     items: [

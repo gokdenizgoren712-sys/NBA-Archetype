@@ -12,6 +12,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.3.0 — 2026-12-07 (main'e çıktı)
+
 ### Eklendi
 - **Games / Higher-Lower** (`/basketball/game/higher-lower`): iki oyuncu-sezon kartı, tek soru — "Higher overall score?",
   "More of a <Archetype>?", "More points per game?", "Higher BPM?" (dört tür dönüşümlü). Doğru bilince sağ kart sola

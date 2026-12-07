@@ -9,6 +9,24 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.3.0 — 2026-12-07
+
+Birleşen branch'ler: `fantasy` (Games).
+
+### Eklendi
+- **Games / Higher-Lower** (`/basketball/game/higher-lower`): iki oyuncu-sezon kartı; "Higher overall score?",
+  "More of a <Archetype>?", "More points per game?", "Higher BPM?". Günlük 10 soru (herkese aynı, paylaşım ızgarası)
+  ve Endless (ilk yanlışta biter). Havuz 1983+ NBA; zorluk turla artar.
+- **Arcade altyapısı:** `src/arcade/`, `api/arcade.py` (`/api/arcade/*`), `arcade_runs` tablosu (otomatik), Games
+  ana sayfasında ve menüde "Daily games". Sonraki günlük oyunlar (Chemistry Puzzle, günlük gizli oyuncu, Deal or Dunk)
+  bunun üstüne geliyor.
+
+### Bilinen eksik
+- Günlük modda bir tur yeniden sorgulanarak cevaba önceden bakılabiliyor (skor sunucuda hesaplandığı için liderlik
+  bozulmuyor ama hile mümkün). Sunucu oturumuyla kapatılacak.
+
+Ayrıntılar: `changelogs/fantasy.md`.
+
 ## v2.2.4 — 2026-12-07
 
 Birleşen branch'ler: `rankit`.
