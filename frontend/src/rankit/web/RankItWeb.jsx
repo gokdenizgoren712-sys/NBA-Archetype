@@ -350,6 +350,15 @@ function EntityDrawer({ kind, id, onClose, onOpenMatch, onOpenEntity, hideScores
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // Takım sayfasında sezon seçici (tarihsel NBA: 1983-84'ten beri). Boş = en son maçlar.
+  const [season, setSeason] = useState("");
+  const pickSeason = (value) => {
+    setSeason(value);
+    rankitApi.team(id, value || undefined)
+      .then((d) => setData(d))
+      .catch((e) => setErr(String(e.message || e)));
+  };
+
   const entity = data && (data[kind] || null);
   const matches = useMemo(() => {
     if (!data) return [];
@@ -446,6 +455,16 @@ function EntityDrawer({ kind, id, onClose, onOpenMatch, onOpenEntity, hideScores
                     hideScores={hideScores} />
                 ))}
               </div>
+            )}
+
+            {kind === "team" && (data.seasons?.length || 0) > 1 && (
+              <label className="riw-quiet" style={{ display: "block", marginTop: 16 }}>
+                Season{" "}
+                <select value={season} onChange={(e) => pickSeason(e.target.value)} aria-label="Season">
+                  <option value="">Latest</option>
+                  {data.seasons.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </label>
             )}
 
             {!!matches.length && (

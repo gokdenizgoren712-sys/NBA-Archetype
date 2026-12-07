@@ -1028,6 +1028,20 @@ def init_db():
             conn.execute("ALTER TABLE rankit_matches ADD COLUMN date_only INTEGER NOT NULL DEFAULT 0")
         except Exception:
             pass
+        # Tarihsel NBA: dönemin adıyla ayrı takım satırı (Seattle SuperSonics) bugünkü
+        # franchise satırına (OKC) franchise_id ile bağlanır; takım sayfası tüm geçmişi
+        # gösterir. Bugünkü takım satırlarında NULL.
+        try:
+            conn.execute("ALTER TABLE rankit_teams ADD COLUMN franchise_id INTEGER REFERENCES rankit_teams(id)")
+        except Exception:
+            pass
+        # Tarihsel maçlarda sezon kadrosu: maç başına satır yazmak ~1 milyon satır
+        # demek; (sezon, takım, oyuncu) ~16 bin satır ve POTM için yeterli.
+        conn.execute("""CREATE TABLE IF NOT EXISTS rankit_season_rosters (
+            season    TEXT NOT NULL,
+            team_id   INTEGER NOT NULL REFERENCES rankit_teams(id) ON DELETE CASCADE,
+            player_id INTEGER NOT NULL REFERENCES rankit_players(id) ON DELETE CASCADE,
+            PRIMARY KEY(season, team_id, player_id))""")
         # 2026-07 dayanıklılık: canlı oyun state'i (ROOM_STATES, önceden sadece
         # bellekte) her değişiklikte buraya JSON olarak yazılır — sunucu restart
         # olursa (deploy/crash) aktif maçlar artık kaybolmuyor, DB'den geri

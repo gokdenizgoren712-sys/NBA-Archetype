@@ -3173,6 +3173,12 @@ except Exception as _e:
     print(f"[startup] RankIt catalog sync failed to start: {_e}", flush=True)
 
 try:
+    from .rankit_hist_import import start_hist_import as _start_hist_import
+    _start_hist_import()
+except Exception as _e:
+    print(f"[startup] RankIt history import failed to start: {_e}", flush=True)
+
+try:
     from .nba_season_sync import start_nba_season_sync as _start_nba_season_sync
     _start_nba_season_sync()
 except Exception as _e:
