@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.2.0 — 2026-12-07 (main'e çıktı)
+
 ### Eklendi
 - Tarihsel NBA kataloğu (1983-84 → 2024-25, normal sezon, 47.882 maç) KENDİLİĞİNDEN: `api/rankit_hist_import.py`, `data/nba_hist_games.parquet`'ten `provider='nba_hist'`, `status='finished'`, `date_only=1` ile yazar. İdempotent (ON CONFLICT), sezon başına tek transaction, ~1 sn / 16 MB. Sunucu açılışında arka planda bir kez koşar (veri dosyası değişmedikçe tekrarlamaz); elle: `POST /api/rankit/admin/import-history[?force=true]`. Katalog senkronunun (`provider='nba'`) yazdığı maçlar (aynı GAME_ID ya da aynı takımlar + gün ±1) atlanır, aynı maç iki kez görünmez.
 - Takımlar: bugünkü 30 takım mevcut satırlara eşlenir. Adı değişen dönemler (Seattle SuperSonics, New Jersey Nets, Kansas City Kings, San Diego Clippers, Vancouver Grizzlies, Charlotte Bobcats, Charlotte Hornets (1988–2002), New Orleans Hornets, Washington Bullets...) ayrı satır olur ve yeni `rankit_teams.franchise_id` ile bugünkü takıma bağlanır. Takım sayfası franchise'ın TÜM geçmişini gösterir; `GET /teams/{id}?season=2004-05` sezon süzer ve `seasons` listesini döner (web takım panelinde sezon seçici).
