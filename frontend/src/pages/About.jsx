@@ -26,6 +26,7 @@ const CHANGELOG = [
     label: "NBA playoffs since 1984 on RankIt",
     items: [
       "RankIt: every NBA playoff game from 1984 to 2025 (3,290 games) is in the catalog, ready to rate",
+      "RankIt: searches like \"Spurs Seattle 2005\" match the year a game was played as well as the season",
     ],
   },
   {

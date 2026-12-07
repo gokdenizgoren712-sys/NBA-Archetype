@@ -1919,9 +1919,12 @@ def rankit_search(q: str = Query(default="", max_length=80), kind: str = "All",
                 parts = []
                 for w in words:
                     t = "%" + w.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+                    # 4 haneli yıl: maçın OYNANDIĞI yıl da eşleşsin (starts_at), yalnız
+                    # sezon başlangıcı değil. "Spurs Seattle 2005" = 2004-05 playoff'u.
+                    yr = " OR m.starts_at LIKE ?" if re.fullmatch(r"\d{4}", w) else ""
                     parts.append("(h.name LIKE ? ESCAPE '\\' OR a.name LIKE ? ESCAPE '\\' OR h.short_name LIKE ? ESCAPE '\\'"
-                                 " OR a.short_name LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\' OR m.season LIKE ? ESCAPE '\\')")
-                    args += [t] * 6
+                                 " OR a.short_name LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\' OR m.season LIKE ? ESCAPE '\\'" + yr + ")")
+                    args += [t] * 6 + ([w + "%"] if yr else [])
                 where += " OR (" + " AND ".join(parts) + ")"
             where += ")"
             # Home ve Discover'daki kural: senkronlu katalog varken demo

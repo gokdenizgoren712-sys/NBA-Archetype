@@ -9,6 +9,16 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.2.4 — 2026-12-07
+
+Birleşen branch'ler: `rankit`.
+
+### Düzeltildi
+- **rankit:** Çok sözcüklü aramada 4 haneli yıl artık maçın OYNANDIĞI yılla da eşleşiyor ("Spurs Seattle 2005"
+  2005 playoff serisini bulur); sezonun başladığı yıl ("2004") ve "2004-05" yazımı da çalışıyor.
+
+Ayrıntılar: `changelogs/rankit.md`.
+
 ## v2.2.3 — 2026-12-07
 
 Birleşen branch'ler: `rankit`.

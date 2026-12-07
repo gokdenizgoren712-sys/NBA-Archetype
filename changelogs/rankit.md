@@ -11,9 +11,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.2.4 — 2026-12-07 (main'e çıktı)
+
 ## v2.2.3 — 2026-12-07 (main'e çıktı)
 
 ### Düzeltildi
+- Çok sözcüklü aramada 4 haneli yıl artık maçın oynandığı yılla da (`starts_at`) eşleşiyor, yalnız sezon başlangıcıyla değil: "Spurs Seattle 2005" 2004-05 playoff serisini bulur; "2004-05" sezon yazımı da çalışır.
 - Web hızlı puanlama (kartta R) POTM'a yol vermiyordu: puan verilince "LOG & CHOOSE" düğmesi çıkar, kaydeder ve maç panelini (Community, oyuncu seçici) açar. Canlı `/matches/{id}` yanıtlarıyla (437420, 937509 roster; 6106, 16531 lineup) `votablePlayers` testi eklendi: hepsi dolu dönüyor, yani sorun veri değil seçici bileşeniydi. E2E: `frontend/scripts/rankit-potm-e2e.cjs` (5 akış).
 
 ## v2.2.2 — 2026-12-07 (main'e çıktı)
