@@ -14,8 +14,10 @@ import "./fundamentals.css";
 const CHANGELOG = [
   {
     version: "v2.2.0", date: "December 2026",
-    label: "RankIt fixes and fantasy trade ideas",
+    label: "Every NBA game since 1983 on RankIt, plus fantasy trade ideas",
     items: [
+      "RankIt: every NBA regular-season game from 1983-84 to 2024-25 is in the catalog, ready to rate, with old team names linked to today's franchises",
+      "RankIt: team pages have a season picker, and searches like \"Rockets Spurs 2004\" find the game",
       "RankIt: team pages and team searches show past matches again, with upcoming matches in their own list",
       "RankIt: Player of the Match voting now opens for basketball matches too",
       "RankIt: older matches can be added to the catalog and show their date without a made-up kickoff time",

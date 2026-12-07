@@ -14,6 +14,10 @@ buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürü
 Birleşen branch'ler: `rankit`, `fantasy`.
 
 ### Eklendi
+- **rankit:** Tarihsel NBA kataloğu: 1983-84'ten 2024-25'e normal sezonun 47.882 maçı RankIt'te
+  kendiliğinden (`api/rankit_hist_import.py`, `data/nba_hist_games.parquet`; sunucu açılışında arka planda bir
+  kez koşar). Dönem takımları (Seattle SuperSonics, New Jersey Nets...) bugünkü franchise'a bağlı, takım
+  sayfasında sezon seçici, sezon kadrosuyla POTM, çok sözcüklü arama ("Rockets Spurs 2004").
 - **rankit:** Admin "Add a match" (`POST /api/rankit/admin/import-match`): katalog dışındaki tek bir maçı
   elle ya da Sofascore olay kimliğiyle ekleme; kadro girilirse POTM açılır. Saati bilinmeyen eski maçlar
   yalnız tarihle gösteriliyor (`date_only`).
