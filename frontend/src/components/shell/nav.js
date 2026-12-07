@@ -28,9 +28,13 @@ export const NAV = {
   ],
   games: [
     { title: "Play", items: [
-      { to: "/basketball/game",    icon: "game",    label: "Lineup Builder" },
+      { to: "/basketball/game",    icon: "game",    label: "Lineup Builder",
+        exclude: ["/basketball/game/higher-lower"] },
       { to: "/basketball/guess",   icon: "guess",   label: "Guess" },
       { to: "/leaderboard",        icon: "trophy",  label: "Leaderboard" },
+    ] },
+    { title: "Daily games", items: [
+      { to: "/basketball/game/higher-lower", icon: "game", label: "Higher / Lower" },
     ] },
     { title: "Fantasy", items: [
       // Fantezi: etkinken alt sayfaları açılır (tasarım L1-1).
@@ -104,6 +108,7 @@ export function isPlayRoute(pathname) {
 
 export function isActive(item, pathname) {
   const p = cleanPath(pathname);
+  if ((item.exclude || []).some((x) => p === x || p.startsWith(x + "/"))) return false;
   if (item.exact) return p === item.to;
   return p === item.to || p.startsWith(item.to + "/")
     || (item.also || []).some((a) => p === a || p.startsWith(a + "/"));
@@ -114,6 +119,7 @@ export function isActive(item, pathname) {
 const CRUMBS = [
   [/^\/basketball\/guess(\/.+)?$/,      ["Guess"]],
   [/^\/basketball\/game$/,            ["Lineup Builder"]],
+  [/^\/basketball\/game\/higher-lower$/, ["Daily games", "Higher / Lower"]],
   [/^\/basketball\/game\/single$/,    ["Lineup Builder", "Single player"]],
   [/^\/basketball\/game\/same-screen$/, ["Lineup Builder", "Same Screen"]],
   [/^\/basketball\/game\/friend$/,    ["Lineup Builder", "With a Friend"]],

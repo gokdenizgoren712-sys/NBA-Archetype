@@ -25,6 +25,7 @@ const ExploreHub      = lazy(() => import("./pages/ExploreHub"));
 const FundamentalsHub = lazy(() => import("./pages/FundamentalsHub"));
 const LineupGame     = lazy(() => import("./pages/LineupGame"));
 const GameModeSelect = lazy(() => import("./pages/GameModeSelect"));
+const HigherLower = lazy(() => import("./pages/daily/HigherLower"));
 const SameScreenGame = lazy(() => import("./pages/SameScreenGame"));
 const WithAFriendGame = lazy(() => import("./pages/WithAFriendGame"));
 const OnlineGame     = lazy(() => import("./pages/OnlineGame"));
@@ -188,6 +189,7 @@ function AppInner() {
                 <Route path="saved"                         element={<FantasySaved />} />
                 <Route path="methodology"                   element={<FantasyMethodology />} />
               </Route>
+              <Route path="/basketball/game/higher-lower"   element={<HigherLower />} />
               <Route path="/basketball/game/single"         element={<LineupGame />} />
               <Route path="/basketball/game/same-screen"    element={<SameScreenGame />} />
               <Route path="/basketball/game/friend"         element={<WithAFriendGame />} />

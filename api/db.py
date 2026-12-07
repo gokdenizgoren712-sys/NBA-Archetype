@@ -120,6 +120,22 @@ def init_db():
             created_at  TEXT DEFAULT (datetime('now'))
         );
 
+        -- Games bölümü (Higher/Lower, Chemistry, Daily hidden player, Deal or Dunk): src/arcade + api/arcade.py.
+        -- Günlük modda (mode='daily') aynı kullanıcı + oyun + gün için TEK kayıt (kısmi benzersiz dizin);
+        -- Practice / endless koşuları her seferinde yeni satır. score sunucuda doğrulanmış sonuçtur.
+        CREATE TABLE IF NOT EXISTS arcade_runs (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            game        TEXT NOT NULL,
+            day         TEXT NOT NULL,
+            mode        TEXT NOT NULL,
+            score       REAL NOT NULL,
+            detail_json TEXT,
+            created_at  TEXT DEFAULT (datetime('now'))
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_arcade_daily ON arcade_runs(user_id, game, day) WHERE mode = 'daily';
+        CREATE INDEX IF NOT EXISTS ix_arcade_board ON arcade_runs(game, mode, day, score DESC);
+
         CREATE TABLE IF NOT EXISTS lineup_games (
             id          INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id     INTEGER REFERENCES users(id) ON DELETE CASCADE,

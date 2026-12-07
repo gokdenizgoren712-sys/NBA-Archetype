@@ -1,0 +1,45 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { hlShareText, hlEndlessShareText, newSeed, recordDaily, readGame, playedToday, shareText } from "../src/lib/arcade.js";
+
+const mem = () => { const m = {}; return { getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; };
+
+test("share text: emoji grid + link, no player names", () => {
+  const t = hlShareText(7, 10, [1, 1, 0, 1, 1, 1, 0, 1, 0, 1].map(Boolean));
+  assert.match(t, /^Higher\/Lower 7\/10 🟩🟩🟥🟩🟩🟩🟥🟩🟥🟩\nprimaryarch\.net\/basketball\/game\/higher-lower$/);
+  assert.match(hlEndlessShareText(12), /streak of 12/);
+});
+
+test("seed matches the server regex", () => {
+  for (let i = 0; i < 20; i++) assert.match(newSeed(), /^[a-z0-9]{6,24}$/);
+});
+
+test("guest streak: consecutive days extend, a gap resets, same day is idempotent", () => {
+  const s = mem();
+  recordDaily("g", { day: "2026-12-01", score: 6, results: [] }, s);
+  recordDaily("g", { day: "2026-12-02", score: 9, results: [] }, s);
+  assert.equal(readGame("g", s).streak, 2);
+  recordDaily("g", { day: "2026-12-02", score: 1, results: [] }, s);
+  assert.equal(readGame("g", s).last.score, 9);
+  recordDaily("g", { day: "2026-12-05", score: 3, results: [] }, s);
+  const g = readGame("g", s);
+  assert.equal(g.streak, 1); assert.equal(g.best, 9);
+  assert.ok(playedToday("g", "2026-12-05", s)); assert.equal(playedToday("g", "2026-12-06", s), null);
+});
+
+test("share falls back to clipboard on desktop", async () => {
+  let got = "";
+  const r = await shareText("x", { userAgent: "Mozilla Desktop", clipboard: { writeText: async (t) => { got = t; } } });
+  assert.equal(r, "copied"); assert.equal(got, "x");
+  assert.equal(await shareText("x", { userAgent: "Desktop" }), "failed");
+});
+
+test("Higher/Lower page: sends only picks, cards are keyboard-operable, no answer fields read before the pick", () => {
+  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "pages", "daily", "HigherLower.jsx"), "utf8");
+  assert.match(src, /role=\{interactive \? "button"/);
+  assert.match(src, /\/hl\/answer/);
+  assert.doesNotMatch(src, /round\.(left|right)\.value/);
+});
