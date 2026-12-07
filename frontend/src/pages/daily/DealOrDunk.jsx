@@ -2,15 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { SEO } from "../../hooks/useSEO";
 import { useAuth } from "../../contexts/AuthContext";
 import { ARCHETYPE_COLOR } from "../../constants/archetypeColors";
-import { arcadeReq, newSeed, readGame, recordDaily, shareText } from "../../lib/arcade";
+import { arcadeReq, istanbulToday, newSeed, readGame, recordDaily, shareText } from "../../lib/arcade";
 import Leaderboard from "./Leaderboard";
 import "./arcade.css";
 
-const GAME = "deal";
-const SESSION_KEY = "pa_deal_session_v1";
+const GAMES = { classic: "deal", lineup: "deal-lineup" };
+const sessionKey = (variant) => `pa_deal_session_v1_${variant}`;
 
-const loadSession = () => { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "{}"); } catch { return {}; } };
-const saveSession = (day, id) => { try { localStorage.setItem(SESSION_KEY, JSON.stringify({ day, id })); } catch { /* özel mod */ } };
+const loadSession = (variant) => { try { return JSON.parse(localStorage.getItem(sessionKey(variant)) || "{}"); } catch { return {}; } };
+const saveSession = (variant, day, id) => { try { localStorage.setItem(sessionKey(variant), JSON.stringify({ day, id })); } catch { /* özel mod */ } };
 
 function Badge({ arch }) {
   return <span className="hl-badge" style={{ background: ARCHETYPE_COLOR[arch] || "#888" }}>{arch}</span>;
@@ -35,12 +35,17 @@ function Box({ b, onClick, canOpen, canPick }) {
 
 export default function DealOrDunk() {
   const [mode, setMode] = useState("daily");
+  const [variant, setVariant] = useState("classic");
   const [seed, setSeed] = useState(() => newSeed());
-  return <Run key={`${mode}-${seed}`} mode={mode} seed={seed} setMode={setMode} setSeed={setSeed} />;
+  return <Run key={`${variant}-${mode}-${seed}`} mode={mode} variant={variant} seed={seed} setMode={setMode} setVariant={setVariant} setSeed={setSeed} />;
 }
 
-function Run({ mode, seed, setMode, setSeed }) {
+function Run({ mode, variant, seed, setMode, setVariant, setSeed }) {
   const { isLoggedIn } = useAuth();
+  const GAME = GAMES[variant];
+  const lineup = variant === "lineup";
+  // Misafirde günlük Lineup, günün Classic oyunu bitince açılır (girişlide sunucu zorlar).
+  const locked = lineup && mode === "daily" && !isLoggedIn && readGame(GAMES.classic).last?.day !== istanbulToday();
   const [v, setV] = useState(null);
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -50,22 +55,23 @@ function Run({ mode, seed, setMode, setSeed }) {
 
   // Teklif / son karar paneli ekran dışında kalmasın (telefonda kutular uzun).
   useEffect(() => {
-    if (phaseNow === "offer" || phaseNow === "final" || phaseNow === "done") panel.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (phaseNow === "offer" || phaseNow === "final" || phaseNow === "done" || phaseNow === "stage_done") panel.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [phaseNow]);
 
   useEffect(() => {
     let off = false;
+    if (locked) return undefined;
     (async () => {
       try {
-        const saved = mode === "daily" ? loadSession() : {};
-        const r = await arcadeReq("POST", "/deal/start", { body: { mode, seed: mode === "practice" ? seed : undefined, session: saved.id } });
+        const saved = mode === "daily" ? loadSession(variant) : {};
+        const r = await arcadeReq("POST", "/deal/start", { body: { variant, mode, seed: mode === "practice" ? seed : undefined, session: saved.id } });
         if (off) return;
-        if (mode === "daily") saveSession(r.day, r.session);
+        if (mode === "daily") saveSession(variant, r.day, r.session);
         setV(r);
       } catch (e) { if (!off) setErr(e.message); }
     })();
     return () => { off = true; };
-  }, [mode, seed, isLoggedIn]);
+  }, [mode, variant, seed, isLoggedIn, locked]);
 
   async function act(action, box) {
     if (busy || !v) return;
@@ -94,7 +100,13 @@ function Run({ mode, seed, setMode, setSeed }) {
         <div>
           <p className="ax-eyebrow">Daily games</p>
           <h1>Deal or Dunk</h1>
-          <p className="ax-sub">26 boxes, each a player-season — values are hidden. Keep your box or take the banker's offer.</p>
+          <p className="ax-sub">{lineup
+            ? "Five short rounds, one per position. Your final score is the lineup's chemistry — not the total value."
+            : "26 boxes, each a player-season — values are hidden. Keep your box or take the banker's offer."}</p>
+        </div>
+        <div className="ax-tabs" role="group" aria-label="Game">
+          <button type="button" aria-pressed={!lineup} onClick={() => setVariant("classic")}>Classic</button>
+          <button type="button" aria-pressed={lineup} onClick={() => setVariant("lineup")}>Lineup</button>
         </div>
         <div className="ax-tabs" role="group" aria-label="Mode">
           <button type="button" aria-pressed={mode === "daily"} onClick={() => setMode("daily")}>Daily</button>
@@ -102,11 +114,28 @@ function Run({ mode, seed, setMode, setSeed }) {
         </div>
       </div>
 
+      {lineup && (
+        <p className="dd-warn" role="note">Heads up: in Lineup mode the final score is how well your five players fit together (archetype chemistry), not how
+          valuable they are. Chasing value alone can lose.</p>
+      )}
+
+      {locked && (
+        <div className="ax-result">
+          <p className="ax-eyebrow">Locked</p>
+          <p className="dd-offer-text">Finish today's Classic game to unlock Daily Lineup — or try Practice.</p>
+          <div className="ax-actions">
+            <button type="button" className="ax-btn" onClick={() => setVariant("classic")}>Play Classic</button>
+            <button type="button" className="ax-btn ghost" onClick={() => { setSeed(newSeed()); setMode("practice"); }}>Practice Lineup</button>
+          </div>
+        </div>
+      )}
+
       {err && <div className="ax-result" role="alert">{err}</div>}
 
       {v && phase !== "done" && (
         <div className="ax-bar" aria-live="polite">
           <span>
+            {lineup && v.phase !== "stage_done" && `${v.position} · stage ${v.stage}/${v.stages} · `}
             {phase === "pick" && "Pick your box"}
             {phase === "open" && `Round ${v.round}/${v.rounds} · open ${v.left} more ${v.left === 1 ? "box" : "boxes"}`}
             {phase === "offer" && `Round ${v.round}/${v.rounds} · the banker is calling`}
@@ -129,6 +158,17 @@ function Run({ mode, seed, setMode, setSeed }) {
         </div>
       )}
 
+      {v && phase === "stage_done" && v.stage_result && (
+        <div ref={panel} className="ax-result dd-offer">
+          <p className="ax-eyebrow">{v.position} done · {v.stage}/{v.stages}</p>
+          <p className="dd-offer-text">
+            {v.stage_result.route === "deal" ? "You took the deal:" : v.stage_result.route === "swap" ? "You swapped and got:" : "You kept your box:"}{" "}
+            <strong>{v.stage_result.season} {v.stage_result.name}</strong> <Badge arch={v.stage_result.arch} /> <span className="ax-note">value {v.stage_result.value}</span>
+          </p>
+          <div className="ax-actions"><button type="button" className="ax-btn" disabled={busy} onClick={() => act("next")}>Next position →</button></div>
+        </div>
+      )}
+
       {v && phase === "final" && (
         <div ref={panel} className="ax-result dd-offer">
           <p className="ax-eyebrow">Last decision</p>
@@ -140,7 +180,29 @@ function Run({ mode, seed, setMode, setSeed }) {
         </div>
       )}
 
-      {v && phase === "done" && (
+      {v && phase === "done" && lineup && (
+        <div ref={panel} className="ax-result">
+          <p className="ax-eyebrow">Your lineup</p>
+          <div className="ax-score">{v.result.score}</div>
+          <p className="ax-note">lineup score (par for these boxes: {v.result.par}) · {v.result.score >= v.result.par ? "above par" : "below par"}</p>
+          <ul className="dd-lineup">
+            {v.result.players.map((p) => <li key={p.name + p.season}><span><strong>{p.pos}</strong> {p.season} {p.name}</span><Badge arch={p.arch} /><span className="ax-note">value {p.value}</span></li>)}
+          </ul>
+          <p className="ax-note">Total value {v.result.total_value} — it does not count towards your score.</p>
+          {v.rank_board && <p className="ax-note">Board rank {v.rank_board.place} of {v.rank_board.of}</p>}
+          {v.played && <p className="ax-note">You already played today.</p>}
+          {!v.saved && !v.played && !isLoggedIn && <p className="ax-note">Sign in to put your score on the leaderboard.</p>}
+          {mode === "daily" && g.streak > 0 && <p className="ax-note">🔥 {g.streak}-day streak</p>}
+          <div className="ax-actions">
+            <button type="button" className="ax-btn" onClick={share}>Share</button>
+            <button type="button" className="ax-btn ghost" onClick={() => { setSeed(newSeed()); setMode("practice"); }}>{mode === "daily" ? "Practice" : "New game"}</button>
+          </div>
+          <p className="ax-note" aria-live="polite">{toast}</p>
+          <Leaderboard game={GAME} day={v.day} mode={mode} />
+        </div>
+      )}
+
+      {v && phase === "done" && !lineup && (
         <div ref={panel} className="ax-result">
           <p className="ax-eyebrow">{v.result.route === "deal" ? `You took the deal in round ${v.result.round}` : v.result.route === "swap" ? "You swapped boxes" : "You kept your box"}</p>
           <p className="dd-offer-text"><strong>{v.result.season} {v.result.name}</strong> <Badge arch={v.result.arch} /></p>

@@ -72,3 +72,12 @@ test("Deal or Dunk page: banker wording, deal/dunk + swap/keep, no value read fr
   assert.match(src, /act\("keep"\)/);
   assert.match(src, /b\.value != null/);
 });
+
+test("Deal or Dunk Lineup: warns that only chasing value can lose, gates daily on Classic, shows par", () => {
+  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "pages", "daily", "DealOrDunk.jsx"), "utf8");
+  assert.match(src, /Chasing value alone can lose/);
+  assert.match(src, /Finish today's Classic game to unlock Daily Lineup/);
+  assert.match(src, /act\("next"\)/);
+  assert.match(src, /v\.result\.par/);
+  assert.match(src, /does not count towards your score/);
+});

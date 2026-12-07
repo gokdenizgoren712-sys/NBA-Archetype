@@ -32,6 +32,15 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   açılır; girişli günlük oyun tek oturum (devam edilir, bitince tekrar oynanmaz). Günlük + Practice, liderlik tablosu,
   paylaşım `Deal or Dunk · took the deal in round 5 · 742 pts`.
   API: `POST /api/arcade/deal/start|act`, `GET /api/arcade/deal/state`.
+- **Deal or Dunk — Lineup modu** (`/basketball/game/deal`, "Lineup" sekmesi): 5 kısa tur (PG, SG, SF, PF, C); her turda
+  o pozisyondan 10 kutu (tur planı 3,2,1,1,1, pozisyon içi persantile göre tabakalı seçim), aynı banker mantığı
+  (teklif aynı pozisyondan). Her tur sonunda o turun tahtası açılır, "Next position" ile devam. Final skor = elde
+  kalan 5 oyuncunun lineup uyum skoru (Chemistry ile aynı `_lineup_role_score` motoru, ×100) — toplam değer DEĞİL;
+  ekranda "yalnızca değer kovalamak kaybettirebilir" uyarısı sürekli görünür. Sonuçta "par" (bu kutulardan 300
+  rastgele lineup'ın medyanı) gösterilir. Günlük Lineup, günün Classic oyunu bitince açılır (girişlide sunucu 409
+  ile zorlar, misafirde yalnız arayüz). Ayrı liderlik tablosu/kayıt (`deal-lineup`), paylaşım
+  `Deal or Dunk Lineup · 87.4 lineup score · par 79.1`.
+  API: `deal/start` artık `variant` (classic|lineup) alır, `deal/act` yeni `next` eylemini bilir.
 
 ### Değişti
 - **Chemistry skoru min-max normalize**: puan artık günün 252 beşlisi içinde en kötü = 0, en iyi = 100
@@ -42,7 +51,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ### Bilinen eksik
 - Deal or Dunk: misafirin günlük oyunu yalnızca localStorage'daki oturum kimliğiyle sürer; kimlik silinirse aynı günün
   tahtası yeniden oynanabilir (liderlik tablosu yalnız girişlilere yazar, onlarda sunucu tek oturum zorlar).
-  Lineup modu (5 pozisyon turu) bu commit'te yok, sonraki commit.
+  Lineup: skorlar dar aralıkta (lineup uyumu ~70-90), bu yüzden "par" ile birlikte gösterilir; min-max normalizasyon
+  10^5 kombinasyonu puanlamayı gerektirdiğinden yapılmadı.
 - Daily Player: boy ve modifier yalnızca 2013-14+ sezon dosyalarında var; peak sezonu 2013 öncesi olan oyuncularda
   (havuzun ~%50'si boy, ~%67'si modifier) bu iki sütun "no data" çıkar. Eski token tekrar kullanılarak ek tahmin
   denenebilir (sunucu durumsuz). İlk istek soğuk kayıt kurulumu nedeniyle ~4 sn.

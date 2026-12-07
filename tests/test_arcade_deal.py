@@ -123,8 +123,86 @@ def test_view_hides_closed_values_until_done(pool):
 
 
 def test_share_text():
-    st = {"results": [{"route": "deal", "round": 5}]}
+    st = {"v": "classic", "results": [{"route": "deal", "round": 5}]}
     assert dl.share_text(st, 742, "primaryarch.net/basketball/game/deal") == "Deal or Dunk · took the deal in round 5 · 742 pts\nprimaryarch.net/basketball/game/deal"
+
+
+# ── Lineup modu ─────────────────────────────────────────────────────────────
+
+def play_lineup(pool, key, decide="dunk", final="keep"):
+    st = dl.new_state("lineup", key)
+    while not dl.is_done(st):
+        if st["phase"] == "pick":
+            st = dl.act(pool, st, "pick", 0)
+        elif st["phase"] == "open":
+            nxt = next(b for b in range(10) if b != st["mine"] and b not in st["opened"])
+            st = dl.act(pool, st, "open", nxt)
+        elif st["phase"] == "offer":
+            st = dl.act(pool, st, decide)
+        elif st["phase"] == "stage_done":
+            st = dl.act(pool, st, "next")
+        else:
+            st = dl.act(pool, st, final)
+    return st
+
+
+def test_lineup_boxes_are_ten_per_position_and_stratified(pool):
+    for stage, pos in enumerate(dl.LINEUP_POS):
+        boxes = dl.stage_boxes(pool, "L1", stage, "lineup")
+        assert len(boxes) == 10 and len({pool.at[i, "PLAYER_NAME"] for i in boxes}) == 10
+        assert {pool.at[i, "POS5"] for i in boxes} == {pos}
+        assert boxes == dl.stage_boxes(pool, "L1", stage, "lineup")
+    assert sum(dl.LINEUP["plan"]) == dl.LINEUP["boxes"] - 2
+
+
+def test_lineup_offers_stay_in_position_and_ends_with_five_players(pool):
+    st = dl.new_state("lineup", "L2")
+    seen = []
+    while not dl.is_done(st):
+        if st["phase"] == "pick":
+            st = dl.act(pool, st, "pick", 1)
+        elif st["phase"] == "open":
+            st = dl.act(pool, st, "open", next(b for b in range(10) if b != st["mine"] and b not in st["opened"]))
+        elif st["phase"] == "offer":
+            assert pool.at[st["offer"]["idx"], "POS5"] == dl.LINEUP_POS[st["stage"]]
+            seen.append(st["offer"]["idx"])
+            st = dl.act(pool, st, "dunk")
+        elif st["phase"] == "stage_done":
+            st = dl.act(pool, st, "next")
+        else:
+            st = dl.act(pool, st, "keep")
+    assert [pool.at[r["idx"], "POS5"] for r in st["results"]] == dl.LINEUP_POS
+    assert len(set(seen)) == len(seen)
+
+
+def test_lineup_score_is_lineup_compat_not_total_value(pool):
+    from score_compat import _lineup_role_score
+    st = play_lineup(pool, "L3")
+    expect = round(100 * float(_lineup_role_score([pool.iloc[r["idx"]].to_dict() for r in st["results"]])["lineup_score"]), 1)
+    assert dl.score(pool, st) == expect and 50 < expect < 100
+    v = dl.view(pool, st)["result"]
+    assert v["total_value"] == sum(r["value"] for r in st["results"]) and v["score"] == expect
+    assert dl.lineup_par(pool, st) == dl.lineup_par(pool, st) and 50 < v["par"] < 100
+
+
+def test_lineup_stage_done_reveals_stage_board_only(pool):
+    st = dl.new_state("lineup", "L4")
+    st = dl.act(pool, st, "pick", 0)
+    while st["phase"] == "open":
+        st = dl.act(pool, st, "open", next(b for b in range(10) if b != st["mine"] and b not in st["opened"]))
+    assert all("value" not in b for b in dl.view(pool, st)["boxes"] if b["state"] != "opened")
+    st = dl.act(pool, st, "deal")
+    v = dl.view(pool, st)
+    assert st["phase"] == "stage_done" and all("value" in b for b in v["boxes"]) and v["stage"] == 1 and v["result"] is None
+    with pytest.raises(ValueError):
+        dl.act(pool, st, "open", 1)
+    nxt = dl.view(pool, dl.act(pool, st, "next"))
+    assert nxt["stage"] == 2 and nxt["position"] == "SG" and all("value" not in b for b in nxt["boxes"]) and len(nxt["so_far"]) == 1
+
+
+def test_lineup_share_text():
+    st = {"v": "lineup", "results": []}
+    assert dl.share_text(st, 87.4, "primaryarch.net/basketball/game/deal", 79.1) == "Deal or Dunk Lineup · 87.4 lineup score · par 79.1\nprimaryarch.net/basketball/game/deal"
 
 
 # ── API ─────────────────────────────────────────────────────────────────────
@@ -233,3 +311,47 @@ def test_api_practice_leaderboard(api):
     done = act(c, sid, "deal").json()
     lb = c.get("/api/arcade/leaderboard", params={"game": "deal"}).json()
     assert lb["mode"] == "practice" and lb["entries"] == [{"rank": 1, "username": "deniz", "score": done["result"]["score"]}]
+
+
+def lstart(c, **b):
+    return c.post("/api/arcade/deal/start", json={"variant": "lineup", "mode": "practice", "seed": "abcdef12", **b}).json()
+
+
+def test_api_lineup_full_flow_and_score(api):
+    c, st, p = api
+    st["uid"] = 2
+    v = lstart(c)
+    sid = v["session"]
+    assert v["variant"] == "lineup" and v["stages"] == 5 and v["position"] == "PG" and len(v["boxes"]) == 10 and v["game"] == "deal-lineup"
+    steps = 0
+    while v["phase"] != "done" and steps < 200:
+        steps += 1
+        if v["phase"] == "pick":
+            v = act(c, sid, "pick", 0).json()
+        elif v["phase"] == "open":
+            v = act(c, sid, "open", next(b["i"] for b in v["boxes"] if b["state"] == "closed")).json()
+        elif v["phase"] == "offer":
+            v = act(c, sid, "dunk").json()
+        elif v["phase"] == "stage_done":
+            assert all("value" in b for b in v["boxes"])
+            v = act(c, sid, "next").json()
+        else:
+            v = act(c, sid, "keep").json()
+    assert v["phase"] == "done" and len(v["result"]["players"]) == 5 and v["saved"]
+    assert v["share"].startswith("Deal or Dunk Lineup · ") and "par" in v["share"]
+    lb = c.get("/api/arcade/leaderboard", params={"game": "deal-lineup"}).json()
+    assert lb["entries"][0]["username"] == "deniz" and lb["entries"][0]["score"] == v["result"]["score"]
+    assert act(c, sid, "next").status_code == 409
+
+
+def test_api_lineup_daily_is_locked_until_classic_is_finished_for_logged_in(api):
+    c, st, p = api
+    st["uid"] = 1
+    r = c.post("/api/arcade/deal/start", json={"variant": "lineup", "mode": "daily"})
+    assert r.status_code == 409 and "Classic" in r.json()["detail"]
+    sid = start(c)["session"]
+    run_to_offer(c, sid)
+    act(c, sid, "deal")
+    ok = c.post("/api/arcade/deal/start", json={"variant": "lineup", "mode": "daily"})
+    assert ok.status_code == 200 and ok.json()["variant"] == "lineup"
+    assert c.post("/api/arcade/deal/start", json={"variant": "lineup", "mode": "daily"}).json()["session"] == ok.json()["session"]

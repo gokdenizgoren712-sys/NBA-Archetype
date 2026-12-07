@@ -43,11 +43,11 @@ from .db import get_conn  # noqa: E402
 
 router = APIRouter(prefix="/api/arcade", tags=["Games"])
 
-GAMES = ("higher-lower", "chemistry", "daily-player", "deal")
+GAMES = ("higher-lower", "chemistry", "daily-player", "deal", "deal-lineup")
 RUN_GAMES = ("higher-lower",)      # /runs: seçim listesi (left/right) ile skorlanan oyunlar
 MODES = ("daily", "endless")
-GAME_MODES = {"higher-lower": MODES, "chemistry": ch.MODES, "daily-player": dpl.MODES, "deal": dl.MODES}
-BOARD_DEFAULT_MODE = {"higher-lower": "endless", "chemistry": "practice", "daily-player": "practice", "deal": "practice"}
+GAME_MODES = {"higher-lower": MODES, "chemistry": ch.MODES, "daily-player": dpl.MODES, "deal": dl.MODES, "deal-lineup": dl.MODES}
+BOARD_DEFAULT_MODE = {"higher-lower": "endless", "chemistry": "practice", "daily-player": "practice", "deal": "practice", "deal-lineup": "practice"}
 MAX_PICKS = 400
 
 
@@ -473,6 +473,7 @@ def deal_pool() -> pd.DataFrame:
 
 
 class DealStart(BaseModel):
+    variant: str = Field("classic", pattern="^(classic|lineup)$")
     mode: str = "daily"
     seed: Optional[str] = None
     day: Optional[str] = None
@@ -499,10 +500,15 @@ def _deal_load(conn, sid: str, uid: Optional[int]):
     return row
 
 
+def _deal_share(pool, state) -> str:
+    par = dl.lineup_par(pool, state) if state["v"] == "lineup" else None
+    return dl.share_text(state, dl.score(pool, state), share_url("deal"), par)
+
+
 def _deal_out(pool, row, state, extra=None) -> dict:
-    out = {"session": row["id"], "game": dl.GAME, "mode": row["mode"], "day": row["day"], **dl.view(pool, state)}
+    out = {"session": row["id"], "game": row["game"], "mode": row["mode"], "day": row["day"], **dl.view(pool, state)}
     if dl.is_done(state):
-        out["share"] = dl.share_text(state, dl.score(pool, state), share_url("deal"))
+        out["share"] = _deal_share(pool, state)
     return {**out, **(extra or {})}
 
 
@@ -512,23 +518,29 @@ def deal_start(body: DealStart, user=Depends(get_optional_user)):
     key, today = _deal_key(body.mode, body.day, body.seed)
     pool = deal_pool()
     uid = int(user["sub"]) if user else None
+    game = dl.game_name(body.variant)
     with get_conn() as conn:
         conn.execute("DELETE FROM deal_sessions WHERE updated_at < datetime('now','-3 days')")
         row = None
         if body.session:
             try:
                 row = _deal_load(conn, body.session, uid)
-                if row["key"] != key:
+                if row["key"] != key or row["game"] != game:
                     row = None
             except HTTPException:
                 row = None
         if row is None and uid is not None and body.mode == "daily":
-            row = conn.execute("SELECT * FROM deal_sessions WHERE user_id=? AND game=? AND key=?", (uid, dl.GAME, key)).fetchone()
+            row = conn.execute("SELECT * FROM deal_sessions WHERE user_id=? AND game=? AND key=?", (uid, game, key)).fetchone()
+        if row is None and body.variant == "lineup" and body.mode == "daily" and uid is not None:
+            # Lineup, günün Classic oyunu bittikten sonra açılır (girişlide sunucu zorlar; misafirde yalnız arayüz).
+            classic = conn.execute("SELECT done FROM deal_sessions WHERE user_id=? AND game=? AND key=?", (uid, dl.GAME, key)).fetchone()
+            if not classic or not classic["done"]:
+                raise HTTPException(409, "Finish today's Classic game first to unlock Lineup mode.")
         if row is None:
             sid = secrets.token_urlsafe(18)
-            state = dl.new_state("classic", key)
+            state = dl.new_state(body.variant, key)
             conn.execute("INSERT INTO deal_sessions(id,user_id,game,mode,day,key,state_json) VALUES(?,?,?,?,?,?,?)",
-                         (sid, uid, dl.GAME, body.mode, today, key, json.dumps(state)))
+                         (sid, uid, game, body.mode, today, key, json.dumps(state)))
             row = conn.execute("SELECT * FROM deal_sessions WHERE id=?", (sid,)).fetchone()
         state = json.loads(row["state_json"])
     return _deal_out(pool, row, state, {"resumed": bool(state["phase"] != "pick"), "played": bool(row["done"]) and uid is not None and body.mode == "daily"})
@@ -536,7 +548,7 @@ def deal_start(body: DealStart, user=Depends(get_optional_user)):
 
 class DealAct(BaseModel):
     session: str = Field(..., max_length=64)
-    action: str = Field(..., pattern="^(pick|open|deal|dunk|swap|keep)$")
+    action: str = Field(..., pattern="^(pick|open|deal|dunk|swap|keep|next)$")
     box: Optional[int] = Field(None, ge=0, le=60)
 
 
@@ -559,17 +571,18 @@ def deal_act(body: DealAct, user=Depends(get_optional_user)):
         extra: dict = {"saved": False}
         if done and uid is not None:
             pts = dl.score(pool, state)
-            detail = json.dumps({"result": dl.view(pool, state)["result"], "share": dl.share_text(state, pts, share_url("deal"))})
+            detail = json.dumps({"result": dl.view(pool, state)["result"], "share": _deal_share(pool, state)})
+            g = row["game"]
             if row["mode"] == "daily":
                 cur = conn.execute("INSERT OR IGNORE INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
-                                   (uid, dl.GAME, row["day"], "daily", pts, detail))
+                                   (uid, g, row["day"], "daily", pts, detail))
                 extra["saved"] = cur.rowcount > 0
-                extra["rank_board"] = _rank(conn, dl.GAME, "daily", row["day"], pts)
+                extra["rank_board"] = _rank(conn, g, "daily", row["day"], pts)
             else:
                 conn.execute("INSERT INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
-                             (uid, dl.GAME, row["day"], "practice", pts, detail))
+                             (uid, g, row["day"], "practice", pts, detail))
                 extra["saved"] = True
-                extra["rank_board"] = _rank(conn, dl.GAME, "practice", None, pts)
+                extra["rank_board"] = _rank(conn, g, "practice", None, pts)
     return _deal_out(pool, row, state, extra)
 
 
