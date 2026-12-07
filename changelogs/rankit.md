@@ -12,6 +12,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## [Yayınlanmamış]
 
 ### Eklendi
+- `data/nba_hist_playoffs.parquet`: 1983-84 → 2024-25 playoff maçları (3290 maç, 42 sezon), lokalde `src/fetch_playoff_schedules.py` ile üretildi.
 - Playoff yolu hazır, veri bekliyor: `data/nba_hist_playoffs.parquet` (aynı şema, GAME_ID 004...) eklenince aynı aktarım `stage='Playoffs'` ile alır; dosya yoksa sessizce atlanır, imza iki dosyayı da kapsar (dosya gelince açılışta bir kez çalışır). Stage `Regular Season` süzen sezon sayaçlarını bozmaz. stats.nba.com bulut ortamından erişilemediği için veri henüz yok.
 - `src/fetch_playoff_schedules.py`: tarihsel playoff takvimini (1983-84 → 2024-25) stats.nba.com LeagueGameFinder ile çekip `data/nba_hist_playoffs.parquet` üretir. stats.nba.com bulut IP'lerinden zaman aşımına uğradığı için LOKALDE çalıştırılır; sezon başına cache, 3 deneme. `fetch_schedules.fetch_season_schedule` artık `season_type` alıyor (varsayılan Regular Season, davranış aynı). `.gitignore`: `data/nba_hist_playoffs.parquet` istisnası.
 
