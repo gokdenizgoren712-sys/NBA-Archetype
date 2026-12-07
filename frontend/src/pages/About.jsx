@@ -18,6 +18,7 @@ const CHANGELOG = [
     items: [
       "RankIt: the Player of the Match picker now lists players for NBA and historical games, on the web and on phones",
       "RankIt: after a quick rating, a hint points to where Player of the Match and respect live",
+      "RankIt: quick rate on the web now has Log & choose, which saves your rating and opens the Player of the Match picker",
     ],
   },
   {

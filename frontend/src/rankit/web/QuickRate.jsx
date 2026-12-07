@@ -27,7 +27,7 @@ import { toggleHalf } from "./inspectorView";
 
 const NOTE_MAX = 4000;
 
-export default function QuickRate({ match, hideScores, onClose, onLogged, onCollectible }) {
+export default function QuickRate({ match, hideScores, onClose, onLogged, onCollectible, onOpenMatch }) {
   const app = fromApiMatch(match);
   const [rating, setRating] = useState(Number(match.my_rating) || 0);
   const [classic, setClassic] = useState(!!match.my_classic);
@@ -43,7 +43,7 @@ export default function QuickRate({ match, hideScores, onClose, onLogged, onColl
   const title = scoreShown && score ? `${app.home?.name} ${score} ${app.away?.name}` : `${app.home?.name} v ${app.away?.name}`;
   const when = formatWhen(match.starts_at, match.date_only);
 
-  const log = async () => {
+  const log = async (then) => {
     if (saving || !(rating > 0)) return;
     setSaving(true); setError("");
     const entry = { rating, classic, review: note, tags: [...(match.my_tags || [])], respect: [], potmId: null,
@@ -59,6 +59,8 @@ export default function QuickRate({ match, hideScores, onClose, onLogged, onColl
         matchId: match.id, potmId: match.my_potm_id ?? null, respectIds: match.my_respect_ids || [],
       });
       onLogged?.();
+      // Oyuncu seçmek isteyen: kayıt sonrası sonuç kartı yerine maç paneli (Community sekmesi) açılır.
+      if (then === "players" && onOpenMatch) { onOpenMatch(match.id); return; }
       onCollectible?.(createCollectible(app, { ...entry, entryId: result?.receipt?.entry_id || entryId }, result));
     } catch (e) {
       setError(e.message || "Could not save. Your rating is still here.");
@@ -110,6 +112,12 @@ export default function QuickRate({ match, hideScores, onClose, onLogged, onColl
             <textarea ref={noteRef} rows={2} maxLength={NOTE_MAX} value={note} onChange={(event) => setNote(event.target.value)}
               placeholder="Add a note — or skip it and just log the night." />
           </label>
+          {rating > 0 && onOpenMatch && (
+            <button type="button" className="riw-insp-players" disabled={saving} onClick={() => log("players")}>
+              <span><small>PLAYER OF THE MATCH · RESPECT</small><strong>Not here — choose on the match page</strong></span>
+              <b>LOG &amp; CHOOSE</b>
+            </button>
+          )}
           {error && <p className="riw-insp-foot-error" role="alert">{error}</p>}
         </div>
 
@@ -119,7 +127,7 @@ export default function QuickRate({ match, hideScores, onClose, onLogged, onColl
             <span><kbd className="riw-key">.</kbd>half</span>
             <span><kbd className="riw-key">C</kbd>classic</span>
           </div>
-          <button type="button" className="riw-quick-log" disabled={!(rating > 0) || saving} aria-busy={saving} onClick={log}>
+          <button type="button" className="riw-quick-log" disabled={!(rating > 0) || saving} aria-busy={saving} onClick={() => log()}>
             {saving ? "Saving…" : entryId ? "Update this entry" : "Log this match"}<kbd aria-hidden="true">⏎</kbd>
           </button>
         </footer>

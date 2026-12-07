@@ -11,6 +11,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.2.3 — 2026-12-07 (main'e çıktı)
+
+### Düzeltildi
+- Web hızlı puanlama (kartta R) POTM'a yol vermiyordu: puan verilince "LOG & CHOOSE" düğmesi çıkar, kaydeder ve maç panelini (Community, oyuncu seçici) açar. Canlı `/matches/{id}` yanıtlarıyla (437420, 937509 roster; 6106, 16531 lineup) `votablePlayers` testi eklendi: hepsi dolu dönüyor, yani sorun veri değil seçici bileşeniydi. E2E: `frontend/scripts/rankit-potm-e2e.cjs` (5 akış).
+
 ## v2.2.2 — 2026-12-07 (main'e çıktı)
 
 ### Eklendi
