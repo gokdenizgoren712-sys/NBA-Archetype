@@ -13,6 +13,25 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## [Yayınlanmamış]
 
 ### Eklendi
+- **Fantasy Assistant — backend (Aşama A)** (`api/fantasy_assistant.py`, `src/fantasy_assistant/`, `/api/fantasy-assistant/*`):
+  kullanıcının GERÇEK (ESPN/Yahoo/Sleeper) ligi için chatbot. Giriş zorunlu. Akış: lig oluştur → `POST /screenshot`
+  (Claude Haiku 5.5, yapılandırılmış JSON çıktısı: takım adı + oyuncular; isimler aksan/büyük-küçük harf/Jr./"Soyad, Ad"/
+  "J. Tatum" normalizasyonuyla oyuncu havuzumuza eşlenir; eşleşme oranı < %70 ise aynı görsel BİR kez Sonnet 5.5 ile
+  denenir ve daha iyi taslak seçilir; sonuç TASLAK, görsel saklanmaz) → `PUT /leagues/{id}/team` (onaylı/düzeltilmiş
+  kadro; id yoksa sunucu yeniden eşler, yalnız bir takım `is_mine`) → `POST /chat`.
+  Chat'te hesap deterministiktir: waiver havuzu = havuz − ligdeki tüm kadrolar (en zayıf oyuncumuzla fark dahil), trade
+  adayları v2.2.0 `trade_ideas` (sezon içi veri yoksa VALUE/VOR tabanlı 1×1–2×1 yedeği). Sonnet 5.5'e (effort "low",
+  önbellekli sabit sistem promptu, son 6 mesaj) yalnız kısa JSON bağlam + soru gider; model seçer ve gerekçe yazar.
+- **Maliyet limiti** (`src/fantasy_assistant/budget.py`, fiyatlar tek yerde `pricing.py`): her çağrının `response.usage`'ından
+  USD hesaplanıp `llm_usage`'a yazılır (Haiku 5.5 $0.10/$0.50, Sonnet 5.5 $2/$10, cache read Sonnet $0.10, MTok başına).
+  `MONTHLY_BUDGET_USD` (vars. 40): ay harcaması %95'e varınca yeni çağrı yok ("resets on the 1st"); günlük sınır
+  bütçe/15; kişi başı aylık kota 100 chat + 20 ekran görüntüsü (`FA_CHAT_QUOTA`, `FA_SCREENSHOT_QUOTA`). Sonnet yeniden
+  denemesi kota saymaz (`counts=0`) ama bütçeye tabidir. Limit aşımı 429 `{code, message}`; çağrı yapılmaz.
+- `GET /status` → `{configured, month_spend_pct, user_quota_left}`; `ANTHROPIC_API_KEY` yoksa diğer uçlar 503
+  "assistant not configured" (site normal çalışır; anahtar hiçbir yanıtta/logda yok).
+- Tablolar (`init_db`): `fa_leagues`, `fa_teams`, `fa_roster`, `llm_usage`. `requirements.txt`: `anthropic`.
+- Testler: `tests/test_fantasy_assistant.py` (27: fiyat, %95/günlük/kota/ay dönüşü, isim eşleştirme, aday üretimi, 503,
+  taslak/yeniden deneme/faturalama, sohbet bağlamı, izolasyon; Anthropic istemcisi MOCK).
 - **Games / Higher-Lower** (`/basketball/game/higher-lower`): iki oyuncu-sezon kartı, tek soru — "Higher overall score?",
   "More of a <Archetype>?", "More points per game?", "Higher BPM?" (dört tür dönüşümlü). Doğru bilince sağ kart sola
   kayar, yeni kart gelir. Günlük mod: İstanbul gününe göre sunucuda deterministik tohumlu 10 soru (X/10, emoji ızgarası

@@ -136,6 +136,46 @@ def init_db():
         CREATE UNIQUE INDEX IF NOT EXISTS ux_arcade_daily ON arcade_runs(user_id, game, day) WHERE mode = 'daily';
         CREATE INDEX IF NOT EXISTS ix_arcade_board ON arcade_runs(game, mode, day, score DESC);
 
+        -- Fantasy Assistant (api/fantasy_assistant.py): kullanicinin GERCEK ligi. Gorsel saklanmaz, yalniz cikarilan kadro.
+        CREATE TABLE IF NOT EXISTS fa_leagues (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            name        TEXT NOT NULL,
+            platform    TEXT NOT NULL DEFAULT 'other',
+            scoring     TEXT NOT NULL DEFAULT '9-cat',
+            created_at  TEXT DEFAULT (datetime('now'))
+        );
+        CREATE TABLE IF NOT EXISTS fa_teams (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            league_id  INTEGER NOT NULL REFERENCES fa_leagues(id) ON DELETE CASCADE,
+            name       TEXT NOT NULL,
+            is_mine    INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS fa_roster (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            team_id    INTEGER NOT NULL REFERENCES fa_teams(id) ON DELETE CASCADE,
+            raw_name   TEXT NOT NULL,
+            player_id  INTEGER
+        );
+        CREATE INDEX IF NOT EXISTS ix_fa_teams_league ON fa_teams(league_id);
+        CREATE INDEX IF NOT EXISTS ix_fa_roster_team ON fa_roster(team_id);
+        -- LLM harcamasi (USD response.usage'dan). counts=0: kota saymayan yeniden deneme (Haiku -> Sonnet).
+        CREATE TABLE IF NOT EXISTS llm_usage (
+            id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id            INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            kind               TEXT NOT NULL,            -- screenshot | chat
+            model              TEXT NOT NULL,
+            input_tokens       INTEGER NOT NULL DEFAULT 0,
+            output_tokens      INTEGER NOT NULL DEFAULT 0,
+            cache_read_tokens  INTEGER NOT NULL DEFAULT 0,
+            cache_write_tokens INTEGER NOT NULL DEFAULT 0,
+            usd                REAL NOT NULL DEFAULT 0,
+            counts             INTEGER NOT NULL DEFAULT 1,
+            created_at         TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS ix_llm_usage_time ON llm_usage(created_at);
+        CREATE INDEX IF NOT EXISTS ix_llm_usage_user ON llm_usage(user_id, kind, created_at);
+
         CREATE TABLE IF NOT EXISTS lineup_games (
             id          INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id     INTEGER REFERENCES users(id) ON DELETE CASCADE,

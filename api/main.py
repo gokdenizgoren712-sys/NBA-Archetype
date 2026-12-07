@@ -149,6 +149,10 @@ app.include_router(_rankit_router)
 from .fantasy import router as _fantasy_router
 app.include_router(_fantasy_router)
 
+# Fantasy Assistant — kullanıcının gerçek ligi için chatbot (ANTHROPIC_API_KEY yoksa 503, site etkilenmez)
+from .fantasy_assistant import router as _fantasy_assistant_router
+app.include_router(_fantasy_assistant_router)
+
 # Games — günlük / sınırsız mini oyunlar (Higher/Lower, ...) — api/arcade.py, mantık src/arcade/
 from .arcade import router as _arcade_router
 app.include_router(_arcade_router)
