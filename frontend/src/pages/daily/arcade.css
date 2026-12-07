@@ -43,3 +43,15 @@
 .ax-strip-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 14px; background: var(--bg-elevated); border: 1px solid var(--frame); color: inherit; text-decoration: none; }
 .ax-strip-card:hover, .ax-strip-card:focus-visible { border-color: var(--accent); outline: none; }
 .ax-strip-card strong { font-size: 18px; }
+/* Chemistry */
+.ch-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.ch-card { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; padding: 14px 8px; background: var(--bg-elevated); border: 2px solid var(--frame); border-radius: 14px; color: inherit; cursor: pointer; min-height: 112px; justify-content: center; }
+.ch-card:hover, .ch-card:focus-visible { border-color: var(--accent-border); outline: none; }
+.ch-card.on { border-color: var(--accent); background: var(--accent-dim); }
+.ch-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; text-align: left; margin-top: 18px; }
+.ch-five ul { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.ch-five li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; background: var(--fill-1); border-radius: 8px; }
+.ch-five.best li { background: var(--accent-dim); }
+.ch-pairs { margin-bottom: 12px; } .ch-pair { margin: 4px 0; font-size: 14px; }
+.ch-pairs.fit .ch-pair strong { color: #4ade80; } .ch-pairs.clash .ch-pair strong { color: #f87171; }
+@media (max-width: 760px) { .ch-grid { grid-template-columns: repeat(2, 1fr); } .ch-compare { grid-template-columns: 1fr; } }

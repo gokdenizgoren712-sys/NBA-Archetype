@@ -43,3 +43,11 @@ test("Higher/Lower page: sends only picks, cards are keyboard-operable, no answe
   assert.match(src, /\/hl\/answer/);
   assert.doesNotMatch(src, /round\.(left|right)\.value/);
 });
+
+test("Chemistry page: five-pick cap, one-try daily wording, result only from the server", () => {
+  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "pages", "daily", "Chemistry.jsx"), "utf8");
+  assert.match(src, /cur\.length < 5 \? \[\.\.\.cur, name\]/);
+  assert.match(src, /Lock in \(one try\)/);
+  assert.match(src, /\/chem\/submit/);
+  assert.doesNotMatch(src, /\bp\.score\b/, "puzzle cards must not read a score");
+});

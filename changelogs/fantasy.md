@@ -25,8 +25,20 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   yeniden hesaplanır. Misafirler localStorage'da oynandı/seri/son sonuç tutar; girişliler liderlik tablosuna yazılır.
   Games ana sayfasında "Daily games" kartları, sol menüde "Daily games" grubu. `/api/leaderboard` değişmedi.
 - Testler: `tests/test_arcade_higher_lower.py` (14), `frontend/tests/arcade.test.mjs` (5).
+- **Games / Chemistry Puzzle** (`/basketball/game/chemistry`): günlük 10 oyuncu, en uyumlu beşliyi seç. Puzzle
+  İstanbul gününe göre tohumlu (garanti iyi bir beşli + çoğu çekirdekle aynı arketipte çakışan oyuncular); günlük =
+  güncel NBA sezonu (ampirik affinity matrisiyle, `/api/lineup-compat` ile aynı formül), Practice = tohumdan seçilen
+  tarihsel sezon (varsayılan öncül). Sunucu C(10,5)=252 kombinasyonun hepsini puanlar (önbellekli); sonuç ekranı
+  "mümkün olan en iyinin %'si", beşlinin 252 içindeki sırası, senin beşlin ile en iyi beşli yan yana, uyan/çakışan
+  arketip çiftleri ve paylaşım metni (`Chemistry 94% 🧪 · 5/5 archetypes`). Günlük tek deneme (girişli: tek kayıt,
+  misafir: localStorage + seri); en iyi beşli ve skorlar yalnızca gönderimden sonra döner.
+  API: `GET /api/arcade/chem/puzzle`, `POST /api/arcade/chem/submit`; `/status` Chemistry için kayıtlı sonucu
+  (`detail`) da döner, `/leaderboard` oyuna göre mod seçer (Chemistry: daily / practice).
+- Testler: `tests/test_arcade_chemistry.py` (11), `frontend/tests/arcade.test.mjs` (+1).
 
 ### Bilinen eksik
+- Chemistry: motor skorları dar aralıkta (rastgele beşliler bile en iyinin ~%75-90'ı), bu yüzden "% of best" yüksek
+  çıkar; sıra (X / 252) ayrımı daha iyi gösterir ve ekranda birlikte verilir.
 - Günlük oyunda cevap yeniden oynatılarak (aynı tur tekrar sorgulanıp) "gözetlenebilir"; skor yine sunucuda
   hesaplandığı için liderlik tablosu etkilenmez ama bir oyuncu önceden bakıp seçim yapabilir. Kalıcı çözüm sunucu
   oturumu gerektirir.
