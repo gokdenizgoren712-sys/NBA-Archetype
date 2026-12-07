@@ -18,6 +18,9 @@ Kurallar
   yazılır; maç başına ~24 satır yerine sezon başına. Oyuncu satırları takımsız
   (team_id NULL) açılır: takım sayfasının "players" listesini emekli oyuncularla
   doldurmasın.
+* Playoff: data/nba_hist_playoffs.parquet (aynı şema, GAME_ID 004...) varsa stage='Playoffs'
+  ile aynı yoldan girer; dosya yoksa sessizce atlanır. Hunt/sezon sayaçları stage'e göre
+  yalnız 'Regular Season'ı sayar, playoff maçları sezon maç sayısını bozmaz.
 * Sezon başına tek transaction (yazma kilidi kısa kalır). Çağıran arka planda koşar.
 """
 from __future__ import annotations
@@ -33,6 +36,7 @@ from .rankit_colors import club_color
 
 ROOT = Path(__file__).resolve().parent.parent
 GAMES_FILE = ROOT / "data" / "nba_hist_games.parquet"
+PLAYOFFS_FILE = ROOT / "data" / "nba_hist_playoffs.parquet"   # aynı şema; yoksa sessizce atlanır
 ROSTER_FILE = ROOT / "data" / "historical__labeled.parquet"
 PROVIDER = "nba_hist"
 JOB = "rankit_hist_import"
@@ -140,7 +144,8 @@ def _near(keys: set, home: int, away: int, day: str) -> bool:
     return any((home, away, (d + pd.Timedelta(days=o)).strftime("%Y-%m-%d")) in keys for o in (-1, 0, 1))
 
 
-def import_season(conn, season: str, games: pd.DataFrame, roster: Optional[pd.DataFrame] = None) -> dict:
+def import_season(conn, season: str, games: pd.DataFrame, roster: Optional[pd.DataFrame] = None,
+                  stage: str = "Regular Season") -> dict:
     teams = TeamBook(conn)
     comp_id = _competition(conn, season)
     ids, keys = _existing_keys(conn, comp_id)
@@ -152,7 +157,7 @@ def import_season(conn, season: str, games: pd.DataFrame, roster: Optional[pd.Da
             skipped += 1
             continue
         rows.append((SPORT, comp_id, season, f"{g.GAME_DATE}T12:00:00Z", "finished", home, away,
-                     int(g.PTS), int(g.OPP_PTS), PROVIDER, gid, "Regular Season"))
+                     int(g.PTS), int(g.OPP_PTS), PROVIDER, gid, stage))
     conn.executemany(
         """INSERT INTO rankit_matches(sport,competition_id,season,starts_at,status,home_team_id,away_team_id,
               home_score,away_score,editorial,summary,cover_variant,provider,provider_match_id,stage,date_only)
@@ -185,27 +190,35 @@ def _import_roster(conn, teams: TeamBook, season: str, roster: pd.DataFrame) -> 
 
 
 def run_import(games_file: Path = GAMES_FILE, roster_file: Path = ROSTER_FILE,
-               seasons: Optional[list[str]] = None) -> dict:
-    """Tüm sezonlar (ya da verilenler). Sezon başına ayrı transaction."""
-    games = pd.read_parquet(games_file)
+               seasons: Optional[list[str]] = None, playoffs_file: Optional[Path] = PLAYOFFS_FILE) -> dict:
+    """Normal sezon + (dosya varsa) playoff. Sezon başına ayrı transaction."""
     roster = pd.read_parquet(roster_file, columns=["PLAYER_NAME", "TEAM_ABBREVIATION", "SEASON", "GP", "MIN"]) \
         if Path(roster_file).exists() else None
     total = {"matches": 0, "skipped": 0, "roster": 0, "seasons": 0}
-    for season in sorted(games["SEASON"].unique()):
-        if seasons and season not in seasons:
-            continue
-        part = roster[roster["SEASON"] == season] if roster is not None else None
-        with get_conn() as conn:
-            res = import_season(conn, season, games[games["SEASON"] == season], part)
-        for k, v in res.items():
-            total[k] += v
-        total["seasons"] += 1
+    passes = [(games_file, "Regular Season", True)]
+    if playoffs_file and Path(playoffs_file).exists():
+        passes.append((playoffs_file, "Playoffs", False))
+    for path, stage, with_roster in passes:
+        games = pd.read_parquet(path)
+        for season in sorted(games["SEASON"].unique()):
+            if seasons and season not in seasons:
+                continue
+            part = roster[roster["SEASON"] == season] if (roster is not None and with_roster) else None
+            with get_conn() as conn:
+                res = import_season(conn, season, games[games["SEASON"] == season], part, stage)
+            for k, v in res.items():
+                total[k] += v
+            total["seasons"] += with_roster and 1 or 0
     return total
 
 
 def signature() -> str:
-    st = GAMES_FILE.stat()
-    return f"{st.st_size}:{int(st.st_mtime)}:v1"
+    parts = []
+    for f in (GAMES_FILE, PLAYOFFS_FILE):
+        if f.exists():
+            st = f.stat()
+            parts.append(f"{st.st_size}.{int(st.st_mtime)}")
+    return ":".join(parts) + ":v2"
 
 
 def _job(sig: str) -> str:

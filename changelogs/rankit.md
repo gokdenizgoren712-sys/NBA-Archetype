@@ -11,6 +11,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- `data/nba_hist_playoffs.parquet`: 1983-84 → 2024-25 playoff maçları (3290 maç, 42 sezon), lokalde `src/fetch_playoff_schedules.py` ile üretildi.
+- Playoff yolu hazır, veri bekliyor: `data/nba_hist_playoffs.parquet` (aynı şema, GAME_ID 004...) eklenince aynı aktarım `stage='Playoffs'` ile alır; dosya yoksa sessizce atlanır, imza iki dosyayı da kapsar (dosya gelince açılışta bir kez çalışır). Stage `Regular Season` süzen sezon sayaçlarını bozmaz. stats.nba.com bulut ortamından erişilemediği için veri henüz yok.
+- `src/fetch_playoff_schedules.py`: tarihsel playoff takvimini (1983-84 → 2024-25) stats.nba.com LeagueGameFinder ile çekip `data/nba_hist_playoffs.parquet` üretir. stats.nba.com bulut IP'lerinden zaman aşımına uğradığı için LOKALDE çalıştırılır; sezon başına cache, 3 deneme. `fetch_schedules.fetch_season_schedule` artık `season_type` alıyor (varsayılan Regular Season, davranış aynı). `.gitignore`: `data/nba_hist_playoffs.parquet` istisnası.
+
 ## v2.2.0 — 2026-12-07 (main'e çıktı)
 
 ### Eklendi
@@ -19,7 +24,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - POTM: box score yok; `historical__labeled`'dan sezon kadrosu (GP>=10, MIN>=8) yeni `rankit_season_rosters` tablosuna yazılır (~15 bin satır; maç başına satır yazmak ~1 milyon olurdu). `players_state='roster'`, oyuncular takımsız açılır (takım sayfası "players" listesi emeklilerle dolmasın).
 - Arama çok sözcüklü sorguyu sözcük sözcük eşler (takım adı / kısaltma / yarışma / sezon): "Rockets Spurs 2004" 9 Aralık 2004 maçını bulur. Tek sözcüklü arama eskisi gibi.
 - Tarihsel veri dosyaları: `data/nba_hist_games.parquet` (8efe233): 47.882 maç, ev sahibi satırı; kolonlar GAME_ID, GAME_DATE (ABD yerel tarihi), TEAM/OPP_ABBREVIATION, PTS, OPP_PTS, SEASON. `.gitignore`'a istisna eklendi. Playoff yok.
-- Testler: `tests/test_rankit_hist_import.py` (8).
+- Testler: `tests/test_rankit_hist_import.py` (9).
 - Admin "Add a match": katalog kapsamı dışındaki tek bir maçı (ör. 2004-05 Rockets 81-80 Spurs, Throwback Thursday) ekleyen KALICI yol. `POST /api/rankit/admin/import-match` (`api/rankit_import.py`) + RankItSyncPanel'de form. Elle girilir ya da Sofascore olay kimliğiyle çekilir (elle alan sağlayıcının üstüne yazar); Sofascore yanıt vermezse 502 ve "elle gir" mesajı. `dry_run` hiçbir şey yazmaz, maçın İstanbul / Houston / New York'ta hangi tarihle görüneceğini döner.
 - Kadro (oynayan oyuncular) girilirse POTM / respect açılır: kadro `rankit_match_lineup_players`'a, oyuncu kimliğiyle yazılır.
 - `rankit_matches.date_only`: başlama saati bilinmeyen eski maçlar yalnız tarihle gösterilir. `starts_at` öğlen UTC'ye sabitlenir, arayüz UTC takvim gününü yazar; ABD akşam maçı Türkiye'de ertesi güne kaymaz, uydurma saat de çıkmaz. API maç nesnesine `date_only` alanı eklendi.
