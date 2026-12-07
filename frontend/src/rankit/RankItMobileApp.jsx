@@ -9,6 +9,9 @@ import { ConnectScreen, FollowPicker } from "./redesign/FirstRun";
 import { RankItMark } from "./redesign/BrandMark";
 import { checkForUpdate, DISMISS_KEY } from "./updateCheck";
 import { IS_STORE_BUILD } from "./channel";
+// Store paketinde APK indirme bağlantısı DERLEMEDE düşmeli (check-build store):
+// IS_STORE_BUILD derlemede sabit, ölü dal küçültücüde atılır; düz dizge kalırdı.
+const UPDATE_URL = IS_STORE_BUILD ? "" : `${API_ROOT}/rankit/download`;
 // Games by Primary Arch: misafirin bitmiş sonucu giriş sırasında cihazda bekler
 // (giriş kabuğu yeniden kurar, oyun söner) — hesap gelince buradan gönderilir.
 import { flushPendingScore } from "../arcade/pendingScore";
@@ -128,7 +131,7 @@ export default function RankItMobileApp() {
       : <button className="ri-mobile-account" onClick={logout} aria-label="Sign in"><span>IN</span><LogIn size={14}/></button>}
     {update && <div className="ri-update-banner" role="status">
       <span>RankIt {update.versionName} is out.</span>
-      <button type="button" onClick={() => Browser.open({ url: `${API_ROOT}/rankit/download` }).catch(() => {})}>Update</button>
+      <button type="button" onClick={() => Browser.open({ url: UPDATE_URL }).catch(() => {})}>Update</button>
       <button type="button" aria-label="Dismiss" onClick={() => { localStorage.setItem(DISMISS_KEY, String(update.versionCode)); setUpdate(null); }}>×</button>
     </div>}
     <RankItPrototype nativeBack accountAction={logout} accountActionLabel={user ? 'Log out' : 'Sign in'}
