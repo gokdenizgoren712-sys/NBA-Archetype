@@ -11,3 +11,7 @@ paths = ['''^frontend/src/data/footballGlossary\.js$''']
 [[allowlists]]
 description = "Test fixture: sabit bir UUID (istemci kimliği), sır değil"
 paths = ['''^tests/test_rankit_collectible\.py$''']
+
+[[allowlists]]
+description = "Test fixture: Daily Player practice tohumu (\"practice-abcdef12\"), sır değil"
+regexes = ['''practice-abcdef12''']
