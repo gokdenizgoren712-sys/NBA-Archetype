@@ -7,7 +7,7 @@ import { formatWhen } from "./formatWhen.js";
 
 export function fromApiMatch(m) {
   if (!m) return m;
-  const { date: fullDate, time, full } = formatWhen(m.starts_at);
+  const { date: fullDate, time, full } = formatWhen(m.starts_at, m.date_only);
   return {
     ...m,
     // `date` tam dize olarak KALIYOR: fikstür listesi ve bildirimlerde tek

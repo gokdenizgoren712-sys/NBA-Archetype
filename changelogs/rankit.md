@@ -11,6 +11,16 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- Admin "Add a match": katalog kapsamı dışındaki tek bir maçı (ör. 2004-05 Rockets 81-80 Spurs, Throwback Thursday) ekleyen KALICI yol. `POST /api/rankit/admin/import-match` (`api/rankit_import.py`) + RankItSyncPanel'de form. Elle girilir ya da Sofascore olay kimliğiyle çekilir (elle alan sağlayıcının üstüne yazar); Sofascore yanıt vermezse 502 ve "elle gir" mesajı. `dry_run` hiçbir şey yazmaz, maçın İstanbul / Houston / New York'ta hangi tarihle görüneceğini döner.
+- Kadro (oynayan oyuncular) girilirse POTM / respect açılır: kadro `rankit_match_lineup_players`'a, oyuncu kimliğiyle yazılır.
+- `rankit_matches.date_only`: başlama saati bilinmeyen eski maçlar yalnız tarihle gösterilir. `starts_at` öğlen UTC'ye sabitlenir, arayüz UTC takvim gününü yazar; ABD akşam maçı Türkiye'de ertesi güne kaymaz, uydurma saat de çıkmaz. API maç nesnesine `date_only` alanı eklendi.
+- Testler: `tests/test_rankit_import.py` (17), `frontend/tests/import-match-body.test.mjs`, `format-when.test.mjs` (saat dilimi).
+
+### Düzeltildi
+- Elle eklenen maç, senkronlu katalog varken aramada görünmezdi (`/search`, Home, Discover `provider IS NOT NULL` süzer). Import hiçbir zaman provider'ı boş bırakmaz: elle `manual`, Sofascore `sofascore`.
+
+
 ## v2.1.0 — 2026-12-06 (main'e çıktı)
 
 ### Eklendi

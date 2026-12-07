@@ -914,7 +914,7 @@ function RankSheet({ onClose, onOpenMatch, hideScores }) {
               const card = fromApiMatch(m);
               return row(card, night.keepsStreak
                 ? <em>Keeps your streak alive</em>
-                : `${hidesScore(hideScores, card) ? "Played" : "Full time"} · ${card.time}`, night.keepsStreak);
+                : `${hidesScore(hideScores, card) ? "Played" : "Full time"}${card.time ? ` · ${card.time}` : ""}`, night.keepsStreak);
             })}
           </div>
         )}

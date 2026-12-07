@@ -652,6 +652,8 @@ def _match_dict(conn, row, uid: Optional[int] = None) -> dict:
         "stage": row["stage"] if "stage" in row.keys() else None,
         "provider": row["provider"],
         "status": row["status"], "starts_at": row["starts_at"],
+        # 1: başlama saati bilinmiyor (elle eklenen eski maç), yalnız tarih gösterilir.
+        "date_only": bool(row["date_only"]),
         # 2a: "LIVE · 73'". Canli olay dongusu (rankit_live_sync) yaziyor;
         # yalnizca canli macta anlamli -- bitmis macin son dakikasi "canli"
         # gibi okunmasin.
@@ -899,6 +901,60 @@ def rankit_admin_sync(user=Depends(require_admin)):
     threading.Thread(target=run, daemon=True).start()
     logging.warning("ADMIN AUDIT: user %s started a catalog sync", user["sub"])
     return {"started": True}
+
+
+class ImportMatchIn(BaseModel):
+    """Tek maç import (admin). Her alan isteğe bağlı gibi görünür ama zorunlular
+    import_match içinde denetlenir: Sofascore kimliği verilince çoğu oradan gelir,
+    verilen alan sağlayıcının üstüne yazar."""
+    sofascore_event_id: Optional[int] = Field(default=None, ge=1)
+    sport: Optional[Literal["Basketball", "Volleyball", "Football", "Olympics"]] = None
+    competition: Optional[str] = Field(default=None, max_length=80)
+    season: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}$")
+    stage: Optional[str] = Field(default=None, max_length=60)
+    country: Optional[str] = Field(default=None, max_length=60)
+    home_team: Optional[str] = Field(default=None, max_length=80)
+    away_team: Optional[str] = Field(default=None, max_length=80)
+    home_short: Optional[str] = Field(default=None, max_length=16)
+    away_short: Optional[str] = Field(default=None, max_length=16)
+    home_score: Optional[int] = Field(default=None, ge=0, le=999)
+    away_score: Optional[int] = Field(default=None, ge=0, le=999)
+    status: Optional[Literal["finished", "live", "upcoming"]] = None
+    starts_at: Optional[str] = Field(default=None, max_length=40)       # UTC ISO
+    local_date: Optional[str] = Field(default=None, max_length=10)      # arenanın günü
+    local_time: Optional[str] = Field(default=None, max_length=5)       # HH:MM, timezone ile
+    timezone: Optional[str] = Field(default=None, max_length=40)        # America/Chicago
+    venue: Optional[str] = Field(default=None, max_length=120)
+    lineup: Optional[dict] = None   # {"home": [ad | {name, shirt_no}], "away": [...]}
+    dry_run: bool = False
+
+
+@router.post("/admin/import-match")
+def rankit_admin_import_match(body: ImportMatchIn, user=Depends(require_admin)):
+    """Katalog kapsamı dışındaki tek bir maçı ekler / günceller (Throwback Thursday).
+
+    dry_run=true hiçbir şey yazmaz; maçın ekranda hangi tarihle çıkacağını döner.
+    Sağlayıcı (Sofascore) yanıt vermezse 502: aynı istek `sofascore_event_id`
+    olmadan, alanlar elle doldurularak tekrarlanır."""
+    from . import rankit_import, rankit_sofascore
+
+    data = body.model_dump(exclude={"dry_run"})
+    try:
+        with get_conn() as conn:
+            result = rankit_import.import_match(conn, data, get=rankit_sofascore.http_get, dry_run=body.dry_run)
+    except rankit_import.ImportRejected as exc:
+        raise HTTPException(422, str(exc))
+    except rankit_sofascore.Blocked:
+        raise HTTPException(502, "Sofascore is blocking requests right now; enter the match manually")
+    except Exception as exc:  # noqa: BLE001 — sağlayıcı ağ/biçim hatası
+        if data.get("sofascore_event_id"):
+            logging.error("Import from Sofascore failed: %s", exc)
+            raise HTTPException(502, "Could not read the match from Sofascore; enter it manually")
+        raise
+    if not body.dry_run:
+        logging.warning("ADMIN AUDIT: user %s imported match %s (%s %s-%s %s)", user["sub"], result["match_id"],
+                        result["home_team"], result["home_score"], result["away_score"], result["away_team"])
+    return result
 
 
 DISCOVER_WHEN = ("today", "tomorrow", "weekend", "next7", "past7")

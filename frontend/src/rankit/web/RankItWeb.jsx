@@ -58,7 +58,7 @@ import "./rankit-v3.css";
 
 /* Sunucu maçı zengin bir satır olarak veriyor; kart onun yüzeyi. */
 function toCard(m) {
-  const when = formatWhen(m.starts_at);
+  const when = formatWhen(m.starts_at, m.date_only);
   return {
     id: m.id,
     competition: m.competition_name || m.competition || "",

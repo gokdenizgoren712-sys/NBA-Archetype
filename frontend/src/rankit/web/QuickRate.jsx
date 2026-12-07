@@ -41,7 +41,7 @@ export default function QuickRate({ match, hideScores, onClose, onLogged, onColl
   const scoreShown = !hidesScore(hideScores, { ...match, my_rating: rating || match.my_rating });
   const score = String(match.score || "").replace(/\s+/g, "");
   const title = scoreShown && score ? `${app.home?.name} ${score} ${app.away?.name}` : `${app.home?.name} v ${app.away?.name}`;
-  const when = formatWhen(match.starts_at);
+  const when = formatWhen(match.starts_at, match.date_only);
 
   const log = async () => {
     if (saving || !(rating > 0)) return;
