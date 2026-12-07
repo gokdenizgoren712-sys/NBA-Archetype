@@ -5,6 +5,7 @@ import { ARCHETYPE_COLOR } from "../../constants/archetypeColors";
 import {
   arcadeReq, hlEndlessShareText, hlShareText, newSeed, playedToday, readGame, recordDaily, shareText,
 } from "../../lib/arcade";
+import Leaderboard from "./Leaderboard";
 import "./arcade.css";
 
 const GAME = "higher-lower";
@@ -21,24 +22,6 @@ function Card({ c, value, unit, state, onPick, label, entering }) {
       <span className="hl-badge" style={{ background: ARCHETYPE_COLOR[c.arch] || "#888" }}>{c.arch}</span>
       <div className="hl-val" aria-live="polite">{value ?? "?"}{value != null && unit ? <small>{unit}</small> : null}</div>
     </div>
-  );
-}
-
-function Leaderboard({ day, mode }) {
-  const [rows, setRows] = useState(null);
-  useEffect(() => {
-    let off = false;
-    arcadeReq("GET", "/leaderboard", { params: { game: GAME, mode, day: mode === "daily" ? day : undefined, limit: 10 } })
-      .then((r) => !off && setRows(r.entries)).catch(() => !off && setRows([]));
-    return () => { off = true; };
-  }, [day, mode]);
-  if (!rows?.length) return <p className="ax-note">{rows ? "No scores yet — sign in to get on the board." : "Loading board…"}</p>;
-  return (
-    <table className="ax-board">
-      <caption className="ax-eyebrow" style={{ textAlign: "left", marginTop: 18 }}>{mode === "daily" ? "Today" : "All-time best streaks"}</caption>
-      <thead><tr><th>#</th><th>Player</th><th>Score</th></tr></thead>
-      <tbody>{rows.map((r) => <tr key={r.rank}><td>{r.rank}</td><td>{r.username}</td><td>{r.score}</td></tr>)}</tbody>
-    </table>
   );
 }
 
@@ -180,7 +163,7 @@ function Run({ mode, seed, setMode, setSeed }) {
             <button type="button" className="ax-btn ghost" onClick={again}>{mode === "daily" ? "Practice (endless)" : "Play again"}</button>
           </div>
           <p className="ax-note" aria-live="polite">{toast}</p>
-          {day && <Leaderboard day={day} mode={mode} />}
+          {day && <Leaderboard game={GAME} day={day} mode={mode} />}
         </div>
       )}
     </div>
