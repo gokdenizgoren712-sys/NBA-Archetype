@@ -166,6 +166,7 @@ def compare(cur: pd.DataFrame, proj_valued: pd.DataFrame, proj: pd.DataFrame, fm
     rows["STD_RANK"] = rows["STD_RANK_TOTAL"] if basis == "total" else rows["STD_RANK_PG"]
     ros = proj_valued.set_index("PLAYER_ID")
     rows["ROS_RANK"] = rows["PLAYER_ID"].map(ros["RANK"])
+    rows["ROS_VALUE"] = rows["PLAYER_ID"].map(ros["VALUE"])      # paket takasları değerleri toplar (trade_ideas)
 
     # ADP: isimle (projede ortak kimlik yok). Draft edilip hiç oynamayanlar da listede kalmalı (sakat yıldızlar).
     adp = _adp_table(season)
@@ -186,6 +187,7 @@ def compare(cur: pd.DataFrame, proj_valued: pd.DataFrame, proj: pd.DataFrame, fm
                 if src in pmeta.columns:
                     add[c] = add["key"].map(pmeta[src])
             add["ROS_RANK"] = add["PLAYER_ID"].map(ros["RANK"]) if "PLAYER_ID" in add else np.nan
+            add["ROS_VALUE"] = add["PLAYER_ID"].map(ros["VALUE"]) if "PLAYER_ID" in add else np.nan
             rows = pd.concat([rows, add], ignore_index=True)
     else:
         for c in ("adp", "pct_drafted", "reliable", "tag"):

@@ -31,10 +31,31 @@ function SignalChip({ s }) {
 }
 
 // Takas önerileri: ADP kıyasındaki sinyallerden (api /trade/ideas). Karar analizörün; kart yalnız seçimi doldurur.
+// Paketler: 1×1, 2×1, 1×2, 3×2, 2×3 (verilen × alınan).
+const SHAPE_LABEL = { "1x1": "1 for 1", "2x1": "2 for 1", "1x2": "1 for 2", "3x2": "3 for 2", "2x3": "2 for 3" };
+const sameSet = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+
+function Side({ list, tag, color, phone }) {
+  return (
+    <span style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
+      <span className="fz-meta" style={{ color, whiteSpace: "nowrap" }}>{tag}</span>
+      {list.map((p) => (
+        <span key={p.player_id} style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+          <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>
+          <span className="fz-meta" style={{ whiteSpace: "nowrap", fontSize: phone ? 11 : undefined }}>Now {rk(p.std_rank)} · ROS {rk(p.ros_rank)}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function Ideas({ data, onPick, active, phone }) {
   const [all, setAll] = useState(false);
-  const ideas = (data.ideas || []).slice(0, phone && !all ? 3 : undefined);
-  const more = (data.ideas || []).length - ideas.length;
+  const [shape, setShape] = useState(null);
+  const pool = (data.ideas || []).filter((i) => !shape || i.shape === shape);
+  const ideas = pool.slice(0, phone && !all ? 3 : undefined);
+  const more = pool.length - ideas.length;
+  const present = (data.shapes || []).filter((sh) => (data.ideas || []).some((i) => i.shape === sh));
   return (
     <div className="fz-card" style={{ padding: "18px 20px", display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
@@ -42,13 +63,20 @@ function Ideas({ data, onPick, active, phone }) {
         <span className="fz-meta">Season to date through {new Date(`${data.as_of}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
       </div>
       <span className="fz-sub" style={{ fontSize: 13, lineHeight: 1.5 }}>
-        Rival managers judge players by how they rank now; we look at the rest of the season. Each idea sends a player whose current rank
-        looks at least as good as the one you get back, while ours projects the incoming player higher. Tap one to run it through the analyzer.
+        Rival managers judge players by how they rank now; we look at the rest of the season. Each idea gives up players whose current
+        value looks at least as good as what you get back, while our projection says you come out ahead for the rest of the year.
+        Packages add up value over replacement, so two average players do not equal one star. Tap one to run it through the analyzer.
       </span>
-      {ideas.length === 0 ? (
+      {present.length > 1 && (
+        <div className="fz-seg sm" role="group" aria-label="Trade size" style={{ alignSelf: "flex-start", flexWrap: "wrap" }}>
+          <button className={!shape ? "on" : ""} onClick={() => { setShape(null); setAll(false); }}>All</button>
+          {present.map((sh) => <button key={sh} className={shape === sh ? "on" : ""} onClick={() => { setShape(sh); setAll(false); }}>{SHAPE_LABEL[sh] || sh}</button>)}
+        </div>
+      )}
+      {pool.length === 0 ? (
         <span className="fz-sub" style={{ fontSize: 13 }}>
           {data.buy_low?.length
-            ? "No one-for-one idea fits right now: your players already project better than the buy-low targets around the league."
+            ? "No trade fits right now: your players already project better than the buy-low targets around the league."
             : "No buy-low targets on rival rosters right now."}
         </span>
       ) : (
@@ -56,21 +84,13 @@ function Ideas({ data, onPick, active, phone }) {
           {ideas.map((i) => {
             const on = active(i);
             return (
-              <button key={`${i.give}-${i.get}`} className="fz-row" onClick={() => onPick(i)} aria-pressed={on}
-                style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 18px minmax(0,1fr)", gap: 10, alignItems: "center", textAlign: "left",
+              <button key={`${i.give.join("-")}_${i.get.join("-")}`} className="fz-row" onClick={() => onPick(i)} aria-pressed={on}
+                style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 14px minmax(0,1fr)", gap: phone ? 6 : 10, alignItems: "center", textAlign: "left",
                          padding: "10px 12px", borderRadius: 8, border: 0, color: "inherit", cursor: "pointer",
                          background: on ? "rgba(255,177,27,.09)" : "#101010", boxShadow: on ? "inset 0 0 0 1px rgba(255,177,27,.55)" : undefined }}>
-                <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                  <span className="fz-meta" style={{ color: i.kind === "sell_high" ? SIG.sell_high.c : "#8a8a8a" }}>{i.kind === "sell_high" ? "Sell high" : "You give"}</span>
-                  <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{i.give_info.name}</span>
-                  <span className="fz-meta" style={{ whiteSpace: "nowrap", fontSize: phone ? 11 : undefined }}>Now {rk(i.give_info.std_rank)} · ROS {rk(i.give_info.ros_rank)}</span>
-                </span>
+                <Side phone={phone} list={i.give_info} tag={`${SHAPE_LABEL[i.shape] || i.shape} · ${i.kind === "sell_high" ? "Sell high" : "You give"}`} color={i.kind === "sell_high" ? SIG.sell_high.c : "#8a8a8a"} />
                 <span className="fz-muted" aria-hidden>→</span>
-                <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                  <span className="fz-meta" style={{ color: SIG.buy_low.c, whiteSpace: "nowrap" }}>Buy low · Team {i.partner}</span>
-                  <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{i.get_info.name}</span>
-                  <span className="fz-meta" style={{ whiteSpace: "nowrap", fontSize: phone ? 11 : undefined }}>Now {rk(i.get_info.std_rank)} · ROS <span style={{ color: GOOD }}>{rk(i.get_info.ros_rank)}</span></span>
-                </span>
+                <Side phone={phone} list={i.get_info} tag={`Team ${i.partner} · ${i.get_info.some((p) => p.signal === "buy_low") ? "Buy low" : "You get"}`} color={SIG.buy_low.c} />
               </button>
             );
           })}
@@ -280,8 +300,8 @@ export default function FantasyTrade() {
           <>
             {idea && (
               <Ideas data={idea} phone={phone}
-                active={(i) => sel.give.length === 1 && sel.get.length === 1 && sel.give[0] === i.give && sel.get[0] === i.get}
-                onPick={(i) => update({ give: [i.give], get: [i.get], partner: i.partner })} />
+                active={(i) => sameSet(sel.give, i.give) && sameSet(sel.get, i.get)}
+                onPick={(i) => update({ give: i.give, get: i.get, partner: i.partner })} />
             )}
             <div style={{ display: "grid", gridTemplateColumns: phone ? "1fr" : "minmax(0,1fr) minmax(0,1fr)", gap: phone ? 22 : 28 }}>
               <div style={sideStyle}>

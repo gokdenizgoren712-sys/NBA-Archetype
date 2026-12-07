@@ -165,7 +165,7 @@ from .fantasy_draft import SimBody, _board, _check_slot, _league_rosters, _playe
 @router.post("/trade/ideas")
 def fantasy_trade_ideas(body: SimBody):
     """Takas sayfasıyla aynı kadro kaynağı (picks / roster + league_seed). Kadrodaki oyuncuların sinyalleri ve
-    1'e 1 öneriler; kararı /trade/analyze verir. Sezon içi veri yoksa 503 (sayfa paneli gizler)."""
+    paket öneriler (1×1, 2×1, 1×2, 3×2, 2×3); kararı /trade/analyze verir. Sezon içi veri yoksa 503 (sayfa paneli gizler)."""
     fmt = _resolve(body.format, body.teams)
     b = _board(fmt, body.basis)
     _check_slot(b, body.slot)
@@ -173,11 +173,11 @@ def fantasy_trade_ideas(body: SimBody):
     res = _computed(fmt, "total", None)
     rows = res["rows"]
     rostered = {p for r in rosters.values() for p in r}
-    out = trade_ideas(rows, rosters, body.slot)
-    info = lambda x: {**x, **_player(b, x["player_id"])} if x["player_id"] in b.row else x   # noqa: E731
+    out = trade_ideas(rows, rosters, body.slot, n_pool=b.teams * b.rounds, teams=b.teams)
+    info = lambda x: {**_player(b, x["player_id"]), **x} if x["player_id"] in b.row else x   # noqa: E731
     for i in out["ideas"]:
-        i["give_info"], i["get_info"] = info(i["give_info"]), info(i["get_info"])
+        i["give_info"], i["get_info"] = [info(x) for x in i["give_info"]], [info(x) for x in i["get_info"]]
     return {"season": SEASON, "slot": body.slot, "mode": mode, "as_of": res["as_of"],
             "signals": {str(k): v for k, v in signal_map(rows, rostered).items()},
             "sell_high": [info(x) for x in out["sell_high"]], "buy_low": [info(x) for x in out["buy_low"]],
-            "ideas": out["ideas"]}
+            "ideas": out["ideas"], "shapes": out["shapes"], "unit_note": out["unit_note"]}

@@ -118,27 +118,62 @@ def test_api_returns_503_without_gamelogs_and_rows_with_them(tmp_path, monkeypat
     assert client.get("/api/fantasy/adp-compare", params={"sort": "bogus"}).status_code == 422
 
 
-def _rows(**kw):
-    base = {"adp": 50.0, "VERDICT": "on_track", "SIGNAL": None}
-    return pd.DataFrame([{**base, **r} for r in kw["rows"]])
+def _rows(rows):
+    out = []
+    for r in rows:
+        base = {"adp": 50.0, "VERDICT": "on_track", "SIGNAL": None}
+        r = {**base, **r}
+        r.setdefault("STD_VALUE", r.get("ROS_VALUE", 0.0))
+        out.append(r)
+    return pd.DataFrame(out)
 
 
-def test_trade_ideas_pairs_my_sell_high_with_their_buy_low():
-    from src.fantasy.trade_ideas import signal_map, trade_ideas
-    rows = _rows(rows=[
-        {"PLAYER_ID": 1, "STD_RANK": 20, "ROS_RANK": 70, "SIGNAL": "sell_high", "VERDICT": "steal"},   # benim, satılacak
-        {"PLAYER_ID": 2, "STD_RANK": 60, "ROS_RANK": 25, "SIGNAL": "buy_low", "VERDICT": "bust"},      # rakip 2, alınacak
-        {"PLAYER_ID": 3, "STD_RANK": 10, "ROS_RANK": 15, "SIGNAL": "buy_low"},                          # şimdiki sırası çok iyi: adil görünmez
-        {"PLAYER_ID": 4, "STD_RANK": 90, "ROS_RANK": 80, "SIGNAL": "buy_low"},                          # ROS'u benimkinden kötü
-        {"PLAYER_ID": 5, "STD_RANK": 30, "ROS_RANK": 30},
+def _league():
+    """Benim: 1 (sell_high, şimdi iyi / ROS kötü), 5 (orta), 6 (orta). Rakip 2: 2 (buy_low yıldız), 3 (buy_low orta). Rakip 3: 4."""
+    return _rows([
+        {"PLAYER_ID": 1, "STD_RANK": 8, "ROS_RANK": 70, "SIGNAL": "sell_high", "VERDICT": "steal", "STD_VALUE": 4.0, "ROS_VALUE": 1.0},
+        {"PLAYER_ID": 5, "STD_RANK": 20, "ROS_RANK": 30, "STD_VALUE": 2.5, "ROS_VALUE": 2.2},
+        {"PLAYER_ID": 6, "STD_RANK": 25, "ROS_RANK": 35, "STD_VALUE": 2.2, "ROS_VALUE": 2.0},
+        {"PLAYER_ID": 2, "STD_RANK": 12, "ROS_RANK": 3, "SIGNAL": "buy_low", "VERDICT": "bust", "STD_VALUE": 3.0, "ROS_VALUE": 5.0},
+        {"PLAYER_ID": 3, "STD_RANK": 40, "ROS_RANK": 18, "SIGNAL": "buy_low", "STD_VALUE": 1.2, "ROS_VALUE": 3.0},
+        {"PLAYER_ID": 4, "STD_RANK": 60, "ROS_RANK": 60, "STD_VALUE": 0.5, "ROS_VALUE": 0.5},
     ])
-    out = trade_ideas(rows, {1: [1, 5], 2: [2, 3], 3: [4]}, slot=1)
-    assert [x["player_id"] for x in out["sell_high"]] == [1]
-    assert [i["get"] for i in out["ideas"]] == [2]
-    i = out["ideas"][0]
-    assert i["give"] == 1 and i["partner"] == 2 and i["ros_gain"] > 0
-    sig = signal_map(rows, {1, 2, 3, 4, 5})
+
+
+def test_trade_ideas_packages_and_rules():
+    from src.fantasy.trade_ideas import signal_map, trade_ideas
+    rows = _league()
+    rosters = {1: [1, 5, 6], 2: [2, 3], 3: [4]}
+    out = trade_ideas(rows, rosters, slot=1, n_pool=6, teams=2)
+    assert out["ideas"], "en az bir paket"
+    shapes = {i["shape"] for i in out["ideas"]}
+    assert shapes <= {"1x1", "2x1", "1x2", "3x2", "2x3"} and len(shapes) > 1
+    for i in out["ideas"]:
+        assert set(i["give"]) <= {1, 5, 6} and set(i["get"]) <= {2, 3} and i["partner"] == 2     # tek takas ortağı
+        assert i["ros_gain"] >= 0.05
+        assert i["give_now"] * 1.10 >= i["get_now"]                                               # karşı taraf için adil görünür
+        assert any(p["signal"] == "sell_high" for p in i["give_info"]) or any(p["signal"] == "buy_low" for p in i["get_info"])
+    assert len({(tuple(sorted(i["give"])), tuple(sorted(i["get"]))) for i in out["ideas"]}) == len(out["ideas"])
+    sig = signal_map(rows, {1, 2, 3, 4, 5, 6})
     assert sig[1]["signal"] == "sell_high" and sig[2]["signal"] == "buy_low" and 5 not in sig
+
+
+def test_two_average_players_do_not_buy_a_star():
+    from src.fantasy.trade_ideas import trade_ideas
+    rows = _league()
+    out = trade_ideas(rows, {1: [1, 5, 6], 2: [2, 3], 3: [4]}, slot=1, n_pool=6, teams=2)
+    # 5 + 6 (orta) → 2 (yıldız): değer toplamı yetmiyor, önerilmemeli
+    assert not any(set(i["give"]) == {5, 6} and i["get"] == [2] for i in out["ideas"])
+
+
+def test_extra_players_cost_the_weakest_on_my_roster():
+    from src.fantasy.trade_ideas import trade_ideas
+    rows = _league()
+    rosters = {1: [1, 5, 6], 2: [2, 3], 3: [4]}
+    big = trade_ideas(rows, rosters, slot=1, n_pool=6, teams=2, shapes=((1, 2),))["ideas"]
+    for i in big:   # 1 ver 2 al: kadro bir fazla; en zayıf kalan oyuncu bırakılır, net kazanç brüt farktan küçük olmalı
+        gross = sum(p["ros_value"] for p in i["get_info"]) - sum(p["ros_value"] for p in i["give_info"])
+        assert i["ros_gain"] <= gross + 1e-6
 
 
 @needs
@@ -155,10 +190,17 @@ def test_trade_ideas_api(tmp_path, monkeypatch):
     _synth(proj, games=15, boost=boost).to_parquet(p, index=False)
     monkeypatch.setattr(fantasy_adp, "GAMELOGS", p)
     fantasy_adp._cache.clear()
-    top = client.get("/api/fantasy/rankings", params={"limit": 13}).json()["players"]
+    top = client.get("/api/fantasy/rankings", params={"limit": 13, "offset": 60}).json()["players"]
     r = client.post("/api/fantasy/trade/ideas", json={"format": "yahoo_h2h_9cat", "slot": 1, "roster": [x["player_id"] for x in top], "league_seed": 1})
     assert r.status_code == 200, r.text
     d = r.json()
-    assert set(d) >= {"signals", "sell_high", "buy_low", "ideas"}
+    assert set(d) >= {"signals", "sell_high", "buy_low", "ideas", "shapes"}
+    assert {i["shape"] for i in d["ideas"]} == {"1x1", "2x1", "1x2", "3x2", "2x3"}      # beş paket şeklinin hepsi
     for i in d["ideas"]:
-        assert i["give_info"]["ros_rank"] > i["get_info"]["ros_rank"] and i["partner"] != 1 and i["get_info"]["name"]
+        assert 1 <= len(i["give"]) <= 3 and 1 <= len(i["get"]) <= 3 and i["partner"] != 1
+        assert [x["player_id"] for x in i["give_info"]] == i["give"] and all(x["name"] for x in i["get_info"])
+    # öneri, analizörün kabul ettiği gövdeyle doğrudan çalışır
+    i = next(x for x in d["ideas"] if x["shape"] == "2x1")
+    a = client.post("/api/fantasy/trade/analyze", json={"format": "yahoo_h2h_9cat", "slot": 1, "roster": [x["player_id"] for x in top],
+                                                         "league_seed": 1, "give": i["give"], "get": i["get"], "sims": 50})
+    assert a.status_code == 200, a.text
