@@ -72,3 +72,27 @@ test("KÖK NEDEN: seçici, votablePlayers'ın ürettiği her rolü listeler (ROS
   assert.match(picker, /PICKER_ROLES\.map\(/);
   assert.doesNotMatch(picker, /\["STARTED", "CAME ON"\]\.map/);
 });
+
+// Canlı /matches/{id} yanıtları (kısaltılmış, 2026-12-07): 437420 NBA roster, 937509 T-Mac roster,
+// 6106 futbol lineup (+sezon kadrosu), 16531 futbol lineup (players boş).
+for (const [id, state, min] of [[437420, "roster", 30], [937509, "roster", 20], [6106, "lineup", 20], [16531, "lineup", 20]]) {
+  test(`canlı yanıt ${id} (${state}): votablePlayers boş dönmez, seçici her oyuncuyu listeler`, () => {
+    const match = JSON.parse(readFileSync(new URL(`./fixtures/live-match-${id}.json`, import.meta.url), "utf8"));
+    assert.equal(match.players_state, state);
+    const rows = votablePlayers(match);
+    assert.ok(rows.length >= min, `${id}: ${rows.length} oyuncu`);
+    for (const p of rows) {
+      assert.ok(Number.isSafeInteger(p.id) && p.id > 0, "kimlik");
+      assert.ok(p.name && p.team, `${id}: ad/takım eksik`);          // seçici takıma göre sekme açar
+      assert.ok(PICKER_ROLES.includes(p.role), `${id}: rol ${p.role}`);
+    }
+    assert.ok(new Set(rows.map((p) => p.team)).size >= 2, "iki takım sekmesi");
+  });
+}
+
+test("QuickRate'te oyuncu seçici yok: puan sonrası 'LOG & CHOOSE' kaydedip maç panelini açar", () => {
+  const quick = read("web/QuickRate.jsx"), web = read("web/RankItWeb.jsx");
+  assert.match(quick, /LOG &amp; CHOOSE/);
+  assert.match(quick, /then === "players" && onOpenMatch/);
+  assert.match(web, /onOpenMatch=\{\(id\) => \{ setQuick\(null\); openMatch\(id\); \}\}/);
+});
