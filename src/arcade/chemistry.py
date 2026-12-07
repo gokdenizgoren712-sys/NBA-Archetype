@@ -5,7 +5,7 @@ Puzzle (oyun, anahtar) çiftinden deterministik: tek sezonluk skor tablosundan 1
 vardır (tohumlu örneklemeyle motor skorunun üst dilimindeki bir beşli), kalan 5 oyuncu çoğunlukla çekirdekle aynı
 arketipte (yedekli/çakışan) seçilir — karışık uyumlu/uyumsuz havuz. Puan: src/score_compat.py `_lineup_role_score`
 (= /api/lineup-compat formülü; `lineup_score`). Sunucu C(10,5)=252 kombinasyonun hepsini hesaplar; kullanıcının beşlisi
-"mümkün olan en iyinin yüzdesi" olarak puanlanır. En iyi beşli ve skorlar yalnızca cevap verilince açılır.
+günün 252 beşlisi içinde min-max normalize edilir (en kötü = 0, en iyi = 100). En iyi beşli ve skorlar yalnızca cevap verilince açılır.
 
 affinity: güncel NBA sezonunda api/main.py `_affinity_or_none()` matrisi geçirilir; tarihsel sezonlarda None (varsayılan
 config/roles.py öncülü) — sezona özel ampirik veri global varsayılana bulaşmasın (CLAUDE.md).
@@ -120,12 +120,16 @@ def judge(puzzle: dict, names: list[str], affinity=None, combos=None) -> dict:
     mine = tuple(sorted(by[n] for n in names))
     combos = combos or all_combos(puzzle, affinity)
     best_score, best = combos[0]
+    worst_score = combos[-1][0]
     my_score = next(s for s, c in combos if c == mine)
-    pct = 100.0 * my_score / best_score if best_score > 0 else 0.0
+    # Min-max: günün 252 beşlisi içinde en kötü = 0, en iyi = 100 (ham skorlar dar aralıkta, "en iyinin %'si" ayırt etmiyordu).
+    span = best_score - worst_score
+    pct = 100.0 * (my_score - worst_score) / span if span > 1e-12 else 100.0
+    raw_pct = 100.0 * my_score / best_score if best_score > 0 else 0.0
     rank = 1 + sum(1 for s, _ in combos if s > my_score + 1e-12)
     pack = lambda idx, s: {"players": [public_puzzle({"players": rows})[i] for i in idx], "score": round(s, 3),
                            "archetypes": len({rows[i]["primary_arch"] for i in idx}), "notes": pair_notes(rows, idx, affinity)}
-    return {"pct": round(pct, 1), "rank": rank, "of": len(combos), "mine": pack(mine, my_score), "best": pack(best, best_score),
+    return {"pct": round(pct, 1), "raw_pct": round(raw_pct, 1), "rank": rank, "of": len(combos), "mine": pack(mine, my_score), "best": pack(best, best_score),
             "is_best": mine == best, "archetypes": len({rows[i]["primary_arch"] for i in mine})}
 
 

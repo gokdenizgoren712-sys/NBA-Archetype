@@ -71,11 +71,26 @@ def test_judge_percentages_and_validation(puzzle):
     names = [p["PLAYER_NAME"] for p in puzzle["players"]]
     worst = ch.all_combos(puzzle)[-1][1]
     j = ch.judge(puzzle, [names[i] for i in worst])
-    assert 0 < j["pct"] < 100 and j["rank"] == 252
+    assert j["pct"] == 0.0 and j["rank"] == 252 and j["raw_pct"] > 50          # min-max: en kötü beşli 0, ham yüzde yüksek kalır
     assert j["mine"]["notes"]["clashes"] and j["best"]["notes"]["fits"]
     for bad in (names[:4], names[:4] + [names[0]], names[:4] + ["Nobody"]):
         with pytest.raises(ValueError):
             ch.judge(puzzle, bad)
+
+
+def test_pct_is_min_max_normalised_over_all_252(puzzle):
+    combos = ch.all_combos(puzzle)
+    best, worst = combos[0][0], combos[-1][0]
+    mid_s, mid_c = combos[len(combos) // 2]
+    j = ch.judge(puzzle, [puzzle["players"][i]["PLAYER_NAME"] for i in mid_c], combos=combos)
+    assert j["pct"] == pytest.approx(100 * (mid_s - worst) / (best - worst), abs=0.06)
+    assert 0 < j["pct"] < 100 and j["raw_pct"] > j["pct"]
+
+
+def test_pct_is_100_when_all_combos_tie(puzzle):
+    flat = [(0.8, c) for _, c in ch.all_combos(puzzle)]
+    names = [puzzle["players"][i]["PLAYER_NAME"] for i in flat[0][1]]
+    assert ch.judge(puzzle, names, combos=flat)["pct"] == 100.0
 
 
 def test_public_puzzle_has_no_scores(puzzle):
@@ -125,7 +140,7 @@ def test_api_submit_reveals_best_five_and_validates(api):
     c, _ = api
     names = names_of(c)
     r = c.post("/api/arcade/chem/submit", json={"mode": "daily", "names": names[:5]}).json()
-    assert 0 < r["pct"] <= 100 and len(r["best"]["players"]) == 5 and r["saved"] is False
+    assert 0 <= r["pct"] <= 100 and len(r["best"]["players"]) == 5 and r["saved"] is False
     assert r["share"].startswith("Chemistry ") and names[0] not in r["share"]
     assert c.post("/api/arcade/chem/submit", json={"mode": "daily", "names": names[:4] + ["x"]}).status_code == 422
     assert c.post("/api/arcade/chem/submit", json={"mode": "daily", "names": names[:4]}).status_code == 422

@@ -138,7 +138,7 @@ function Run({ mode, seed, setMode, setSeed }) {
         <div className="ax-result">
           <p className="ax-eyebrow">{res.already_played ? "You already played today" : mode === "daily" ? "Daily result" : "Result"}</p>
           <div className="ax-score">{Math.round(res.pct)}%</div>
-          <p className="ax-note">of the best possible five · {res.is_best ? "you found the best five 🧪" : `your five ranks ${res.rank} of ${res.of}`}</p>
+          <p className="ax-note">out of 100 (worst possible five = 0, best = 100) · {res.is_best ? "you found the best five 🧪" : `your five ranks ${res.rank} of ${res.of}`}</p>
           {res.rank_board && <p className="ax-note">Board rank {res.rank_board.place} of {res.rank_board.of}</p>}
           {!res.saved && !isLoggedIn && !res.already_played && <p className="ax-note">Sign in to put your score on the leaderboard.</p>}
           {mode === "daily" && g.streak > 0 && <p className="ax-note">🔥 {g.streak}-day streak</p>}
