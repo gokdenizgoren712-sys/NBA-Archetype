@@ -12,6 +12,28 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **Paket takas önerileri**: Trade ideas artık 1×1'in yanında 2 ver 1 al, 1 ver 2 al, 3 ver 2 al ve 2 ver 3 al paketleri
+  de öneriyor (tek takas ortağıyla). Sıra toplanamadığı için paketler yedek seviyesinin üstündeki değeri (VOR) toplar;
+  rakip değerleri doğrusal toplar ("adil görünür" ölçüsü), biz sezonun kalanında yıldıza daha çok değer biçeriz
+  (STAR_EXP=1.5): iki orta oyuncu bir yıldız etmez. Fazla oyuncu alınan paketlerde kadrodan bırakılacak en zayıf
+  oyuncuların değeri kazançtan düşülür. Her şekilden en fazla 4 öneri (oyuncu başına şekil içinde 2); arayüzde
+  "1 for 1 / 2 for 1 / 1 for 2 / 3 for 2 / 2 for 3" filtresi, kartlarda çok oyunculu iki taraf. Karta dokununca tüm
+  oyuncular analizöre yüklenir.
+- `adp_compare` satırlarına `ROS_VALUE` eklendi; `/trade/ideas` yanıtına `shapes` ve `unit_note`; öneri alanları
+  `give` / `get` artık oyuncu listesi (önceden tek id).
+- Testler: paket kuralları, "iki orta oyuncu yıldız almaz", fazla oyuncunun maliyeti, API'de beş şeklin hepsi ve
+  önerinin analizöre doğrudan verilmesi.
+- **Takas önerileri** (Trade sayfası, "Trade ideas" paneli): ADP kıyasındaki Sell high / Buy low sinyallerinden
+  1'e 1 takas adayları. Mantık algı farkı: rakip oyuncuyu şimdiki sırasına göre, biz sezonun kalanına (ROS) göre
+  değerlendiririz — verilen oyuncunun şimdiki sırası alınanınkinden kötü değil (%10 pay), alınanın ROS sırası daha iyi.
+  Satılacak oyuncu sell_high ise öne çıkar; değilse "ucuza al" önerisi olarak yine listelenir. Karta dokununca seçim
+  analizöre yüklenir, kararı mevcut sezon simülasyonu verir. Kadro satırlarında Sell high / Buy low etiketleri.
+  Telefonda ilk 3 öneri + "Show more".
+- `src/fantasy/trade_ideas.py` (trade_ideas, signal_map) ve `POST /api/fantasy/trade/ideas` (takas sayfasıyla aynı kadro
+  kaynağı: picks / roster + league_seed; sezon içi veri yoksa 503 → panel gizlenir).
+- Testler: öneri eşleştirme kuralları + API uçtan uca (sentetik sezon).
+
 ## v2.1.0 — 2026-12-06 (main'e çıktı)
 
 ### Eklendi
