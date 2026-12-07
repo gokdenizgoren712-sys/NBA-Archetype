@@ -29,6 +29,8 @@ function Delta({ value, label, delta, tone }) {
   );
 }
 
+import { potmNudge } from "../redesign/playedPlayers";
+
 export default function CollectibleOverlay({ result, rank, hideScores, onDone, onEdit, onSkin }) {
   const { match, entry, queued, cardNumber, collection, deltas } = result;
   // 11b (Aşama 17): skin web'de seçiliyor; kuyruktaki kayıt eşitlenene kadar id yok.
@@ -99,6 +101,7 @@ export default function CollectibleOverlay({ result, rank, hideScores, onDone, o
             </button>
             <button type="button" onClick={onEdit} disabled={!result.canEdit}><Edit3 size={17} aria-hidden="true" />EDIT</button>
           </div>
+          {potmNudge(entry) && <p className="riw-moment-fine">{potmNudge(entry)}</p>}
           {(!entryId || queued) && <p id="riw-moment-skin-note" className="riw-moment-fine">Skins open once this entry has synced.</p>}
           <button type="button" className="riw-moment-back" onClick={onDone}>Back to tonight <kbd>Esc</kbd></button>
           <p className="riw-moment-fine" role="status">{notice}</p>

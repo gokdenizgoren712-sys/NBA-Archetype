@@ -13,6 +13,14 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.2.2", date: "December 2026",
+    label: "Player of the Match fixed on RankIt",
+    items: [
+      "RankIt: the Player of the Match picker now lists players for NBA and historical games, on the web and on phones",
+      "RankIt: after a quick rating, a hint points to where Player of the Match and respect live",
+    ],
+  },
+  {
     version: "v2.2.1", date: "December 2026",
     label: "NBA playoffs since 1984 on RankIt",
     items: [
