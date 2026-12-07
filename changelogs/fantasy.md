@@ -60,8 +60,24 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   API: `GET /api/arcade/chem/puzzle`, `POST /api/arcade/chem/submit`; `/status` Chemistry için kayıtlı sonucu
   (`detail`) da döner, `/leaderboard` oyuna göre mod seçer (Chemistry: daily / practice).
 - Testler: `tests/test_arcade_chemistry.py` (11), `frontend/tests/arcade.test.mjs` (+1).
+- **Games / Daily Player** (`/basketball/game/daily-player`): günün gizli oyuncusunu 8 tahminde bul. Cevap havuzu =
+  tanınır oyuncular (1983+; kendi sezonunun üst %10 overall'ına girmiş, overall >= 0.62 ve 3+ uygun sezon; ~214
+  oyuncu), her oyuncu "peak sezonuyla" temsil edilir. Ad otomatik tamamlama TÜM oyuncular üzerinde, aksansız
+  (`Dončić` = `doncic`). Her tahmin 7 sütunda geri bildirim verir: birincil arketip (yeşil aynı / sarı cevabın ilk-3
+  arketipinde), modifier (aynı mantık), on yıl (ok + bitişik on yıl sarı), takım (yeşil peak takımı / sarı kariyer
+  takımı), pozisyon (komşu sarı), boy (ok, ±1 inç sarı), peak overall (ok, ±3 sarı). Cevap yalnızca doğru bilince ya
+  da 8. yanlışta açılır. Tahmin geçmişi imzalı token'da (HMAC, `JWT_SECRET`) taşınır: sunucu durum tutmaz, istemci
+  sayıyı uyduramaz. Puan: n. tahminde bilirse 9-n (1-8), bilemezse 0. Paylaşım ad içermeyen emoji ızgarası
+  (`Daily Player 4/8`). Günlük + Practice (rastgele oyuncu), girişli günlük tek kayıt, misafir localStorage + seri.
+  API: `GET /api/arcade/daily/players|start`, `POST /api/arcade/daily/guess`.
+- Testler: `tests/test_arcade_daily_player.py` (16), `frontend/tests/arcade.test.mjs` (+1).
 
 ### Bilinen eksik
+- Daily Player: boy ve modifier verisi yalnızca 2013-14+ sezon dosyalarında var. Peak sezonu 2013 öncesi olan
+  oyuncularda (cevap havuzunun ~%50'si boy, ~%67'si modifier) bu iki sütun "no data" (⬜) çıkar; yedek veri
+  kaynağı eklenene kadar kısıt. Eski bir token tekrar kullanılarak aynı tahmin sayısında başka tahminler
+  "denenebilir" (sunucu durumsuz); skor yine token zincirinden hesaplanır, liderlik eğlence amaçlıdır.
+  İlk istek soğuk kayıt kurulumu nedeniyle ~4 sn sürer (sonra önbellekten).
 - Chemistry: motor skorları dar aralıkta (rastgele beşliler bile en iyinin ~%75-90'ı), bu yüzden "% of best" yüksek
   çıkar; sıra (X / 252) ayrımı daha iyi gösterir ve ekranda birlikte verilir.
 - Günlük oyunda cevap yeniden oynatılarak (aynı tur tekrar sorgulanıp) "gözetlenebilir"; skor yine sunucuda
