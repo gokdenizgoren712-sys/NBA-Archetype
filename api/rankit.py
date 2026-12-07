@@ -721,6 +721,12 @@ MATCH_SELECT = """SELECT m.*,c.name competition_name,
 
 NEAREST_MATCH_ORDER = " ORDER BY ABS(julianday(m.starts_at)-julianday('now')),m.starts_at"
 
+# Takım / oyuncu sayfası: iki ayrı liste (bkz. rankit_team_detail). Sondaki `?` limit.
+# Canlı maç `upcoming` listesinin başında: starts_at'i en eskisi, yani ASC ilk sıra.
+HISTORY_LIMIT = 30
+PLAYED_MATCHES_ORDER = "m.status='finished' ORDER BY m.starts_at DESC, m.id DESC LIMIT ?"
+UPCOMING_MATCHES_ORDER = "m.status IN ('upcoming','live') ORDER BY m.starts_at, m.id LIMIT ?"
+
 # Kartin isisi SQL'de: kullanici basina son puan, en az 20 puan (§5.5); esik
 # altinda NULL. "Hottest" siralari (katalog 8a, arama 11c) bunu okur.
 MATCH_HEAT_SQL = """(SELECT CASE WHEN COUNT(*) >= 20 THEN ROUND(AVG(rating),1) END
@@ -1899,7 +1905,12 @@ def rankit_search(q: str = Query(default="", max_length=80), kind: str = "All",
                         LIMIT 21"""
             # 11c "MATCHES · HOTTEST FIRST": web sonucu isiya gore (esik alti sonda).
             if match_sort == "hottest":
-                order = f" ORDER BY {MATCH_HEAT_SQL} IS NULL, {MATCH_HEAT_SQL} DESC, m.starts_at DESC, m.id LIMIT 21"
+                # Isı yalnızca 20+ puanlı maçlarda dolu; geri kalanı NULL ve eşit. Eşitliği
+                # `starts_at DESC` ile bozmak en UZAK gelecek maçları başa alıp LIMIT'i onlarla
+                # dolduruyordu (takım adıyla aranınca geçmiş maç çıkmıyordu). Eşitlikte
+                # ŞİMDİYE YAKINLIK: iki yanda da maç kalır, varsayılan sırayla aynı kural.
+                order = (f" ORDER BY {MATCH_HEAT_SQL} IS NULL, {MATCH_HEAT_SQL} DESC,"
+                         " ABS(julianday(m.starts_at)-julianday('now')), m.id LIMIT 21")
             rows = conn.execute(MATCH_SELECT + " " + where + order,
                                 args if match_sort == "hottest" else args + [uid]).fetchall()
             match_total = conn.execute("""SELECT COUNT(*) FROM rankit_matches m
@@ -2281,12 +2292,16 @@ def rankit_player_detail(player_id: int, user=Depends(get_optional_user)):
             (SELECT COUNT(*) FROM rankit_respect_votes WHERE player_id=?) respect_votes,
             (SELECT COUNT(DISTINCT match_id) FROM rankit_match_players WHERE player_id=?) appearances""",
             (player_id, player_id, player_id)).fetchone()
-        rows = conn.execute(MATCH_SELECT + """ JOIN rankit_match_players mp ON mp.match_id=m.id
-            WHERE mp.player_id=? ORDER BY m.starts_at DESC LIMIT 30""", (player_id,)).fetchall()
+        # "Son oynananlar" ve "sıradakiler" AYRI: tek `DESC LIMIT 30` sezonun ileri
+        # uzayan fikstürüyle dolup oynanmış maçı listeye hiç sokmuyordu.
+        link = " JOIN rankit_match_players mp ON mp.match_id=m.id WHERE mp.player_id=? AND "
+        rows = conn.execute(MATCH_SELECT + link + PLAYED_MATCHES_ORDER, (player_id, HISTORY_LIMIT)).fetchall()
+        ahead = conn.execute(MATCH_SELECT + link + UPCOMING_MATCHES_ORDER, (player_id, HISTORY_LIMIT)).fetchall()
         followed = bool(uid and conn.execute("SELECT 1 FROM rankit_follows WHERE user_id=? AND target_type='player' AND target_id=?", (uid, player_id)).fetchone())
         favorited = bool(uid and conn.execute("SELECT 1 FROM rankit_favorites WHERE user_id=? AND target_type='player' AND target_id=?", (uid, player_id)).fetchone())
         return {"player": dict(player), "stats": dict(stats), "following": followed, "favorited": favorited,
-                "matches": [_match_dict(conn, row, uid) for row in rows]}
+                "matches": [_match_dict(conn, row, uid) for row in rows],
+                "upcoming_matches": [_match_dict(conn, row, uid) for row in ahead]}
 
 
 @router.get("/teams/{team_id}")
@@ -2302,7 +2317,12 @@ def rankit_team_detail(team_id: int, user=Depends(get_optional_user)):
             (SELECT COUNT(*) FROM rankit_potm_votes v WHERE v.player_id=p.id) potm_votes,
             (SELECT COUNT(*) FROM rankit_respect_votes v WHERE v.player_id=p.id) respect_votes
             FROM rankit_players p WHERE p.team_id=? ORDER BY p.name""", (team_id,)).fetchall()]
-        rows = conn.execute(MATCH_SELECT + " WHERE m.home_team_id=? OR m.away_team_id=? ORDER BY m.starts_at DESC LIMIT 30", (team_id, team_id)).fetchall()
+        # `matches` = SON OYNANANLAR (yeniden eskiye), `upcoming_matches` = SIRADAKİLER
+        # (canlı önde, yakından uzağa). Eskiden tek `DESC LIMIT 30` vardı: sezon fikstürü
+        # mayısa uzadığı için ilk 30 satırın hepsi oynanmamış maçtı, geçmiş görünmüyordu.
+        both = " WHERE (m.home_team_id=? OR m.away_team_id=?) AND "
+        rows = conn.execute(MATCH_SELECT + both + PLAYED_MATCHES_ORDER, (team_id, team_id, HISTORY_LIMIT)).fetchall()
+        ahead = conn.execute(MATCH_SELECT + both + UPCOMING_MATCHES_ORDER, (team_id, team_id, HISTORY_LIMIT)).fetchall()
         followed = bool(uid and conn.execute("SELECT 1 FROM rankit_follows WHERE user_id=? AND target_type='team' AND target_id=?", (uid, team_id)).fetchone())
         favorited = bool(uid and conn.execute("SELECT 1 FROM rankit_favorites WHERE user_id=? AND target_type='team' AND target_id=?", (uid, team_id)).fetchone())
         # 12a "a club is a lookup": sezon ozeti, izleyenin defteri, en sicak
@@ -2333,6 +2353,7 @@ def rankit_team_detail(team_id: int, user=Depends(get_optional_user)):
                                          for col in rankit_hunt.collections_for_match(conn, uid, upcoming["id"])] if uid else []
         return {"team": dict(team), "players": players, "following": followed, "favorited": favorited,
                 "matches": [_match_dict(conn, row, uid) for row in rows],
+                "upcoming_matches": [_match_dict(conn, row, uid) for row in ahead],
                 "season": season, "logged": logged, "venue": None,
                 "hottest": [_match_dict(conn, row, uid) for row in hottest], "next": next_match}
 

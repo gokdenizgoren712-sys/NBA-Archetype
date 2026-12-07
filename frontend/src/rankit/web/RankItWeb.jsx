@@ -356,6 +356,8 @@ function EntityDrawer({ kind, id, onClose, onOpenMatch, onOpenEntity, hideScores
     // Her uç ilişkili maçları FARKLI adla döndürüyor.
     return (data.matches || data.fixtures || []).map(toCard);
   }, [data]);
+  // Takım / oyuncu: `matches` son oynananlar, `upcoming_matches` sıradakiler (API ayırıyor).
+  const upcoming = useMemo(() => (data?.upcoming_matches || []).map(toCard), [data]);
 
   const subtitle = !entity ? "" :
     kind === "player" ? `${entity.sport || ""} · ${entity.team_name || "Free agent"}`.trim()
@@ -452,6 +454,17 @@ function EntityDrawer({ kind, id, onClose, onOpenMatch, onOpenEntity, hideScores
                   MATCHES <span>{matches.length}</span>
                 </div>
                 <Wall matches={matches} loading={false} error=""
+                  onOpen={(m) => onOpenMatch(m.id)} empty={null}
+                  hideScores={hideScores} />
+              </>
+            )}
+
+            {!!upcoming.length && (
+              <>
+                <div className="ri-chip-title" style={{ marginTop: 16 }}>
+                  UPCOMING <span>{upcoming.length}</span>
+                </div>
+                <Wall matches={upcoming} loading={false} error=""
                   onOpen={(m) => onOpenMatch(m.id)} empty={null}
                   hideScores={hideScores} />
               </>

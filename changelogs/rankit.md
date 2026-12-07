@@ -18,6 +18,10 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - Testler: `tests/test_rankit_import.py` (17), `frontend/tests/import-match-body.test.mjs`, `format-when.test.mjs` (saat dilimi).
 
 ### Düzeltildi
+- Takım adıyla aranınca geçmiş maçlar çıkmıyordu. İki ayrı sebep:
+  - Web "All {takım} matches" `match_sort=hottest` ile arıyordu. Isı yalnızca 20+ puanlı maçlarda dolu, geri kalanı NULL ve eşit; eşitlik `starts_at DESC` ile bozulduğu için en uzak gelecek maçlar başa geçip ilk 20'yi dolduruyordu. Eşitlikte artık şimdiye yakınlık (iki yanda da maç kalır); puanlı maçlar yine önde.
+  - Takım ve oyuncu sayfası `ORDER BY starts_at DESC LIMIT 30` kullanıyordu: sezon fikstürü mayısa uzadığı için 30 satırın hepsi oynanmamış maçtı. `matches` artık SON OYNANANLAR (yeniden eskiye), yeni `upcoming_matches` SIRADAKİLER (canlı önde, yakından uzağa). Telefon ve web takım/oyuncu ekranına "Upcoming" bölümü eklendi.
+  - Telefondaki varsayılan arama sıralaması (şimdiye yakınlık) zaten iki yanı da gösteriyordu; testle sabitlendi.
 - Elle eklenen maç, senkronlu katalog varken aramada görünmezdi (`/search`, Home, Discover `provider IS NOT NULL` süzer). Import hiçbir zaman provider'ı boş bırakmaz: elle `manual`, Sofascore `sofascore`.
 
 
