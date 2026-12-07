@@ -115,7 +115,8 @@ def _bill(conn, uid: int, kind: str, model: str, resp, counts: bool = True) -> f
 @router.get("/status")
 def status(user=Depends(get_optional_user)):
     with get_conn() as conn:
-        out = {"configured": llm.configured(), "month_spend_pct": budget.month_spend_pct(conn), "user_quota_left": None}
+        out = {"configured": llm.configured(), "month_spend_pct": budget.month_spend_pct(conn), "user_quota_left": None,
+               "models": {"screenshot": HAIKU, "chat": SONNET}}       # yalnız model id'leri; anahtar ASLA
         if user:
             out["user_quota_left"] = budget.user_quota_left(conn, _uid(user))
     return out

@@ -235,7 +235,8 @@ def test_unconfigured_returns_503_and_status_ok_without_key_leak(client, monkeyp
 def test_status_configured_never_returns_key(client):
     st = client.get("/api/fantasy-assistant/status")
     j = st.json()
-    assert j["configured"] is True and set(j) == {"configured", "month_spend_pct", "user_quota_left"}
+    assert j["configured"] is True and set(j) == {"configured", "month_spend_pct", "user_quota_left", "models"}
+    assert j["models"] == {"screenshot": HAIKU, "chat": SONNET}
     assert "sk-test" not in st.text and j["user_quota_left"] == {"chat": 100, "screenshot": 20}
 
 

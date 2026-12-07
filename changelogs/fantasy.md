@@ -33,7 +33,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   `MONTHLY_BUDGET_USD` (vars. 40): ay harcaması %95'e varınca yeni çağrı yok ("resets on the 1st"); günlük sınır
   bütçe/15; kişi başı aylık kota 100 chat + 20 ekran görüntüsü (`FA_CHAT_QUOTA`, `FA_SCREENSHOT_QUOTA`). Sonnet yeniden
   denemesi kota saymaz (`counts=0`) ama bütçeye tabidir. Limit aşımı 429 `{code, message}`; çağrı yapılmaz.
-- `GET /status` → `{configured, month_spend_pct, user_quota_left}`; `ANTHROPIC_API_KEY` yoksa diğer uçlar 503
+- `GET /status` → `{configured, month_spend_pct, user_quota_left, models: {screenshot, chat}}` (yalnız model id'leri); `ANTHROPIC_API_KEY` yoksa diğer uçlar 503
   "assistant not configured" (site normal çalışır; anahtar hiçbir yanıtta/logda yok).
 - Tablolar (`init_db`): `fa_leagues`, `fa_teams`, `fa_roster`, `llm_usage`. `requirements.txt`: `anthropic`.
 - Testler: `tests/test_fantasy_assistant.py` (27: fiyat, %95/günlük/kota/ay dönüşü, isim eşleştirme, aday üretimi, 503,
