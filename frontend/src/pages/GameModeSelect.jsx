@@ -2,6 +2,7 @@ import { useState } from "react";
 import { SEO } from "../hooks/useSEO";
 import ModeAboutModal from "../game/ModeAboutModal";
 import ModeSelect from "../game/ui/ModeSelect";
+import DailyGamesStrip from "./daily/DailyGamesStrip";
 
 // Mod seçimi (mockup 3g): dört mod kartı, sırayla Spin & Build, Same Screen,
 // With a Friend, Online Opponent. Kart metinleri game/ui/ModeSelect.jsx'te.
@@ -23,6 +24,7 @@ export default function GameModeSelect() {
         path="/basketball/game"
       />
       <ModeSelect sport="basketball" modes={MODES} onRules={setAbout} />
+      <DailyGamesStrip />
       <ModeAboutModal mode={about} onClose={() => setAbout(null)} />
     </>
   );

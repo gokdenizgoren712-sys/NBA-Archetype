@@ -1,0 +1,24 @@
+import { Link } from "react-router-dom";
+import "./arcade.css";
+
+// Games ana sayfasındaki "Daily games" kartları — her yeni oyun buraya bir satır ekler.
+const DAILY_GAMES = [
+  { to: "/basketball/game/higher-lower", title: "Higher / Lower", desc: "Two player-seasons, one question. Ten daily rounds or an endless streak.", tag: "Daily · Endless" },
+];
+
+export default function DailyGamesStrip() {
+  return (
+    <section className="ax ax-strip" aria-labelledby="ax-daily-h">
+      <p className="ax-eyebrow" id="ax-daily-h">Daily games · new puzzle every day</p>
+      <div className="ax-strip-grid">
+        {DAILY_GAMES.map((g) => (
+          <Link key={g.to} to={g.to} className="ax-strip-card">
+            <span className="ax-eyebrow">{g.tag}</span>
+            <strong>{g.title}</strong>
+            <span className="ax-sub">{g.desc}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}

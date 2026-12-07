@@ -149,6 +149,10 @@ app.include_router(_rankit_router)
 from .fantasy import router as _fantasy_router
 app.include_router(_fantasy_router)
 
+# Games — günlük / sınırsız mini oyunlar (Higher/Lower, ...) — api/arcade.py, mantık src/arcade/
+from .arcade import router as _arcade_router
+app.include_router(_arcade_router)
+
 # Guess — sezon öncesi tahmin odaları (link ile paylaşım) — api/guess.py
 from .guess import router as _guess_router
 app.include_router(_guess_router)

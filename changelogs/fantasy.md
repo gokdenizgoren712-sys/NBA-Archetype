@@ -12,6 +12,25 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **Games / Higher-Lower** (`/basketball/game/higher-lower`): iki oyuncu-sezon kartı, tek soru — "Higher overall score?",
+  "More of a <Archetype>?", "More points per game?", "Higher BPM?" (dört tür dönüşümlü). Doğru bilince sağ kart sola
+  kayar, yeni kart gelir. Günlük mod: İstanbul gününe göre sunucuda deterministik tohumlu 10 soru (X/10, emoji ızgarası
+  paylaşımı); Endless: ilk yanlışta biter, skor = seri. Zorluk turla artar (persantil farkı daralır), eşit/aynı
+  görünen değer çıkmaz, aynı oyuncu bir oyunda iki kez gelmez. Havuz: 1983+ NBA, GP≥40 ve maç başı ≥20 dk.
+- **Arcade altyapısı** (sonraki günlük oyunlar için ortak): `src/arcade/` (tohum, gün anahtarı, saf oyun mantığı),
+  `api/arcade.py` (`/api/arcade/hl/round|answer`, `/runs`, `/status`, `/leaderboard`), `arcade_runs` tablosu
+  (`init_db` ile otomatik; günlük modda kullanıcı+oyun+gün için tek kayıt — kısmi UNIQUE indeks).
+  Cevaplar sunucuda kalır: tur yanıtı değer içermez, değerler yalnızca cevaptan sonra döner; skor sunucuda seçimlerden
+  yeniden hesaplanır. Misafirler localStorage'da oynandı/seri/son sonuç tutar; girişliler liderlik tablosuna yazılır.
+  Games ana sayfasında "Daily games" kartları, sol menüde "Daily games" grubu. `/api/leaderboard` değişmedi.
+- Testler: `tests/test_arcade_higher_lower.py` (14), `frontend/tests/arcade.test.mjs` (5).
+
+### Bilinen eksik
+- Günlük oyunda cevap yeniden oynatılarak (aynı tur tekrar sorgulanıp) "gözetlenebilir"; skor yine sunucuda
+  hesaplandığı için liderlik tablosu etkilenmez ama bir oyuncu önceden bakıp seçim yapabilir. Kalıcı çözüm sunucu
+  oturumu gerektirir.
+
 ## v2.2.0 — 2026-12-07 (main'e çıktı)
 
 ### Eklendi
