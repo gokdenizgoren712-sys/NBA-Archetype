@@ -282,6 +282,21 @@ def test_screenshot_low_match_retries_once_with_sonnet_and_does_not_double_count
         assert c.execute("SELECT COUNT(*) FROM llm_usage").fetchone()[0] == 2
 
 
+def test_screenshot_unreadable_returns_clear_422_and_does_not_use_quota(client, monkeypatch):
+    empty = {"team_name": "", "players": []}
+    fake = use(monkeypatch, FakeClient(reply(empty, usage(i=500, o=20)), reply(empty, usage(i=500, o=20))))
+    lid = new_league(client)
+    r = shot(client, lid)
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "unreadable"
+    assert "sharper, full-screen capture" in r.json()["detail"]["message"]
+    assert [c["model"] for c in fake.calls] == [HAIKU, SONNET]
+    with DB.get_conn() as c:
+        assert c.execute("SELECT COUNT(*) FROM llm_usage").fetchone()[0] == 2            # harcama kaydı kalır
+        assert c.execute("SELECT COUNT(*) FROM llm_usage WHERE counts=1").fetchone()[0] == 0   # kota sayılmaz
+    use(monkeypatch, FakeClient(reply(SHOT_OK, usage(i=10))))
+    assert shot(client, lid).json()["user_quota_left"]["screenshot"] == 19
+
+
 def test_screenshot_retry_keeps_better_draft(client, monkeypatch):
     worse = {"team_name": "T", "players": ["Nobody Here"]}
     use(monkeypatch, FakeClient(reply(SHOT_OK | {"players": ["Nikola Jokic", "Nope Nope", "Zed Zed"]}, usage(i=10)), reply(worse, usage(i=10))))

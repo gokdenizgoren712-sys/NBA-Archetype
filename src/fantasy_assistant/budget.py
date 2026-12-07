@@ -98,3 +98,10 @@ def record(conn, user_id: int, kind: str, model: str, tokens: dict[str, int], us
         (user_id, kind, model, tokens["input"], tokens["output"], tokens["cache_read"], tokens["cache_write"],
          usd, 1 if counts else 0, _ts(_now(now))))
     conn.commit()
+
+
+def uncount_last(conn, user_id: int, kind: str) -> None:
+    """Kullanıcının son `kind` satırını kotadan düş (harcama kalır, yalnız counts=0). Okunamayan ekran görüntüsü için."""
+    conn.execute("UPDATE llm_usage SET counts=0 WHERE id=(SELECT MAX(id) FROM llm_usage WHERE user_id=? AND kind=? AND counts=1)",
+                 (user_id, kind))
+    conn.commit()

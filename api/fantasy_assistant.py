@@ -36,6 +36,7 @@ RETRY_BELOW = 0.70        # Haiku eşleşme oranı bunun altındaysa aynı görs
 MAX_TEAMS_PER_LEAGUE = 20
 MAX_PLAYERS_PER_TEAM = 30
 OTHER_TEAM_TOP = 8        # modele giden her rakipten en iyi N oyuncu
+UNREADABLE_MSG = "Couldn't read this screenshot — try a sharper, full-screen capture of the roster page."
 PLATFORMS = ("espn", "yahoo", "sleeper", "other")
 
 
@@ -212,6 +213,9 @@ def _screenshot_sync(league_id: int, data: bytes, media: str, user) -> dict:
             if (d2["match_rate"], len(d2["players"])) >= (draft["match_rate"], len(draft["players"])):
                 draft, model = d2, SONNET
         del data                                              # görsel saklanmaz
+        if not draft["players"]:                              # iki model de okuyamadı → boş taslak yerine net hata, kota yanmaz
+            budget.uncount_last(conn, uid, "screenshot")
+            raise HTTPException(422, {"code": "unreadable", "message": UNREADABLE_MSG})
         return {**draft, "model": model, "retried": retried, "is_draft": True,
                 "user_quota_left": budget.user_quota_left(conn, uid)}
 
