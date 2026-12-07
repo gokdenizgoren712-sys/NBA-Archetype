@@ -13,6 +13,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## [Yayınlanmamış]
 
 ### Eklendi
+- **Fantasy Assistant — frontend (Aşama B)** (`/basketball/fantasy/league-assistant`, menüde "League assistant";
+  mevcut canlı draft "Assistant" sayfası ayrı kalır): lig oluştur (platform + puanlama), takım ekran görüntüsü yükle,
+  TASLAK kadro tablosunu düzelt/onayla ("This is my team", satır sil/ekle, eşleşmeyenler "No match"; düzenlenen isim
+  sunucuda yeniden eşlenir), kayıtlı kadrolar, sohbet paneli (öneri butonları, son 6 mesaj), kalan kota göstergesi,
+  limit/hata mesajları sunucudan nazikçe gösterilir. `status.configured === false` ise "coming soon"; girişsiz → giriş daveti.
+  İstemci + saf yardımcılar: `src/lib/fantasyAssistant.js`; test: `frontend/tests/fantasy-assistant.test.mjs` (7).
 - **Fantasy Assistant — backend (Aşama A)** (`api/fantasy_assistant.py`, `src/fantasy_assistant/`, `/api/fantasy-assistant/*`):
   kullanıcının GERÇEK (ESPN/Yahoo/Sleeper) ligi için chatbot. Giriş zorunlu. Akış: lig oluştur → `POST /screenshot`
   (Claude Haiku 5.5, yapılandırılmış JSON çıktısı: takım adı + oyuncular; isimler aksan/büyük-küçük harf/Jr./"Soyad, Ad"/

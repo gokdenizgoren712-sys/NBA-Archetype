@@ -53,6 +53,7 @@ const FantasyPlayer      = lazy(() => import("./pages/fantasy/FantasyPlayer"));
 const FantasyDraftPlan   = lazy(() => import("./pages/fantasy/FantasyDraftPlan"));
 const FantasyMock        = lazy(() => import("./pages/fantasy/FantasyMock"));
 const FantasyAssistant   = lazy(() => import("./pages/fantasy/FantasyAssistant"));
+const FantasyLeagueAssistant = lazy(() => import("./pages/fantasy/FantasyLeagueAssistant"));
 const FantasySchedule    = lazy(() => import("./pages/fantasy/FantasySchedule"));
 const FantasySimulator   = lazy(() => import("./pages/fantasy/FantasySimulator"));
 const FantasyTrade       = lazy(() => import("./pages/fantasy/FantasyTrade"));
@@ -183,6 +184,7 @@ function AppInner() {
                 <Route path="draft-plan"                    element={<FantasyDraftPlan />} />
                 <Route path="mock"                          element={<FantasyMock />} />
                 <Route path="assistant"                     element={<FantasyAssistant />} />
+                <Route path="league-assistant"              element={<FantasyLeagueAssistant />} />
                 <Route path="schedule"                      element={<FantasySchedule />} />
                 <Route path="simulator"                      element={<FantasySimulator />} />
                 <Route path="week"                      element={<FantasyWeek />} />
