@@ -12,6 +12,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Düzeltildi
+- `tests/test_fantasy_assistant.py` paylaşılan IP hız-sınırı kovasını (`api.main._RL`) doldurup sonraki modülde (`test_fantasy_phase2`) 429 "Too many requests" ürettiriyordu; kova artık testten önce/sonra temizleniyor, `dependency_overrides.clear()` yerine yalnız kendi override'larımız kaldırılıyor.
+
 ### Eklendi
 - **Fantasy Assistant — frontend (Aşama B)** (`/basketball/fantasy/league-assistant`, menüde "League assistant";
   mevcut canlı draft "Assistant" sayfası ayrı kalır): lig oluştur (platform + puanlama), takım ekran görüntüsü yükle,
