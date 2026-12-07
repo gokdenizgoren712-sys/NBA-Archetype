@@ -69,5 +69,26 @@ async function rateAndOpenPicker(page, tag, expectPlayer) {
     await rateAndOpenPicker(page, tag, player);
     await page.context().close();
   }
+  // Yerel API istek sınırı (429) önceki akışlardan sonra yazmayı keser; pencere dolsun.
+  await new Promise((r) => setTimeout(r, Number(process.env.COOLDOWN_MS || 65000)));
+  // Web hızlı puanlama (kartın üstünde R): oyuncu seçici yok; "LOG & CHOOSE" kaydedip maç panelini açmalı.
+  {
+    const page = await session(browser, { viewport: { width: 1280, height: 900 } }, auth);
+    await page.goto(`${WEB}/rankit/discover`, { waitUntil: "networkidle" });
+    await page.locator("text=2–1").first().waitFor({ timeout: 15000 });
+    await page.locator("text=2–1").first().hover();
+    await page.keyboard.press("r");
+    await page.getByText("QUICK RATE", { exact: true }).waitFor({ timeout: 8000 });
+    await page.locator('button[aria-label*="stars"]').nth(3).click();
+    await page.screenshot({ path: `${OUT}/web-quick-rate.png` });
+    await page.getByText("LOG & CHOOSE", { exact: false }).click();
+    await page.getByText("QUICK RATE", { exact: true }).waitFor({ state: "detached", timeout: 10000 });
+    await page.getByText("CHOOSE", { exact: true }).first().waitFor({ timeout: 10000 });
+    await page.getByText("CHOOSE", { exact: true }).first().click();
+    await page.locator('[aria-label^="Player of the Match:"]').first().waitFor({ timeout: 8000 });
+    await page.screenshot({ path: `${OUT}/web-quick-rate-picker.png` });
+    console.log("OK  web-quick-rate: LOG & CHOOSE → maç paneli → POTM seçici açıldı");
+    await page.context().close();
+  }
   await browser.close();
 })().catch((e) => { console.error("FAIL", e.message); process.exit(1); });

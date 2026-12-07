@@ -856,7 +856,8 @@ export default function RankItWeb({ section = "home" }) {
       )}
       {quick && (
         <QuickRate match={quick} hideScores={hideScores} onClose={() => setQuick(null)}
-          onLogged={() => setLogVersion((v) => v + 1)} onCollectible={showCollectible} />
+          onLogged={() => setLogVersion((v) => v + 1)} onCollectible={showCollectible}
+          onOpenMatch={(id) => { setQuick(null); openMatch(id); }} />
       )}
       {collectible && (
         <CollectibleOverlay result={collectible} rank={rank} hideScores={hideScores}
