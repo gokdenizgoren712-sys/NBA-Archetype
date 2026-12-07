@@ -11,6 +11,15 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- Uygulama içi "yeni sürüm var" bandı (yalnız sideload kanalı): açılışta `App.getInfo().build` ile `/api/rankit/releases/latest` karşılaştırılır; daha yüksek versionCode varsa üstte ince bant + "Update" (indirme sayfası). Kapatılan sürüm tekrar sorulmaz. Daha önce yalnız Ayarlar'daki "Update RankIt" satırı vardı; bant 0.7.2'den itibaren çalışır, 0.7.1 ve öncesi bir kez elle güncellenmeli. Testler: `frontend/tests/potm-picker-surfaces.test.mjs` (7).
+
+### Düzeltildi
+- CI: store paketinde güncelleme bandının `/rankit/download` bağlantısı kalıyordu (`check-build.mjs store` kırmızı, mağaza politikası). Bağlantı artık `IS_STORE_BUILD` ile derlemede düşüyor.
+- POTM seçicisi sezon kadrosu (NBA / tarihsel maç) yolunda AÇILIYOR ama liste BOŞ görünüyordu — ba29f3b'nin kaçırdığı asıl hata: `PlayersPicker` yalnız `STARTED` / `CAME ON` rollerini listeliyordu, `votablePlayers`'ın ürettiği `ROSTER` rolünü atıyordu. Seçici artık `PICKER_ROLES` (`STARTED`, `CAME ON`, `ROSTER`) üstünden listeler; web ve telefon aynı bileşeni kullandığı için ikisi birden düzeldi. Playwright ile canlıya benzer veride doğrulandı (web + Pixel 7; futbol lineup + NBA roster): `frontend/scripts/rankit-potm-e2e.cjs`.
+- Hızlı puanlama (QuickRate) oyuncu sormadığı için kullanıcı POTM'un varlığını hiç görmüyordu: sonuç ekranlarına (web + telefon) "Player of the match and respect are under Edit." ipucu eklendi (oy verilmişse gösterilmez).
+- Arayüz APK'nın İÇİNDE paketli: sitedeki düzeltmeler telefona yeni APK kurulana kadar gitmez. Sürüm 0.7.2-alpha / versionCode 15.
+
 ## v2.2.1 — 2026-12-07 (main'e çıktı)
 
 ### Eklendi

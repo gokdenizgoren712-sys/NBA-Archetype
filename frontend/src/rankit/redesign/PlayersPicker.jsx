@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useDialog } from "./useDialog";
+import { PICKER_ROLES } from "./playedPlayers";
 
 /* BUILD §10.2: bir kadro listesi, oyuncu başına iki ayrı karar.
    Maçta oynayanların filtrelenmesi çağıranın playedPlayers(lineups) sözleşmesidir. */
@@ -29,7 +30,7 @@ export default function PlayersPicker({ players, potmId, respectIds, onPotm, onR
           className={name === selectedTeam ? "active" : ""} onClick={() => setTeam(name)}>{name}</button>)}
       </nav>
       <div className="ri-players-scroll">
-        {["STARTED", "CAME ON"].map((role) => {
+        {PICKER_ROLES.map((role) => {
           const rows = visible.filter((p) => p.role === role);
           if (!rows.length) return null;
           return <section key={role}>
