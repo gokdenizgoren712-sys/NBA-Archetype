@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.2.2 — 2026-12-07 (main'e çıktı)
+
 ### Eklendi
 - Uygulama içi "yeni sürüm var" bandı (yalnız sideload kanalı): açılışta `App.getInfo().build` ile `/api/rankit/releases/latest` karşılaştırılır; daha yüksek versionCode varsa üstte ince bant + "Update" (indirme sayfası). Kapatılan sürüm tekrar sorulmaz. Daha önce yalnız Ayarlar'daki "Update RankIt" satırı vardı; bant 0.7.2'den itibaren çalışır, 0.7.1 ve öncesi bir kez elle güncellenmeli. Testler: `frontend/tests/potm-picker-surfaces.test.mjs` (7).
 
