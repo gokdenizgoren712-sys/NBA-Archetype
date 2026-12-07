@@ -69,6 +69,8 @@ export const fz = {
   simulate: (body) => req("POST", "/season/simulate", { body }),
   leagueRosters: (body) => req("POST", "/league/rosters", { body }),
   trade: (body) => req("POST", "/trade/analyze", { body }),
+  /** Sell high / Buy low sinyalleri + 1'e 1 takas önerileri (sezon içi veri yoksa 503). */
+  tradeIdeas: (body) => req("POST", "/trade/ideas", { body }),
   week: (body) => req("POST", "/week/analyze", { body }),
 
   drafts: {

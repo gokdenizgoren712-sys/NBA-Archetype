@@ -145,7 +145,7 @@ export const rankitApi = {
   appetite: (id, value) => request(`/matches/${id}/appetite`, body("PUT", { appetite: value })),
   broadcasts: (id, country = "TR") => request(`/matches/${id}/broadcasts?country=${encodeURIComponent(country)}`),
   player: id => request(`/players/${id}`),
-  team: id => request(`/teams/${id}`),
+  team: (id, season) => request(`/teams/${id}${season ? `?season=${encodeURIComponent(season)}` : ""}`),
   member: id => request(`/members/${id}`),
   people: ({ kind = 'following', q = '', offset = 0, limit = 30 } = {}) =>
     request(`/people?kind=${encodeURIComponent(kind)}&q=${encodeURIComponent(q)}&offset=${offset}&limit=${limit}`),

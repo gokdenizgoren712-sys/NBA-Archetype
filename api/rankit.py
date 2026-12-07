@@ -652,6 +652,8 @@ def _match_dict(conn, row, uid: Optional[int] = None) -> dict:
         "stage": row["stage"] if "stage" in row.keys() else None,
         "provider": row["provider"],
         "status": row["status"], "starts_at": row["starts_at"],
+        # 1: başlama saati bilinmiyor (elle eklenen eski maç), yalnız tarih gösterilir.
+        "date_only": bool(row["date_only"]),
         # 2a: "LIVE · 73'". Canli olay dongusu (rankit_live_sync) yaziyor;
         # yalnizca canli macta anlamli -- bitmis macin son dakikasi "canli"
         # gibi okunmasin.
@@ -718,6 +720,12 @@ MATCH_SELECT = """SELECT m.*,c.name competition_name,
     JOIN rankit_teams h ON h.id=m.home_team_id JOIN rankit_teams a ON a.id=m.away_team_id"""
 
 NEAREST_MATCH_ORDER = " ORDER BY ABS(julianday(m.starts_at)-julianday('now')),m.starts_at"
+
+# Takım / oyuncu sayfası: iki ayrı liste (bkz. rankit_team_detail). Sondaki `?` limit.
+# Canlı maç `upcoming` listesinin başında: starts_at'i en eskisi, yani ASC ilk sıra.
+HISTORY_LIMIT = 30
+PLAYED_MATCHES_ORDER = "m.status='finished' ORDER BY m.starts_at DESC, m.id DESC LIMIT ?"
+UPCOMING_MATCHES_ORDER = "m.status IN ('upcoming','live') ORDER BY m.starts_at, m.id LIMIT ?"
 
 # Kartin isisi SQL'de: kullanici basina son puan, en az 20 puan (§5.5); esik
 # altinda NULL. "Hottest" siralari (katalog 8a, arama 11c) bunu okur.
@@ -901,6 +909,60 @@ def rankit_admin_sync(user=Depends(require_admin)):
     return {"started": True}
 
 
+class ImportMatchIn(BaseModel):
+    """Tek maç import (admin). Her alan isteğe bağlı gibi görünür ama zorunlular
+    import_match içinde denetlenir: Sofascore kimliği verilince çoğu oradan gelir,
+    verilen alan sağlayıcının üstüne yazar."""
+    sofascore_event_id: Optional[int] = Field(default=None, ge=1)
+    sport: Optional[Literal["Basketball", "Volleyball", "Football", "Olympics"]] = None
+    competition: Optional[str] = Field(default=None, max_length=80)
+    season: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}$")
+    stage: Optional[str] = Field(default=None, max_length=60)
+    country: Optional[str] = Field(default=None, max_length=60)
+    home_team: Optional[str] = Field(default=None, max_length=80)
+    away_team: Optional[str] = Field(default=None, max_length=80)
+    home_short: Optional[str] = Field(default=None, max_length=16)
+    away_short: Optional[str] = Field(default=None, max_length=16)
+    home_score: Optional[int] = Field(default=None, ge=0, le=999)
+    away_score: Optional[int] = Field(default=None, ge=0, le=999)
+    status: Optional[Literal["finished", "live", "upcoming"]] = None
+    starts_at: Optional[str] = Field(default=None, max_length=40)       # UTC ISO
+    local_date: Optional[str] = Field(default=None, max_length=10)      # arenanın günü
+    local_time: Optional[str] = Field(default=None, max_length=5)       # HH:MM, timezone ile
+    timezone: Optional[str] = Field(default=None, max_length=40)        # America/Chicago
+    venue: Optional[str] = Field(default=None, max_length=120)
+    lineup: Optional[dict] = None   # {"home": [ad | {name, shirt_no}], "away": [...]}
+    dry_run: bool = False
+
+
+@router.post("/admin/import-match")
+def rankit_admin_import_match(body: ImportMatchIn, user=Depends(require_admin)):
+    """Katalog kapsamı dışındaki tek bir maçı ekler / günceller (Throwback Thursday).
+
+    dry_run=true hiçbir şey yazmaz; maçın ekranda hangi tarihle çıkacağını döner.
+    Sağlayıcı (Sofascore) yanıt vermezse 502: aynı istek `sofascore_event_id`
+    olmadan, alanlar elle doldurularak tekrarlanır."""
+    from . import rankit_import, rankit_sofascore
+
+    data = body.model_dump(exclude={"dry_run"})
+    try:
+        with get_conn() as conn:
+            result = rankit_import.import_match(conn, data, get=rankit_sofascore.http_get, dry_run=body.dry_run)
+    except rankit_import.ImportRejected as exc:
+        raise HTTPException(422, str(exc))
+    except rankit_sofascore.Blocked:
+        raise HTTPException(502, "Sofascore is blocking requests right now; enter the match manually")
+    except Exception as exc:  # noqa: BLE001 — sağlayıcı ağ/biçim hatası
+        if data.get("sofascore_event_id"):
+            logging.error("Import from Sofascore failed: %s", exc)
+            raise HTTPException(502, "Could not read the match from Sofascore; enter it manually")
+        raise
+    if not body.dry_run:
+        logging.warning("ADMIN AUDIT: user %s imported match %s (%s %s-%s %s)", user["sub"], result["match_id"],
+                        result["home_team"], result["home_score"], result["away_score"], result["away_team"])
+    return result
+
+
 DISCOVER_WHEN = ("today", "tomorrow", "weekend", "next7", "past7")
 
 
@@ -934,6 +996,31 @@ def _when_window(when: str, tz_offset: int = 0, now: Optional[datetime] = None) 
         raise ValueError(when)
     fmt = "%Y-%m-%dT%H:%M:%SZ"
     return start.strftime(fmt), end.strftime(fmt)
+
+
+
+_HIST_LOCK = threading.Lock()
+
+
+@router.post("/admin/import-history")
+def rankit_admin_import_history(force: bool = False, user=Depends(require_admin)):
+    """Tarihsel NBA maçlarını (1983-84 → 2024-25) arka planda içeri alır. Deploy'da
+    zaten otomatik başlar; bu uç yalnızca elle yeniden tetikleme içindir.
+    Sonuç: /sync-health ya da sunucu günlüğü. İdempotent."""
+    if not _HIST_LOCK.acquire(blocking=False):
+        return {"started": False, "reason": "An import is already running"}
+
+    def run():
+        try:
+            from .rankit_hist_import import run_if_needed
+            logging.warning("HISTORY IMPORT: %s", run_if_needed(force=force))
+        except Exception as exc:  # noqa: BLE001
+            logging.error("History import failed: %s", exc)
+        finally:
+            _HIST_LOCK.release()
+
+    threading.Thread(target=run, name="rankit-hist-import", daemon=True).start()
+    return {"started": True}
 
 
 @router.get("/catalog")
@@ -1720,10 +1807,9 @@ def rankit_match(match_id: int, user=Depends(get_optional_user)):
             raise HTTPException(404, "Match not found")
         uid = int(user["sub"]) if user else (None if IS_PROD else _demo_user_id(conn))
         result = _match_dict(conn, row, uid)
-        result["players"] = [dict(r) for r in conn.execute("""SELECT p.id,p.name,p.shirt_no,p.image_url,t.short_name team,
-            t.name team_name
-            FROM rankit_match_players mp JOIN rankit_players p ON p.id=mp.player_id
-            JOIN rankit_teams t ON t.id=mp.team_id WHERE mp.match_id=? ORDER BY t.short_name,p.name""", (match_id,)).fetchall()]
+        result["players"] = _roster_rows(conn, match_id)
+        # POTM/respect kaynagi (arayuz sebebini bununla soyler): lineup | roster | none.
+        result["players_state"] = _players_state(conn, match_id)
         # Doğrulanmış maç kadrosu: sezon kadrosundan (yukarıdaki "players")
         # AYRI bir alan. İkisi ayrı durmasa arayüz "bu gerçek 11 mi" sorusunu
         # dürüstçe cevaplayamıyordu — kullanıcının şikayeti tam olarak buydu.
@@ -1824,8 +1910,20 @@ def rankit_search(q: str = Query(default="", max_length=80), kind: str = "All",
         uid = int(user["sub"]) if user else (None if IS_PROD else _demo_user_id(conn))
         matches = []
         if kind in ("All", "Matches"):
-            where = "WHERE (h.name LIKE ? ESCAPE '\\' OR a.name LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\')"
+            where = "WHERE (h.name LIKE ? ESCAPE '\\' OR a.name LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\'"
             args = [term, term, term]
+            # "Rockets Spurs 2004": birden çok sözcük. Tüm ifade bir takım adına uymaz;
+            # her sözcük (takım adı / kısaltma / yarışma / sezon) ayrı ayrı eşleşmeli.
+            words = [w for w in q.split() if w.lower() not in ("vs", "v", "vs.", "-", "@")][:6]
+            if len(words) > 1:
+                parts = []
+                for w in words:
+                    t = "%" + w.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+                    parts.append("(h.name LIKE ? ESCAPE '\\' OR a.name LIKE ? ESCAPE '\\' OR h.short_name LIKE ? ESCAPE '\\'"
+                                 " OR a.short_name LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\' OR m.season LIKE ? ESCAPE '\\')")
+                    args += [t] * 6
+                where += " OR (" + " AND ".join(parts) + ")"
+            where += ")"
             # Home ve Discover'daki kural: senkronlu katalog varken demo
             # kalintisi (provider NULL) aramada da cikmaz.
             if conn.execute("SELECT 1 FROM rankit_matches WHERE provider IS NOT NULL LIMIT 1").fetchone():
@@ -1843,7 +1941,12 @@ def rankit_search(q: str = Query(default="", max_length=80), kind: str = "All",
                         LIMIT 21"""
             # 11c "MATCHES · HOTTEST FIRST": web sonucu isiya gore (esik alti sonda).
             if match_sort == "hottest":
-                order = f" ORDER BY {MATCH_HEAT_SQL} IS NULL, {MATCH_HEAT_SQL} DESC, m.starts_at DESC, m.id LIMIT 21"
+                # Isı yalnızca 20+ puanlı maçlarda dolu; geri kalanı NULL ve eşit. Eşitliği
+                # `starts_at DESC` ile bozmak en UZAK gelecek maçları başa alıp LIMIT'i onlarla
+                # dolduruyordu (takım adıyla aranınca geçmiş maç çıkmıyordu). Eşitlikte
+                # ŞİMDİYE YAKINLIK: iki yanda da maç kalır, varsayılan sırayla aynı kural.
+                order = (f" ORDER BY {MATCH_HEAT_SQL} IS NULL, {MATCH_HEAT_SQL} DESC,"
+                         " ABS(julianday(m.starts_at)-julianday('now')), m.id LIMIT 21")
             rows = conn.execute(MATCH_SELECT + " " + where + order,
                                 args if match_sort == "hottest" else args + [uid]).fetchall()
             match_total = conn.execute("""SELECT COUNT(*) FROM rankit_matches m
@@ -2225,16 +2328,28 @@ def rankit_player_detail(player_id: int, user=Depends(get_optional_user)):
             (SELECT COUNT(*) FROM rankit_respect_votes WHERE player_id=?) respect_votes,
             (SELECT COUNT(DISTINCT match_id) FROM rankit_match_players WHERE player_id=?) appearances""",
             (player_id, player_id, player_id)).fetchone()
-        rows = conn.execute(MATCH_SELECT + """ JOIN rankit_match_players mp ON mp.match_id=m.id
-            WHERE mp.player_id=? ORDER BY m.starts_at DESC LIMIT 30""", (player_id,)).fetchall()
+        # "Son oynananlar" ve "sıradakiler" AYRI: tek `DESC LIMIT 30` sezonun ileri
+        # uzayan fikstürüyle dolup oynanmış maçı listeye hiç sokmuyordu.
+        link = " JOIN rankit_match_players mp ON mp.match_id=m.id WHERE mp.player_id=? AND "
+        rows = conn.execute(MATCH_SELECT + link + PLAYED_MATCHES_ORDER, (player_id, HISTORY_LIMIT)).fetchall()
+        ahead = conn.execute(MATCH_SELECT + link + UPCOMING_MATCHES_ORDER, (player_id, HISTORY_LIMIT)).fetchall()
         followed = bool(uid and conn.execute("SELECT 1 FROM rankit_follows WHERE user_id=? AND target_type='player' AND target_id=?", (uid, player_id)).fetchone())
         favorited = bool(uid and conn.execute("SELECT 1 FROM rankit_favorites WHERE user_id=? AND target_type='player' AND target_id=?", (uid, player_id)).fetchone())
         return {"player": dict(player), "stats": dict(stats), "following": followed, "favorited": favorited,
-                "matches": [_match_dict(conn, row, uid) for row in rows]}
+                "matches": [_match_dict(conn, row, uid) for row in rows],
+                "upcoming_matches": [_match_dict(conn, row, uid) for row in ahead]}
+
+
+def _team_group(conn, team_id: int) -> list[int]:
+    """Takım + aynı franchise'daki tüm satırlar (franchise_id bağı)."""
+    row = conn.execute("SELECT id,franchise_id FROM rankit_teams WHERE id=?", (team_id,)).fetchone()
+    root = (row["franchise_id"] or row["id"]) if row else team_id
+    return [r[0] for r in conn.execute("SELECT id FROM rankit_teams WHERE id=? OR franchise_id=?", (root, root))] or [team_id]
 
 
 @router.get("/teams/{team_id}")
-def rankit_team_detail(team_id: int, user=Depends(get_optional_user)):
+def rankit_team_detail(team_id: int, user=Depends(get_optional_user),
+                       season: Optional[str] = Query(None, max_length=9, pattern=r"^\d{4}-\d{2}$")):
     with get_conn() as conn:
         team = conn.execute("""SELECT t.id,t.name,t.short_name,t.sport,t.color,t.country,
             COALESCE(l.logo_url,t.crest_url) crest_url FROM rankit_teams t
@@ -2246,13 +2361,31 @@ def rankit_team_detail(team_id: int, user=Depends(get_optional_user)):
             (SELECT COUNT(*) FROM rankit_potm_votes v WHERE v.player_id=p.id) potm_votes,
             (SELECT COUNT(*) FROM rankit_respect_votes v WHERE v.player_id=p.id) respect_votes
             FROM rankit_players p WHERE p.team_id=? ORDER BY p.name""", (team_id,)).fetchall()]
-        rows = conn.execute(MATCH_SELECT + " WHERE m.home_team_id=? OR m.away_team_id=? ORDER BY m.starts_at DESC LIMIT 30", (team_id, team_id)).fetchall()
+        # `matches` = SON OYNANANLAR (yeniden eskiye), `upcoming_matches` = SIRADAKİLER
+        # (canlı önde, yakından uzağa). Eskiden tek `DESC LIMIT 30` vardı: sezon fikstürü
+        # mayısa uzadığı için ilk 30 satırın hepsi oynanmamış maçtı, geçmiş görünmüyordu.
+        # Franchise: bugünkü takım + dönemin adıyla satırları (Seattle SuperSonics -> OKC).
+        # Hangisinin sayfası açılırsa açılsın "son oynananlar" tüm geçmişi gösterir.
+        group = _team_group(conn, team_id)
+        marks = ",".join("?" * len(group))
+        both = f" WHERE (m.home_team_id IN ({marks}) OR m.away_team_id IN ({marks})) AND "
+        pair = (*group, *group)
+        only_season, season_args = (" m.season=? AND ", (season,)) if season else ("", ())
+        rows = conn.execute(MATCH_SELECT + both + only_season + PLAYED_MATCHES_ORDER,
+                            (*pair, *season_args, HISTORY_LIMIT)).fetchall()
+        ahead = conn.execute(MATCH_SELECT + both + only_season + UPCOMING_MATCHES_ORDER,
+                             (*pair, *season_args, HISTORY_LIMIT)).fetchall()
+        # Sezon seçici: bu franchise'ın maçı olan sezonlar (yeniden eskiye).
+        seasons = [r[0] for r in conn.execute(
+            f"""SELECT DISTINCT m.season FROM rankit_matches m
+                WHERE m.home_team_id IN ({marks}) OR m.away_team_id IN ({marks})
+                ORDER BY m.season DESC""", pair)]
         followed = bool(uid and conn.execute("SELECT 1 FROM rankit_follows WHERE user_id=? AND target_type='team' AND target_id=?", (uid, team_id)).fetchone())
         favorited = bool(uid and conn.execute("SELECT 1 FROM rankit_favorites WHERE user_id=? AND target_type='team' AND target_id=?", (uid, team_id)).fetchone())
         # 12a "a club is a lookup": sezon ozeti, izleyenin defteri, en sicak
         # maclar, siradaki mac ve icinde oldugu koleksiyonlar. Stadyum verisi
         # yok (uydurulmaz).
-        season = _club_season_heat(conn, team_id)
+        season_heat = _club_season_heat(conn, team_id)
         comp = _club_league_season(conn, team_id)
         if comp:
             played_ids = [r[0] for r in conn.execute("""SELECT id FROM rankit_matches WHERE competition_id=?
@@ -2260,16 +2393,17 @@ def rankit_team_detail(team_id: int, user=Depends(get_optional_user)):
             classic_ids = {r[0] for r in conn.execute(rankit_hunt._classic_ids_sql(),
                                                       (rankit_rank.MIN_COMMUNITY_RATINGS, rankit_rank.CLASSIC_SHARE))}
             position = next((i + 1 for i, row in enumerate(_standings(conn, comp)) if row["team_id"] == team_id), None)
-            season.update({"played": len(played_ids), "classics": len(classic_ids & set(played_ids)),
+            season_heat.update({"played": len(played_ids), "classics": len(classic_ids & set(played_ids)),
                            "position": position})
         logged = conn.execute("""SELECT COUNT(DISTINCT e.match_id) FROM rankit_diary_entries e
             JOIN rankit_matches m ON m.id=e.match_id
             WHERE e.user_id=? AND ? IN (m.home_team_id, m.away_team_id)""", (uid or -1, team_id)).fetchone()[0]
-        hottest = conn.execute(MATCH_SELECT + f""" WHERE (m.home_team_id=? OR m.away_team_id=?) AND m.status='finished'
+        hottest = conn.execute(MATCH_SELECT + f""" WHERE (m.home_team_id IN ({marks}) OR m.away_team_id IN ({marks}))
+            AND m.status='finished'
             AND {MATCH_HEAT_SQL} IS NOT NULL ORDER BY {MATCH_HEAT_SQL} DESC, m.starts_at DESC LIMIT 5""",
-            (team_id, team_id)).fetchall()
-        upcoming = conn.execute(MATCH_SELECT + """ WHERE (m.home_team_id=? OR m.away_team_id=?)
-            AND m.status IN ('upcoming','live') ORDER BY m.starts_at LIMIT 1""", (team_id, team_id)).fetchone()
+            pair).fetchall()
+        upcoming = conn.execute(MATCH_SELECT + f""" WHERE (m.home_team_id IN ({marks}) OR m.away_team_id IN ({marks}))
+            AND m.status IN ('upcoming','live') ORDER BY m.starts_at LIMIT 1""", pair).fetchone()
         next_match = None
         if upcoming:
             next_match = _match_dict(conn, upcoming, uid)
@@ -2277,7 +2411,9 @@ def rankit_team_detail(team_id: int, user=Depends(get_optional_user)):
                                          for col in rankit_hunt.collections_for_match(conn, uid, upcoming["id"])] if uid else []
         return {"team": dict(team), "players": players, "following": followed, "favorited": favorited,
                 "matches": [_match_dict(conn, row, uid) for row in rows],
-                "season": season, "logged": logged, "venue": None,
+                "upcoming_matches": [_match_dict(conn, row, uid) for row in ahead],
+                "seasons": seasons, "selected_season": season,
+                "season": season_heat, "logged": logged, "venue": None,
                 "hottest": [_match_dict(conn, row, uid) for row in hottest], "next": next_match}
 
 
@@ -2913,18 +3049,48 @@ def rankit_update_entry(entry_id: int, body: DiaryIn, user=Depends(get_optional_
     return rankit_log(body.model_copy(update={"entry_id": entry_id}), user)
 
 
+_ROSTER_COLS = "p.id,p.name,p.shirt_no,p.image_url,t.short_name team,t.name team_name,{team} team_id"
+
+
+def _roster_rows(conn, match_id: int) -> list[dict]:
+    """Maçın oyuncu listesi: önce maça bağlı satırlar (rankit_match_players); yoksa o
+    sezonun takım kadrosu (rankit_season_rosters -- tarihsel NBA maçlarında maç başına
+    satır yazmak yerine sezon başına tek kadro tutulur)."""
+    rows = conn.execute(f"""SELECT {_ROSTER_COLS.format(team='mp.team_id')}
+        FROM rankit_match_players mp JOIN rankit_players p ON p.id=mp.player_id
+        JOIN rankit_teams t ON t.id=mp.team_id WHERE mp.match_id=? ORDER BY t.short_name,p.name""",
+        (match_id,)).fetchall()
+    if not rows:
+        rows = conn.execute(f"""SELECT {_ROSTER_COLS.format(team='r.team_id')}
+            FROM rankit_matches m JOIN rankit_season_rosters r
+              ON r.season=m.season AND r.team_id IN (m.home_team_id, m.away_team_id)
+            JOIN rankit_players p ON p.id=r.player_id JOIN rankit_teams t ON t.id=r.team_id
+            WHERE m.id=? ORDER BY t.short_name,p.name""", (match_id,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def _played_ids(conn, match_id: int) -> set:
+    return {r["player_id"] for r in conn.execute(
+        """SELECT player_id FROM rankit_match_lineup_players
+           WHERE match_id=? AND player_id IS NOT NULL
+             AND (role='start' OR sub_in IS NOT NULL)""", (match_id,))}
+
+
+def _players_state(conn, match_id: int) -> str:
+    """lineup: dogrulanmis kadro var | roster: yalniz sezon kadrosu | none: hic oyuncu yok."""
+    if _played_ids(conn, match_id):
+        return "lineup"
+    return "roster" if _roster_rows(conn, match_id) else "none"
+
+
 def _votable_players(conn, match_id: int) -> set:
     """POTM ve respect verilebilecek oyuncular: BUILD §10.2 -- maçta GERCEKTEN
     oynayanlar (ilk 11 + oyuna girenler). Kadro oyunculara bagli degilse
     (eski satirlar, basketbol) sezon kadrosuna duser -- onceki davranis."""
-    played = {r["player_id"] for r in conn.execute(
-        """SELECT player_id FROM rankit_match_lineup_players
-           WHERE match_id=? AND player_id IS NOT NULL
-             AND (role='start' OR sub_in IS NOT NULL)""", (match_id,))}
+    played = _played_ids(conn, match_id)
     if played:
         return played
-    return {r["player_id"] for r in conn.execute(
-        "SELECT player_id FROM rankit_match_players WHERE match_id=?", (match_id,))}
+    return {r["id"] for r in _roster_rows(conn, match_id)}
 
 
 def _require_rated(conn, uid: int, match_id: int):

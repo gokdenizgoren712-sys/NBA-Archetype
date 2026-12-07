@@ -58,7 +58,7 @@ import "./rankit-v3.css";
 
 /* Sunucu maçı zengin bir satır olarak veriyor; kart onun yüzeyi. */
 function toCard(m) {
-  const when = formatWhen(m.starts_at);
+  const when = formatWhen(m.starts_at, m.date_only);
   return {
     id: m.id,
     competition: m.competition_name || m.competition || "",
@@ -350,12 +350,23 @@ function EntityDrawer({ kind, id, onClose, onOpenMatch, onOpenEntity, hideScores
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // Takım sayfasında sezon seçici (tarihsel NBA: 1983-84'ten beri). Boş = en son maçlar.
+  const [season, setSeason] = useState("");
+  const pickSeason = (value) => {
+    setSeason(value);
+    rankitApi.team(id, value || undefined)
+      .then((d) => setData(d))
+      .catch((e) => setErr(String(e.message || e)));
+  };
+
   const entity = data && (data[kind] || null);
   const matches = useMemo(() => {
     if (!data) return [];
     // Her uç ilişkili maçları FARKLI adla döndürüyor.
     return (data.matches || data.fixtures || []).map(toCard);
   }, [data]);
+  // Takım / oyuncu: `matches` son oynananlar, `upcoming_matches` sıradakiler (API ayırıyor).
+  const upcoming = useMemo(() => (data?.upcoming_matches || []).map(toCard), [data]);
 
   const subtitle = !entity ? "" :
     kind === "player" ? `${entity.sport || ""} · ${entity.team_name || "Free agent"}`.trim()
@@ -446,12 +457,33 @@ function EntityDrawer({ kind, id, onClose, onOpenMatch, onOpenEntity, hideScores
               </div>
             )}
 
+            {kind === "team" && (data.seasons?.length || 0) > 1 && (
+              <label className="riw-quiet" style={{ display: "block", marginTop: 16 }}>
+                Season{" "}
+                <select value={season} onChange={(e) => pickSeason(e.target.value)} aria-label="Season">
+                  <option value="">Latest</option>
+                  {data.seasons.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </label>
+            )}
+
             {!!matches.length && (
               <>
                 <div className="ri-chip-title" style={{ marginTop: 16 }}>
                   MATCHES <span>{matches.length}</span>
                 </div>
                 <Wall matches={matches} loading={false} error=""
+                  onOpen={(m) => onOpenMatch(m.id)} empty={null}
+                  hideScores={hideScores} />
+              </>
+            )}
+
+            {!!upcoming.length && (
+              <>
+                <div className="ri-chip-title" style={{ marginTop: 16 }}>
+                  UPCOMING <span>{upcoming.length}</span>
+                </div>
+                <Wall matches={upcoming} loading={false} error=""
                   onOpen={(m) => onOpenMatch(m.id)} empty={null}
                   hideScores={hideScores} />
               </>

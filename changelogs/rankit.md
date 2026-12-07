@@ -11,6 +11,29 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.2.0 — 2026-12-07 (main'e çıktı)
+
+### Eklendi
+- Tarihsel NBA kataloğu (1983-84 → 2024-25, normal sezon, 47.882 maç) KENDİLİĞİNDEN: `api/rankit_hist_import.py`, `data/nba_hist_games.parquet`'ten `provider='nba_hist'`, `status='finished'`, `date_only=1` ile yazar. İdempotent (ON CONFLICT), sezon başına tek transaction, ~1 sn / 16 MB. Sunucu açılışında arka planda bir kez koşar (veri dosyası değişmedikçe tekrarlamaz); elle: `POST /api/rankit/admin/import-history[?force=true]`. Katalog senkronunun (`provider='nba'`) yazdığı maçlar (aynı GAME_ID ya da aynı takımlar + gün ±1) atlanır, aynı maç iki kez görünmez.
+- Takımlar: bugünkü 30 takım mevcut satırlara eşlenir. Adı değişen dönemler (Seattle SuperSonics, New Jersey Nets, Kansas City Kings, San Diego Clippers, Vancouver Grizzlies, Charlotte Bobcats, Charlotte Hornets (1988–2002), New Orleans Hornets, Washington Bullets...) ayrı satır olur ve yeni `rankit_teams.franchise_id` ile bugünkü takıma bağlanır. Takım sayfası franchise'ın TÜM geçmişini gösterir; `GET /teams/{id}?season=2004-05` sezon süzer ve `seasons` listesini döner (web takım panelinde sezon seçici).
+- POTM: box score yok; `historical__labeled`'dan sezon kadrosu (GP>=10, MIN>=8) yeni `rankit_season_rosters` tablosuna yazılır (~15 bin satır; maç başına satır yazmak ~1 milyon olurdu). `players_state='roster'`, oyuncular takımsız açılır (takım sayfası "players" listesi emeklilerle dolmasın).
+- Arama çok sözcüklü sorguyu sözcük sözcük eşler (takım adı / kısaltma / yarışma / sezon): "Rockets Spurs 2004" 9 Aralık 2004 maçını bulur. Tek sözcüklü arama eskisi gibi.
+- Tarihsel veri dosyaları: `data/nba_hist_games.parquet` (8efe233): 47.882 maç, ev sahibi satırı; kolonlar GAME_ID, GAME_DATE (ABD yerel tarihi), TEAM/OPP_ABBREVIATION, PTS, OPP_PTS, SEASON. `.gitignore`'a istisna eklendi. Playoff yok.
+- Testler: `tests/test_rankit_hist_import.py` (8).
+- Admin "Add a match": katalog kapsamı dışındaki tek bir maçı (ör. 2004-05 Rockets 81-80 Spurs, Throwback Thursday) ekleyen KALICI yol. `POST /api/rankit/admin/import-match` (`api/rankit_import.py`) + RankItSyncPanel'de form. Elle girilir ya da Sofascore olay kimliğiyle çekilir (elle alan sağlayıcının üstüne yazar); Sofascore yanıt vermezse 502 ve "elle gir" mesajı. `dry_run` hiçbir şey yazmaz, maçın İstanbul / Houston / New York'ta hangi tarihle görüneceğini döner.
+- Kadro (oynayan oyuncular) girilirse POTM / respect açılır: kadro `rankit_match_lineup_players`'a, oyuncu kimliğiyle yazılır.
+- `rankit_matches.date_only`: başlama saati bilinmeyen eski maçlar yalnız tarihle gösterilir. `starts_at` öğlen UTC'ye sabitlenir, arayüz UTC takvim gününü yazar; ABD akşam maçı Türkiye'de ertesi güne kaymaz, uydurma saat de çıkmaz. API maç nesnesine `date_only` alanı eklendi.
+- Testler: `tests/test_rankit_import.py` (17), `frontend/tests/import-match-body.test.mjs`, `format-when.test.mjs` (saat dilimi).
+
+### Düzeltildi
+- POTM / respect seçicisi basketbol ve elle eklenen maçlarda hiç açılmıyordu (kök neden: arayüz yalnız FotMob `lineups`'ından oyuncu seçiyordu; kadro yoksa API sezon kadrosunu kabul ederken arayüz seçiciyi gizliyordu, üstelik sebebini söylemiyordu). `GET /matches/{id}` artık `players_state` (`lineup` / `roster` / `none`) ve oyuncularda `team_id` döner; arayüz kadro yoksa sezon kadrosundan seçtirir, hiç oyuncu yoksa nedenini yazar (boş ekran yok). Testler: `tests/test_rankit_potm_state.py`, `played-players.test.mjs`.
+- Takım adıyla aranınca geçmiş maçlar çıkmıyordu. İki ayrı sebep:
+  - Web "All {takım} matches" `match_sort=hottest` ile arıyordu. Isı yalnızca 20+ puanlı maçlarda dolu, geri kalanı NULL ve eşit; eşitlik `starts_at DESC` ile bozulduğu için en uzak gelecek maçlar başa geçip ilk 20'yi dolduruyordu. Eşitlikte artık şimdiye yakınlık (iki yanda da maç kalır); puanlı maçlar yine önde.
+  - Takım ve oyuncu sayfası `ORDER BY starts_at DESC LIMIT 30` kullanıyordu: sezon fikstürü mayısa uzadığı için 30 satırın hepsi oynanmamış maçtı. `matches` artık SON OYNANANLAR (yeniden eskiye), yeni `upcoming_matches` SIRADAKİLER (canlı önde, yakından uzağa). Telefon ve web takım/oyuncu ekranına "Upcoming" bölümü eklendi.
+  - Telefondaki varsayılan arama sıralaması (şimdiye yakınlık) zaten iki yanı da gösteriyordu; testle sabitlendi.
+- Elle eklenen maç, senkronlu katalog varken aramada görünmezdi (`/search`, Home, Discover `provider IS NOT NULL` süzer). Import hiçbir zaman provider'ı boş bırakmaz: elle `manual`, Sofascore `sofascore`.
+
+
 ## v2.1.0 — 2026-12-06 (main'e çıktı)
 
 ### Eklendi
