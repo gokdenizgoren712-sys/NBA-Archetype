@@ -13,6 +13,9 @@ Kurallar (dispatcher brief'i):
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
 import json
 import sys
 from functools import lru_cache
@@ -27,17 +30,22 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.arcade import chemistry as ch  # noqa: E402
+from src.arcade import daily_player as dpl  # noqa: E402
 from src.arcade import higher_lower as hl  # noqa: E402
-from src.arcade.common import day_key, valid_seed  # noqa: E402
+from src.arcade.common import SITE, day_key, share_url, valid_seed  # noqa: E402
 
 from . import season_data  # noqa: E402
-from .auth import get_optional_user  # noqa: E402
+from .auth import SECRET_KEY, get_optional_user  # noqa: E402
 from .db import get_conn  # noqa: E402
 
 router = APIRouter(prefix="/api/arcade", tags=["Games"])
 
-GAMES = ("higher-lower",)
+GAMES = ("higher-lower", "chemistry", "daily-player")
+RUN_GAMES = ("higher-lower",)      # /runs: seçim listesi (left/right) ile skorlanan oyunlar
 MODES = ("daily", "endless")
+GAME_MODES = {"higher-lower": MODES, "chemistry": ch.MODES, "daily-player": dpl.MODES}
+BOARD_DEFAULT_MODE = {"higher-lower": "endless", "chemistry": "practice", "daily-player": "practice"}
 MAX_PICKS = 400
 
 
@@ -131,7 +139,7 @@ class RunBody(BaseModel):
 
 
 def _score_picks(body: RunBody) -> tuple[dict, str, str]:
-    if body.game not in GAMES:
+    if body.game not in RUN_GAMES:
         raise HTTPException(422, f"Unknown game '{body.game}'")
     if any(p not in ("left", "right") for p in body.picks):
         raise HTTPException(422, "picks must be 'left' or 'right'")
@@ -184,14 +192,15 @@ def status(game: str = Query(...), user=Depends(get_optional_user)):
     if game not in GAMES:
         raise HTTPException(422, f"Unknown game '{game}'")
     today = day_key()
-    out = {"game": game, "day": today, "played": False, "score": None, "results": None}
+    out = {"game": game, "day": today, "played": False, "score": None, "results": None, "detail": None}
     if user is None:
         return out
     with get_conn() as conn:
         row = conn.execute("SELECT score, detail_json FROM arcade_runs WHERE user_id=? AND game=? AND day=? AND mode='daily'",
                            (int(user["sub"]), game, today)).fetchone()
     if row:
-        out.update({"played": True, "score": row["score"], "results": json.loads(row["detail_json"] or "{}").get("results")})
+        det = json.loads(row["detail_json"] or "{}")
+        out.update({"played": True, "score": row["score"], "results": det.get("results"), "detail": det if game != "higher-lower" else None})
     return out
 
 
@@ -201,9 +210,9 @@ def leaderboard(game: str = Query(...), day: Optional[str] = Query(None, pattern
     """day verilirse o günün günlük tablosu; verilmezse tüm zamanlar (varsayılan mod: endless — en iyi seri)."""
     if game not in GAMES:
         raise HTTPException(422, f"Unknown game '{game}'")
-    mode = mode or ("daily" if day else "endless")
-    if mode not in MODES:
-        raise HTTPException(422, f"mode must be one of {', '.join(MODES)}")
+    mode = mode or ("daily" if day else BOARD_DEFAULT_MODE[game])
+    if mode not in GAME_MODES[game]:
+        raise HTTPException(422, f"mode must be one of {', '.join(GAME_MODES[game])}")
     where, args = ["a.game=?", "a.mode=?"], [game, mode]
     if day:
         where.append("a.day=?")
@@ -216,3 +225,221 @@ def leaderboard(game: str = Query(...), day: Optional[str] = Query(None, pattern
         total = conn.execute(f"SELECT COUNT(DISTINCT a.user_id) FROM arcade_runs a WHERE {' AND '.join(where)}", args).fetchone()[0]
     return {"game": game, "mode": mode, "day": day, "total": int(total),
             "entries": [{"rank": i + 1, "username": r["username"], "score": r["score"]} for i, r in enumerate(rows)]}
+
+
+# ── Chemistry Puzzle ────────────────────────────────────────────────────────
+
+def chem_source(mode: str, key: str):
+    """(skor tablosu, affinity_matrix | None, sezon). Günlük = güncel NBA sezonu (+ ampirik affinity, api/main.py
+    ile aynı çağrı); alıştırma = tohumdan seçilen tarihsel sezon (varsayılan öncül). Testlerde monkeypatch edilir."""
+    from src.arcade.common import rng
+    if mode == "daily":
+        try:
+            from . import main as m
+            return m._load_scores(), m._affinity_or_none(), season_data.current_season()
+        except Exception:
+            pass                                # güncel sezon dosyası yoksa tarihsel yedeğe düş
+    hist_p = ROOT / "data" / "historical__labeled.parquet"
+    if not hist_p.exists():
+        raise HTTPException(503, "Player data is not available right now.")
+    hist = _hist_frame(_mtime(hist_p))
+    seasons = sorted(hist["SEASON"].unique())
+    season = rng(ch.GAME, "season", key).choice(seasons)
+    return hist[hist["SEASON"] == season], None, season
+
+
+@lru_cache(maxsize=1)
+def _hist_frame(_sig: float) -> pd.DataFrame:
+    return pd.read_parquet(ROOT / "data" / "historical__labeled.parquet")
+
+
+def _chem_key(mode: str, day: Optional[str], seed: Optional[str]) -> tuple[str, str]:
+    if mode not in ch.MODES:
+        raise HTTPException(422, f"mode must be one of {', '.join(ch.MODES)}")
+    today = day_key()
+    if mode == "daily":
+        if day and day != today:
+            raise HTTPException(409, "A new daily puzzle is available. Reload to play it.")
+        return today, today
+    if not seed or not valid_seed(seed):
+        raise HTTPException(422, "practice mode needs a seed (6-24 lowercase letters or digits)")
+    return f"practice-{seed}", today
+
+
+@lru_cache(maxsize=64)
+def _chem_state(mode: str, key: str):
+    table, aff, season = chem_source(mode, key)
+    puzzle = ch.build_puzzle(table, key, aff)
+    return puzzle, ch.all_combos(puzzle, aff), aff, season
+
+
+@router.get("/chem/puzzle")
+def chem_puzzle(mode: str = Query("daily"), seed: Optional[str] = Query(None), day: Optional[str] = Query(None)):
+    key, today = _chem_key(mode, day, seed)
+    puzzle, _, _, season = _chem_state(mode, key)
+    return {"game": ch.GAME, "mode": mode, "day": today, "season": season, "size": ch.TEAM, "players": ch.public_puzzle(puzzle)}
+
+
+class ChemSubmit(BaseModel):
+    mode: str = "daily"
+    seed: Optional[str] = None
+    day: Optional[str] = None
+    names: list[str] = Field(..., min_length=ch.TEAM, max_length=ch.TEAM)
+
+
+@router.post("/chem/submit")
+def chem_submit(body: ChemSubmit, user=Depends(get_optional_user)):
+    """Beşliyi sunucuda puanlar; en iyi beşli ve açıklama ancak burada döner. Girişli + günlük: tek deneme."""
+    key, today = _chem_key(body.mode, body.day, body.seed)
+    puzzle, combos, aff, season = _chem_state(body.mode, key)
+    try:
+        res = ch.judge(puzzle, body.names, aff, combos)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    out = {"game": ch.GAME, "mode": body.mode, "day": today, "season": season, **res, "saved": False, "rank_board": None,
+           "share": ch.share_text(res["pct"], res["archetypes"], f"{SITE}/basketball/game/chemistry")}
+    if user is None:
+        return out
+    uid = int(user["sub"])
+    detail = json.dumps(res)
+    with get_conn() as conn:
+        if body.mode == "daily":
+            cur = conn.execute("INSERT OR IGNORE INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
+                               (uid, ch.GAME, today, "daily", res["pct"], detail))
+            out["saved"] = cur.rowcount > 0
+            if not out["saved"]:
+                row = conn.execute("SELECT score, detail_json FROM arcade_runs WHERE user_id=? AND game=? AND day=? AND mode='daily'",
+                                   (uid, ch.GAME, today)).fetchone()
+                out.update({**json.loads(row["detail_json"] or "{}"), "already_played": True})
+            out["rank_board"] = _rank(conn, ch.GAME, "daily", today, out["pct"])
+        else:
+            conn.execute("INSERT INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
+                         (uid, ch.GAME, today, "practice", res["pct"], detail))
+            out["saved"] = True
+            out["rank_board"] = _rank(conn, ch.GAME, "practice", None, res["pct"])
+    return out
+
+
+# ── Daily Player ────────────────────────────────────────────────────────────
+
+@lru_cache(maxsize=2)
+def _records_for(sig: tuple) -> dict:
+    """Peak-sezon kayıtları: zengin sezon dosyaları (modifier + boy, 2013+) önce, tarihsel parquet sonra."""
+    frames = []
+    for s in sorted(season_data.scored_seasons(), reverse=True):
+        p = season_data.season_file(s, "player_scores")
+        if p.exists():
+            f = pd.read_parquet(p)
+            f["SEASON"] = s
+            frames.append(f)
+    hist_p = ROOT / "data" / "historical__labeled.parquet"
+    if hist_p.exists():
+        frames.append(pd.read_parquet(hist_p))
+    if not frames:
+        raise HTTPException(503, "Player data is not available right now.")
+    return dpl.build_records(frames)
+
+
+def records() -> dict:
+    return _records_for(_signature())
+
+
+def _dp_key(mode: str, day: Optional[str], seed: Optional[str]) -> tuple[str, str]:
+    if mode not in dpl.MODES:
+        raise HTTPException(422, f"mode must be one of {', '.join(dpl.MODES)}")
+    today = day_key()
+    if mode == "daily":
+        if day and day != today:
+            raise HTTPException(409, "A new daily player is available. Reload to play it.")
+        return today, today
+    if not seed or not valid_seed(seed):
+        raise HTTPException(422, "practice mode needs a seed (6-24 lowercase letters or digits)")
+    return f"practice-{seed}", today
+
+
+def _sign(payload: dict) -> str:
+    raw = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":")).encode()).decode().rstrip("=")
+    return f"{raw}.{hmac.new(SECRET_KEY.encode(), raw.encode(), hashlib.sha256).hexdigest()}"
+
+
+def _unsign(token: str) -> dict:
+    try:
+        raw, sig = token.rsplit(".", 1)
+        good = hmac.new(SECRET_KEY.encode(), raw.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(sig, good):
+            raise ValueError
+        return json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
+    except Exception:
+        raise HTTPException(422, "Invalid game token. Start a new game.")
+
+
+@router.get("/daily/players")
+def dp_players(q: str = Query("", max_length=60)):
+    """Ad otomatik tamamlama: TÜM oyuncular (sadece cevap havuzu değil), aksansız."""
+    return {"players": dpl.search(records(), q)}
+
+
+@router.get("/daily/start")
+def dp_start(mode: str = Query("daily"), seed: Optional[str] = Query(None), day: Optional[str] = Query(None)):
+    key, today = _dp_key(mode, day, seed)
+    return {"game": dpl.GAME, "mode": mode, "day": today, "max": dpl.MAX_GUESSES, "token": _sign({"k": key, "g": []})}
+
+
+class DpGuess(BaseModel):
+    mode: str = "daily"
+    seed: Optional[str] = None
+    day: Optional[str] = None
+    name: str = Field(..., min_length=1, max_length=80)
+    token: str = Field(..., max_length=4000)
+
+
+@router.post("/daily/guess")
+def dp_guess(body: DpGuess, user=Depends(get_optional_user)):
+    """Tek tahmin: yalnızca geri bildirim döner. Cevap, doğru bilince ya da 8. yanlışta açılır. Tahmin geçmişi
+    imzalı token'da taşınır (sunucu durum tutmaz); istemci geçmişi uyduramaz."""
+    key, today = _dp_key(body.mode, body.day, body.seed)
+    tok = _unsign(body.token)
+    if tok.get("k") != key:
+        raise HTTPException(409, "This game is from a different day. Reload to start a new one.")
+    prior: list[str] = tok.get("g", [])
+    if len(prior) >= dpl.MAX_GUESSES:
+        raise HTTPException(409, "This game is over.")
+    recs = records()
+    name = dpl.resolve_name(recs, body.name)
+    if name is None:
+        raise HTTPException(422, "Unknown player. Pick a name from the suggestions.")
+    if name in prior:
+        raise HTTPException(422, "You already guessed that player.")
+    answer = dpl.pick_answer(recs, key)
+    ev = dpl.evaluate(recs, answer, name)
+    guesses = prior + [name]
+    done = ev["correct"] or len(guesses) >= dpl.MAX_GUESSES
+    out = {"game": dpl.GAME, "mode": body.mode, "day": today, "n": len(guesses), "max": dpl.MAX_GUESSES, **ev,
+           "done": done, "token": _sign({"k": key, "g": guesses}), "saved": False}
+    if not done:
+        return out
+    # Biten oyunun tüm satırlarını (paylaşım + kayıt) yeniden hesapla: yalnızca sunucunun bildiği geçmişten.
+    rows = [dpl.feedback(recs[g], recs[answer]) for g in guesses]
+    solved = ev["correct"]
+    pts = (dpl.MAX_GUESSES + 1 - len(guesses)) if solved else 0
+    out.update({"solved": solved, "points": pts, "answer": dpl.reveal(recs[answer]), "rows": rows,
+                "share": dpl.share_text(rows, solved, share_url("daily-player"))})
+    if user is None:
+        return out
+    uid = int(user["sub"])
+    detail = json.dumps({"solved": solved, "n": len(guesses), "points": pts, "answer": out["answer"], "rows": rows,
+                         "guesses": [recs[g]["name"] for g in guesses], "share": out["share"]})
+    with get_conn() as conn:
+        if body.mode == "daily":
+            cur = conn.execute("INSERT OR IGNORE INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
+                               (uid, dpl.GAME, today, "daily", pts, detail))
+            out["saved"] = cur.rowcount > 0
+            if not out["saved"]:
+                out["already_played"] = True
+            out["rank_board"] = _rank(conn, dpl.GAME, "daily", today, pts)
+        else:
+            conn.execute("INSERT INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
+                         (uid, dpl.GAME, today, "practice", pts, detail))
+            out["saved"] = True
+            out["rank_board"] = _rank(conn, dpl.GAME, "practice", None, pts)
+    return out

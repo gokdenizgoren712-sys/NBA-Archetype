@@ -13,6 +13,15 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.4.0", date: "December 2026",
+    label: "Two more daily games and a fantasy league assistant",
+    items: [
+      "Games: Chemistry Puzzle, pick the best five from ten daily players and see how close you got to the best lineup",
+      "Games: Daily Player, find the hidden player in eight guesses with archetype, team, decade, position, height and peak hints",
+      "Fantasy: League assistant, upload screenshots of your league's teams and ask for trade ideas and the best free agents",
+    ],
+  },
+  {
     version: "v2.3.0", date: "December 2026",
     label: "Daily games: Higher / Lower",
     items: [

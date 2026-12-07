@@ -26,6 +26,8 @@ const FundamentalsHub = lazy(() => import("./pages/FundamentalsHub"));
 const LineupGame     = lazy(() => import("./pages/LineupGame"));
 const GameModeSelect = lazy(() => import("./pages/GameModeSelect"));
 const HigherLower = lazy(() => import("./pages/daily/HigherLower"));
+const Chemistry = lazy(() => import("./pages/daily/Chemistry"));
+const DailyPlayer = lazy(() => import("./pages/daily/DailyPlayer"));
 const SameScreenGame = lazy(() => import("./pages/SameScreenGame"));
 const WithAFriendGame = lazy(() => import("./pages/WithAFriendGame"));
 const OnlineGame     = lazy(() => import("./pages/OnlineGame"));
@@ -52,6 +54,7 @@ const FantasyPlayer      = lazy(() => import("./pages/fantasy/FantasyPlayer"));
 const FantasyDraftPlan   = lazy(() => import("./pages/fantasy/FantasyDraftPlan"));
 const FantasyMock        = lazy(() => import("./pages/fantasy/FantasyMock"));
 const FantasyAssistant   = lazy(() => import("./pages/fantasy/FantasyAssistant"));
+const FantasyLeagueAssistant = lazy(() => import("./pages/fantasy/FantasyLeagueAssistant"));
 const FantasySchedule    = lazy(() => import("./pages/fantasy/FantasySchedule"));
 const FantasySimulator   = lazy(() => import("./pages/fantasy/FantasySimulator"));
 const FantasyTrade       = lazy(() => import("./pages/fantasy/FantasyTrade"));
@@ -182,6 +185,7 @@ function AppInner() {
                 <Route path="draft-plan"                    element={<FantasyDraftPlan />} />
                 <Route path="mock"                          element={<FantasyMock />} />
                 <Route path="assistant"                     element={<FantasyAssistant />} />
+                <Route path="league-assistant"              element={<FantasyLeagueAssistant />} />
                 <Route path="schedule"                      element={<FantasySchedule />} />
                 <Route path="simulator"                      element={<FantasySimulator />} />
                 <Route path="week"                      element={<FantasyWeek />} />
@@ -190,6 +194,8 @@ function AppInner() {
                 <Route path="methodology"                   element={<FantasyMethodology />} />
               </Route>
               <Route path="/basketball/game/higher-lower"   element={<HigherLower />} />
+              <Route path="/basketball/game/chemistry"      element={<Chemistry />} />
+              <Route path="/basketball/game/daily-player"   element={<DailyPlayer />} />
               <Route path="/basketball/game/single"         element={<LineupGame />} />
               <Route path="/basketball/game/same-screen"    element={<SameScreenGame />} />
               <Route path="/basketball/game/friend"         element={<WithAFriendGame />} />

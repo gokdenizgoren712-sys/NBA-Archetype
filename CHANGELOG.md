@@ -2,12 +2,37 @@
 
 `main` = canlı site (Railway her push'ta deploy eder). Bu dosya `main`'e çıkan
 sürümlerin birleşik notlarıdır. Çalışma branch'leri kendi notlarını
-`changelogs/<branch>.md` dosyasında tutar (rankit, basketball, frontend, fantasy):
+`changelogs/<branch>.md` dosyasında tutar (rankit, basketball, frontend, fantasy, games):
 dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çakışma
 çıkarıyordu, bu yüzden branch notları kendi dosyalarına ayrıldı.
 
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
+
+## v2.4.0 — 2026-12-07
+
+Birleşen branch'ler: `games` (Games), `fantasy` (Fantasy Assistant).
+
+### Eklendi
+- **Games / Chemistry Puzzle** (`/basketball/game/chemistry`): günlük 10 oyuncudan en uyumlu beşliyi seç; sunucu 252
+  beşlinin hepsini puanlar, skor günün beşlileri içinde 0–100 (en kötü–en iyi). Günlük + Practice (tarihsel sezon).
+- **Games / Daily Player** (`/basketball/game/daily-player`): günün gizli oyuncusunu 8 tahminde bul; 7 sütun ipucu
+  (arketip, modifier, on yıl, takım, pozisyon, boy, peak overall), emoji ızgarası paylaşımı.
+- **Fantasy / League Assistant** (`/basketball/fantasy/league-assistant`): kullanıcının gerçek fantasy ligi için
+  sohbet asistanı. Takım ekran görüntüsünden kadro okuma (Claude Haiku 5.5, gerekirse Sonnet 5.5), onaylanan kadrolar
+  saklanır; trade/waiver adaylarını bizim kod hesaplar, Sonnet 5.5 seçip gerekçe yazar. Maliyet limiti: aylık
+  `MONTHLY_BUDGET_USD` (vars. $40, %95'te durur), günlük bütçe/15, kişi başı 100 mesaj + 20 görüntü. `ANTHROPIC_API_KEY`
+  yoksa "coming soon". Yeni tablolar (`fa_*`, `llm_usage`) otomatik.
+
+### Düzeltildi
+- Testler: aynı IP'den gelen TestClient istekleri bellekteki hız sınırını (120/dk) aşıp ilgisiz testlere 429
+  döndürüyordu; `tests/conftest.py` her testten önce sayacı sıfırlıyor.
+
+### Bilinen eksik
+- Daily Player: 2013-14 öncesi peak sezonlarda boy/modifier "no data".
+- Oyunlar henüz sitenin oyuncu kartlarını kullanmıyor (sıradaki iş).
+
+Ayrıntılar: `changelogs/games.md`, `changelogs/fantasy.md`.
 
 ## v2.3.0 — 2026-12-07
 

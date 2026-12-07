@@ -1,0 +1,68 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  AssistantError, HISTORY_LIMIT, draftToPayload, isComingSoon, nearLimit, parseDetail, quotaText, trimHistory,
+  unmatchedCount, validateImage,
+} from "../src/lib/fantasyAssistant.js";
+
+test("coming soon only when the server says configured=false", () => {
+  assert.equal(isComingSoon(null), false);
+  assert.equal(isComingSoon({ configured: true }), false);
+  assert.equal(isComingSoon({ configured: false }), true);
+});
+
+test("429 detail object keeps server message and code", () => {
+  const e = parseDetail(429, { code: "month_limit", message: "limit — it resets on the 1st" });
+  assert.ok(e instanceof AssistantError);
+  assert.equal(e.code, "month_limit");
+  assert.match(e.message, /resets on the 1st/);
+});
+
+test("503 and plain errors map to readable messages", () => {
+  assert.equal(parseDetail(503, "assistant not configured").code, "not_configured");
+  assert.equal(parseDetail(404, "League not found").message, "League not found");
+  assert.match(parseDetail(500, undefined).message, /500/);
+});
+
+test("quota text and near-limit", () => {
+  assert.equal(quotaText(null), "");
+  assert.match(quotaText({ chat: 99, screenshot: 20 }), /99 chat messages · 20 screenshots/);
+  assert.equal(nearLimit({ month_spend_pct: 91 }), true);
+  assert.equal(nearLimit({ month_spend_pct: 40 }), false);
+});
+
+test("image validation", () => {
+  assert.match(validateImage(null), /Choose/);
+  assert.match(validateImage({ type: "application/pdf", size: 10 }), /PNG/);
+  assert.match(validateImage({ type: "image/png", size: 6 * 1024 * 1024 }), /too large/);
+  assert.equal(validateImage({ type: "image/jpeg", size: 1000 }), "");
+});
+
+test("draft payload: trims, drops blanks, edited rows lose their old id", () => {
+  const body = draftToPayload({
+    name: " Mine ", isMine: true,
+    players: [
+      { raw_name: " Nikola Jokic ", player_id: 1, edited: false },
+      { raw_name: "Lukaa Doncic", player_id: 2, edited: true },
+      { raw_name: "  ", player_id: null, edited: true },
+      { raw_name: "Mystery", player_id: null },
+    ],
+  });
+  assert.equal(body.name, "Mine");
+  assert.equal(body.is_mine, true);
+  assert.deepEqual(body.players, [
+    { raw_name: "Nikola Jokic", player_id: 1 },
+    { raw_name: "Lukaa Doncic", player_id: null },
+    { raw_name: "Mystery", player_id: null },
+  ]);
+  assert.equal(unmatchedCount([{ player_id: 1 }, { player_id: null }]), 1);
+});
+
+test("history is capped to the last N clean messages", () => {
+  const msgs = Array.from({ length: 12 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: `m${i}`, extra: 1 }));
+  msgs.push({ role: "assistant", content: "boom", error: true });
+  const h = trimHistory(msgs);
+  assert.equal(h.length, HISTORY_LIMIT);
+  assert.deepEqual(Object.keys(h[0]), ["role", "content"]);
+  assert.equal(h.at(-1).content, "m11");
+});

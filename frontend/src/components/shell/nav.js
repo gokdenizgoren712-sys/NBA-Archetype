@@ -29,12 +29,14 @@ export const NAV = {
   games: [
     { title: "Play", items: [
       { to: "/basketball/game",    icon: "game",    label: "Lineup Builder",
-        exclude: ["/basketball/game/higher-lower"] },
+        exclude: ["/basketball/game/higher-lower", "/basketball/game/chemistry", "/basketball/game/daily-player"] },
       { to: "/basketball/guess",   icon: "guess",   label: "Guess" },
       { to: "/leaderboard",        icon: "trophy",  label: "Leaderboard" },
     ] },
     { title: "Daily games", items: [
       { to: "/basketball/game/higher-lower", icon: "game", label: "Higher / Lower" },
+      { to: "/basketball/game/chemistry", icon: "lineups", label: "Chemistry Puzzle" },
+      { to: "/basketball/game/daily-player", icon: "guess", label: "Daily Player" },
     ] },
     { title: "Fantasy", items: [
       // Fantezi: etkinken alt sayfaları açılır (tasarım L1-1).
@@ -45,6 +47,7 @@ export const NAV = {
         { to: "/basketball/fantasy/draft-plan",  label: "Draft plan" },
         { to: "/basketball/fantasy/mock",        label: "Mock draft" },
         { to: "/basketball/fantasy/assistant",   label: "Assistant" },
+        { to: "/basketball/fantasy/league-assistant", label: "League assistant" },
         { to: "/basketball/fantasy/simulator",   label: "Simulator" },
         { to: "/basketball/fantasy/week",        label: "This week" },
         { to: "/basketball/fantasy/trade",       label: "Trade" },
@@ -120,6 +123,8 @@ const CRUMBS = [
   [/^\/basketball\/guess(\/.+)?$/,      ["Guess"]],
   [/^\/basketball\/game$/,            ["Lineup Builder"]],
   [/^\/basketball\/game\/higher-lower$/, ["Daily games", "Higher / Lower"]],
+  [/^\/basketball\/game\/chemistry$/, ["Daily games", "Chemistry Puzzle"]],
+  [/^\/basketball\/game\/daily-player$/, ["Daily games", "Daily Player"]],
   [/^\/basketball\/game\/single$/,    ["Lineup Builder", "Single player"]],
   [/^\/basketball\/game\/same-screen$/, ["Lineup Builder", "Same Screen"]],
   [/^\/basketball\/game\/friend$/,    ["Lineup Builder", "With a Friend"]],
@@ -141,6 +146,7 @@ const CRUMBS = [
   [/^\/basketball\/fantasy\/draft-plan$/,  ["Fantasy", "Draft plan"]],
   [/^\/basketball\/fantasy\/mock$/,        ["Fantasy", "Mock draft"]],
   [/^\/basketball\/fantasy\/assistant$/,   ["Fantasy", "Draft assistant"]],
+  [/^\/basketball\/fantasy\/league-assistant$/, ["Fantasy", "League assistant"]],
   [/^\/basketball\/fantasy\/schedule$/,    ["Fantasy", "Schedule"]],
   [/^\/basketball\/fantasy\/simulator$/,   ["Fantasy", "Season simulator"]],
   [/^\/basketball\/fantasy\/week$/,        ["Fantasy", "This week"]],

@@ -1,0 +1,94 @@
+// Fantasy Assistant (gerçek lig chatbot'u) — /api/fantasy-assistant istemcisi + saf yardımcılar.
+// Saf yardımcılar node:test ile test edilir; fetch/localStorage yalnızca çalışma anında.
+import { apiUrl } from "./apiOrigin.js";
+
+const TOKEN_KEY = "nba_arch_token";   // AuthContext ile AYNI anahtar
+export const HISTORY_LIMIT = 6;       // sunucuyla aynı: sohbet geçmişinden son N mesaj
+export const MAX_IMAGE_MB = 5;
+
+export class AssistantError extends Error {
+  constructor(status, message, code) { super(message); this.status = status; this.code = code || null; }
+}
+
+/** Sunucu `detail` değeri: 429'da {code, message}, diğerlerinde metin. */
+export function parseDetail(status, detail) {
+  if (detail && typeof detail === "object" && typeof detail.message === "string") return new AssistantError(status, detail.message, detail.code);
+  if (status === 503) return new AssistantError(status, "The assistant isn't available yet.", "not_configured");
+  if (typeof detail === "string" && detail) return new AssistantError(status, detail);
+  return new AssistantError(status, `Request failed (${status})`);
+}
+
+async function req(method, path, { body, form } = {}) {
+  const headers = {};
+  try { const t = localStorage.getItem(TOKEN_KEY); if (t) headers.Authorization = `Bearer ${t}`; } catch { /* özel mod */ }
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const res = await fetch(apiUrl(`/api/fantasy-assistant${path}`), {
+    method, headers, cache: "no-store", body: form || (body !== undefined ? JSON.stringify(body) : undefined),
+  });
+  if (!res.ok) {
+    let d; try { d = (await res.json()).detail; } catch { /* gövde yok */ }
+    throw parseDetail(res.status, d);
+  }
+  return res.json();
+}
+
+export const fa = {
+  status: () => req("GET", "/status"),
+  leagues: () => req("GET", "/leagues"),
+  createLeague: (b) => req("POST", "/leagues", { body: b }),
+  league: (id) => req("GET", `/leagues/${id}`),
+  deleteLeague: (id) => req("DELETE", `/leagues/${id}`),
+  deleteTeam: (lid, tid) => req("DELETE", `/leagues/${lid}/teams/${tid}`),
+  screenshot: (leagueId, file) => {
+    const form = new FormData();
+    form.append("league_id", String(leagueId));
+    form.append("file", file);
+    return req("POST", "/screenshot", { form });
+  },
+  saveTeam: (lid, body) => req("PUT", `/leagues/${lid}/team`, { body }),
+  chat: (b) => req("POST", "/chat", { body: b }),
+};
+
+// ── Saf yardımcılar ─────────────────────────────────────────────────────────
+
+/** "coming soon" durumu: durum yok/yüklenmedi dışında yalnız configured === false. */
+export const isComingSoon = (status) => !!status && status.configured === false;
+
+export function quotaText(left) {
+  if (!left) return "";
+  return `${left.chat} chat messages · ${left.screenshot} screenshots left this month`;
+}
+
+/** Aylık bütçe dolmaya yakınsa kullanıcıya nazik uyarı (sunucu %95'te zaten durdurur). */
+export const nearLimit = (status) => !!status && status.month_spend_pct >= 90;
+
+export function validateImage(file) {
+  if (!file) return "Choose a screenshot first.";
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return "Use a PNG, JPEG, WebP or GIF screenshot.";
+  if (file.size > MAX_IMAGE_MB * 1024 * 1024) return `Image is too large (max ${MAX_IMAGE_MB} MB).`;
+  return "";
+}
+
+export const unmatchedCount = (players) => players.filter((p) => p.player_id == null).length;
+
+/** Taslak satırlarını PUT gövdesine çevirir; boş adlar atılır, düzenlenen isimde eski id korunmaz. */
+export function draftToPayload({ teamId = null, name, isMine, players }) {
+  return {
+    team_id: teamId, name: name.trim(), is_mine: !!isMine,
+    players: players.filter((p) => p.raw_name.trim()).map((p) => ({
+      raw_name: p.raw_name.trim(), player_id: p.edited ? null : (p.player_id ?? null),
+    })),
+  };
+}
+
+/** Sunucuya gidecek geçmiş: yalnız son N mesaj, yalnız {role, content}. */
+export function trimHistory(messages, n = HISTORY_LIMIT) {
+  return messages.filter((m) => (m.role === "user" || m.role === "assistant") && m.content && !m.error)
+    .slice(-n).map(({ role, content }) => ({ role, content }));
+}
+
+export const SUGGESTIONS = [
+  "Who is the best waiver pickup for my team?",
+  "Suggest a trade that helps me.",
+  "Which of my players should I sell high?",
+];
