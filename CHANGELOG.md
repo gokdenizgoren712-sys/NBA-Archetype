@@ -9,6 +9,25 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.2.0 — 2026-12-07
+
+Birleşen branch'ler: `rankit`, `fantasy`.
+
+### Eklendi
+- **rankit:** Admin "Add a match" (`POST /api/rankit/admin/import-match`): katalog dışındaki tek bir maçı
+  elle ya da Sofascore olay kimliğiyle ekleme; kadro girilirse POTM açılır. Saati bilinmeyen eski maçlar
+  yalnız tarihle gösteriliyor (`date_only`).
+- **fantasy:** Takas önerileri (Trade ideas): Sell high / Buy low sinyallerinden 1×1 ve paket takaslar
+  (2 ver 1 al, 1 ver 2 al, 3 ver 2 al, 2 ver 3 al), `POST /api/fantasy/trade/ideas`.
+
+### Düzeltildi
+- **rankit:** Takım adıyla aramada ve takım/oyuncu sayfalarında geçmiş maçlar çıkmıyordu (liste gelecek
+  fikstürle doluyordu). Son oynananlar ve sıradakiler artık ayrı listeler.
+- **rankit:** POTM seçicisi basketbol ve elle eklenen maçlarda açılmıyordu. Kadro yoksa sezon kadrosu,
+  hiç oyuncu yoksa nedenini yazan bir metin gösteriliyor.
+
+Ayrıntılar: `changelogs/rankit.md`, `changelogs/fantasy.md`.
+
 ## v2.1.0 — 2026-12-06
 
 Birleşen branch'ler: `frontend`, `basketball`, `fantasy`, `rankit`.

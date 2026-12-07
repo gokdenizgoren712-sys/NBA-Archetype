@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.2.0 — 2026-12-07 (main'e çıktı)
+
 ### Eklendi
 - Admin "Add a match": katalog kapsamı dışındaki tek bir maçı (ör. 2004-05 Rockets 81-80 Spurs, Throwback Thursday) ekleyen KALICI yol. `POST /api/rankit/admin/import-match` (`api/rankit_import.py`) + RankItSyncPanel'de form. Elle girilir ya da Sofascore olay kimliğiyle çekilir (elle alan sağlayıcının üstüne yazar); Sofascore yanıt vermezse 502 ve "elle gir" mesajı. `dry_run` hiçbir şey yazmaz, maçın İstanbul / Houston / New York'ta hangi tarihle görüneceğini döner.
 - Kadro (oynayan oyuncular) girilirse POTM / respect açılır: kadro `rankit_match_lineup_players`'a, oyuncu kimliğiyle yazılır.

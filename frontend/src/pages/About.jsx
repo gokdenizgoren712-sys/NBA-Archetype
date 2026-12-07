@@ -13,6 +13,16 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.2.0", date: "December 2026",
+    label: "RankIt fixes and fantasy trade ideas",
+    items: [
+      "RankIt: team pages and team searches show past matches again, with upcoming matches in their own list",
+      "RankIt: Player of the Match voting now opens for basketball matches too",
+      "RankIt: older matches can be added to the catalog and show their date without a made-up kickoff time",
+      "Fantasy: Trade ideas suggests 1-for-1 and package trades built on Sell high / Buy low signals",
+    ],
+  },
+  {
     version: "v2.1.0", date: "December 2026",
     label: "Basketball only, three ways in, and ADP vs actual",
     items: [

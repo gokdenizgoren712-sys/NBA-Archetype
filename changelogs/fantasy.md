@@ -12,6 +12,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.2.0 — 2026-12-07 (main'e çıktı)
+
 ### Eklendi
 - **Paket takas önerileri**: Trade ideas artık 1×1'in yanında 2 ver 1 al, 1 ver 2 al, 3 ver 2 al ve 2 ver 3 al paketleri
   de öneriyor (tek takas ortağıyla). Sıra toplanamadığı için paketler yedek seviyesinin üstündeki değeri (VOR) toplar;
