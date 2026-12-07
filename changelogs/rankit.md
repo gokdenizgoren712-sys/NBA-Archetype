@@ -12,6 +12,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## [Yayınlanmamış]
 
 ### Eklendi
+- Uygulama içi "yeni sürüm var" bandı (yalnız sideload kanalı): açılışta `App.getInfo().build` ile `/api/rankit/releases/latest` karşılaştırılır; daha yüksek versionCode varsa üstte ince bant + "Update" (indirme sayfası). Kapatılan sürüm tekrar sorulmaz. Daha önce yalnız Ayarlar'daki "Update RankIt" satırı vardı; bant 0.7.2'den itibaren çalışır, 0.7.1 ve öncesi bir kez elle güncellenmeli. Testler: `frontend/tests/potm-picker-surfaces.test.mjs` (7).
 - Playoff yolu hazır, veri bekliyor: `data/nba_hist_playoffs.parquet` (aynı şema, GAME_ID 004...) eklenince aynı aktarım `stage='Playoffs'` ile alır; dosya yoksa sessizce atlanır, imza iki dosyayı da kapsar (dosya gelince açılışta bir kez çalışır). Stage `Regular Season` süzen sezon sayaçlarını bozmaz. stats.nba.com bulut ortamından erişilemediği için veri henüz yok.
 - `src/fetch_playoff_schedules.py`: tarihsel playoff takvimini (1983-84 → 2024-25) stats.nba.com LeagueGameFinder ile çekip `data/nba_hist_playoffs.parquet` üretir. stats.nba.com bulut IP'lerinden zaman aşımına uğradığı için LOKALDE çalıştırılır; sezon başına cache, 3 deneme. `fetch_schedules.fetch_season_schedule` artık `season_type` alıyor (varsayılan Regular Season, davranış aynı). `.gitignore`: `data/nba_hist_playoffs.parquet` istisnası.
 
@@ -30,6 +31,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - Testler: `tests/test_rankit_import.py` (17), `frontend/tests/import-match-body.test.mjs`, `format-when.test.mjs` (saat dilimi).
 
 ### Düzeltildi
+- POTM seçicisi sezon kadrosu (NBA / tarihsel maç) yolunda AÇILIYOR ama liste BOŞ görünüyordu — ba29f3b'nin kaçırdığı asıl hata: `PlayersPicker` yalnız `STARTED` / `CAME ON` rollerini listeliyordu, `votablePlayers`'ın ürettiği `ROSTER` rolünü atıyordu. Seçici artık `PICKER_ROLES` (`STARTED`, `CAME ON`, `ROSTER`) üstünden listeler; web ve telefon aynı bileşeni kullandığı için ikisi birden düzeldi. Playwright ile canlıya benzer veride doğrulandı (web + Pixel 7; futbol lineup + NBA roster): `frontend/scripts/rankit-potm-e2e.cjs`.
+- Hızlı puanlama (QuickRate) oyuncu sormadığı için kullanıcı POTM'un varlığını hiç görmüyordu: sonuç ekranlarına (web + telefon) "Player of the match and respect are under Edit." ipucu eklendi (oy verilmişse gösterilmez).
+- Arayüz APK'nın İÇİNDE paketli: sitedeki düzeltmeler telefona yeni APK kurulana kadar gitmez. Sürüm 0.7.2-alpha / versionCode 15.
 - POTM / respect seçicisi basketbol ve elle eklenen maçlarda hiç açılmıyordu (kök neden: arayüz yalnız FotMob `lineups`'ından oyuncu seçiyordu; kadro yoksa API sezon kadrosunu kabul ederken arayüz seçiciyi gizliyordu, üstelik sebebini söylemiyordu). `GET /matches/{id}` artık `players_state` (`lineup` / `roster` / `none`) ve oyuncularda `team_id` döner; arayüz kadro yoksa sezon kadrosundan seçtirir, hiç oyuncu yoksa nedenini yazar (boş ekran yok). Testler: `tests/test_rankit_potm_state.py`, `played-players.test.mjs`.
 - Takım adıyla aranınca geçmiş maçlar çıkmıyordu. İki ayrı sebep:
   - Web "All {takım} matches" `match_sort=hottest` ile arıyordu. Isı yalnızca 20+ puanlı maçlarda dolu, geri kalanı NULL ve eşit; eşitlik `starts_at DESC` ile bozulduğu için en uzak gelecek maçlar başa geçip ilk 20'yi dolduruyordu. Eşitlikte artık şimdiye yakınlık (iki yanda da maç kalır); puanlı maçlar yine önde.

@@ -1,5 +1,10 @@
 /* BUILD §10.2 / 15b / 15y: oy seçicisi sezon kadrosunu değil, bu maçta
    gerçekten sahaya çıkan ve API'de kimliği doğrulanmış oyuncuları kullanır. */
+/* Seçicinin bölümleri. votablePlayers'ın üretebildiği HER role burada yer almalı:
+   ROSTER eksikti, sezon kadrosu yolunda seçici açılıyor ama liste BOŞ görünüyordu
+   (ba29f3b'nin kaçırdığı asıl hata). Test bu değişmezi kilitler. */
+export const PICKER_ROLES = ["STARTED", "CAME ON", "ROSTER"];
+
 export function playedPlayers(lineups) {
   if (!Array.isArray(lineups)) return [];
   const result = [];
@@ -42,4 +47,11 @@ export function playersHint(match) {
   if (match?.status && match.status !== "finished")
     return "Player picks open after the match, once there is a rating.";
   return "No players are listed for this match yet, so there is nobody to pick. They open as soon as a lineup or roster is added.";
+}
+
+/* Puan kaydedildikten sonraki sonuç ekranında POTM'a giden yol. Hızlı puanlama
+   (QuickRate) oyuncu sormuyor; kullanıcı POTM'un varlığını hiç görmüyordu. Oy
+   zaten verilmişse söylenmez. */
+export function potmNudge(entry) {
+  return entry?.potmId ? "" : "Player of the match and respect are under Edit.";
 }
