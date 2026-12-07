@@ -9,6 +9,23 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.2.2 — 2026-12-07
+
+Birleşen branch'ler: `rankit`.
+
+### Düzeltildi
+- **rankit:** POTM seçicisi NBA / tarihsel maçlarda açılıyor ama oyuncu listesi BOŞ görünüyordu: `PlayersPicker`
+  yalnız `STARTED` / `CAME ON` rollerini listeliyordu, sezon kadrosu oyuncularının rolü `ROSTER`. Artık üç rol de
+  listeleniyor; web ve telefon aynı bileşeni kullandığı için ikisi birden düzeldi.
+- **rankit (CI):** Güncelleme bandının APK indirme bağlantısı store paketine giriyordu; artık derlemede düşüyor.
+- **rankit:** Hızlı puanlama POTM sormuyordu; sonuç ekranına "Player of the match and respect are under Edit." ipucu.
+
+### Eklendi
+- **rankit:** Android sideload: açılışta yeni sürüm varsa üstte "Update" bandı. APK 0.7.2-alpha (versionCode 15)
+  — derlenip admin RankItReleases'ten yüklenmesi gerekiyor (bulutta Android SDK yok).
+
+Ayrıntılar: `changelogs/rankit.md`.
+
 ## v2.2.1 — 2026-12-07
 
 Birleşen branch'ler: `rankit`.
