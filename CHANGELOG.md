@@ -9,6 +9,16 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.2.3 — 2026-12-07
+
+Birleşen branch'ler: `rankit`.
+
+### Düzeltildi
+- **rankit:** Web hızlı puanlama (kartta R) POTM'a yol vermiyordu: puan verilince "LOG & CHOOSE" düğmesi
+  kaydeder ve maç panelini (Community + oyuncu seçici) açar. Canlı maç yanıtlarıyla seçici testleri eklendi.
+
+Ayrıntılar: `changelogs/rankit.md`.
+
 ## v2.2.2 — 2026-12-07
 
 Birleşen branch'ler: `rankit`.
