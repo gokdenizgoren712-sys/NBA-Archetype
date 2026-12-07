@@ -169,3 +169,19 @@ def test_parquet_files_in_the_repo_import_cleanly_on_a_small_slice(db):
     assert q("SELECT COUNT(*) n FROM rankit_matches WHERE provider_match_id='0020400273'")[0]["n"] == 1
     assert HI.run_import(seasons=["2004-05"])["matches"] == res["matches"]
     assert q("SELECT COUNT(*) n FROM rankit_matches")[0]["n"] == res["matches"]
+
+
+def test_playoff_file_is_optional_and_imports_with_stage(db, tmp_path):
+    regular, po = tmp_path / "reg.parquet", tmp_path / "po.parquet"
+    games(ROWS).drop(columns=[]).to_parquet(regular)
+    games([("0040400101", "2005-04-23", "HOU", "DAL", 101, 99, "2004-05")]).to_parquet(po)
+    none = tmp_path / "missing.parquet"
+    assert HI.run_import(regular, none, playoffs_file=none)["matches"] == 4          # dosya yok: sessizce atlanır
+    assert q("SELECT COUNT(*) n FROM rankit_matches WHERE stage='Playoffs'")[0]["n"] == 0
+    res = HI.run_import(regular, none, playoffs_file=po)
+    assert q("SELECT COUNT(*) n FROM rankit_matches")[0]["n"] == 5
+    m = q("SELECT stage,date_only,provider FROM rankit_matches WHERE provider_match_id='0040400101'")[0]
+    assert (m["stage"], m["date_only"], m["provider"]) == ("Playoffs", 1, "nba_hist")
+    assert res["seasons"] == 3                                                         # playoff geçişi sezon saymaz
+    HI.run_import(regular, none, playoffs_file=po)
+    assert q("SELECT COUNT(*) n FROM rankit_matches")[0]["n"] == 5                     # idempotent
