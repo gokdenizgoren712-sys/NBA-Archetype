@@ -1783,9 +1783,11 @@ def rankit_match(match_id: int, user=Depends(get_optional_user)):
         uid = int(user["sub"]) if user else (None if IS_PROD else _demo_user_id(conn))
         result = _match_dict(conn, row, uid)
         result["players"] = [dict(r) for r in conn.execute("""SELECT p.id,p.name,p.shirt_no,p.image_url,t.short_name team,
-            t.name team_name
+            t.name team_name, mp.team_id
             FROM rankit_match_players mp JOIN rankit_players p ON p.id=mp.player_id
             JOIN rankit_teams t ON t.id=mp.team_id WHERE mp.match_id=? ORDER BY t.short_name,p.name""", (match_id,)).fetchall()]
+        # POTM/respect kaynagi (arayuz sebebini bununla soyler): lineup | roster | none.
+        result["players_state"] = _players_state(conn, match_id)
         # Doğrulanmış maç kadrosu: sezon kadrosundan (yukarıdaki "players")
         # AYRI bir alan. İkisi ayrı durmasa arayüz "bu gerçek 11 mi" sorusunu
         # dürüstçe cevaplayamıyordu — kullanıcının şikayeti tam olarak buydu.
@@ -2990,14 +2992,27 @@ def rankit_update_entry(entry_id: int, body: DiaryIn, user=Depends(get_optional_
     return rankit_log(body.model_copy(update={"entry_id": entry_id}), user)
 
 
+def _played_ids(conn, match_id: int) -> set:
+    return {r["player_id"] for r in conn.execute(
+        """SELECT player_id FROM rankit_match_lineup_players
+           WHERE match_id=? AND player_id IS NOT NULL
+             AND (role='start' OR sub_in IS NOT NULL)""", (match_id,))}
+
+
+def _players_state(conn, match_id: int) -> str:
+    """lineup: dogrulanmis kadro var | roster: yalniz sezon kadrosu | none: hic oyuncu yok."""
+    if _played_ids(conn, match_id):
+        return "lineup"
+    if conn.execute("SELECT 1 FROM rankit_match_players WHERE match_id=? LIMIT 1", (match_id,)).fetchone():
+        return "roster"
+    return "none"
+
+
 def _votable_players(conn, match_id: int) -> set:
     """POTM ve respect verilebilecek oyuncular: BUILD §10.2 -- maçta GERCEKTEN
     oynayanlar (ilk 11 + oyuna girenler). Kadro oyunculara bagli degilse
     (eski satirlar, basketbol) sezon kadrosuna duser -- onceki davranis."""
-    played = {r["player_id"] for r in conn.execute(
-        """SELECT player_id FROM rankit_match_lineup_players
-           WHERE match_id=? AND player_id IS NOT NULL
-             AND (role='start' OR sub_in IS NOT NULL)""", (match_id,))}
+    played = _played_ids(conn, match_id)
     if played:
         return played
     return {r["player_id"] for r in conn.execute(

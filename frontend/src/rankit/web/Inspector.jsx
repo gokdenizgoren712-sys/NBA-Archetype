@@ -39,7 +39,7 @@ import CommunityVerdictGate from "../redesign/CommunityVerdictGate";
 import CompanionPanel from "../redesign/CompanionPanel";
 import PlayersPicker from "../redesign/PlayersPicker";
 import MatchEvents from "../redesign/MatchEvents";
-import { playedPlayers } from "../redesign/playedPlayers";
+import { votablePlayers, playersHint } from "../redesign/playedPlayers";
 import { ratingField } from "../redesign/ratingField";
 import { entryTagOptions, MAX_ENTRY_TAGS } from "../redesign/entryTags";
 import { communityHeat, communityRatingCount, communityVerdictCovered, heatSteps, MIN_COMMUNITY_RATINGS, NAMES, RAMP } from "../redesign/heat";
@@ -383,7 +383,7 @@ function CommunityTab({ detail, phase, draft, setDraft, isLoggedIn, scoreHidden,
               </span>
               <b>CHOOSE</b>
             </button>
-          ) : <p className="riw-insp-fine">Player picks open once this match has a confirmed lineup.</p>}
+          ) : <p className="riw-insp-fine">{playersHint(detail)}</p>}
         </section>
       ) : <Note>Tags, players and a review open once there is a rating.</Note>}
 
@@ -561,7 +561,7 @@ export default function Inspector({ id, hideScores, onClose, onMinimize, onLogge
   const saved = useMemo(() => (detail ? entryFromDetail(detail) : null), [detail]);
   const dirty = entryDirty(draft, saved);
   const scoreHidden = !!detail && hidesScore(hideScores, { ...detail, my_rating: draft?.rating || detail.my_rating }) && !scoreRevealed;
-  const playerOptions = useMemo(() => playedPlayers(detail?.lineups), [detail?.lineups]);
+  const playerOptions = useMemo(() => votablePlayers(detail), [detail]);
   const eligible = useMemo(() => new Set(playerOptions.map((p) => p.id)), [playerOptions]);
   const label = matchLabel(detail, { scoreHidden });
 

@@ -18,6 +18,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - Testler: `tests/test_rankit_import.py` (17), `frontend/tests/import-match-body.test.mjs`, `format-when.test.mjs` (saat dilimi).
 
 ### Düzeltildi
+- POTM / respect seçicisi basketbol ve elle eklenen maçlarda hiç açılmıyordu (kök neden: arayüz yalnız FotMob `lineups`'ından oyuncu seçiyordu; kadro yoksa API sezon kadrosunu kabul ederken arayüz seçiciyi gizliyordu, üstelik sebebini söylemiyordu). `GET /matches/{id}` artık `players_state` (`lineup` / `roster` / `none`) ve oyuncularda `team_id` döner; arayüz kadro yoksa sezon kadrosundan seçtirir, hiç oyuncu yoksa nedenini yazar (boş ekran yok). Testler: `tests/test_rankit_potm_state.py`, `played-players.test.mjs`.
 - Takım adıyla aranınca geçmiş maçlar çıkmıyordu. İki ayrı sebep:
   - Web "All {takım} matches" `match_sort=hottest` ile arıyordu. Isı yalnızca 20+ puanlı maçlarda dolu, geri kalanı NULL ve eşit; eşitlik `starts_at DESC` ile bozulduğu için en uzak gelecek maçlar başa geçip ilk 20'yi dolduruyordu. Eşitlikte artık şimdiye yakınlık (iki yanda da maç kalır); puanlı maçlar yine önde.
   - Takım ve oyuncu sayfası `ORDER BY starts_at DESC LIMIT 30` kullanıyordu: sezon fikstürü mayısa uzadığı için 30 satırın hepsi oynanmamış maçtı. `matches` artık SON OYNANANLAR (yeniden eskiye), yeni `upcoming_matches` SIRADAKİLER (canlı önde, yakından uzağa). Telefon ve web takım/oyuncu ekranına "Upcoming" bölümü eklendi.
