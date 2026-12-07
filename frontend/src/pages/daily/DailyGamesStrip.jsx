@@ -5,6 +5,7 @@ import "./arcade.css";
 const DAILY_GAMES = [
   { to: "/basketball/game/higher-lower", title: "Higher / Lower", desc: "Two player-seasons, one question. Ten daily rounds or an endless streak.", tag: "Daily · Endless" },
   { to: "/basketball/game/chemistry", title: "Chemistry Puzzle", desc: "Ten players, one best five. How close can you get to the perfect lineup?", tag: "Daily · Practice" },
+  { to: "/basketball/game/daily-player", title: "Daily Player", desc: "One hidden player a day. Eight guesses, seven clues per guess.", tag: "Daily · Practice" },
 ];
 
 export default function DailyGamesStrip() {
