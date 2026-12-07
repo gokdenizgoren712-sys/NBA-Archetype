@@ -13,6 +13,13 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.2.1", date: "December 2026",
+    label: "NBA playoffs since 1984 on RankIt",
+    items: [
+      "RankIt: every NBA playoff game from 1984 to 2025 (3,290 games) is in the catalog, ready to rate",
+    ],
+  },
+  {
     version: "v2.2.0", date: "December 2026",
     label: "Every NBA game since 1983 on RankIt, plus fantasy trade ideas",
     items: [

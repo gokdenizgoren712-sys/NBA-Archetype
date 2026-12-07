@@ -9,6 +9,18 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.2.1 — 2026-12-07
+
+Birleşen branch'ler: `rankit`.
+
+### Eklendi
+- **rankit:** Tarihsel NBA playoff maçları: 1983-84 → 2024-25, 3290 maç, 42 sezon
+  (`data/nba_hist_playoffs.parquet`). Deploy sonrası sunucu açılışında `stage='Playoffs'` ile kendiliğinden
+  içe aktarılır. Veri stats.nba.com bulut IP'lerini engellediği için lokalde
+  `src/fetch_playoff_schedules.py` ile üretildi; `fetch_schedules.fetch_season_schedule` artık `season_type` alıyor.
+
+Ayrıntılar: `changelogs/rankit.md`.
+
 ## v2.2.0 — 2026-12-07
 
 Birleşen branch'ler: `rankit`, `fantasy`.
