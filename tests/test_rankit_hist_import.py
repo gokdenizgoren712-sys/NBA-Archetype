@@ -185,3 +185,22 @@ def test_playoff_file_is_optional_and_imports_with_stage(db, tmp_path):
     assert res["seasons"] == 3                                                         # playoff geçişi sezon saymaz
     HI.run_import(regular, none, playoffs_file=po)
     assert q("SELECT COUNT(*) n FROM rankit_matches")[0]["n"] == 5                     # idempotent
+
+
+def test_search_year_matches_the_play_year_and_the_season_spelling(db):
+    # 2004-05 sezonunun nisan 2005'te oynanan maçı: insanlar maçın yılını yazar
+    rows = ROWS + [("0020400900", "2005-04-10", "SAS", "SEA", 95, 90, "2004-05")]
+    _run(rows, ROSTER)
+    c = client()
+
+    def ids(q_):
+        found = c.get("/api/rankit/search", params={"q": q_, "kind": "Matches"}).json()["matches"]
+        return {m["id"] for m in found}
+    apr = q("SELECT id FROM rankit_matches WHERE provider_match_id='0020400900'")[0]["id"]
+    dec = q("SELECT id FROM rankit_matches WHERE provider_match_id='0020400300'")[0]["id"]
+    assert apr in ids("Spurs Seattle 2005")                 # oynandığı yıl
+    assert apr in ids("Spurs Seattle 2004")                 # sezonun başladığı yıl
+    assert apr in ids("Spurs Seattle 2004-05")              # sezon yazımı
+    assert dec not in ids("Seattle Rockets 2005")           # aralık 2004 maçı 2005'e uymaz...
+    assert dec in ids("Seattle Rockets 2004")               # ...2004'e uyar
+    assert ids("Spurs Seattle 1999") == set()
