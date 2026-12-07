@@ -22,6 +22,16 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   geçmişi imzalı token'da (HMAC, `JWT_SECRET`) taşınır. Puan n. tahminde 9-n, bilemezse 0; paylaşım ad içermeyen emoji
   ızgarası. Günlük tek kayıt + Practice, misafir localStorage + seri.
   API: `GET /api/arcade/daily/players|start`, `POST /api/arcade/daily/guess`.
+- **Deal or Dunk — Classic** (`/basketball/game/deal`): 26 kutu, her birinde bir oyuncu-sezon (arketip rozeti açık,
+  değer gizli); değer overall persantilinden 1-1000 eğriyle (`1 + 999·pct^4`: birkaç yıldız çok değerli, çoğu düşük)
+  ve kutular tabakalı seçilir (1 süper yıldız, 2 yüksek, 4 iyi, 8 orta, 11 düşük). Biri senin kutun; turlar 6,5,4,3,2,
+  1,1,1,1. Her turdan sonra banker somut bir oyuncu-sezon teklif eder (değeri ≈ kalan kutuların beklenen değeri ×
+  tur katsayısı, 0.35 → 0.95): "The Banker offers 1996-97 Dennis Rodman (Anchor) — Deal or Dunk?". Deal oyunu bitirir
+  ve kutuyu açar, Dunk devam eder; son iki kutuda Swap / Keep. Skor = elindeki oyuncunun değeri. Sunucu durumlu:
+  yeni `deal_sessions` tablosu (init_db ile otomatik), kapalı kutu değerleri hiçbir yanıtta yok, bitince tüm tahta
+  açılır; girişli günlük oyun tek oturum (devam edilir, bitince tekrar oynanmaz). Günlük + Practice, liderlik tablosu,
+  paylaşım `Deal or Dunk · took the deal in round 5 · 742 pts`.
+  API: `POST /api/arcade/deal/start|act`, `GET /api/arcade/deal/state`.
 
 ### Değişti
 - **Chemistry skoru min-max normalize**: puan artık günün 252 beşlisi içinde en kötü = 0, en iyi = 100
@@ -30,6 +40,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   kullanır; yanıtta ham oran `raw_pct` olarak kalır. Bu commit'ten önce kaydedilmiş günlük sonuçlar eski ölçekte.
 
 ### Bilinen eksik
+- Deal or Dunk: misafirin günlük oyunu yalnızca localStorage'daki oturum kimliğiyle sürer; kimlik silinirse aynı günün
+  tahtası yeniden oynanabilir (liderlik tablosu yalnız girişlilere yazar, onlarda sunucu tek oturum zorlar).
+  Lineup modu (5 pozisyon turu) bu commit'te yok, sonraki commit.
 - Daily Player: boy ve modifier yalnızca 2013-14+ sezon dosyalarında var; peak sezonu 2013 öncesi olan oyuncularda
   (havuzun ~%50'si boy, ~%67'si modifier) bu iki sütun "no data" çıkar. Eski token tekrar kullanılarak ek tahmin
   denenebilir (sunucu durumsuz). İlk istek soğuk kayıt kurulumu nedeniyle ~4 sn.

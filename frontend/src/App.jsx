@@ -28,6 +28,7 @@ const GameModeSelect = lazy(() => import("./pages/GameModeSelect"));
 const HigherLower = lazy(() => import("./pages/daily/HigherLower"));
 const Chemistry = lazy(() => import("./pages/daily/Chemistry"));
 const DailyPlayer = lazy(() => import("./pages/daily/DailyPlayer"));
+const DealOrDunk = lazy(() => import("./pages/daily/DealOrDunk"));
 const SameScreenGame = lazy(() => import("./pages/SameScreenGame"));
 const WithAFriendGame = lazy(() => import("./pages/WithAFriendGame"));
 const OnlineGame     = lazy(() => import("./pages/OnlineGame"));
@@ -194,6 +195,7 @@ function AppInner() {
               <Route path="/basketball/game/higher-lower"   element={<HigherLower />} />
               <Route path="/basketball/game/chemistry"      element={<Chemistry />} />
               <Route path="/basketball/game/daily-player"   element={<DailyPlayer />} />
+              <Route path="/basketball/game/deal"           element={<DealOrDunk />} />
               <Route path="/basketball/game/single"         element={<LineupGame />} />
               <Route path="/basketball/game/same-screen"    element={<SameScreenGame />} />
               <Route path="/basketball/game/friend"         element={<WithAFriendGame />} />

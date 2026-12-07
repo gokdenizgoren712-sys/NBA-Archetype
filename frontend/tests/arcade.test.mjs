@@ -61,3 +61,14 @@ test("Daily Player page: combobox semantics, 8 guesses, answer read only from th
   assert.match(src, /\bdone\.answer\.name/);
   assert.doesNotMatch(src, /r\.answer\b[^;]*setRows/);
 });
+
+test("Deal or Dunk page: banker wording, deal/dunk + swap/keep, no value read from closed boxes", () => {
+  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "pages", "daily", "DealOrDunk.jsx"), "utf8");
+  assert.match(src, /The Banker offers/);
+  assert.match(src, /Deal or Dunk\?/);
+  assert.match(src, /act\("deal"\)/);
+  assert.match(src, /act\("dunk"\)/);
+  assert.match(src, /act\("swap"\)/);
+  assert.match(src, /act\("keep"\)/);
+  assert.match(src, /b\.value != null/);
+});

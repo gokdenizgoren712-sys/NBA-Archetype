@@ -29,7 +29,7 @@ export const NAV = {
   games: [
     { title: "Play", items: [
       { to: "/basketball/game",    icon: "game",    label: "Lineup Builder",
-        exclude: ["/basketball/game/higher-lower", "/basketball/game/chemistry", "/basketball/game/daily-player"] },
+        exclude: ["/basketball/game/higher-lower", "/basketball/game/chemistry", "/basketball/game/daily-player", "/basketball/game/deal"] },
       { to: "/basketball/guess",   icon: "guess",   label: "Guess" },
       { to: "/leaderboard",        icon: "trophy",  label: "Leaderboard" },
     ] },
@@ -37,6 +37,7 @@ export const NAV = {
       { to: "/basketball/game/higher-lower", icon: "game", label: "Higher / Lower" },
       { to: "/basketball/game/chemistry", icon: "lineups", label: "Chemistry Puzzle" },
       { to: "/basketball/game/daily-player", icon: "guess", label: "Daily Player" },
+      { to: "/basketball/game/deal", icon: "trophy", label: "Deal or Dunk" },
     ] },
     { title: "Fantasy", items: [
       // Fantezi: etkinken alt sayfaları açılır (tasarım L1-1).
@@ -124,6 +125,7 @@ const CRUMBS = [
   [/^\/basketball\/game\/higher-lower$/, ["Daily games", "Higher / Lower"]],
   [/^\/basketball\/game\/chemistry$/, ["Daily games", "Chemistry Puzzle"]],
   [/^\/basketball\/game\/daily-player$/, ["Daily games", "Daily Player"]],
+  [/^\/basketball\/game\/deal$/, ["Daily games", "Deal or Dunk"]],
   [/^\/basketball\/game\/single$/,    ["Lineup Builder", "Single player"]],
   [/^\/basketball\/game\/same-screen$/, ["Lineup Builder", "Same Screen"]],
   [/^\/basketball\/game\/friend$/,    ["Lineup Builder", "With a Friend"]],
