@@ -15,6 +15,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## v2.3.0 — 2026-12-07 (main'e çıktı)
 
 ### Eklendi
+- **Fantasy Assistant — frontend (Aşama B)** (`/basketball/fantasy/league-assistant`, menüde "League assistant";
+  mevcut canlı draft "Assistant" sayfası ayrı kalır): lig oluştur (platform + puanlama), takım ekran görüntüsü yükle,
+  TASLAK kadro tablosunu düzelt/onayla ("This is my team", satır sil/ekle, eşleşmeyenler "No match"; düzenlenen isim
+  sunucuda yeniden eşlenir), kayıtlı kadrolar, sohbet paneli (öneri butonları, son 6 mesaj), kalan kota göstergesi,
+  limit/hata mesajları sunucudan nazikçe gösterilir. `status.configured === false` ise "coming soon"; girişsiz → giriş daveti.
+  İstemci + saf yardımcılar: `src/lib/fantasyAssistant.js`; test: `frontend/tests/fantasy-assistant.test.mjs` (7).
 - **Fantasy Assistant — backend (Aşama A)** (`api/fantasy_assistant.py`, `src/fantasy_assistant/`, `/api/fantasy-assistant/*`):
   kullanıcının GERÇEK (ESPN/Yahoo/Sleeper) ligi için chatbot. Giriş zorunlu. Akış: lig oluştur → `POST /screenshot`
   (Claude Haiku 5.5, yapılandırılmış JSON çıktısı: takım adı + oyuncular; isimler aksan/büyük-küçük harf/Jr./"Soyad, Ad"/
@@ -29,7 +35,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   `MONTHLY_BUDGET_USD` (vars. 40): ay harcaması %95'e varınca yeni çağrı yok ("resets on the 1st"); günlük sınır
   bütçe/15; kişi başı aylık kota 100 chat + 20 ekran görüntüsü (`FA_CHAT_QUOTA`, `FA_SCREENSHOT_QUOTA`). Sonnet yeniden
   denemesi kota saymaz (`counts=0`) ama bütçeye tabidir. Limit aşımı 429 `{code, message}`; çağrı yapılmaz.
-- `GET /status` → `{configured, month_spend_pct, user_quota_left}`; `ANTHROPIC_API_KEY` yoksa diğer uçlar 503
+- `GET /status` → `{configured, month_spend_pct, user_quota_left, models: {screenshot, chat}}` (yalnız model id'leri); `ANTHROPIC_API_KEY` yoksa diğer uçlar 503
   "assistant not configured" (site normal çalışır; anahtar hiçbir yanıtta/logda yok).
 - Tablolar (`init_db`): `fa_leagues`, `fa_teams`, `fa_roster`, `llm_usage`. `requirements.txt`: `anthropic`.
 - Testler: `tests/test_fantasy_assistant.py` (27: fiyat, %95/günlük/kota/ay dönüşü, isim eşleştirme, aday üretimi, 503,
