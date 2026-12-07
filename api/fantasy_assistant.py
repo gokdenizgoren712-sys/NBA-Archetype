@@ -99,7 +99,7 @@ def _call_llm(fn, *a):
     except llm.NotConfigured:
         raise HTTPException(503, "assistant not configured")
     except Exception as e:                      # noqa: BLE001 — SDK/ağ hatası; anahtar/ayrıntı sızdırma
-        log.warning("llm call failed: %s", type(e).__name__)
+        log.warning("llm call failed: %s", llm.describe_error(e))
         raise HTTPException(502, "The assistant is temporarily unavailable. Please try again shortly.")
 
 

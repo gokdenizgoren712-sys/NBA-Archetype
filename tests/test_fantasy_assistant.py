@@ -359,9 +359,10 @@ def test_chat_sends_compact_context_cached_system_low_effort_and_bills(client, m
     assert r.status_code == 200 and r.json()["answer"] == "Pick Free Agent One."
     kw = fake.calls[0]
     assert kw["model"] == SONNET and kw["output_config"]["effort"] == "low"
-    assert kw["system"][0]["cache_control"] == {"type": "ephemeral"}
+    assert kw["system"][-1]["cache_control"] == {"type": "ephemeral"} and kw["system"][-1]["text"].startswith("CONTEXT:\n")
     assert len(kw["messages"]) == llm.HISTORY_LIMIT + 1 and kw["messages"][-1]["role"] == "user"
-    ctx = json.loads(kw["messages"][-1]["content"].split("CONTEXT:\n")[1].split("\n\nQUESTION:")[0])
+    assert kw["messages"][-1]["content"] == "QUESTION: Best waiver pickup?"
+    ctx = json.loads(kw["system"][-1]["text"].split("CONTEXT:\n")[1])
     assert ctx["my_team"]["name"] == "Mine" and len(ctx["my_team"]["players"]) == 5
     names = {p["name"] for p in ctx["waiver_candidates"]}
     rostered = {"Nikola Jokić", "Jayson Tatum", "Anthony Davis", "Bam Adebayo", "Trae Young", "Luka Dončić", "Kevin Durant", "Devin Booker", "Jalen Brunson"}
@@ -403,3 +404,23 @@ def test_llm_failure_is_502_without_leaking_and_bills_nothing(client, monkeypatc
     assert r.status_code == 502 and "sk-test" not in r.text
     with DB.get_conn() as c:
         assert c.execute("SELECT COUNT(*) FROM llm_usage").fetchone()[0] == 0
+
+
+def test_describe_error_has_status_and_api_message_but_never_the_key():
+    class APIErr(Exception):
+        status_code = 400
+        body = {"type": "error", "error": {"type": "invalid_request_error", "message": "bad sk-test-secret-123 value"}}
+    s = llm.describe_error(APIErr("x"))
+    assert "status=400" in s and "invalid_request_error" in s and "bad" in s
+    assert "sk-test-secret-123" not in s and "sk-ant-abcdefghij" not in llm.describe_error(RuntimeError("sk-ant-abcdefghij"))
+
+
+def test_llm_failure_log_carries_status_without_key(client, monkeypatch, caplog):
+    class Err(Exception):
+        status_code = 529
+        body = {"error": {"type": "overloaded_error", "message": "Overloaded sk-test-secret-123"}}
+    use(monkeypatch, SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: (_ for _ in ()).throw(Err("x")))))
+    lid = seeded_league(client)
+    with caplog.at_level("WARNING", logger="fantasy_assistant"):
+        assert client.post("/api/fantasy-assistant/chat", json={"league_id": lid, "message": "hi"}).status_code == 502
+    assert "status=529" in caplog.text and "overloaded_error" in caplog.text and "sk-test-secret-123" not in caplog.text
