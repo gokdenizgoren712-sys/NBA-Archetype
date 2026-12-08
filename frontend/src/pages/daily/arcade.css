@@ -169,5 +169,5 @@
 .hr-pts { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 56px; text-align: right; }
 
 /* DP Duel */
-.dd-grid { display: grid; gap: 1px; font-size: 13px; line-height: 1.15; letter-spacing: 1px; }
-.dd-rivals li { align-items: start; }
+.du-grid { display: grid; gap: 1px; font-size: 13px; line-height: 1.15; letter-spacing: 1px; }
+.du-rivals li { align-items: start; }

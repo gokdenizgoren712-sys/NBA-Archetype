@@ -10,6 +10,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+- **M4 Deal or Dunk Showdown:** Deal or Dunk sayfasında "Showdown" sekmesi — 2–4 kişi aynı 26 kutuluk tahtayı eşzamanlı ve ayrı ayrı oynar (sunucu-otoriter; kapalı kutu değeri hiçbir görünümde yok). Rakipler yalnızca ilerlemeyi (faz/tur/açılan kutu sayısı/bitirdi mi) görür; herkes bitince ya da 8 dk dolunca (kalanlar otomatik oynatılır) herkesin son oyuncusu, değeri, yolu ve skoru açılır; en yüksek skor kazanır, eşitlik paylaşılır. Oda oyunu adı: `deal-showdown` (`src/arcade/deal_showdown.py`).
+- **Düzeltme:** M3 Duel'in `.dd-grid` CSS sınıfı Deal tahtasıyla çakışıyordu → `.du-grid` olarak yeniden adlandırıldı (Deal kutu ızgarası eski haline döndü).
+
 - **M3 Daily Player Duel:** Daily Player sayfasında "Duel" sekmesi — 2–4 kişi aynı gizli oyuncuyu ayrı ayrı arar (8 tahmin, toplam 4 dk). Kendi tahminlerin tam geri bildirimle, rakiplerinki yalnızca renk ızgarası olarak görünür (ad/değer/ok yok). Çözen = 9 − tahmin sayısı puan, eşitlikte önce çözen kazanır; ilk çözümden sonra kalanlara 20 sn. Cevap kartı oyun bitene dek hiçbir görünümde yok. Oda oyunu adı: `daily-duel` (`src/arcade/dp_duel.py`).
 
 - **M2 Higher/Lower Race:** Higher/Lower sayfasında "Race" sekmesi — 2–4 kişi aynı 10 turluk zinciri aynı anda oynar (12 sn/tur). Doğru = 100 puan + hız bonusu (en çok 50). Başkalarının seçimi ve doğru cevap/değerler tur açılana dek istemciye gitmez; süre ve puan sunucuda. Bağlantısız oyuncu turu bekletmez. Oda oyunu adı: `hl-race` (`src/arcade/hl_race.py`).

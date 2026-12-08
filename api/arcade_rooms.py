@@ -24,6 +24,7 @@ if str(ROOT) not in sys.path:
 
 from src.arcade import rooms as rm  # noqa: E402
 from src.arcade.draft import ChemistryDraft  # noqa: E402
+from src.arcade.deal_showdown import DealShowdown  # noqa: E402
 from src.arcade.dp_duel import DPDuel  # noqa: E402
 from src.arcade.hl_race import HLRace  # noqa: E402
 
@@ -52,7 +53,14 @@ def _dp_source():
 
 
 rm.DRIVERS["hl-race"] = HLRace(_hl_source)
+def _deal_source():
+    """Deal or Dunk Showdown havuzu: günlük Deal ile aynı havuz. Testlerde monkeypatch edilir."""
+    from . import arcade as _arcade
+    return _arcade.deal_pool()
+
+
 rm.DRIVERS["daily-duel"] = DPDuel(_dp_source)
+rm.DRIVERS["deal-showdown"] = DealShowdown(_deal_source)
 MANAGER = rm.Manager()
 CONNS: dict[str, dict[str, WebSocket]] = {}          # oda kodu -> {token: ws}
 MAX_FRAME = 4000

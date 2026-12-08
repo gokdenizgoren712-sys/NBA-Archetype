@@ -107,14 +107,14 @@ function Board({ room, send, msLeft }) {
       )}
       {!finished && !done && <div className="dp-mystery"><PlayerCard size="sm" interactive={false} hidden player={{}} /><p className="hl-hint">Who is this player-season?</p></div>}
 
-      <ol className="hr-board dd-rivals" aria-label="Scoreboard">
+      <ol className="hr-board du-rivals" aria-label="Scoreboard">
         {room.players.map((p) => {
           const o = g.others[p.pid];
           const win = g.winner?.includes(p.pid);
           return (
             <li key={p.pid} className={win ? "win" : ""}>
               <strong>{win ? "👑 " : ""}{names[p.pid]}{p.pid === room.you ? " (you)" : ""}{p.connected ? "" : " · offline"}</strong>
-              <span className="dd-grid" aria-label={p.pid === room.you ? "Your guesses" : `${names[p.pid]}'s guess colors`}>
+              <span className="du-grid" aria-label={p.pid === room.you ? "Your guesses" : `${names[p.pid]}'s guess colors`}>
                 {(p.pid === room.you ? g.me.map((r) => COLS.map(([k]) => r.cells[k].state)) : o?.grid || []).map((row, i) => <span key={i}>{row.map((s) => SQ[s]).join("")}</span>)}
               </span>
               <span className="hr-pts">{g.scores[p.pid] || 0}</span>

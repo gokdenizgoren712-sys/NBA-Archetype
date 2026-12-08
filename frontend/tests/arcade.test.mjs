@@ -137,3 +137,13 @@ test("DP Duel: yalnız guess niyeti; rakipler renk ızgarası (durum), ad/değer
   const dp = readFileSync(new URL("../src/pages/daily/DailyPlayer.jsx", import.meta.url), "utf8");
   assert.match(dp, /codeFromSearch/);
 });
+
+test("Deal Showdown: yalnız niyet gönderir, kapalı kutu değeri istemcide hesaplanmaz; M3 CSS sınıfı Deal ızgarasıyla çakışmaz", () => {
+  const src = readFileSync(new URL("../src/pages/daily/DealShowdown.jsx", import.meta.url), "utf8");
+  assert.match(src, /a, box/);
+  assert.doesNotMatch(src, /Math\.random|overall_score\s*\*/);
+  const css = readFileSync(new URL("../src/pages/daily/arcade.css", import.meta.url), "utf8");
+  assert.equal((css.match(/^\.dd-grid \{/gm) || []).length, 1);   // Deal tahtası sınıfı tek tanım
+  const dd = readFileSync(new URL("../src/pages/daily/DealOrDunk.jsx", import.meta.url), "utf8");
+  assert.match(dd, /codeFromSearch/);
+});
