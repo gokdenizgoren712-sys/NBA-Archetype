@@ -26,6 +26,10 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 - **M2 Higher/Lower Race:** Higher/Lower sayfasında "Race" sekmesi — 2–4 kişi aynı 10 turluk zinciri aynı anda oynar (12 sn/tur). Doğru = 100 puan + hız bonusu (en çok 50). Başkalarının seçimi ve doğru cevap/değerler tur açılana dek istemciye gitmez; süre ve puan sunucuda. Bağlantısız oyuncu turu bekletmez. Oda oyunu adı: `hl-race` (`src/arcade/hl_race.py`).
 
+## v2.6.1 — 2026-12-08 (main'e çıktı)
+
+### Düzeltildi
+- Oyun sayfaları kaymıyordu (kabuk `<main>` overflow-hidden): `arcade.css`'e `main.pa-grid:has(> .ax) { overflow-y: auto; }`. Sürüm branch'inde yapıldı.
 
 ## v2.6.0 — 2026-12-08 (main'e çıktı)
 

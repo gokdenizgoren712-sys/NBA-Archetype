@@ -1,4 +1,7 @@
 /* Arcade — günlük oyunlar ortak stil (Higher/Lower, Chemistry, Daily Player, Deal or Dunk). */
+/* Kabuktaki <main> overflow-hidden (sayfalar kendi kaydırmasını yönetir); oyun sayfaları
+   doğrudan .ax ile başladığı için kaydırmayı main'e veriyoruz — yoksa içerik kesiliyordu. */
+main.pa-grid:has(> .ax) { overflow-y: auto; }
 .ax { max-width: 1120px; margin: 0 auto; padding: 20px 16px 64px; color: var(--text-primary); }
 .ax-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .ax-eyebrow { font: 600 11px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .14em; color: var(--text-muted); text-transform: uppercase; margin: 0 0 6px; }
