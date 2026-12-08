@@ -943,7 +943,27 @@ def _load_affinity() -> pd.DataFrame:
     return pd.read_parquet(p) if p.exists() else pd.DataFrame()
 
 
+_AFF_BUSY = threading.local()
+
+
 def _blended_affinity_matrix() -> tuple[pd.DataFrame, dict]:
+    """Önbellekli + yeniden-giriş korumalı sarmalayıcı. Eskiden her çağrı 2000 lineup'ı iterrows ile
+    yeniden tarıyordu VE döngü vardı: blended -> _load_lineups_with_archs -> _load_real_lineups
+    -> _affinity_or_none -> blended ... (RecursionError `except Exception: pass` içinde yutuluyor,
+    her seviye tekrar çalıştığı için soğuk istek dakikalarca sürüyordu — Chemistry 524'ü).
+    İçerideki (lineup fit_score hesabı) çağrı sade PRIOR alır; dışarıdaki tam harman önbelleğe girer."""
+    if getattr(_AFF_BUSY, "on", False):
+        from roles import AFFINITY_MATRIX as _PRIOR
+        return _PRIOR.copy(), {}
+    _AFF_BUSY.on = True
+    try:
+        return _blended_affinity_cached()
+    finally:
+        _AFF_BUSY.on = False
+
+
+@lru_cache(maxsize=1)
+def _blended_affinity_cached() -> tuple[pd.DataFrame, dict]:
     """PRIOR (roles.AFFINITY_MATRIX, elle yazılmış) + ham empirik'in (_load_affinity())
     adaptif-alpha harmanı — /api/affinity endpoint'iyle TEK KAYNAK.
 
@@ -1156,6 +1176,7 @@ def clear_cache(_user=Depends(_require_admin_early)):
     _load_lineup_compat.cache_clear()
     _load_lineup_compat_positional.cache_clear()
     _load_affinity.cache_clear()
+    _blended_affinity_cached.cache_clear()
     _load_historical.cache_clear()
     _load_hist_base_stats.cache_clear()
     _load_real_lineups.cache_clear()

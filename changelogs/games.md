@@ -58,3 +58,6 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - Daily Player: boy ve modifier yalnızca 2013-14+ sezon dosyalarında var; peak sezonu 2013 öncesi olan oyuncularda
   (havuzun ~%50'si boy, ~%67'si modifier) bu iki sütun "no data" çıkar. Eski token tekrar kullanılarak ek tahmin
   denenebilir (sunucu durumsuz). İlk istek soğuk kayıt kurulumu nedeniyle ~4 sn.
+
+## [Yayınlanmamış] — Chemistry canlı donma düzeltmesi
+- Chemistry (günlük) ilk istekte dakikalarca sürüp 524/500 veriyordu: `_blended_affinity_matrix` → `_load_lineups_with_archs` → `_load_real_lineups` → `_affinity_or_none` döngüsü (RecursionError `except` içinde yutuluyordu, her seviye tekrar çalışıyordu). Yeniden-giriş koruması + sonucun önbelleğe alınması eklendi; soğuk ilk istek ~2.5 sn, sonrası anlık. Etkilediği diğer yerler: Deal Lineup, Lineups sayfası, /api/affinity (hepsi aynı fonksiyon).

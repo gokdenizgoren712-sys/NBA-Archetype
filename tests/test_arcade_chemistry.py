@@ -177,3 +177,19 @@ def test_api_practice_unlimited_and_leaderboards(api):
     assert allt["mode"] == "practice" and allt["entries"][0]["username"] == "deniz"
     assert c.get("/api/arcade/leaderboard", params={"game": "chemistry", "mode": "endless"}).status_code == 422
     assert c.post("/api/arcade/runs", json={"game": "chemistry", "mode": "daily", "picks": []}).status_code == 422
+
+
+def test_affinity_or_none_no_recursion_and_cached():
+    """Regresyon: blended -> lineups_with_archs -> real_lineups -> _affinity_or_none döngüsü soğuk isteği dakikalarca
+    kilitliyordu (Chemistry 524). Artık saniyeler içinde biter ve ikinci çağrı önbellekten gelir."""
+    import time
+    import api.main as m
+    m._blended_affinity_cached.cache_clear()
+    t = time.time()
+    a = m._affinity_or_none()
+    cold = time.time() - t
+    t = time.time()
+    b = m._affinity_or_none()
+    assert cold < 15
+    assert time.time() - t < 0.05
+    assert a is b
