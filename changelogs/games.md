@@ -10,6 +10,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+- **Predictions (veri destekli):** `/basketball/game/predictions` — MVP Ladder (top 10, günlük snapshot ile ▲/▼), All-Star (Doğu/Batı, 2 guard + 3 forvet + 7 yedek), All-NBA 1./2./3. takım, DPOY/ROY/6MOY/MIP mini merdivenleri. Skor ağırlıkları tek dosyada (`config/predictions.py`); 65 maç kuralı sabit eşik değil, "kalan maçla ulaşılabilir mi" projeksiyonu; havuz eşikleri takımların oynadığı maça göre ölçeklenir. Endpoint'ler `/api/predictions/{mvp|all-star|all-nba|awards}`, günlük cache.
+
 ## v2.5.2 — 2026-12-08 (main'e çıktı)
 
 ### Değişti — Oyunlarda gerçek PlayerCard

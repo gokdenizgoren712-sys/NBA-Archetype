@@ -158,6 +158,8 @@ from .arcade import router as _arcade_router
 app.include_router(_arcade_router)
 from .arcade_rooms import router as _arcade_rooms_router  # noqa: E402  (çok oyunculu odalar — M0)
 app.include_router(_arcade_rooms_router)
+from .predictions import router as _predictions_router  # noqa: E402  (Predictions — veri destekli MVP/All-Star/All-NBA)
+app.include_router(_predictions_router)
 
 # Guess — sezon öncesi tahmin odaları (link ile paylaşım) — api/guess.py
 from .guess import router as _guess_router

@@ -150,6 +150,16 @@ def init_db():
         );
         UPDATE arcade_rooms SET state = 'abandoned' WHERE state IN ('lobby', 'playing', 'round_reveal');
 
+        -- Predictions: MVP merdiveni günlük anlık görüntü (yükselen/düşen oklar için). api/predictions.py.
+        CREATE TABLE IF NOT EXISTS prediction_snapshots (
+            kind         TEXT NOT NULL,
+            season       TEXT NOT NULL,
+            day          TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            created_at   TEXT DEFAULT (datetime('now')),
+            PRIMARY KEY (kind, season, day)
+        );
+
         -- Deal or Dunk oturumları (api/arcade.py): kutu içerikleri ve durum SUNUCUDA. Misafir = user_id NULL, id rastgele
         -- bir sır (istemci yalnızca bunu tutar). Girişli günlük oyun için (user_id, game, key) tek oturum.
         CREATE TABLE IF NOT EXISTS deal_sessions (
