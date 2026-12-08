@@ -177,3 +177,18 @@ def test_api_practice_unlimited_and_leaderboards(api):
     assert allt["mode"] == "practice" and allt["entries"][0]["username"] == "deniz"
     assert c.get("/api/arcade/leaderboard", params={"game": "chemistry", "mode": "endless"}).status_code == 422
     assert c.post("/api/arcade/runs", json={"game": "chemistry", "mode": "daily", "picks": []}).status_code == 422
+
+
+def test_min_gp_scales_early_season():
+    # Aralık: takımlar ~22 maç oynamışken 35 maç şartı havuzu boşaltıyordu (canlı 500, 2026-12-08)
+    assert ch.min_gp(pd.Series([22, 10, 5])) == 9
+    assert ch.min_gp(pd.Series([82, 40])) == ch.MIN_GP
+    assert ch.min_gp(pd.Series([3])) == 1
+
+
+def test_early_season_table_builds_puzzle():
+    rs = np.random.default_rng(0)
+    archs = ["Engine", "Spacer", "Anchor", "Finisher", "Hub", "Stopper", "Force", "Creator"]
+    rows = [{"PLAYER_NAME": f"P{i}", "TEAM_ABBREVIATION": "AAA", "GP": int(rs.integers(12, 23)), "MIN": 28.0,
+             "primary_arch": archs[i % len(archs)], "overall_score": float(rs.random())} for i in range(40)]
+    assert len(ch.eligible(pd.DataFrame(rows))) >= ch.POOL_SIZE

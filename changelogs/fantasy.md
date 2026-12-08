@@ -12,6 +12,32 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.5.1 — 2026-12-08 (main'e çıktı)
+
+### Eklendi — Davet linkinde giriş sonrası dönüş
+- Mevcut `?next=` mekanizması (Login/Register/GoogleSignIn, `lib/safeNext.js` — yalnız site-içi yol; `//`, `/\`, şema, kontrol
+  karakteri reddedilir) kullanıldı, yeni mekanizma yazılmadı. Asistan sayfasındaki "Sign in" artık
+  `/login?next=/basketball/fantasy/league-assistant?join=KOD` açar (`assistantNext`; kod yalnız `[A-Za-z0-9_-]{6,64}` ise eklenir);
+  girişten sonra sayfa kodla açılır ve otomatik katılır. `SignInPrompt`'a opsiyonel `next` eklendi. Node +1 test.
+
+### Eklendi — Paylaşılan lig (Fantasy Assistant)
+- **Üyelik**: `fa_league_members` (league_id, user_id, role owner|member, my_team_id, joined_at). Lig oluşturan owner. Davet kodu
+  (`fa_leagues.invite_code`, 12 karakter ~72 bit, `secrets.token_urlsafe`): `POST /leagues/join {code}` (idempotent; geçersiz/iptal
+  → 404; lig başı 20 üye), `POST /leagues/{id}/invite` (yeni kod, eskisi anında geçersiz), `DELETE …/invite` (iptal). Kodu yalnız owner
+  görür. `GET /leagues` üye olunan ligleri `role` + `my_team_id` ile döner; `GET /leagues/{id}` `members` (yalnız username) döner.
+- **Ortak kadrolar**: her üye takım ekleyebilir/güncelleyebilir (ekran görüntüsü → taslak → onay); `fa_teams.updated_by/updated_at`
+  ("updated 2 days ago by X"). Lig silme, takım silme, davet yönetimi yalnız owner (üyeye 403); üye olmayana her uçta 404.
+- **is_mine artık ÜYE başına**: `PUT /leagues/{id}/my-team {team_id|null}` ve `PUT …/team` içindeki `is_mine` (= sahiplen). Bir takım
+  tek üyeye ait; başkasındaysa 409 ve hiçbir şey kaydedilmez. Sahiplenen takım silinirse bırakılır.
+- **Chat kişisel**: "benim takımım" = o üyenin `my_team_id`'si (seçmediyse 409 + "Pick which team is yours first"); geçmiş istemcide,
+  kullanıcıya özel (sunucuda ortak sohbet yok). Waiver havuzu tüm kadrolardan. Kota/bütçe soran/yükleyen KİŞİYE (değişmedi).
+- **Migration** (`init_db`, idempotent): mevcut ligler için owner üyeliği + `is_mine` → `my_team_id` (yalnız üyeliği olmayan ligler;
+  tekrar çalıştırmak kullanıcının sonraki seçimini ezmez). Eski `fa_teams.is_mine` sütunu artık okunmuyor (geri dönüş için duruyor).
+- **Frontend**: "Invite — copy link" / yeni link / kapat (owner), üye listesi, takım kartında "updated … by X", "This is my team" /
+  "Not my team" üye bazında, başkasının takımı kartta kullanıcı adıyla; `?join=KOD` linkiyle gelen girişsiz kullanıcı giriş sonrası
+  otomatik katılır (kod sessionStorage'da, URL'den temizlenir). Testler: pytest +8 (üye olmayan, kodla katılım, iptal/yenileme,
+  iki üye ayrı sohbet, sahiplenme çakışması, owner-only, migration), node +3.
+
 ## v2.5.0 — 2026-12-08 (main'e çıktı)
 
 ### Eklendi

@@ -10,6 +10,7 @@ kişi başı kota). Görseller SAKLANMAZ. ANTHROPIC_API_KEY yoksa /status dış�
 from __future__ import annotations
 
 import logging
+import secrets
 import sys
 from pathlib import Path
 from typing import Optional
@@ -35,6 +36,8 @@ router = APIRouter(prefix="/api/fantasy-assistant", tags=["Fantasy Assistant"])
 RETRY_BELOW = 0.70        # Haiku eşleşme oranı bunun altındaysa aynı görsel bir kez Sonnet'le denenir
 MAX_TEAMS_PER_LEAGUE = 20
 MAX_PLAYERS_PER_TEAM = 30
+MAX_MEMBERS_PER_LEAGUE = 20
+MAX_OWNED_LEAGUES = 10
 OTHER_TEAM_TOP = 8        # modele giden her rakipten en iyi N oyuncu
 UNREADABLE_MSG = "Couldn't read this screenshot — try a sharper, full-screen capture of the roster page."
 PLATFORMS = ("espn", "yahoo", "sleeper", "other")
@@ -60,20 +63,52 @@ def _index(df) -> NameIndex:
     return NameIndex(zip(df["PLAYER_ID"], df["PLAYER_NAME"]))
 
 
-def _own_league(conn, league_id: int, user) -> dict:
-    row = conn.execute("SELECT * FROM fa_leagues WHERE id=? AND user_id=?", (league_id, _uid(user))).fetchone()
+def _league(conn, league_id: int, user) -> dict:
+    """Üyelik zorunlu: üye olmayan (ya da olmayan lig) → 404, varlık sızdırılmaz. Dönen dict: lig + role + my_team_id."""
+    row = conn.execute(
+        "SELECT l.*, m.role AS role, m.my_team_id AS my_team_id FROM fa_leagues l "
+        "JOIN fa_league_members m ON m.league_id = l.id AND m.user_id = ? WHERE l.id = ?",
+        (_uid(user), league_id)).fetchone()
     if not row:
         raise HTTPException(404, "League not found")
     return dict(row)
 
 
-def _teams(conn, league_id: int) -> list[dict]:
+def _owner_league(conn, league_id: int, user) -> dict:
+    lg = _league(conn, league_id, user)
+    if lg["role"] != "owner":
+        raise HTTPException(403, "Only the league owner can do this")
+    return lg
+
+
+def _iso(ts):
+    """SQLite 'YYYY-MM-DD HH:MM:SS' (UTC) → ISO-8601 Z (istemci 'x days ago' hesaplar)."""
+    return ts.replace(" ", "T") + "Z" if ts else None
+
+
+def _new_code() -> str:
+    return secrets.token_urlsafe(9)          # 12 karakter, ~72 bit
+
+
+def _teams(conn, league_id: int, my_team_id: Optional[int] = None) -> list[dict]:
+    claims = {}
+    for r in conn.execute("SELECT m.my_team_id AS tid, u.username AS username FROM fa_league_members m "
+                          "JOIN users u ON u.id = m.user_id WHERE m.league_id=? AND m.my_team_id IS NOT NULL", (league_id,)):
+        claims[r["tid"]] = r["username"]
     teams = []
-    for t in conn.execute("SELECT * FROM fa_teams WHERE league_id=? ORDER BY id", (league_id,)).fetchall():
+    for t in conn.execute("SELECT t.*, u.username AS updater FROM fa_teams t LEFT JOIN users u ON u.id = t.updated_by "
+                          "WHERE t.league_id=? ORDER BY t.id", (league_id,)).fetchall():
         pl = conn.execute("SELECT raw_name, player_id FROM fa_roster WHERE team_id=? ORDER BY id", (t["id"],)).fetchall()
-        teams.append({"id": t["id"], "name": t["name"], "is_mine": bool(t["is_mine"]),
+        teams.append({"id": t["id"], "name": t["name"], "is_mine": t["id"] == my_team_id,
+                      "claimed_by": claims.get(t["id"]), "updated_by": t["updater"], "updated_at": _iso(t["updated_at"]),
                       "players": [{"raw_name": r["raw_name"], "player_id": r["player_id"]} for r in pl]})
     return teams
+
+
+def _members(conn, league_id: int) -> list[dict]:
+    rows = conn.execute("SELECT m.user_id, m.role, m.my_team_id, m.joined_at, u.username FROM fa_league_members m "
+                        "JOIN users u ON u.id = m.user_id WHERE m.league_id=? ORDER BY m.role='owner' DESC, m.joined_at", (league_id,)).fetchall()
+    return [{"username": r["username"], "role": r["role"], "my_team_id": r["my_team_id"], "joined_at": _iso(r["joined_at"])} for r in rows]
 
 
 def _sniff(data: bytes) -> Optional[str]:
@@ -131,41 +166,122 @@ class LeagueBody(BaseModel):
     scoring: str = Field("9-cat", max_length=30)
 
 
+def _league_out(lg: dict) -> dict:
+    return {"id": lg["id"], "name": lg["name"], "platform": lg["platform"], "scoring": lg["scoring"],
+            "role": lg["role"], "my_team_id": lg["my_team_id"]}
+
+
 @router.post("/leagues")
 def create_league(body: LeagueBody, user=Depends(get_current_user)):
     _require_configured()
     plat = body.platform.lower() if body.platform.lower() in PLATFORMS else "other"
     with get_conn() as conn:
-        n = conn.execute("SELECT COUNT(*) FROM fa_leagues WHERE user_id=?", (_uid(user),)).fetchone()[0]
-        if n >= 10:
-            raise HTTPException(409, "You can keep up to 10 leagues")
-        cur = conn.execute("INSERT INTO fa_leagues (user_id,name,platform,scoring) VALUES (?,?,?,?)",
-                           (_uid(user), body.name.strip(), plat, body.scoring.strip()))
+        n = conn.execute("SELECT COUNT(*) FROM fa_league_members WHERE user_id=? AND role='owner'", (_uid(user),)).fetchone()[0]
+        if n >= MAX_OWNED_LEAGUES:
+            raise HTTPException(409, f"You can own up to {MAX_OWNED_LEAGUES} leagues")
+        cur = conn.execute("INSERT INTO fa_leagues (user_id,name,platform,scoring,invite_code) VALUES (?,?,?,?,?)",
+                           (_uid(user), body.name.strip(), plat, body.scoring.strip(), _new_code()))
+        conn.execute("INSERT INTO fa_league_members (league_id,user_id,role) VALUES (?,?,'owner')", (cur.lastrowid, _uid(user)))
         conn.commit()
-        return {"id": cur.lastrowid, "name": body.name.strip(), "platform": plat, "scoring": body.scoring.strip()}
+        return _league_out(_league(conn, cur.lastrowid, user))
 
 
 @router.get("/leagues")
 def list_leagues(user=Depends(get_current_user)):
     _require_configured()
     with get_conn() as conn:
-        rows = conn.execute("SELECT id,name,platform,scoring FROM fa_leagues WHERE user_id=? ORDER BY id DESC", (_uid(user),)).fetchall()
+        rows = conn.execute(
+            "SELECT l.id,l.name,l.platform,l.scoring,m.role,m.my_team_id FROM fa_leagues l "
+            "JOIN fa_league_members m ON m.league_id=l.id WHERE m.user_id=? ORDER BY l.id DESC", (_uid(user),)).fetchall()
         return {"leagues": [dict(r) for r in rows]}
+
+
+class JoinBody(BaseModel):
+    code: str = Field(..., min_length=1, max_length=64)
+
+
+@router.post("/leagues/join")
+def join_league(body: JoinBody, user=Depends(get_current_user)):
+    """Davet koduyla katıl. Kod geçersiz/iptal → 404. Zaten üyeyse idempotent (aynı lig döner)."""
+    _require_configured()
+    code = body.code.strip()
+    with get_conn() as conn:
+        row = conn.execute("SELECT id FROM fa_leagues WHERE invite_code=?", (code,)).fetchone() if code else None
+        if not row:
+            raise HTTPException(404, "This invite link isn't valid anymore. Ask the league owner for a new one.")
+        lid = row["id"]
+        if not conn.execute("SELECT 1 FROM fa_league_members WHERE league_id=? AND user_id=?", (lid, _uid(user))).fetchone():
+            if conn.execute("SELECT COUNT(*) FROM fa_league_members WHERE league_id=?", (lid,)).fetchone()[0] >= MAX_MEMBERS_PER_LEAGUE:
+                raise HTTPException(409, f"This league is full ({MAX_MEMBERS_PER_LEAGUE} members)")
+            conn.execute("INSERT INTO fa_league_members (league_id,user_id,role) VALUES (?,?,'member')", (lid, _uid(user)))
+            conn.commit()
+        return _league_out(_league(conn, lid, user))
 
 
 @router.get("/leagues/{league_id}")
 def get_league(league_id: int, user=Depends(get_current_user)):
     _require_configured()
     with get_conn() as conn:
-        lg = _own_league(conn, league_id, user)
-        return {"league": {k: lg[k] for k in ("id", "name", "platform", "scoring")}, "teams": _teams(conn, league_id)}
+        lg = _league(conn, league_id, user)
+        out = {"league": _league_out(lg), "teams": _teams(conn, league_id, lg["my_team_id"]), "members": _members(conn, league_id)}
+        if lg["role"] == "owner":
+            out["league"]["invite_code"] = lg["invite_code"]            # yalnız sahip görür
+        return out
+
+
+@router.post("/leagues/{league_id}/invite")
+def rotate_invite(league_id: int, user=Depends(get_current_user)):
+    """Sahip: yeni davet kodu üretir (eskisi anında geçersiz)."""
+    _require_configured()
+    with get_conn() as conn:
+        _owner_league(conn, league_id, user)
+        code = _new_code()
+        conn.execute("UPDATE fa_leagues SET invite_code=? WHERE id=?", (code, league_id))
+        conn.commit()
+        return {"invite_code": code}
+
+
+@router.delete("/leagues/{league_id}/invite")
+def revoke_invite(league_id: int, user=Depends(get_current_user)):
+    _require_configured()
+    with get_conn() as conn:
+        _owner_league(conn, league_id, user)
+        conn.execute("UPDATE fa_leagues SET invite_code=NULL WHERE id=?", (league_id,))
+        conn.commit()
+        return {"invite_code": None}
+
+
+class MyTeamBody(BaseModel):
+    team_id: Optional[int] = None
+
+
+def _claim(conn, league_id: int, uid: int, team_id: Optional[int]) -> None:
+    """Üyenin takımını ayarla (None = bırak). Takım başka üyedeyse 409; bu lige ait olmalı."""
+    if team_id is not None:
+        if not conn.execute("SELECT 1 FROM fa_teams WHERE id=? AND league_id=?", (team_id, league_id)).fetchone():
+            raise HTTPException(404, "Team not found")
+        other = conn.execute("SELECT u.username FROM fa_league_members m JOIN users u ON u.id=m.user_id "
+                             "WHERE m.league_id=? AND m.my_team_id=? AND m.user_id<>?", (league_id, team_id, uid)).fetchone()
+        if other:
+            raise HTTPException(409, f"This team already belongs to {other['username']}")
+    conn.execute("UPDATE fa_league_members SET my_team_id=? WHERE league_id=? AND user_id=?", (team_id, league_id, uid))
+
+
+@router.put("/leagues/{league_id}/my-team")
+def set_my_team(league_id: int, body: MyTeamBody, user=Depends(get_current_user)):
+    _require_configured()
+    with get_conn() as conn:
+        _league(conn, league_id, user)
+        _claim(conn, league_id, _uid(user), body.team_id)
+        conn.commit()
+        return {"my_team_id": body.team_id, "teams": _teams(conn, league_id, body.team_id)}
 
 
 @router.delete("/leagues/{league_id}")
 def delete_league(league_id: int, user=Depends(get_current_user)):
     _require_configured()
     with get_conn() as conn:
-        _own_league(conn, league_id, user)
+        _owner_league(conn, league_id, user)
         conn.execute("DELETE FROM fa_leagues WHERE id=?", (league_id,))
         conn.commit()
     return {"ok": True}
@@ -196,7 +312,7 @@ def screenshot(league_id: int = Form(...), file: UploadFile = File(...), user=De
 def _screenshot_sync(league_id: int, data: bytes, media: str, user) -> dict:
     uid = _uid(user)
     with get_conn() as conn:
-        lg = _own_league(conn, league_id, user)
+        lg = _league(conn, league_id, user)
         _gate(conn, uid, "screenshot")
         index = _index(_pool_df(lg["scoring"]))
         client = _call_llm(llm.get_client)
@@ -239,8 +355,9 @@ def save_team(league_id: int, body: TeamBody, user=Depends(get_current_user)):
     """Onaylanmış/düzeltilmiş kadro. team_id (ya da aynı adlı takım) varsa kadrosu değiştirilir, yoksa eklenir.
     player_id verilmemişse sunucu isimden yeniden eşler; havuzda olmayan id reddedilir."""
     _require_configured()
+    uid = _uid(user)
     with get_conn() as conn:
-        lg = _own_league(conn, league_id, user)
+        lg = _league(conn, league_id, user)
         df = _pool_df(lg["scoring"])
         valid, index = set(int(i) for i in df["PLAYER_ID"]), _index(df)
         rows, seen = [], set()
@@ -266,27 +383,34 @@ def save_team(league_id: int, body: TeamBody, user=Depends(get_current_user)):
             n = conn.execute("SELECT COUNT(*) FROM fa_teams WHERE league_id=?", (league_id,)).fetchone()[0]
             if n >= MAX_TEAMS_PER_LEAGUE:
                 raise HTTPException(409, f"A league can have up to {MAX_TEAMS_PER_LEAGUE} teams")
-            tid = conn.execute("INSERT INTO fa_teams (league_id,name,is_mine) VALUES (?,?,0)", (league_id, body.name.strip())).lastrowid
+            tid = conn.execute("INSERT INTO fa_teams (league_id,name,updated_by,updated_at) VALUES (?,?,?,datetime('now'))",
+                               (league_id, body.name.strip(), uid)).lastrowid
         else:
             tid = team["id"]
-            conn.execute("UPDATE fa_teams SET name=? WHERE id=?", (body.name.strip(), tid))
+            conn.execute("UPDATE fa_teams SET name=?, updated_by=?, updated_at=datetime('now') WHERE id=?", (body.name.strip(), uid, tid))
             conn.execute("DELETE FROM fa_roster WHERE team_id=?", (tid,))
+        mine = lg["my_team_id"]
         if body.is_mine:
-            conn.execute("UPDATE fa_teams SET is_mine=0 WHERE league_id=?", (league_id,))
-        conn.execute("UPDATE fa_teams SET is_mine=? WHERE id=?", (1 if body.is_mine else 0, tid))
+            _claim(conn, league_id, uid, tid)                  # başkasına aitse 409 (hiçbir şey kaydedilmez)
+            mine = tid
+        elif mine == tid:
+            _claim(conn, league_id, uid, None)
+            mine = None
         conn.executemany("INSERT INTO fa_roster (team_id,raw_name,player_id) VALUES (?,?,?)", [(tid, r, p) for r, p in rows])
         conn.commit()
-        return {"team_id": tid, "teams": _teams(conn, league_id)}
+        return {"team_id": tid, "my_team_id": mine, "teams": _teams(conn, league_id, mine)}
 
 
 @router.delete("/leagues/{league_id}/teams/{team_id}")
 def delete_team(league_id: int, team_id: int, user=Depends(get_current_user)):
     _require_configured()
     with get_conn() as conn:
-        _own_league(conn, league_id, user)
+        lg = _owner_league(conn, league_id, user)
+        conn.execute("UPDATE fa_league_members SET my_team_id=NULL WHERE league_id=? AND my_team_id=?", (league_id, team_id))
         conn.execute("DELETE FROM fa_teams WHERE id=? AND league_id=?", (team_id, league_id))
         conn.commit()
-        return {"teams": _teams(conn, league_id)}
+        mine = conn.execute("SELECT my_team_id FROM fa_league_members WHERE league_id=? AND user_id=?", (league_id, _uid(user))).fetchone()[0]
+        return {"teams": _teams(conn, league_id, mine)}
 
 
 # ── Sohbet ──────────────────────────────────────────────────────────────────
@@ -310,7 +434,7 @@ def build_context(df, lg: dict, teams: list[dict], ideas_fn=None) -> dict:
     names = {t["id"]: t["name"] for t in teams}
     mine = next((t for t in teams if t["is_mine"]), None)
     if mine is None:
-        raise HTTPException(409, "Mark one of your teams as yours first")
+        raise HTTPException(409, "Pick which team is yours first (\"This is my team\")")
     ideas = None
     if ideas_fn and len(teams) >= 2:
         try:
@@ -353,10 +477,10 @@ def chat(body: ChatBody, user=Depends(get_current_user)):
     _require_configured()
     uid = _uid(user)
     with get_conn() as conn:
-        lg = _own_league(conn, body.league_id, user)
+        lg = _league(conn, body.league_id, user)
         _gate(conn, uid, "chat")
         df = _pool_df(lg["scoring"])
-        ctx = build_context(df, lg, _teams(conn, body.league_id), _ideas_fn(df, lg["scoring"]))
+        ctx = build_context(df, lg, _teams(conn, body.league_id, lg["my_team_id"]), _ideas_fn(df, lg["scoring"]))
         client = _call_llm(llm.get_client)
         answer, resp = _call_llm(llm.chat_answer, client, ctx, body.message.strip(), [m.model_dump() for m in body.history])
         _bill(conn, uid, "chat", SONNET, resp)

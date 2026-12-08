@@ -34,11 +34,18 @@ CLASH_FRAC = 0.7           # distractor'ların çekirdekle aynı arketipten seç
 _SPLIT = None
 
 
+def min_gp(gp: pd.Series) -> int:
+    """Sezon içi GP eşiği: tam sezonda MIN_GP, sezon başında takımların oynadığı maçla ölçekli.
+    Sabit 35 maç Aralık'ta güncel sezonun havuzunu boşaltıyordu (en çok ~22 maç; canlıda 500, 2026-12-08)."""
+    top = float(gp.max()) if len(gp) else 0.0
+    return int(max(1, min(MIN_GP, round(top * MIN_GP / 82))))
+
+
 def eligible(table: pd.DataFrame) -> pd.DataFrame:
     """Tek sezon tablosundan aday havuzu: yeterli GP/MIN, çok takımlı toplam satırı yok, adı tekil, arketipi dolu."""
     d = table.copy()
     if "GP" in d:
-        d = d[d["GP"] >= MIN_GP]
+        d = d[d["GP"] >= min_gp(d["GP"])]
     if "MIN" in d:
         d = d[d["MIN"] >= MIN_MPG]
     if "TEAM_ABBREVIATION" in d:

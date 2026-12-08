@@ -238,7 +238,9 @@ def chem_source(mode: str, key: str):
     if mode == "daily":
         try:
             from . import main as m
-            return m._load_scores(), m._affinity_or_none(), season_data.current_season()
+            table = m._load_scores()
+            if len(ch.eligible(table)) >= ch.POOL_SIZE:   # yetersiz havuzda 500 yerine tarihsel yedek
+                return table, m._affinity_or_none(), season_data.current_season()
         except Exception:
             pass                                # güncel sezon dosyası yoksa tarihsel yedeğe düş
     hist_p = ROOT / "data" / "historical__labeled.parquet"
