@@ -14,6 +14,26 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## v2.5.1 — 2026-12-08 (main'e çıktı)
 
+### Değişti — Asistan takasları: kabul edilebilirlik + serbest takas soruları
+- **Kök neden**: model yalnız önceden hesaplanmış `trade_candidates` görüyordu ve öneriler rakibin kabulünü hesaba katmıyordu.
+- **Yeni takas motoru** (`src/fantasy_assistant/trades.py`, `TradeDesk`): her takas İKİ TARAFIN gözünden değerlendirilir. Birim = VOR
+  (yedek seviyesi gerçek lig boyutuna göre: 12 takım × 13), `STAR_EXP=1.5` yıldız primi HER İKİ taraf için; rakip kendi gözünden
+  kazanır/kaybeder. İhtiyaç ayarı (çarpan 0.92–1.10): kategori formatında takımın kategori toplamları lig içinde sıralanır, zayıf
+  kategoriler daha çok ağırlık alır; puan formatında POS_GROUP (G/F/C) derinliği. Fazla oyuncu alan taraf kadrosunun en zayıfını bırakır.
+  Girilmemiş takımların oyuncuları "serbest" sayılmaz (aksi halde ekleme kazancı şişiyordu).
+- **Kabul**: `p = lojistik(rakip_kazancı/0.05)`; etiket likely (p≥0.5) / possible (≥0.2) / long shot (≥0.05) / unlikely. **unlikely (lopsided)
+  hiçbir öneri listesinde çıkmaz**; sıralama = bizim kazancımız × p. Her öneride `my_gain`, `partner_gain`, `acceptance`, `accept_prob`.
+  Sezon içi `trade_ideas` çıktısı da aynı filtreden geçer (`rescore`). Eşikler sezgisel, backtest edilmedi.
+- **Model araçları** (`llm.chat_answer`): `evaluate_trade(give, get, partner_team?)` (iki taraf skoru + kabul + zayıf kategoriler + bırakma
+  notları; isimler aksan/küçük harf/tek kelime soyad toleranslı, bulunamazsa `did_you_mean` → model kullanıcıya sorar) ve
+  `find_trades(target_player?, partner_team?, give_player?, position_or_category?)` (kısıtlı arama, kabul edilebilir adaylar).
+  Hesap deterministik; model yalnız açıklar. Paylaşılan ligde "ben" = üyenin `my_team_id`'si. Sistem promptu: belirli takas →
+  evaluate_trade, yeni fikir → find_trades, kabul etmeyecek takası önerme, etiketi söyle.
+- **Maliyet**: araç turu en fazla 3 (son çağrı `tool_choice: none`), Sonnet effort low; araçlar + sistem + bağlam önbellek önekinde
+  (canlıda tüm tur çağrılarında cache_read=4126). HER API yanıtı faturalanır; yalnız ilki kotadan sayılır; her ek çağrıdan önce aylık/günlük
+  bütçe kapısı tekrar kontrol edilir (aşılırsa 429). Canlı duman testi (3 takas sorusu): 12 çağrı, ~$0.03, toplam ~$0.05.
+- Testler +10 (kabul filtresi, evaluate iki taraf, find kısıtları, araç döngüsü sahte istemciyle, tur sınırı, faturalama, bütçe kapısı).
+
 ### Değişti — League assistant masaüstü/mobil yerleşim
 - **Masaüstü (≥1024px)**: sol = lig/takımlar (ana sütun; kadrolar çok sütunlu ızgara, ekran görüntüsü yükleme, üyeler; kendi içinde
   kayar), sağ = sohbet paneli (360–460px, sabit; mesaj listesi iç kaydırma, giriş kutusu altta sabit). `.fz` kendi kaydırmasını

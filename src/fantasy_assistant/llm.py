@@ -42,10 +42,18 @@ CHAT_SYSTEM = (
     "You are Primary Arch's fantasy basketball assistant for ONE user's real league (ESPN/Yahoo/Sleeper etc.). "
     "You receive a JSON context: league scoring, the user's roster, other teams' rosters, and PRE-COMPUTED candidate "
     "trades and waiver pickups (values, ranks, archetypes). Rules: (1) Recommend ONLY players and trades that appear in "
-    "the candidates or rosters you were given; never invent players, stats or numbers. (2) Quote numbers exactly as "
-    "provided; do not compute new ones. (3) Pick the best option(s) for the user's question and explain WHY in 2-4 "
-    "short sentences, using archetypes and roster fit. (4) If the candidates are empty or don't fit, say so plainly. "
-    "(5) Be concise, plain English, no markdown tables. Reply as JSON {\"answer\": string}.")
+    "the candidates, rosters or tool results you were given; never invent players, stats or numbers. (2) Quote numbers "
+    "exactly as provided; do not compute new ones. (3) Pick the best option(s) for the user's question and explain WHY in "
+    "2-4 short sentences, using archetypes and roster fit. (4) If the candidates are empty or don't fit, say so plainly. "
+    "(5) Be concise, plain English, no markdown tables. "
+    "(6) Trades: if the user asks about a SPECIFIC trade, call evaluate_trade; if they ask for new ideas (a target player, a "
+    "partner, a player to move, a position or category), call find_trades. If a tool says a name did not match, ask the user "
+    "which player they mean. NEVER suggest a trade the other manager would not accept: every trade you recommend must have "
+    "acceptance likely or possible (say 'long shot' honestly if you mention one), and always state the acceptance label and "
+    "what the other side gets out of it. If evaluate_trade says unlikely, tell the user plainly why and offer find_trades. "
+    "Reply as JSON {\"answer\": string}.")
+
+MAX_TOOL_ROUNDS = 3       # araç turu üst sınırı (maliyet): son çağrı araçsız zorlanır
 
 
 class NotConfigured(Exception):
@@ -120,18 +128,52 @@ def extract_screenshot(client, model: str, data: bytes, media_type: str):
     return {"team_name": str(d.get("team_name") or "").strip(), "players": players}, resp
 
 
-def chat_answer(client, context: dict, question: str, history: list[dict]):
-    """→ (answer_text, response). Sistem promptu + lig bağlamı önbellekli; geçmiş + soru sonda."""
+def _assistant_blocks(resp) -> list[dict]:
+    """Yanıt içeriğini istek-biçimli sözlüklere çevir (tool_use turunu geri göndermek için)."""
+    out = []
+    for b in resp.content:
+        t = getattr(b, "type", "text")
+        if t == "tool_use":
+            out.append({"type": "tool_use", "id": b.id, "name": b.name, "input": b.input})
+        elif t == "text" and getattr(b, "text", ""):
+            out.append({"type": "text", "text": b.text})
+    return out
+
+
+def chat_answer(client, context: dict, question: str, history: list[dict], run_tool=None, on_response=None, before_call=None):
+    """→ answer_text. Sistem promptu + lig bağlamı önbellekli (araçlar da önekte); geçmiş + soru sonda.
+    run_tool(name, args) → dict verilirse model takas araçlarını (evaluate_trade/find_trades) en fazla MAX_TOOL_ROUNDS tur kullanır.
+    on_response(resp): HER API yanıtından sonra (faturalama); before_call(): ilk çağrıdan sonraki her çağrıdan ÖNCE (bütçe kapısı)."""
+    from .trades import TOOLS
     msgs = [{"role": m["role"], "content": m["content"]} for m in history[-HISTORY_LIMIT:]
             if m.get("role") in ("user", "assistant") and m.get("content")]
     ctx = f"CONTEXT:\n{json.dumps(context, ensure_ascii=False, separators=(',', ':'))}"
     msgs.append({"role": "user", "content": f"QUESTION: {question}"})
-    resp = client.messages.create(
-        model=SONNET, max_tokens=700,
-        # Bağlam (lig verisi) sohbet boyunca aynı → SİSTEM bloğunda, cache breakpoint onda: geçmiş/soru değişse de önek tutar.
+    kw = dict(
+        model=SONNET, max_tokens=900,
+        # Bağlam (lig verisi) sohbet boyunca aynı → SİSTEM bloğunda, cache breakpoint onda: araçlar + sistem + bağlam öneki tutar.
         # (Yalnız kısa CHAT_SYSTEM'i işaretlemek Sonnet'in min. önbellek uzunluğunun altında kalıp hiç cache_read vermiyordu.)
         system=[{"type": "text", "text": CHAT_SYSTEM}, {"type": "text", "text": ctx, "cache_control": {"type": "ephemeral"}}],
-        output_config={"effort": "low", "format": {"type": "json_schema", "schema": CHAT_SCHEMA}},
-        messages=msgs)
-    _check_stop(resp)
-    return str(_json(resp).get("answer") or "").strip(), resp
+        output_config={"effort": "low", "format": {"type": "json_schema", "schema": CHAT_SCHEMA}})
+    if run_tool is not None:
+        kw["tools"] = TOOLS
+    rounds = 0
+    while True:
+        if rounds and before_call:
+            before_call()
+        last = run_tool is None or rounds >= MAX_TOOL_ROUNDS
+        call = dict(kw, messages=msgs)
+        if run_tool is not None and last:
+            call["tool_choice"] = {"type": "none"}                 # araç turu bitti: cevabı yaz
+        resp = client.messages.create(**call)
+        if on_response:
+            on_response(resp)
+        _check_stop(resp)
+        uses = [b for b in resp.content if getattr(b, "type", "") == "tool_use"]
+        if not uses or last:
+            return str(_json(resp).get("answer") or "").strip()
+        rounds += 1
+        msgs.append({"role": "assistant", "content": _assistant_blocks(resp)})
+        msgs.append({"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": b.id, "content": json.dumps(run_tool(b.name, b.input), ensure_ascii=False, separators=(",", ":"))}
+            for b in uses]})
