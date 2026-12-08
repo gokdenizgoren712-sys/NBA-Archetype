@@ -34,6 +34,11 @@ export function newSeed(len = 10) {
   return s;
 }
 
+/** Europe/Istanbul takvim günü (YYYY-MM-DD) — sunucunun gün anahtarıyla aynı. */
+export function istanbulToday(now = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
 // ── Misafir kaydı: oynandı mı, seri, son sonuç ──────────────────────────────
 function readAll(store) {
   try { return JSON.parse((store || localStorage).getItem(LS) || "{}"); } catch { return {}; }

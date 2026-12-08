@@ -77,3 +77,16 @@
   .dp-lab { display: block; }
   .dp-cell span { white-space: nowrap; }
 }
+/* Deal or Dunk */
+.dd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 10px; margin-top: 14px; }
+.dd-box { position: relative; display: flex; flex-direction: column; gap: 4px; align-items: center; text-align: center; padding: 20px 8px 12px; border-radius: 12px; border: 2px solid var(--frame); background: var(--bg-elevated); color: inherit; min-height: 150px; justify-content: center; font: inherit; }
+button.dd-box { cursor: pointer; } .dd-box.can:hover, .dd-box.can:focus-visible { border-color: var(--accent); outline: none; }
+.dd-box.mine { border-color: var(--accent); background: var(--accent-dim); } .dd-box.opened { opacity: .72; }
+.dd-num { position: absolute; top: 6px; left: 8px; font: 700 11px var(--font-mono, monospace); color: var(--text-muted); }
+.dd-name { font-weight: 700; font-size: 14px; } .dd-val { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; } .dd-val.hid { color: var(--text-muted); }
+.dd-tag { position: absolute; top: 6px; right: 8px; font: 700 10px var(--font-mono, monospace); color: var(--accent); letter-spacing: .08em; }
+.dd-offer { border-color: var(--accent-border); } .dd-offer-text { font-size: 18px; margin: 8px 0; }
+@media (max-width: 560px) { .dd-grid { grid-template-columns: repeat(2, 1fr); } .dd-offer-text { font-size: 16px; } }
+.dd-warn { background: var(--accent-dim); border: 1px solid var(--accent-border); border-radius: 10px; padding: 10px 14px; font-size: 14px; margin: 0 0 12px; }
+.dd-lineup { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 6px; text-align: left; }
+.dd-lineup li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; background: var(--fill-1); border-radius: 8px; flex-wrap: wrap; }

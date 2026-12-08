@@ -9,6 +9,27 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.5.0 — 2026-12-08
+
+Birleşen branch'ler: `games`, `fantasy`; düzeltme doğrudan sürüm branch'inde.
+
+### Eklendi
+- **Games / Deal or Dunk** (`/basketball/game/deal`): 26 kutuda oyuncu-sezonlar, banker her tur somut bir oyuncu
+  teklif eder ("The Banker offers 1996-97 Dennis Rodman — Deal or Dunk?"); son iki kutuda Swap/Keep. **Lineup modu**:
+  PG→C 5 tur, final skor beş oyuncunun lineup uyumu (toplam değer değil), "par" ile kıyas. Yeni `deal_sessions`
+  tablosu otomatik; kapalı kutu değerleri yanıtlarda yok.
+
+### Düzeltildi
+- **Chemistry Puzzle canlıda açılmıyordu** (ilk istek Cloudflare 524, sonra 500): `api/main.py`'de lineup fit skoru →
+  harmanlı affinity → lineup arketipleri → lineup fit skoru döngüsü, RecursionError'a kadar tüm lineup'ları yüzlerce
+  kez yeniden skorluyordu. Arketip çifti dakikaları fit'siz ayrı önbelleğe alındı; soğuk istek ~0.3 sn. Lineups ve
+  Affinity sayfalarının ilk açılışı da hızlandı. Harmanlanan matris değişmedi.
+- **Fantasy League Assistant**: prompt caching artık gerçekten çalışıyor (2. mesaj ~3 kat ucuz); okunamayan ekran
+  görüntüsünde net "try a sharper capture" mesajı (422) ve kota sayılmıyor; hata logları HTTP durum kodu ve API
+  mesajını (anahtar maskeli) gösteriyor. Gerçek API ile duman testi: `scripts/fa_live_smoke.py`.
+
+Ayrıntılar: `changelogs/games.md`, `changelogs/fantasy.md`.
+
 ## v2.4.0 — 2026-12-07
 
 Birleşen branch'ler: `games` (Games), `fantasy` (Fantasy Assistant).

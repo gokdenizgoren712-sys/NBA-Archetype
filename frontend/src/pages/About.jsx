@@ -13,6 +13,16 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.5.0", date: "December 2026",
+    label: "Deal or Dunk, and Chemistry is back",
+    items: [
+      "Games: Deal or Dunk, open boxes of player-seasons and decide whether to take the Banker's offer",
+      "Deal or Dunk Lineup mode: one box per position, scored on how well your five fit together",
+      "Chemistry Puzzle loads again, and the Lineups and Affinity pages open faster",
+      "Fantasy League assistant: clearer message when a screenshot can't be read, and faster follow-up answers",
+    ],
+  },
+  {
     version: "v2.4.0", date: "December 2026",
     label: "Two more daily games and a fantasy league assistant",
     items: [

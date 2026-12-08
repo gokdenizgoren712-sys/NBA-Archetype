@@ -136,6 +136,23 @@ def init_db():
         CREATE UNIQUE INDEX IF NOT EXISTS ux_arcade_daily ON arcade_runs(user_id, game, day) WHERE mode = 'daily';
         CREATE INDEX IF NOT EXISTS ix_arcade_board ON arcade_runs(game, mode, day, score DESC);
 
+        -- Deal or Dunk oturumları (api/arcade.py): kutu içerikleri ve durum SUNUCUDA. Misafir = user_id NULL, id rastgele
+        -- bir sır (istemci yalnızca bunu tutar). Girişli günlük oyun için (user_id, game, key) tek oturum.
+        CREATE TABLE IF NOT EXISTS deal_sessions (
+            id          TEXT PRIMARY KEY,
+            user_id     INTEGER REFERENCES users(id) ON DELETE CASCADE,
+            game        TEXT NOT NULL,
+            mode        TEXT NOT NULL,
+            day         TEXT NOT NULL,
+            key         TEXT NOT NULL,
+            state_json  TEXT NOT NULL,
+            done        INTEGER NOT NULL DEFAULT 0,
+            created_at  TEXT DEFAULT (datetime('now')),
+            updated_at  TEXT DEFAULT (datetime('now'))
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_deal_daily ON deal_sessions(user_id, game, key) WHERE mode = 'daily' AND user_id IS NOT NULL;
+        CREATE INDEX IF NOT EXISTS ix_deal_sessions_age ON deal_sessions(updated_at);
+
         -- Fantasy Assistant (api/fantasy_assistant.py): kullanicinin GERCEK ligi. Gorsel saklanmaz, yalniz cikarilan kadro.
         CREATE TABLE IF NOT EXISTS fa_leagues (
             id          INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -17,6 +17,7 @@ import base64
 import hashlib
 import hmac
 import json
+import secrets
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -31,6 +32,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.arcade import chemistry as ch  # noqa: E402
+from src.arcade import deal as dl  # noqa: E402
 from src.arcade import daily_player as dpl  # noqa: E402
 from src.arcade import higher_lower as hl  # noqa: E402
 from src.arcade.common import SITE, day_key, share_url, valid_seed  # noqa: E402
@@ -41,11 +43,11 @@ from .db import get_conn  # noqa: E402
 
 router = APIRouter(prefix="/api/arcade", tags=["Games"])
 
-GAMES = ("higher-lower", "chemistry", "daily-player")
+GAMES = ("higher-lower", "chemistry", "daily-player", "deal", "deal-lineup")
 RUN_GAMES = ("higher-lower",)      # /runs: seçim listesi (left/right) ile skorlanan oyunlar
 MODES = ("daily", "endless")
-GAME_MODES = {"higher-lower": MODES, "chemistry": ch.MODES, "daily-player": dpl.MODES}
-BOARD_DEFAULT_MODE = {"higher-lower": "endless", "chemistry": "practice", "daily-player": "practice"}
+GAME_MODES = {"higher-lower": MODES, "chemistry": ch.MODES, "daily-player": dpl.MODES, "deal": dl.MODES, "deal-lineup": dl.MODES}
+BOARD_DEFAULT_MODE = {"higher-lower": "endless", "chemistry": "practice", "daily-player": "practice", "deal": "practice", "deal-lineup": "practice"}
 MAX_PICKS = 400
 
 
@@ -443,3 +445,150 @@ def dp_guess(body: DpGuess, user=Depends(get_optional_user)):
             out["saved"] = True
             out["rank_board"] = _rank(conn, dpl.GAME, "practice", None, pts)
     return out
+
+
+# ── Deal or Dunk ────────────────────────────────────────────────────────────
+
+@lru_cache(maxsize=2)
+def _deal_pool_for(sig: tuple) -> pd.DataFrame:
+    """Tarihsel + tarihsel dosyada olmayan skorlu sezonlar (HL ile aynı kaynak), değer eğrisiyle."""
+    hist_p = ROOT / "data" / "historical__labeled.parquet"
+    if not hist_p.exists():
+        raise HTTPException(503, "Player data is not available right now.")
+    hist = pd.read_parquet(hist_p)
+    frames, have = [hist], set(hist["SEASON"].unique())
+    for s in season_data.scored_seasons():
+        if s in have:
+            continue
+        p = season_data.season_file(s, "player_scores")
+        if p.exists():
+            f = pd.read_parquet(p)
+            f["SEASON"] = s
+            frames.append(f)
+    return dl.build_pool(frames)
+
+
+def deal_pool() -> pd.DataFrame:
+    return _deal_pool_for(_signature())
+
+
+class DealStart(BaseModel):
+    variant: str = Field("classic", pattern="^(classic|lineup)$")
+    mode: str = "daily"
+    seed: Optional[str] = None
+    day: Optional[str] = None
+    session: Optional[str] = None          # misafir devam: istemcinin sakladığı oturum kimliği
+
+
+def _deal_key(mode: str, day: Optional[str], seed: Optional[str]) -> tuple[str, str]:
+    if mode not in dl.MODES:
+        raise HTTPException(422, f"mode must be one of {', '.join(dl.MODES)}")
+    today = day_key()
+    if mode == "daily":
+        if day and day != today:
+            raise HTTPException(409, "A new daily game is available. Reload to play it.")
+        return today, today
+    if not seed or not valid_seed(seed):
+        raise HTTPException(422, "practice mode needs a seed (6-24 lowercase letters or digits)")
+    return f"practice-{seed}", today
+
+
+def _deal_load(conn, sid: str, uid: Optional[int]):
+    row = conn.execute("SELECT * FROM deal_sessions WHERE id=?", (sid,)).fetchone()
+    if row is None or (row["user_id"] is not None and row["user_id"] != uid):
+        raise HTTPException(404, "Game not found. Start a new one.")
+    return row
+
+
+def _deal_share(pool, state) -> str:
+    par = dl.lineup_par(pool, state) if state["v"] == "lineup" else None
+    return dl.share_text(state, dl.score(pool, state), share_url("deal"), par)
+
+
+def _deal_out(pool, row, state, extra=None) -> dict:
+    out = {"session": row["id"], "game": row["game"], "mode": row["mode"], "day": row["day"], **dl.view(pool, state)}
+    if dl.is_done(state):
+        out["share"] = _deal_share(pool, state)
+    return {**out, **(extra or {})}
+
+
+@router.post("/deal/start")
+def deal_start(body: DealStart, user=Depends(get_optional_user)):
+    """Yeni oyun ya da devam: girişli günlük oyun (kullanıcı+gün) tek oturum; bitmişse sonucu döner (tekrar oynanmaz)."""
+    key, today = _deal_key(body.mode, body.day, body.seed)
+    pool = deal_pool()
+    uid = int(user["sub"]) if user else None
+    game = dl.game_name(body.variant)
+    with get_conn() as conn:
+        conn.execute("DELETE FROM deal_sessions WHERE updated_at < datetime('now','-3 days')")
+        row = None
+        if body.session:
+            try:
+                row = _deal_load(conn, body.session, uid)
+                if row["key"] != key or row["game"] != game:
+                    row = None
+            except HTTPException:
+                row = None
+        if row is None and uid is not None and body.mode == "daily":
+            row = conn.execute("SELECT * FROM deal_sessions WHERE user_id=? AND game=? AND key=?", (uid, game, key)).fetchone()
+        if row is None and body.variant == "lineup" and body.mode == "daily" and uid is not None:
+            # Lineup, günün Classic oyunu bittikten sonra açılır (girişlide sunucu zorlar; misafirde yalnız arayüz).
+            classic = conn.execute("SELECT done FROM deal_sessions WHERE user_id=? AND game=? AND key=?", (uid, dl.GAME, key)).fetchone()
+            if not classic or not classic["done"]:
+                raise HTTPException(409, "Finish today's Classic game first to unlock Lineup mode.")
+        if row is None:
+            sid = secrets.token_urlsafe(18)
+            state = dl.new_state(body.variant, key)
+            conn.execute("INSERT INTO deal_sessions(id,user_id,game,mode,day,key,state_json) VALUES(?,?,?,?,?,?,?)",
+                         (sid, uid, game, body.mode, today, key, json.dumps(state)))
+            row = conn.execute("SELECT * FROM deal_sessions WHERE id=?", (sid,)).fetchone()
+        state = json.loads(row["state_json"])
+    return _deal_out(pool, row, state, {"resumed": bool(state["phase"] != "pick"), "played": bool(row["done"]) and uid is not None and body.mode == "daily"})
+
+
+class DealAct(BaseModel):
+    session: str = Field(..., max_length=64)
+    action: str = Field(..., pattern="^(pick|open|deal|dunk|swap|keep|next)$")
+    box: Optional[int] = Field(None, ge=0, le=60)
+
+
+@router.post("/deal/act")
+def deal_act(body: DealAct, user=Depends(get_optional_user)):
+    pool = deal_pool()
+    uid = int(user["sub"]) if user else None
+    with get_conn() as conn:
+        row = _deal_load(conn, body.session, uid)
+        state = json.loads(row["state_json"])
+        if dl.is_done(state):
+            raise HTTPException(409, "This game is over.")
+        try:
+            state = dl.act(pool, state, body.action, body.box)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        done = dl.is_done(state)
+        conn.execute("UPDATE deal_sessions SET state_json=?, done=?, updated_at=datetime('now') WHERE id=?",
+                     (json.dumps(state), int(done), row["id"]))
+        extra: dict = {"saved": False}
+        if done and uid is not None:
+            pts = dl.score(pool, state)
+            detail = json.dumps({"result": dl.view(pool, state)["result"], "share": _deal_share(pool, state)})
+            g = row["game"]
+            if row["mode"] == "daily":
+                cur = conn.execute("INSERT OR IGNORE INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
+                                   (uid, g, row["day"], "daily", pts, detail))
+                extra["saved"] = cur.rowcount > 0
+                extra["rank_board"] = _rank(conn, g, "daily", row["day"], pts)
+            else:
+                conn.execute("INSERT INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
+                             (uid, g, row["day"], "practice", pts, detail))
+                extra["saved"] = True
+                extra["rank_board"] = _rank(conn, g, "practice", None, pts)
+    return _deal_out(pool, row, state, extra)
+
+
+@router.get("/deal/state")
+def deal_state(session: str = Query(..., max_length=64), user=Depends(get_optional_user)):
+    uid = int(user["sub"]) if user else None
+    with get_conn() as conn:
+        row = _deal_load(conn, session, uid)
+    return _deal_out(deal_pool(), row, json.loads(row["state_json"]))
