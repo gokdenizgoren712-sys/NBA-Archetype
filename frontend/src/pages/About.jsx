@@ -13,6 +13,14 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.5.1", date: "December 2026",
+    label: "Share your fantasy league",
+    items: [
+      "Fantasy League assistant: invite your league mates with a link, everyone asks their own questions about the same rosters",
+      "Chemistry Puzzle's daily puzzle works again early in the season",
+    ],
+  },
+  {
     version: "v2.5.0", date: "December 2026",
     label: "Deal or Dunk, and Chemistry is back",
     items: [

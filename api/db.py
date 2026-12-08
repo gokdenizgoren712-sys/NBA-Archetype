@@ -174,6 +174,16 @@ def init_db():
             raw_name   TEXT NOT NULL,
             player_id  INTEGER
         );
+        -- Paylasilan lig: uyelik (owner|member). my_team_id = bu uyenin sahiplendigi takim (is_mine'in uye bazli hali).
+        CREATE TABLE IF NOT EXISTS fa_league_members (
+            league_id  INTEGER NOT NULL REFERENCES fa_leagues(id) ON DELETE CASCADE,
+            user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            role       TEXT NOT NULL DEFAULT 'member',
+            my_team_id INTEGER REFERENCES fa_teams(id) ON DELETE SET NULL,
+            joined_at  TEXT DEFAULT (datetime('now')),
+            PRIMARY KEY (league_id, user_id)
+        );
+        CREATE INDEX IF NOT EXISTS ix_fa_members_user ON fa_league_members(user_id);
         CREATE INDEX IF NOT EXISTS ix_fa_teams_league ON fa_teams(league_id);
         CREATE INDEX IF NOT EXISTS ix_fa_roster_team ON fa_roster(team_id);
         -- LLM harcamasi (USD response.usage'dan). counts=0: kota saymayan yeniden deneme (Haiku -> Sonnet).
@@ -953,6 +963,21 @@ def init_db():
             conn.execute("ALTER TABLE rankit_moments ADD COLUMN side TEXT")
         except Exception:
             pass
+        # Fantasy Assistant paylasilan lig: davet kodu + takim guncelleme izi (idempotent ALTER).
+        for tbl, col, dfn in [("fa_leagues", "invite_code", "TEXT"), ("fa_teams", "updated_by", "INTEGER"),
+                              ("fa_teams", "updated_at", "TEXT")]:
+            try:
+                conn.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {dfn}")
+            except Exception:
+                pass
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_fa_invite ON fa_leagues(invite_code) WHERE invite_code IS NOT NULL")
+        # Eski tek-kullanicili ligler: sahibi owner uyeligine, is_mine takimi my_team_id'ye. Yalniz uyeligi OLMAYAN
+        # ligler icin (INSERT ... WHERE NOT EXISTS) -> tekrar calistirmada kullanicinin sonraki secimini ezmez.
+        conn.execute("""INSERT INTO fa_league_members (league_id, user_id, role, my_team_id)
+            SELECT l.id, l.user_id, 'owner',
+                   (SELECT t.id FROM fa_teams t WHERE t.league_id = l.id AND t.is_mine = 1 ORDER BY t.id LIMIT 1)
+            FROM fa_leagues l
+            WHERE NOT EXISTS (SELECT 1 FROM fa_league_members m WHERE m.league_id = l.id AND m.user_id = l.user_id)""")
         # Beklenen isi (2h/16c): izleme listesine ekleyenin "bunu ne kadar
         # istiyorsun" okumasi, 1-5 isi basamagi. NULL = okuma vermedi; listede
         # olmak tek basina okuma degil. Bkz. rankit.set_appetite. Ekleme

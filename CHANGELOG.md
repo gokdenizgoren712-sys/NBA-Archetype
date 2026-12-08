@@ -9,6 +9,23 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.5.1 — 2026-12-08
+
+Birleşen branch'ler: `fantasy`; Chemistry düzeltmesi doğrudan sürüm branch'inde.
+
+### Eklendi
+- **Fantasy League Assistant — paylaşılan lig**: ligi kuran davet linki paylaşır (yenilenebilir/kapatılabilir, lig başı
+  20 üye); üyeler ortak kadrolar üzerinden KENDİ sorularını sorar (sohbet kişisel, "benim takımım" üye bazında). Kadroyu
+  her üye güncelleyebilir ("updated … by X"); silme ve davet yönetimi yalnız kurucuda; üye olmayana erişim yok. Davet
+  linkiyle gelen girişsiz kullanıcı girişten sonra lige otomatik döner (yalnız site içi `next`). Mevcut ligler otomatik
+  taşınır (kurucu üyeliği + "my team").
+
+### Düzeltildi
+- **Chemistry günlük bulmacası canlıda 500 veriyordu**: güncel sezonda (Aralık, en çok ~21 maç) sabit 35 maç şartı havuzu
+  boşaltıyordu. Eşik artık sezonun ilerleyişine göre ölçekli; havuz yetmezse tarihsel sezona düşer.
+
+Ayrıntılar: `changelogs/fantasy.md`.
+
 ## v2.5.0 — 2026-12-08
 
 Birleşen branch'ler: `games`, `fantasy`; düzeltme doğrudan sürüm branch'inde.

@@ -38,6 +38,10 @@ export const fa = {
   createLeague: (b) => req("POST", "/leagues", { body: b }),
   league: (id) => req("GET", `/leagues/${id}`),
   deleteLeague: (id) => req("DELETE", `/leagues/${id}`),
+  join: (code) => req("POST", "/leagues/join", { body: { code } }),
+  rotateInvite: (id) => req("POST", `/leagues/${id}/invite`),
+  revokeInvite: (id) => req("DELETE", `/leagues/${id}/invite`),
+  setMyTeam: (id, teamId) => req("PUT", `/leagues/${id}/my-team`, { body: { team_id: teamId } }),
   deleteTeam: (lid, tid) => req("DELETE", `/leagues/${lid}/teams/${tid}`),
   screenshot: (leagueId, file) => {
     const form = new FormData();
@@ -92,3 +96,36 @@ export const SUGGESTIONS = [
   "Suggest a trade that helps me.",
   "Which of my players should I sell high?",
 ];
+
+// ── Paylaşılan lig ──────────────────────────────────────────────────────────
+
+const JOIN_KEY = "fa_pending_join";    // girişsiz gelen davet kodu giriş sonrası için saklanır (sessionStorage)
+
+/** "?join=KOD" → KOD (boş/yok → ""). Yalnız güvenli URL-safe karakterler kabul edilir. */
+export function joinCodeFromSearch(search) {
+  const v = new URLSearchParams(search || "").get("join") || "";
+  return /^[A-Za-z0-9_-]{6,64}$/.test(v) ? v : "";
+}
+
+export function inviteUrl(origin, code) {
+  return code ? `${origin}/basketball/fantasy/league-assistant?join=${encodeURIComponent(code)}` : "";
+}
+
+export function savePendingJoin(code) { try { code ? sessionStorage.setItem(JOIN_KEY, code) : sessionStorage.removeItem(JOIN_KEY); } catch { /* özel mod */ } }
+export function takePendingJoin() { try { return sessionStorage.getItem(JOIN_KEY) || ""; } catch { return ""; } }
+
+/** "updated 2 days ago by X" (iso UTC; now test için enjekte edilebilir). */
+export function updatedText(team, now = Date.now()) {
+  if (!team?.updated_at) return "";
+  const sec = Math.max(0, Math.round((now - Date.parse(team.updated_at)) / 1000));
+  const [n, unit] = sec < 90 ? [null, "just now"] : sec < 5400 ? [Math.round(sec / 60), "minute"]
+    : sec < 129600 ? [Math.round(sec / 3600), "hour"] : [Math.round(sec / 86400), "day"];
+  const when = n === null ? "just now" : `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+  return `updated ${when}${team.updated_by ? ` by ${team.updated_by}` : ""}`;
+}
+
+/** Giriş/kayıt sonrası dönüş yolu (`/login?next=`): asistan sayfası + varsa davet kodu (yeni sekme/e-posta onayında da kaybolmaz). */
+export function assistantNext(code) {
+  const base = "/basketball/fantasy/league-assistant";
+  return code && /^[A-Za-z0-9_-]{6,64}$/.test(code) ? `${base}?join=${encodeURIComponent(code)}` : base;
+}
