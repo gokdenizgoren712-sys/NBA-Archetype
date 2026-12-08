@@ -881,7 +881,13 @@ def rankit_sync_health():
         totals = conn.execute("""SELECT COUNT(*) matches,
             SUM(status='finished') finished, SUM(status='upcoming') upcoming, SUM(status='live') live
             FROM rankit_matches""").fetchone()
-        return {"providers": out, "catalog": dict(totals)}
+        # Geçmiş tarihli ama hâlâ "upcoming" futbol maçı = sağlayıcı yenilemesi çalışmıyor
+        # işareti (sync_runs ok=1/0 maçla tutmayabilir; katalog tur sonunda bunları kapatır).
+        totals = dict(totals)
+        totals["past_upcoming"] = conn.execute(
+            """SELECT COUNT(*) FROM rankit_matches WHERE provider IS NOT NULL AND status='upcoming'
+               AND COALESCE(date_only,0)=0 AND datetime(starts_at) < datetime('now','-6 hours')""").fetchone()[0]
+        return {"providers": out, "catalog": totals}
 
 
 _ADMIN_SYNC_LOCK = threading.Lock()

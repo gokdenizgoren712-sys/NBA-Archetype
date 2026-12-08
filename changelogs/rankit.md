@@ -11,6 +11,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Düzeltildi
+- Futbol senkronu FotMob 401 verdiğinde (son başarı 2026-12-02) oynanmış maçlar sonsuza dek "upcoming" kalıyordu (past7'de 63 maç, skorsuz). Katalog turu sonunda (`close_stale_upcoming`) başlama saatinden 6 saatten fazla geçmiş upcoming FotMob maçları skorsuz `finished` yapılır; sağlayıcı dönünce güncelleyici saat/durum/skoru yazıp ertelenmiş maçı da düzeltir. `/sync-health` `catalog.past_upcoming` (6 saatten eski upcoming sayısı) döner: sıfırdan büyükse yenileme çalışmıyor demektir. FotMob 401'in KENDİSİ düzeltilmedi (bu ortamdan FotMob'a erişilemiyor, doğrulanamadı).
+
 ### Eklendi
 - `docs/plans/rankit.md`: RankIt durum/plan özeti (yapılanlar, açık işler, kararlar, dosyalar).
 
