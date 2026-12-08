@@ -15,3 +15,7 @@ paths = ['''^tests/test_rankit_collectible\.py$''']
 [[allowlists]]
 description = "Test fixture: Daily Player practice tohumu (\"practice-abcdef12\"), sır değil"
 regexes = ['''practice-abcdef12''']
+
+[[allowlists]]
+description = "AvenoxBeyin: Windows COM arayüz GUID tablosu (IDirect3D11*/IDXGI* → GUID), herkese açık sabitler, sır değil"
+paths = ['''\.claude/scripts/beyin_v3_yakala\.py''']
