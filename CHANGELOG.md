@@ -2,12 +2,25 @@
 
 `main` = canlı site (Railway her push'ta deploy eder). Bu dosya `main`'e çıkan
 sürümlerin birleşik notlarıdır. Çalışma branch'leri kendi notlarını
-`changelogs/<branch>.md` dosyasında tutar (rankit, basketball, frontend, fantasy, games):
+`changelogs/<branch>.md` dosyasında tutar (rankit, basketball, frontend, fantasy, games, beyin):
 dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çakışma
 çıkarıyordu, bu yüzden branch notları kendi dosyalarına ayrıldı.
 
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
+
+## v2.6.2 — 2026-12-08
+
+Birleşen branch: `beyin`.
+
+### Eklendi
+- **AvenoxBeyin 3.23.0 (ikinci beyin)**: ajanlar için kaynak bağlantılı Markdown hafızası. `beyin.py`, `.claude/scripts/beyin_v3_*`,
+  5 skill (beyin, beyin-doktor, beyin-guncelle, beyin-kontrol, veri-cek), companion klasörü, `knowledge/` notları.
+  Claude Code hook'ları `.claude/settings.local.json`'da (SessionStart, UserPromptSubmit, araç kullanımı, PreCompact,
+  SessionEnd) — tüm oturumlarda çalışır; yollar bulut oturumunun `/home/user/NBA-Archetype` yoluna bağlı.
+  `CLAUDE.md`/`AGENTS.md`'ye `beyin-v3` yönetilen bölümü eklendi. Site davranışı değişmedi.
+
+Ayrıntılar: `changelogs/beyin.md`.
 
 ## v2.6.1 — 2026-12-08
 

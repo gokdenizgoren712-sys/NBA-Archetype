@@ -1,0 +1,6 @@
+name: beyin-v3
+version: 1.0.0
+description: Beyin V3 source-backed context and receipt tracking for Hermes.
+provides_hooks:
+  - pre_llm_call
+  - on_session_finalize
