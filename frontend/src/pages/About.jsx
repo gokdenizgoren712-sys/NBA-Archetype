@@ -13,6 +13,24 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.4.0", date: "December 2026",
+    label: "Two more daily games and a fantasy league assistant",
+    items: [
+      "Games: Chemistry Puzzle, pick the best five from ten daily players and see how close you got to the best lineup",
+      "Games: Daily Player, find the hidden player in eight guesses with archetype, team, decade, position, height and peak hints",
+      "Fantasy: League assistant, upload screenshots of your league's teams and ask for trade ideas and the best free agents",
+    ],
+  },
+  {
+    version: "v2.3.0", date: "December 2026",
+    label: "Daily games: Higher / Lower",
+    items: [
+      "Games: Higher / Lower, two player-seasons and one question: higher overall, more of an archetype, more points or higher BPM",
+      "Ten daily questions shared by everyone, plus an endless mode that ends at the first miss",
+      "A new Daily games section on the Games page and in the menu, with streaks and a shareable result",
+    ],
+  },
+  {
     version: "v2.2.2", date: "December 2026",
     label: "Player of the Match fixed on RankIt",
     items: [

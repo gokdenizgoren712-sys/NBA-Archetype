@@ -12,7 +12,15 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.4.0 — 2026-12-07 (main'e çıktı)
+
 ### Eklendi
+- **Fantasy Assistant — frontend (Aşama B)** (`/basketball/fantasy/league-assistant`, menüde "League assistant";
+  mevcut canlı draft "Assistant" sayfası ayrı kalır): lig oluştur (platform + puanlama), takım ekran görüntüsü yükle,
+  TASLAK kadro tablosunu düzelt/onayla ("This is my team", satır sil/ekle, eşleşmeyenler "No match"; düzenlenen isim
+  sunucuda yeniden eşlenir), kayıtlı kadrolar, sohbet paneli (öneri butonları, son 6 mesaj), kalan kota göstergesi,
+  limit/hata mesajları sunucudan nazikçe gösterilir. `status.configured === false` ise "coming soon"; girişsiz → giriş daveti.
+  İstemci + saf yardımcılar: `src/lib/fantasyAssistant.js`; test: `frontend/tests/fantasy-assistant.test.mjs` (7).
 - **Fantasy Assistant — backend (Aşama A)** (`api/fantasy_assistant.py`, `src/fantasy_assistant/`, `/api/fantasy-assistant/*`):
   kullanıcının GERÇEK (ESPN/Yahoo/Sleeper) ligi için chatbot. Giriş zorunlu. Akış: lig oluştur → `POST /screenshot`
   (Claude Haiku 5.5, yapılandırılmış JSON çıktısı: takım adı + oyuncular; isimler aksan/büyük-küçük harf/Jr./"Soyad, Ad"/
@@ -27,11 +35,18 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   `MONTHLY_BUDGET_USD` (vars. 40): ay harcaması %95'e varınca yeni çağrı yok ("resets on the 1st"); günlük sınır
   bütçe/15; kişi başı aylık kota 100 chat + 20 ekran görüntüsü (`FA_CHAT_QUOTA`, `FA_SCREENSHOT_QUOTA`). Sonnet yeniden
   denemesi kota saymaz (`counts=0`) ama bütçeye tabidir. Limit aşımı 429 `{code, message}`; çağrı yapılmaz.
-- `GET /status` → `{configured, month_spend_pct, user_quota_left}`; `ANTHROPIC_API_KEY` yoksa diğer uçlar 503
+- `GET /status` → `{configured, month_spend_pct, user_quota_left, models: {screenshot, chat}}` (yalnız model id'leri); `ANTHROPIC_API_KEY` yoksa diğer uçlar 503
   "assistant not configured" (site normal çalışır; anahtar hiçbir yanıtta/logda yok).
 - Tablolar (`init_db`): `fa_leagues`, `fa_teams`, `fa_roster`, `llm_usage`. `requirements.txt`: `anthropic`.
 - Testler: `tests/test_fantasy_assistant.py` (27: fiyat, %95/günlük/kota/ay dönüşü, isim eşleştirme, aday üretimi, 503,
   taslak/yeniden deneme/faturalama, sohbet bağlamı, izolasyon; Anthropic istemcisi MOCK).
+
+### Düzeltildi
+- `tests/test_fantasy_assistant.py` paylaşılan IP hız-sınırı kovasını (`api.main._RL`) doldurup sonraki modülde (`test_fantasy_phase2`) 429 ürettiriyordu; kova artık testten önce/sonra temizleniyor (ayrıca `tests/conftest.py`'de her test öncesi sıfırlama).
+
+## v2.3.0 — 2026-12-07 (main'e çıktı)
+
+### Eklendi
 - **Games / Higher-Lower** (`/basketball/game/higher-lower`): iki oyuncu-sezon kartı, tek soru — "Higher overall score?",
   "More of a <Archetype>?", "More points per game?", "Higher BPM?" (dört tür dönüşümlü). Doğru bilince sağ kart sola
   kayar, yeni kart gelir. Günlük mod: İstanbul gününe göre sunucuda deterministik tohumlu 10 soru (X/10, emoji ızgarası
@@ -44,36 +59,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   yeniden hesaplanır. Misafirler localStorage'da oynandı/seri/son sonuç tutar; girişliler liderlik tablosuna yazılır.
   Games ana sayfasında "Daily games" kartları, sol menüde "Daily games" grubu. `/api/leaderboard` değişmedi.
 - Testler: `tests/test_arcade_higher_lower.py` (14), `frontend/tests/arcade.test.mjs` (5).
-- **Games / Chemistry Puzzle** (`/basketball/game/chemistry`): günlük 10 oyuncu, en uyumlu beşliyi seç. Puzzle
-  İstanbul gününe göre tohumlu (garanti iyi bir beşli + çoğu çekirdekle aynı arketipte çakışan oyuncular); günlük =
-  güncel NBA sezonu (ampirik affinity matrisiyle, `/api/lineup-compat` ile aynı formül), Practice = tohumdan seçilen
-  tarihsel sezon (varsayılan öncül). Sunucu C(10,5)=252 kombinasyonun hepsini puanlar (önbellekli); sonuç ekranı
-  "mümkün olan en iyinin %'si", beşlinin 252 içindeki sırası, senin beşlin ile en iyi beşli yan yana, uyan/çakışan
-  arketip çiftleri ve paylaşım metni (`Chemistry 94% 🧪 · 5/5 archetypes`). Günlük tek deneme (girişli: tek kayıt,
-  misafir: localStorage + seri); en iyi beşli ve skorlar yalnızca gönderimden sonra döner.
-  API: `GET /api/arcade/chem/puzzle`, `POST /api/arcade/chem/submit`; `/status` Chemistry için kayıtlı sonucu
-  (`detail`) da döner, `/leaderboard` oyuna göre mod seçer (Chemistry: daily / practice).
-- Testler: `tests/test_arcade_chemistry.py` (11), `frontend/tests/arcade.test.mjs` (+1).
-- **Games / Daily Player** (`/basketball/game/daily-player`): günün gizli oyuncusunu 8 tahminde bul. Cevap havuzu =
-  tanınır oyuncular (1983+; kendi sezonunun üst %10 overall'ına girmiş, overall >= 0.62 ve 3+ uygun sezon; ~214
-  oyuncu), her oyuncu "peak sezonuyla" temsil edilir. Ad otomatik tamamlama TÜM oyuncular üzerinde, aksansız
-  (`Dončić` = `doncic`). Her tahmin 7 sütunda geri bildirim verir: birincil arketip (yeşil aynı / sarı cevabın ilk-3
-  arketipinde), modifier (aynı mantık), on yıl (ok + bitişik on yıl sarı), takım (yeşil peak takımı / sarı kariyer
-  takımı), pozisyon (komşu sarı), boy (ok, ±1 inç sarı), peak overall (ok, ±3 sarı). Cevap yalnızca doğru bilince ya
-  da 8. yanlışta açılır. Tahmin geçmişi imzalı token'da (HMAC, `JWT_SECRET`) taşınır: sunucu durum tutmaz, istemci
-  sayıyı uyduramaz. Puan: n. tahminde bilirse 9-n (1-8), bilemezse 0. Paylaşım ad içermeyen emoji ızgarası
-  (`Daily Player 4/8`). Günlük + Practice (rastgele oyuncu), girişli günlük tek kayıt, misafir localStorage + seri.
-  API: `GET /api/arcade/daily/players|start`, `POST /api/arcade/daily/guess`.
-- Testler: `tests/test_arcade_daily_player.py` (16), `frontend/tests/arcade.test.mjs` (+1).
 
 ### Bilinen eksik
-- Daily Player: boy ve modifier verisi yalnızca 2013-14+ sezon dosyalarında var. Peak sezonu 2013 öncesi olan
-  oyuncularda (cevap havuzunun ~%50'si boy, ~%67'si modifier) bu iki sütun "no data" (⬜) çıkar; yedek veri
-  kaynağı eklenene kadar kısıt. Eski bir token tekrar kullanılarak aynı tahmin sayısında başka tahminler
-  "denenebilir" (sunucu durumsuz); skor yine token zincirinden hesaplanır, liderlik eğlence amaçlıdır.
-  İlk istek soğuk kayıt kurulumu nedeniyle ~4 sn sürer (sonra önbellekten).
-- Chemistry: motor skorları dar aralıkta (rastgele beşliler bile en iyinin ~%75-90'ı), bu yüzden "% of best" yüksek
-  çıkar; sıra (X / 252) ayrımı daha iyi gösterir ve ekranda birlikte verilir.
 - Günlük oyunda cevap yeniden oynatılarak (aynı tur tekrar sorgulanıp) "gözetlenebilir"; skor yine sunucuda
   hesaplandığı için liderlik tablosu etkilenmez ama bir oyuncu önceden bakıp seçim yapabilir. Kalıcı çözüm sunucu
   oturumu gerektirir.
