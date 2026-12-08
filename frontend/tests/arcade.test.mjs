@@ -98,3 +98,13 @@ test("PlayerCard: size/interactive/selected/disabled/hidden props, defaults keep
   // Gizli alanın verisi DOM'a yazılmaz.
   assert.match(jsx, /H\("name"\) \? "\? \? \?" : player\.PLAYER_NAME/);
 });
+
+test("rooms lib: code/invite helpers, reconnect backoff, socket url", async () => {
+  const r = await import("../src/lib/rooms.js");
+  assert.equal(r.roomCode(" ab-c12x9 "), "ABC12");
+  assert.equal(r.codeFromSearch("?room=abcde&x=1"), "ABCDE");
+  assert.equal(r.codeFromSearch(""), "");
+  assert.equal(r.inviteUrl("/basketball/game/chemistry", "ABCDE", "https://primaryarch.net"), "https://primaryarch.net/basketball/game/chemistry?room=ABCDE");
+  assert.deepEqual([0, 1, 2, 3, 4, 9].map(r.backoff), [500, 1000, 2000, 4000, 5000, 5000]);
+  assert.match(r.wsUrl("ABCDE", "t k"), /\/api\/arcade\/ws\/ABCDE\?token=t%20k$/);
+});

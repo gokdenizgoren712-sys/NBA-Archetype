@@ -85,3 +85,13 @@
 .dd-lu { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 
 .dp-reveal { display: flex; justify-content: center; margin: 14px 0; } .dp-mystery { display: flex; flex-direction: column; align-items: center; margin: 10px 0 0; }
+
+/* Çok oyunculu oda kapısı + lobi (RoomLobby) */
+.rl-gate, .rl-lobby { max-width: 520px; margin: 18px auto; text-align: center; }
+.rl-field { display: grid; gap: 6px; text-align: left; font-size: 13px; color: var(--text-secondary); margin: 14px 0; }
+.rl-field input, .rl-join input { background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: 10px; padding: 10px 12px; color: inherit; font: inherit; }
+.rl-join { display: flex; gap: 8px; justify-content: center; } .rl-join input { width: 120px; text-align: center; letter-spacing: .25em; text-transform: uppercase; }
+.rl-code { font: 800 40px var(--font-logo, inherit); letter-spacing: .3em; margin: 8px 0 12px; padding-left: .3em; }
+.rl-players { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 6px; text-align: left; }
+.rl-players li { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; background: var(--fill-1); border-radius: 10px; }
+.rl-players li.off { opacity: .5; } .rl-players li.empty { opacity: .45; justify-content: center; font-size: 13px; border: 1px dashed var(--frame); background: none; }

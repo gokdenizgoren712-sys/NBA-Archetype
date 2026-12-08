@@ -136,6 +136,20 @@ def init_db():
         CREATE UNIQUE INDEX IF NOT EXISTS ux_arcade_daily ON arcade_runs(user_id, game, day) WHERE mode = 'daily';
         CREATE INDEX IF NOT EXISTS ix_arcade_board ON arcade_runs(game, mode, day, score DESC);
 
+        -- Çok oyunculu oda özetleri (api/arcade_rooms.py): canlı durum bellekte, burası yalnız denetim/anlık görüntü.
+        -- Token ve gizli oyun verisi BURAYA YAZILMAZ. Sunucu açılışında bitmemiş odalar 'abandoned' olur.
+        CREATE TABLE IF NOT EXISTS arcade_rooms (
+            code        TEXT PRIMARY KEY,
+            game        TEXT NOT NULL,
+            state       TEXT NOT NULL,
+            players     INTEGER NOT NULL DEFAULT 0,
+            round       INTEGER NOT NULL DEFAULT 0,
+            data_json   TEXT,
+            created_at  TEXT DEFAULT (datetime('now')),
+            updated_at  TEXT DEFAULT (datetime('now'))
+        );
+        UPDATE arcade_rooms SET state = 'abandoned' WHERE state IN ('lobby', 'playing', 'round_reveal');
+
         -- Deal or Dunk oturumları (api/arcade.py): kutu içerikleri ve durum SUNUCUDA. Misafir = user_id NULL, id rastgele
         -- bir sır (istemci yalnızca bunu tutar). Girişli günlük oyun için (user_id, game, key) tek oturum.
         CREATE TABLE IF NOT EXISTS deal_sessions (

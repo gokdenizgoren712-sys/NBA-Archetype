@@ -32,7 +32,8 @@ export default defineConfig(({ mode }) => ({
   publicDir: MOBILE_MODES.has(mode) ? false : 'public',
   server: {
     proxy: {
-      '/api': `http://localhost:${API_PORT}`,
+      // ws:true — /api/arcade/ws/{kod} (çok oyunculu odalar) geliştirmede de proxy'den geçsin.
+      '/api': { target: `http://localhost:${API_PORT}`, ws: true },
       '/ws': { target: `ws://localhost:${API_PORT}`, ws: true },
     },
   },

@@ -1,0 +1,237 @@
+# -*- coding: utf-8 -*-
+"""Games çok oyunculu odalar — REST (oluştur/katıl/özet) + WebSocket (/api/arcade/ws/{code}).
+
+Mantık src/arcade/rooms.py'de (saf, test edilebilir); burası yalnızca ağ katmanı: kimlik (token), yayın, süre döngüsü, kalıcı özet.
+Sunucu-otoriter: istemci niyet yollar, her oyuncuya KENDİNE ÖZEL görünüm döner (gizli veri erken sızmaz).
+/api HTTP hız sınırı yalnız http middleware'idir — WebSocket kapsamına girmez; oda başına mesaj sınırı rooms.py'de.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+import time
+from pathlib import Path
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, Field
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.arcade import rooms as rm  # noqa: E402
+
+from .auth import get_optional_user  # noqa: E402
+from .db import get_conn  # noqa: E402
+
+router = APIRouter(prefix="/api/arcade", tags=["Games rooms"])
+
+MANAGER = rm.Manager()
+CONNS: dict[str, dict[str, WebSocket]] = {}          # oda kodu -> {token: ws}
+MAX_FRAME = 4000
+CREATE_LIMIT, CREATE_WINDOW = 12, 600.0              # IP başına 10 dk'da en çok 12 oda/katılım denemesi
+_CREATE_HITS: dict[str, list] = {}
+_ticker: Optional[asyncio.Task] = None
+
+
+def _ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "")
+    return (fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "?")) or "?"
+
+
+def _limit_create(request: Request) -> None:
+    now = time.monotonic()
+    key = _ip(request)
+    hits = [t for t in _CREATE_HITS.get(key, []) if now - t < CREATE_WINDOW]
+    if len(hits) >= CREATE_LIMIT:
+        raise HTTPException(429, "Too many rooms created — wait a few minutes")
+    hits.append(now)
+    _CREATE_HITS[key] = hits
+    if len(_CREATE_HITS) > 2000:
+        for k in [k for k, v in _CREATE_HITS.items() if not v or now - v[-1] >= CREATE_WINDOW]:
+            _CREATE_HITS.pop(k, None)
+
+
+def _persist(room: rm.Room) -> None:
+    snap = MANAGER.snapshot(room)
+    try:
+        with get_conn() as c:
+            c.execute(
+                "INSERT INTO arcade_rooms(code, game, state, players, round, data_json) VALUES (?,?,?,?,?,?) "
+                "ON CONFLICT(code) DO UPDATE SET state=excluded.state, players=excluded.players, round=excluded.round, "
+                "data_json=excluded.data_json, updated_at=datetime('now')",
+                (snap["code"], snap["game"], snap["state"], snap["players"], snap["round"], snap["data"]))
+    except Exception:
+        pass       # özet yazılamasa da oyun sürer
+
+
+def _err(e: rm.RoomError) -> HTTPException:
+    status = {"not_found": 404, "bad_token": 403, "room_full": 409, "already_started": 409, "server_full": 503}.get(e.code, 422)
+    return HTTPException(status, {"code": e.code, "message": str(e)})
+
+
+async def broadcast(code: str) -> None:
+    room = MANAGER.rooms.get(code)
+    conns = CONNS.get(code)
+    if not room or not conns:
+        return
+    for token, ws in list(conns.items()):
+        p = room.by_token(token)
+        if not p:
+            continue
+        try:
+            await ws.send_json({"t": "state", "room": MANAGER.view(room, p)})
+        except Exception:
+            conns.pop(token, None)
+
+
+async def _tick_loop() -> None:
+    while True:
+        await asyncio.sleep(0.5)
+        try:
+            for code in MANAGER.tick():
+                room = MANAGER.rooms.get(code)
+                if room:
+                    _persist(room)
+                await broadcast(code)
+            for code in [c for c in CONNS if c not in MANAGER.rooms]:
+                for ws in list(CONNS.pop(code, {}).values()):
+                    try:
+                        await ws.close(code=4404)
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+
+
+def _ensure_ticker() -> None:
+    global _ticker
+    if _ticker is None or _ticker.done():
+        _ticker = asyncio.get_running_loop().create_task(_tick_loop())
+
+
+class CreateBody(BaseModel):
+    game: str
+    nickname: str = Field("", max_length=40)
+
+
+class JoinBody(BaseModel):
+    nickname: str = Field("", max_length=40)
+
+
+def _uid(user) -> Optional[int]:
+    try:
+        return int(user["sub"]) if user else None
+    except Exception:
+        return None
+
+
+def _nick(body_nick: str, user) -> str:
+    """Takma ad verilmediyse girişli kullanıcının kullanıcı adı, yoksa Guest."""
+    if body_nick.strip():
+        return body_nick
+    uid = _uid(user)
+    if uid is not None:
+        try:
+            with get_conn() as c:
+                row = c.execute("SELECT username FROM users WHERE id = ?", (uid,)).fetchone()
+            if row and row["username"]:
+                return row["username"]
+        except Exception:
+            pass
+    return "Guest"
+
+
+@router.post("/rooms")
+async def create_room(body: CreateBody, request: Request, user=Depends(get_optional_user)):
+    _limit_create(request)
+    _ensure_ticker()
+    try:
+        room, me = MANAGER.create(body.game, _nick(body.nickname, user), _uid(user))
+    except rm.RoomError as e:
+        raise _err(e)
+    _persist(room)
+    return {"code": room.code, "token": me.token, "you": me.pid, "room": MANAGER.view(room, me)}
+
+
+@router.post("/rooms/{code}/join")
+async def join_room(code: str, body: JoinBody, request: Request, user=Depends(get_optional_user)):
+    _limit_create(request)
+    _ensure_ticker()
+    try:
+        room, me = MANAGER.join(code, _nick(body.nickname, user), _uid(user))
+    except rm.RoomError as e:
+        raise _err(e)
+    _persist(room)
+    await broadcast(room.code)
+    return {"code": room.code, "token": me.token, "you": me.pid, "room": MANAGER.view(room, me)}
+
+
+@router.get("/rooms/{code}")
+async def room_info(code: str):
+    """Davet bağlantısı önizlemesi: kimlik/token YOK."""
+    try:
+        room = MANAGER.get(code)
+    except rm.RoomError as e:
+        raise _err(e)
+    drv = MANAGER.drivers.get(room.game)
+    return {"code": room.code, "game": room.game, "state": room.state, "players": len(room.players),
+            "max_players": min(rm.MAX_PLAYERS, drv.max_players if drv else rm.MAX_PLAYERS),
+            "joinable": room.state == "lobby" and len(room.players) < rm.MAX_PLAYERS, "available": drv is not None}
+
+
+@router.websocket("/ws/{code}")
+async def room_ws(ws: WebSocket, code: str, token: str = ""):
+    await ws.accept()
+    _ensure_ticker()
+    try:
+        room, me = MANAGER.authenticate(code, token)
+    except rm.RoomError as e:
+        await ws.send_json({"t": "error", "code": e.code, "message": str(e)})
+        await ws.close(code=4401)
+        return
+    code = room.code
+    conns = CONNS.setdefault(code, {})
+    old = conns.get(me.token)
+    conns[me.token] = ws
+    if old is not None:                                   # aynı oyuncu başka sekmede açtıysa eskisi kapanır
+        try:
+            await old.close(code=4409)
+        except Exception:
+            pass
+    MANAGER.set_connected(room, me, True)
+    await broadcast(code)
+    try:
+        while True:
+            raw = await ws.receive_text()
+            if len(raw) > MAX_FRAME:
+                await ws.send_json({"t": "error", "code": "too_big", "message": "Message too large"})
+                continue
+            try:
+                msg = json.loads(raw)
+            except ValueError:
+                await ws.send_json({"t": "error", "code": "bad_message", "message": "Malformed message"})
+                continue
+            try:
+                MANAGER.handle(room, me, msg)
+            except rm.RoomError as e:
+                await ws.send_json({"t": "error", "code": e.code, "message": str(e)})
+                continue
+            if code in MANAGER.rooms:
+                _persist(room)
+            if isinstance(msg, dict) and msg.get("t") == "leave":
+                await broadcast(code)
+                await ws.close(code=1000)
+                return
+            await broadcast(code)
+    except WebSocketDisconnect:
+        pass
+    finally:
+        if CONNS.get(code, {}).get(me.token) is ws:
+            CONNS[code].pop(me.token, None)
+            if code in MANAGER.rooms and room.by_token(me.token):
+                MANAGER.set_connected(room, me, False)
+                await broadcast(code)
