@@ -18,6 +18,9 @@ Birleşen branch: `games`.
   All-NBA 1./2./3. takım ve DPOY/ROY/6MOY/MIP merdivenleri. Ağırlıklar `config/predictions.py`'de; 65 maç kuralı
   sabit eşik değil, kalan maçla ulaşılabilirlik projeksiyonu. API `/api/predictions/{mvp|all-star|all-nba|awards}`,
   günlük cache, `prediction_snapshots` tablosu.
+- **Predictions — kendi listelerin**: MVP top 10, All-Star (Doğu/Batı) ve All-NBA listeni kur; masaüstünde
+  oyuncu kartı havuzundan sürükle-bırak, mobilde slota dokun → ara → seç. Girişli kayıt (`user_predictions`), paylaşım
+  linki, Primary Arch ile örtüşme skoru, topluluk konsensüsü. API `/api/prediction-lists/*`, sunucu doğrulamalı.
 - **Çok oyunculu odalar (M0)**: sunucu-otoriter oda motoru, REST + WebSocket `/api/arcade/ws/{kod}`, lobi,
   yeniden bağlanma, `arcade_rooms` tablosu.
 - **Chemistry Draft (M1)**: 2–4 kişilik online yılan draft, 20 sn tur + otomatik seçim, gizli skor sızmaz.

@@ -151,6 +151,16 @@ def init_db():
         UPDATE arcade_rooms SET state = 'abandoned' WHERE state IN ('lobby', 'playing', 'round_reveal');
 
         -- Predictions: MVP merdiveni günlük anlık görüntü (yükselen/düşen oklar için). api/predictions.py.
+        CREATE TABLE IF NOT EXISTS user_predictions (
+            user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            kind         TEXT NOT NULL,
+            season       TEXT NOT NULL,
+            payload      TEXT NOT NULL,
+            updated_at   TEXT DEFAULT (datetime('now')),
+            PRIMARY KEY (user_id, kind, season)
+        );
+        CREATE INDEX IF NOT EXISTS idx_user_predictions_ks ON user_predictions(kind, season);
+
         CREATE TABLE IF NOT EXISTS prediction_snapshots (
             kind         TEXT NOT NULL,
             season       TEXT NOT NULL,

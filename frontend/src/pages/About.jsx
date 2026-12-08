@@ -17,6 +17,7 @@ const CHANGELOG = [
     label: "Predictions and online Chemistry Draft",
     items: [
       "Games: Predictions, a data-driven MVP ladder, All-Star and All-NBA teams and award races",
+      "Build your own MVP, All-Star and All-NBA picks: drag player cards on desktop, tap and search on mobile, then share them and compare with the community",
       "Chemistry Draft: play online with 2 to 4 friends, snake-draft a five and see whose fits best",
     ],
   },
