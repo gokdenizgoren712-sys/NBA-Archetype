@@ -92,14 +92,12 @@ def backfill_rankit_team_logos() -> dict:
                 season = f"{start}/{int(start) + 1}"
                 for league_id in league_ids:
                     try:
-                        response = curl_requests.get(
-                            "https://www.fotmob.com/api/data/leagues",
-                            params={"id": league_id, "season": season},
-                            impersonate="chrome124", timeout=20,
-                        )
-                        if response.status_code != 200:
+                        from src import fetch_fotmob
+                        status_code, data = fetch_fotmob.fetch(
+                            f"leagues?id={league_id}&season={season.replace('/', '%2F')}", 20)
+                        if status_code != 200 or not data:
                             continue
-                        fixtures = ((response.json().get("fixtures") or {}).get("allMatches") or [])
+                        fixtures = ((data.get("fixtures") or {}).get("allMatches") or [])
                     except Exception:
                         continue
                     for match in fixtures:

@@ -63,6 +63,72 @@ class Blocked(Exception):
     pass
 
 
+# 2026-12: /api/data/* imzasız isteğe 401 veriyor (tarayıcı kendi sayfa
+# betiğiyle imzalı başlık yolluyor). İmza taklit EDİLMEZ; bunun yerine tarayıcıya
+# zaten sunulan herkese açık HTML sayfasındaki gömülü veri (__NEXT_DATA__
+# pageProps) okunur: lig sayfasında `fixtures.allMatches`/`details`, maç
+# sayfasında `general`/`header`/`content` — API yanıtıyla aynı şekil.
+_NEXT_DATA = re.compile(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
+
+
+def _page_url(path):
+    """API yolundan ("leagues?id=47&season=2025%2F2026", "matchDetails?matchId=1") sayfa adresi."""
+    from urllib.parse import parse_qs, urlsplit
+    parts = urlsplit(path)
+    q = {k: v[0] for k, v in parse_qs(parts.query).items()}
+    if parts.path == "leagues" and q.get("id", "").isdigit():
+        season = f"?season={q['season'].replace('/', '%2F')}" if q.get("season") else ""
+        return f"https://www.fotmob.com/leagues/{q['id']}/overview/x{season}"
+    if parts.path == "matchDetails" and q.get("matchId", "").isdigit():
+        return f"https://www.fotmob.com/match/{q['matchId']}"
+    return None
+
+
+def page_payload(path, timeout=30):
+    """401 veren API yolunun sayfa karşılığı; veri yoksa None."""
+    import json as _json
+    url = _page_url(path)
+    if not url:
+        return None
+    try:
+        r = cr.get(url, impersonate="chrome124", timeout=timeout)
+        if r.status_code != 200:
+            return None
+        m = _NEXT_DATA.search(r.text)
+        props = ((_json.loads(m.group(1)) if m else {}).get("props") or {}).get("pageProps")
+    except Exception:
+        return None
+    if not isinstance(props, dict):
+        return None
+    if path.startswith("leagues") and not (props.get("details") and props.get("fixtures")):
+        return None
+    if path.startswith("matchDetails") and not props.get("general"):
+        return None
+    return props
+
+
+def fetch(path, timeout=30):
+    """Tek istek: (HTTP kodu ya da istisna adı, json|None). 401'de sayfa yoluna düşer."""
+    global last_status
+    try:
+        r = cr.get(f"{API}/{path}", impersonate="chrome124", timeout=timeout)
+    except Exception as exc:
+        last_status = type(exc).__name__
+        return last_status, None
+    last_status = r.status_code
+    if r.status_code == 200:
+        try:
+            return 200, r.json()
+        except Exception:
+            return 200, None
+    if r.status_code == 401:
+        data = page_payload(path, timeout)
+        if data is not None:
+            last_status = 200
+            return 200, data
+    return r.status_code, None
+
+
 _streak = 0
 # Son isteğin sonucu (HTTP kodu ya da istisna adı). api() boş dönünce
 # nedenini çağıran sync-health'e yazabilsin: 2026-12 production'da futbol
@@ -73,27 +139,23 @@ last_status = None
 def api(path, tries=3):
     global _streak, last_status
     for i in range(tries):
-        try:
-            r = cr.get(f"{API}/{path}", impersonate="chrome124", timeout=30)
-        except Exception as exc:
-            last_status = type(exc).__name__
+        status, data = fetch(path)
+        if not isinstance(status, int):
             time.sleep(3 * (i + 1))
             continue
-        last_status = r.status_code
-        if r.status_code == 200:
+        if status == 200:
             _streak = 0
-            try:
-                return r.json()
-            except Exception:
-                return None
-        if r.status_code == 404:
+            return data
+        if status == 404:
             _streak = 0
             return None
-        if r.status_code in (403, 429):
+        if status in (403, 429):
             _streak += 1
             if _streak >= MAX_BLOCK_STREAK:
-                raise Blocked(f"{_streak} ardışık {r.status_code}")
+                raise Blocked(f"{_streak} ardışık {status}")
             time.sleep(15 * (i + 1))
+        elif status == 401:
+            return None      # sayfa yolu da veri vermedi: tekrar denemek boşuna
     return None
 
 

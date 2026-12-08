@@ -12,7 +12,10 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## [Yayınlanmamış]
 
 ### Düzeltildi
-- Futbol senkronu FotMob 401 verdiğinde (son başarı 2026-12-02) oynanmış maçlar sonsuza dek "upcoming" kalıyordu (past7'de 63 maç, skorsuz). Katalog turu sonunda (`close_stale_upcoming`) başlama saatinden 6 saatten fazla geçmiş upcoming FotMob maçları skorsuz `finished` yapılır; sağlayıcı dönünce güncelleyici saat/durum/skoru yazıp ertelenmiş maçı da düzeltir. `/sync-health` `catalog.past_upcoming` (6 saatten eski upcoming sayısı) döner: sıfırdan büyükse yenileme çalışmıyor demektir. FotMob 401'in KENDİSİ düzeltilmedi (bu ortamdan FotMob'a erişilemiyor, doğrulanamadı).
+- FotMob futbol senkronu 401 kök nedeni: `/api/data/*` artık imzasız isteğe 401 veriyor (tarayıcı sayfa betiğiyle imzalı başlık yolluyor; ana sayfa 200). İmza taklit edilmedi: `src/fetch_fotmob.py` `fetch()` 401'de aynı veriyi herkese açık HTML sayfasından (`__NEXT_DATA__` pageProps: lig sayfası `fixtures`/`details`/`stats`, `/match/{id}` sayfası `general`/`header`/`content`) okur; şekil API yanıtıyla aynı. `api()`, `api/rankit_live_sync.py` (fikstür, kadro, canlı olaylar, istatistik) ve takım logosu aramasının hepsi bunu kullanır. Ölçüldü (2026-12-08): `sync_football("2026-27")` 3705 maçı 28 sn'de çekti, PL 380 maç, maç sayfasında skor/olay/kadro dolu. Sayfa da veri vermezse 401 `last_status`'ta kalır (sync-health nedeni gösterir). Test: `tests/test_fotmob_page_fallback.py`.
+
+### Düzeltildi
+- Futbol senkronu FotMob 401 verdiğinde (son başarı 2026-12-02) oynanmış maçlar sonsuza dek "upcoming" kalıyordu (past7'de 63 maç, skorsuz). Katalog turu sonunda (`close_stale_upcoming`) başlama saatinden 6 saatten fazla geçmiş upcoming FotMob maçları skorsuz `finished` yapılır; sağlayıcı dönünce güncelleyici saat/durum/skoru yazıp ertelenmiş maçı da düzeltir. `/sync-health` `catalog.past_upcoming` (6 saatten eski upcoming sayısı) döner: sıfırdan büyükse yenileme çalışmıyor demektir. FotMob 401'in kendisi için aşağıdaki girişe bak.
 
 ### Eklendi
 - `docs/plans/rankit.md`: RankIt durum/plan özeti (yapılanlar, açık işler, kararlar, dosyalar).
