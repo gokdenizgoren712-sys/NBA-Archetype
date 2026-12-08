@@ -258,6 +258,8 @@ def test_ws_lobby_to_reveal_without_early_leak(client):
         s = recv_state(wh)
         assert s["is_host"] and s["state"] == "lobby"
         wg.send_json({"t": "ready", "v": True})
+        while not (s["players"][1]["ready"] and s["players"][1]["connected"]):    # yarış olmasın: hazır görülünce başlat
+            s = recv_state(wh)
         wh.send_json({"t": "start"})
         frames_g = []
         wh.send_json({"t": "action", "v": "HOST-PICK"})

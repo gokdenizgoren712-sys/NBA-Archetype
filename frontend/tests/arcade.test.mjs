@@ -108,3 +108,13 @@ test("rooms lib: code/invite helpers, reconnect backoff, socket url", async () =
   assert.deepEqual([0, 1, 2, 3, 4, 9].map(r.backoff), [500, 1000, 2000, 4000, 5000, 5000]);
   assert.match(r.wsUrl("ABCDE", "t k"), /\/api\/arcade\/ws\/ABCDE\?token=t%20k$/);
 });
+
+test("Chemistry Draft UI: multiplayer tab, invite link opens it, board only sends pick intents", () => {
+  const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "pages", "daily");
+  const page = readFileSync(join(dir, "Chemistry.jsx"), "utf8");
+  const board = readFileSync(join(dir, "ChemistryDraft.jsx"), "utf8");
+  assert.match(page, /codeFromSearch\(globalThis\.location\?\.search\) \? "multi"/);
+  assert.match(board, /send\(\{ t: "action", a: "pick", name: p\.name \}\)/);
+  assert.match(board, /<RoomLobby game="chemistry-draft"/);
+  assert.doesNotMatch(board, /\.score\b|\.raw\b.*(?:sort|max)/, "board must not compute results itself");
+});

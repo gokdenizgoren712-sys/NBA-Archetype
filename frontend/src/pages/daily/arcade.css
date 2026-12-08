@@ -95,3 +95,11 @@
 .rl-players { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 6px; text-align: left; }
 .rl-players li { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; background: var(--fill-1); border-radius: 10px; }
 .rl-players li.off { opacity: .5; } .rl-players li.empty { opacity: .45; justify-content: center; font-size: 13px; border: 1px dashed var(--frame); background: none; }
+
+/* Chemistry Draft */
+.cd-teams { display: grid; gap: 14px; margin-top: 18px; }
+.cd-team { padding: 12px; border: 2px solid var(--frame); border-radius: 14px; text-align: left; }
+.cd-team.turn { border-color: var(--accent); } .cd-team.win { border-color: #fbbf24; background: var(--accent-dim); }
+.cd-pct { font-size: 32px; font-weight: 800; margin: 2px 0 6px; } .cd-pct small { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.cd-slot { width: calc(280px * .46); height: calc(449px * .46 * .55); border: 2px dashed var(--frame); border-radius: 10px; opacity: .4; }
+@media (max-width: 760px) { .cd-slot { width: calc(280px * .38); } .cd-team .pcs-xs { --pcs: 0.3; } .cd-slot { width: calc(280px * .3); height: 60px; } }

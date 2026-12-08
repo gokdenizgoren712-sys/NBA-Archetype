@@ -23,12 +23,20 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.arcade import rooms as rm  # noqa: E402
+from src.arcade.draft import ChemistryDraft  # noqa: E402
 
 from .auth import get_optional_user  # noqa: E402
 from .db import get_conn  # noqa: E402
 
 router = APIRouter(prefix="/api/arcade", tags=["Games rooms"])
 
+def _draft_source(seed: str):
+    """Chemistry Draft havuzu: tohumdan seçilen tarihsel sezon (varsayılan öncül). Testlerde monkeypatch edilir."""
+    from . import arcade as _arcade
+    return _arcade.chem_source("practice", f"draft-{seed}")
+
+
+rm.DRIVERS["chemistry-draft"] = ChemistryDraft(_draft_source)
 MANAGER = rm.Manager()
 CONNS: dict[str, dict[str, WebSocket]] = {}          # oda kodu -> {token: ws}
 MAX_FRAME = 4000

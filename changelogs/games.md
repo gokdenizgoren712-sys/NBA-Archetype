@@ -72,3 +72,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - API (`api/arcade_rooms.py`): `POST /api/arcade/rooms`, `POST /rooms/{kod}/join`, `GET /rooms/{kod}` (önizleme, token yok), WebSocket `/api/arcade/ws/{kod}?token=`. Oda özeti `arcade_rooms` tablosuna (token/gizli veri yok); açılışta bitmemiş odalar `abandoned`. HTTP hız sınırı WebSocket'i etkilemez (test var).
 - Frontend: `hooks/useRoom.js` (otomatik yeniden bağlanma), `lib/rooms.js`, `RoomLobby.jsx` (oda kur/katıl, davet bağlantısı `?room=KOD`, hazır/başlat). Vite dev proxy'sine `/api` için `ws: true` eklendi.
 - Henüz oynanabilir oyun yok: lobi "coming soon" gösterir; sürücüler M1'de (Chemistry Draft).
+
+## [Yayınlanmamış] — M1 Chemistry Draft (çok oyunculu)
+- Chemistry sayfasında yeni "Multiplayer" sekmesi: 2–4 oyuncu, havuz N×5+4 oyuncu (tek sezon), yılan draft (1..N, N..1…), her seçim 20 sn; süre dolarsa ya da sıradaki oyuncu 3 sn'den uzun bağlantısızsa sunucu en iyi kalan oyuncuyu (overall) otomatik seçer. Davet bağlantısı (`?room=KOD`) sekmeyi doğrudan açar.
+- Kazanan: her takımın `lineup_score`'u (lineup-compat formülü); skorlar havuzdan tohumlu 300 rastgele beşli + final takımları üzerinde min-max normalize (0–100), en yüksek ham skor kazanır (eşitlik paylaşılır). Sonuç ekranında herkesin beşlisi kart olarak, çift notlarıyla; sonuç yalnızca draft bitince gönderilir, havuz görünümünde skor yok.
+- Sürücü: `src/arcade/draft.py` (rooms.Driver), `api/arcade_rooms.py`'de `chemistry-draft` olarak kayıtlı. Testler: `tests/test_arcade_draft.py` (8).
