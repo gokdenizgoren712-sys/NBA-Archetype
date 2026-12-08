@@ -14,6 +14,16 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## v2.5.1 — 2026-12-08 (main'e çıktı)
 
+### Değişti — League assistant masaüstü/mobil yerleşim
+- **Masaüstü (≥1024px)**: sol = lig/takımlar (ana sütun; kadrolar çok sütunlu ızgara, ekran görüntüsü yükleme, üyeler; kendi içinde
+  kayar), sağ = sohbet paneli (360–460px, sabit; mesaj listesi iç kaydırma, giriş kutusu altta sabit). `.fz` kendi kaydırmasını
+  yaptığı ve `<main>` overflow-hidden olduğu için split sayfa `.fz`'nin kalan yüksekliğini (bar 56px) doldurur; sayfa kesilmez.
+  Sağda boş alan kalmaz; lig yokken de panel görünür ("Create or join a league to start chatting").
+- **Dar ekran (<1024px)**: takımlar tam genişlik; sohbet sağ alttan "Ask assistant" yüzen düğmesi → tam ekran sheet
+  (✕ kapat; `visualViewport` ile klavyeyle giriş kutusu görünür kalır; hedefler ≥44px; sohbet durumu kapanınca kaybolmaz).
+- Lig varken "Add your league" formu "+ Add another league" altına katlandı (takımlar öne çıksın).
+- Giriş yapılmamış / coming soon durumları eski dar tek sütun düzeninde kalır.
+
 ### Eklendi — Davet linkinde giriş sonrası dönüş
 - Mevcut `?next=` mekanizması (Login/Register/GoogleSignIn, `lib/safeNext.js` — yalnız site-içi yol; `//`, `/\`, şema, kontrol
   karakteri reddedilir) kullanıldı, yeni mekanizma yazılmadı. Asistan sayfasındaki "Sign in" artık

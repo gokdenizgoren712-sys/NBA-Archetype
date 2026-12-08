@@ -130,7 +130,7 @@ function Upload({ leagueId, onDraft, onQuota, disabled }) {
   );
 }
 
-function Chat({ leagueId, ready, onQuota }) {
+function Chat({ leagueId, ready, onQuota, onClose }) {
   const [msgs, setMsgs] = useState([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -139,7 +139,7 @@ function Chat({ leagueId, ready, onQuota }) {
   useEffect(() => setMsgs([]), [leagueId]);
   const send = useCallback(async (q) => {
     const message = q.trim();
-    if (!message || busy) return;
+    if (!message || busy || leagueId == null) return;
     const history = trimHistory(msgs);
     setMsgs((m) => [...m, { role: "user", content: message }]); setText(""); setBusy(true);
     try {
@@ -151,30 +151,47 @@ function Chat({ leagueId, ready, onQuota }) {
     } finally { setBusy(false); }
   }, [busy, msgs, leagueId, onQuota]);
   return (
-    <div className="fz-card" style={{ display: "grid", gap: 10 }}>
-      <strong>Ask your assistant</strong>
-      {!ready && <span className="fz-sub" style={{ fontSize: 13 }}>Add your team (or pick it below with "This is my team") to start chatting.</span>}
-      <div aria-live="polite" style={{ display: "grid", gap: 8, maxHeight: 420, overflowY: "auto" }}>
+    <section className="fa-chat" aria-label="Assistant chat">
+      <header className="fa-chat-head">
+        <strong style={{ flex: 1 }}>Ask your assistant</strong>
+        {onClose && <button className="fa-chat-close" aria-label="Close chat" onClick={onClose}>✕</button>}
+      </header>
+      <div className="fa-chat-msgs" aria-live="polite">
+        {!ready && <span className="fz-sub" style={{ fontSize: 13 }}>
+          {leagueId == null ? "Create or join a league to start chatting."
+            : 'Add your team (or pick it with "This is my team") to start chatting.'}</span>}
         {msgs.map((m, i) => (
-          <div key={i} style={{ justifySelf: m.role === "user" ? "end" : "start", maxWidth: "88%", padding: "8px 12px", borderRadius: 10,
-            background: m.role === "user" ? "var(--fz-raised)" : "transparent", border: "1px solid var(--panel-border, transparent)",
-            color: m.error ? "var(--fz-bad, #f87171)" : undefined, whiteSpace: "pre-wrap", fontSize: 14 }}>{m.content}</div>
+          <div key={i} className={`fa-msg ${m.role}${m.error ? " err" : ""}`}>{m.content}</div>
         ))}
         {busy && <span className="fz-sub" style={{ fontSize: 13 }}>Thinking…</span>}
         <div ref={end} />
       </div>
       {ready && msgs.length === 0 && (
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {SUGGESTIONS.map((s) => <button key={s} className="fz-btn quiet sm" onClick={() => send(s)}>{s}</button>)}
+        <div className="fa-chat-sugg">
+          {SUGGESTIONS.map((q) => <button key={q} className="fz-btn quiet sm" onClick={() => send(q)}>{q}</button>)}
         </div>
       )}
-      <form onSubmit={(e) => { e.preventDefault(); send(text); }} style={{ display: "flex", gap: 8 }}>
-        <input className="fz-input" style={{ flex: 1 }} aria-label="Message" placeholder="Ask about trades or free agents…" maxLength={1000}
+      <form className="fa-chat-form" onSubmit={(e) => { e.preventDefault(); send(text); }}>
+        <input className="fz-input" style={{ flex: 1, minWidth: 0 }} aria-label="Message" placeholder="Ask about trades or free agents…" maxLength={1000}
           value={text} disabled={!ready} onChange={(e) => setText(e.target.value)} />
         <button className="fz-btn light" disabled={!ready || busy || !text.trim()}>Send</button>
       </form>
-    </div>
+    </section>
   );
+}
+
+/** Mobil klavye: görünür alan yüksekliği (visualViewport) — sheet giriş kutusunu klavyenin üstünde tutar. */
+function useVisualHeight(active) {
+  const [h, setH] = useState(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!active || !vv) return undefined;
+    const upd = () => setH(Math.round(vv.height));
+    upd();
+    vv.addEventListener("resize", upd);
+    return () => vv.removeEventListener("resize", upd);
+  }, [active]);
+  return active ? h : null;
 }
 
 /** Girişsiz kullanıcı: bekleyen davet kodu varsa giriş sonrası aynı kodla geri döner (next güvenli yol, bkz. lib/safeNext). */
@@ -291,41 +308,69 @@ export default function FantasyLeagueAssistant() {
     try { setTeams((await fa.deleteTeam(sel, t.id)).teams); } catch (x) { setErr(x.message); }
   };
 
-  return (
-    <div className="fz-page" style={{ display: "grid", gap: 14, maxWidth: 820 }}>
+  const showApp = !!status && !isComingSoon(status) && isLoggedIn;
+  const [chatOpen, setChatOpen] = useState(false);
+  const vh = useVisualHeight(chatOpen);
+
+  const head = (
+    <>
       <SEO title="Fantasy Assistant" description="Trade ideas and the best free agents for your real fantasy basketball league." />
       <h1 style={{ margin: 0 }}>Fantasy Assistant</h1>
       {err && <Notice tone="err">{err}</Notice>}
-      {!status ? <span className="fz-sub">Loading…</span>
-        : isComingSoon(status) ? <ComingSoon />
-        : !isLoggedIn ? <div className="fz-card"><SignIn /></div>
-        : (
+    </>
+  );
+  if (!showApp) {
+    return (
+      <div className="fz-page" style={{ display: "grid", gap: 14, maxWidth: 820 }}>
+        {head}
+        {!status ? <span className="fz-sub">Loading…</span>
+          : isComingSoon(status) ? <ComingSoon />
+          : <div className="fz-card"><SignIn /></div>}
+      </div>
+    );
+  }
+  return (
+    <div className="fz-page fa-split">
+      <div className="fa-left">
+        {head}
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <span className="fz-sub" style={{ fontSize: 13 }}>{quotaText(status.user_quota_left)}</span>
+          {nearLimit(status) && <span className="fz-sub" style={{ fontSize: 13 }}>· The assistant is close to its monthly limit.</span>}
+        </div>
+        {leagues.length > 0 && (
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <select className="fz-input" aria-label="League" value={sel ?? ""} onChange={(e) => setSel(Number(e.target.value))}>
+              {leagues.map((l) => <option key={l.id} value={l.id}>{l.name} · {l.scoring}{l.role === "member" ? " · shared" : ""}</option>)}
+            </select>
+            {isOwner && <button className="fz-btn quiet sm danger" onClick={del}>Delete league</button>}
+          </div>
+        )}
+        {leagues.length === 0
+          ? <NewLeague onCreated={(l) => { setLeagues((x) => [l, ...x]); setSel(l.id); }} />
+          : (
+            <details className="fa-newleague">
+              <summary className="fz-btn quiet sm" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, cursor: "pointer" }}>+ Add another league</summary>
+              <NewLeague onCreated={(l) => { setLeagues((x) => [l, ...x]); setSel(l.id); }} />
+            </details>
+          )}
+        {league && (
           <>
-            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-              <span className="fz-sub" style={{ fontSize: 13 }}>{quotaText(status.user_quota_left)}</span>
-              {nearLimit(status) && <span className="fz-sub" style={{ fontSize: 13 }}>· The assistant is close to its monthly limit.</span>}
+            {info && <Members league={info.league} members={info.members} onLeague={(p) => setInfo((i) => ({ ...i, league: { ...i.league, ...p } }))} />}
+            {draft
+              ? <DraftEditor key={draft.team_id ?? "new"} leagueId={league.id} draft={draft} onDiscard={() => setDraft(null)} onSaved={(r) => { setTeams(r.teams); setDraft(null); fa.league(league.id).then((x) => setInfo({ league: x.league, members: x.members })).catch(() => {}); }} />
+              : <Upload leagueId={league.id} onDraft={setDraft} onQuota={setQuota} disabled={status.user_quota_left?.screenshot === 0} />}
+            <div className="fa-teams">
+              {teams.map((t) => <Roster key={t.id} team={t} isOwner={isOwner} onClaim={claim} onDelete={delTeam} onEdit={(tm) => setDraft({ team_id: tm.id, team_name: tm.name, is_mine: tm.is_mine, players: tm.players.map((p) => ({ ...p, matched_name: p.player_id != null ? p.raw_name : null })) })} />)}
             </div>
-            {leagues.length > 0 && (
-              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <select className="fz-input" aria-label="League" value={sel ?? ""} onChange={(e) => setSel(Number(e.target.value))}>
-                  {leagues.map((l) => <option key={l.id} value={l.id}>{l.name} · {l.scoring}{l.role === "member" ? " · shared" : ""}</option>)}
-                </select>
-                {isOwner && <button className="fz-btn quiet sm danger" onClick={del}>Delete league</button>}
-              </div>
-            )}
-            <NewLeague onCreated={(l) => { setLeagues((x) => [l, ...x]); setSel(l.id); }} />
-            {league && (
-              <>
-                {info && <Members league={info.league} members={info.members} onLeague={(p) => setInfo((i) => ({ ...i, league: { ...i.league, ...p } }))} />}
-                {teams.map((t) => <Roster key={t.id} team={t} isOwner={isOwner} onClaim={claim} onEdit={(tm) => setDraft({ team_id: tm.id, team_name: tm.name, is_mine: tm.is_mine, players: tm.players.map((p) => ({ ...p, matched_name: p.player_id != null ? p.raw_name : null })) })} onDelete={delTeam} />)}
-                {draft
-                  ? <DraftEditor key={draft.team_id ?? "new"} leagueId={league.id} draft={draft} onDiscard={() => setDraft(null)} onSaved={(r) => { setTeams(r.teams); setDraft(null); fa.league(league.id).then((x) => setInfo({ league: x.league, members: x.members })).catch(() => {}); }} />
-                  : <Upload leagueId={league.id} onDraft={setDraft} onQuota={setQuota} disabled={status.user_quota_left?.screenshot === 0} />}
-                <Chat leagueId={league.id} ready={ready} onQuota={setQuota} />
-              </>
-            )}
           </>
         )}
+      </div>
+      <aside className={`fa-side${chatOpen ? " open" : ""}`} style={chatOpen && vh ? { height: vh } : undefined}>
+        <Chat leagueId={league?.id ?? null} ready={ready} onQuota={setQuota} onClose={() => setChatOpen(false)} />
+      </aside>
+      <button className="fa-fab" aria-label="Open assistant chat" onClick={() => setChatOpen(true)}>
+        <span aria-hidden="true">💬</span> Ask assistant
+      </button>
     </div>
   );
 }
