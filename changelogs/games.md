@@ -10,6 +10,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.6.1 — 2026-12-08 (main'e çıktı)
+
+### Düzeltildi
+- Oyun sayfaları kaymıyordu (kabuk `<main>` overflow-hidden): `arcade.css`'e `main.pa-grid:has(> .ax) { overflow-y: auto; }`. Sürüm branch'inde yapıldı.
+
 ## v2.6.0 — 2026-12-08 (main'e çıktı)
 
 ### Eklendi
