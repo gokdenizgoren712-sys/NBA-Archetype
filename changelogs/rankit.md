@@ -11,6 +11,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- `docs/plans/rankit.md`: RankIt durum/plan özeti (yapılanlar, açık işler, kararlar, dosyalar).
+
 ## v2.2.4 — 2026-12-07 (main'e çıktı)
 
 ## v2.2.3 — 2026-12-07 (main'e çıktı)
