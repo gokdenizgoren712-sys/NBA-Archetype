@@ -39,7 +39,12 @@ test("share falls back to clipboard on desktop", async () => {
 
 test("Higher/Lower page: sends only picks, cards are keyboard-operable, no answer fields read before the pick", () => {
   const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "pages", "daily", "HigherLower.jsx"), "utf8");
-  assert.match(src, /role=\{interactive \? "button"/);
+  // Kartlar sitenin gerçek PlayerCard'ı (oyun modu): tıklama + klavye PlayerCard'ın role=button/onKeyDown'ından gelir.
+  assert.match(src, /<PlayerCard size="sm" interactive=\{false\}/);
+  assert.match(src, /onClick=\{live \? onPick : undefined\}/);
+  const card = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "components", "PlayerCard.jsx"), "utf8");
+  assert.match(card, /role=\{!interactive && onClick \? "button"/);
+  assert.match(card, /onKeyDown=\{!interactive && onClick/);
   assert.match(src, /\/hl\/answer/);
   assert.doesNotMatch(src, /round\.(left|right)\.value/);
 });
@@ -80,4 +85,16 @@ test("Deal or Dunk Lineup: warns that only chasing value can lose, gates daily o
   assert.match(src, /act\("next"\)/);
   assert.match(src, /v\.result\.par/);
   assert.match(src, /does not count towards your score/);
+});
+
+test("PlayerCard: size/interactive/selected/disabled/hidden props, defaults keep today's look", () => {
+  const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "components");
+  const jsx = readFileSync(join(dir, "PlayerCard.jsx"), "utf8");
+  const css = readFileSync(join(dir, "PlayerCard.css"), "utf8");
+  assert.match(jsx, /size = "md", interactive = true, selected = false, disabled = false, hidden = false/);
+  assert.match(css, /\.pcs-xs \{ --pcs: 0\.46; \}/);
+  assert.match(css, /\.pcs-lg \{ --pcs: 1\.18; \}/);
+  assert.doesNotMatch(css, /\.pcs[^{]*\{[^}]*transform: scale/, "size must be real layout, not transform: scale");
+  // Gizli alanın verisi DOM'a yazılmaz.
+  assert.match(jsx, /H\("name"\) \? "\? \? \?" : player\.PLAYER_NAME/);
 });

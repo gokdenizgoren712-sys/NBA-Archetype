@@ -62,7 +62,7 @@ def test_seed_is_deterministic_and_day_dependent(pool):
 def test_chain_slides_right_card_to_left_and_never_repeats_a_player(pool):
     rounds = [hl.public_round(pool, "endless", "abcdef12", i) for i in range(25)]
     for prev, nxt in zip(rounds, rounds[1:]):
-        assert nxt["left"] == prev["right"]
+        assert nxt["left"]["name"] == prev["right"]["name"] and nxt["left"]["season"] == prev["right"]["season"]
     names = [rounds[0]["left"]["name"]] + [r["right"]["name"] for r in rounds]
     assert len(set(names)) == len(names)
 
@@ -89,7 +89,7 @@ def test_difficulty_window_narrows_with_streak():
 def test_public_round_has_no_values(pool):
     r = hl.public_round(pool, "daily", "2026-12-07", 3)
     flat = repr(r)
-    assert set(r["left"]) == {"name", "season", "team", "arch"}
+    assert set(r["left"]) == {"name", "season", "team", "arch", "card"}
     a = hl.check_answer(pool, "daily", "2026-12-07", 3, "left")
     assert a["left_value"] not in ("", None) and a["left_value"] not in flat.replace(r["left"]["season"], "")
 
@@ -135,7 +135,15 @@ def test_api_round_does_not_leak_values_or_answer(api):
     r = c.get("/api/arcade/hl/round", params={"mode": "daily", "i": 0}).json()
     assert r["day"] == common.day_key() and r["total"] == 10
     blob = repr(r).lower()
-    assert "value" not in blob and "answer" not in blob and "score" not in blob
+    assert "value" not in blob and "answer" not in blob
+    # Sorulan metrik karta konmaz: overall sorusunda overall_score, pts sorusunda PTS yok.
+    q = r["question"]["type"]
+    for side in ("left", "right"):
+        cd = r[side]["card"]
+        if q == "overall":
+            assert "overall_score" not in cd
+        if q == "pts":
+            assert "PTS" not in cd
     assert c.get("/api/arcade/hl/round", params={"mode": "daily", "i": 10}).status_code == 422
     assert c.get("/api/arcade/hl/round", params={"mode": "endless"}).status_code == 422             # tohum şart
     assert c.get("/api/arcade/hl/round", params={"mode": "daily", "day": "2020-01-01"}).status_code == 409
@@ -185,3 +193,13 @@ def test_api_leaderboard_daily_and_all_time(api):
     allt = c.get("/api/arcade/leaderboard", params={"game": "higher-lower"}).json()
     assert allt["mode"] == "endless" and allt["entries"][0] == {"rank": 1, "username": "deniz", "score": 5}
     assert c.get("/api/arcade/leaderboard", params={"game": "nope"}).status_code == 422
+
+
+def test_hidden_metric_never_in_card_for_any_round(pool):
+    for i in range(30):
+        r = hl.public_round(pool, "endless", "abcdef12", i)
+        q = r["question"]["type"]
+        for side in ("left", "right"):
+            c = r[side]["card"]
+            assert "overall_score" not in c if q == "overall" else True
+            assert "PTS" not in c if q == "pts" else True

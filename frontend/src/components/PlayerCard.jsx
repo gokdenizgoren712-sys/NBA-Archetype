@@ -202,25 +202,37 @@ function ProspectPanel({ prospect, ceilingNote }) {
   );
 }
 
-export default function PlayerCard({ player, rank, onClick, discover, season, expandable = false, league = "nba", defaultExpanded = false, compact = false, profileHref }) {
+const SIZES = ["xs", "sm", "lg"]; // "md" = varsayılan (sınıfsız, bugünkü 280px görünüm)
+const ALL_FIELDS = ["name", "photo", "arch", "rating", "pts", "reb", "ast", "team", "toppct"];
+
+/* size: "xs" | "sm" | "md"(varsayılan) | "lg" — GERÇEK yerleşim ölçeği (--pcs), transform değil.
+   interactive={false}: oyun modu — link/expand/tilt yok, tıklama yalnızca onClick(player).
+   selected / disabled: oyun görsel durumları.
+   hidden: true (tüm alanlar) veya alan listesi (name, photo, arch, rating, pts, reb, ast, team, toppct) —
+   gizli alanın verisi DOM'a hiç yazılmaz (sızıntı yok); API göndermediyse kart zaten boş görünür. */
+export default function PlayerCard({ player, rank, onClick, discover, season, expandable = false, league = "nba", defaultExpanded = false, compact = false, profileHref,
+  size = "md", interactive = true, selected = false, disabled = false, hidden = false }) {
   const currentSeason = useCurrentSeason();
+  const hid = new Set(hidden === true ? ALL_FIELDS : Array.isArray(hidden) ? hidden : []);
+  const H = (f) => hid.has(f);
+  if (!interactive) { expandable = false; defaultExpanded = false; }
   const isNBA = !league || league === "nba";
   const leagueCfg = LEAGUE_CONFIG[league];
   const smallSampleThreshold = leagueCfg?.smallSample ?? 20;
   const isCurrent = isNBA ? !season : true;
 
-  const arch = player.primary_arch || "";
+  const arch = H("arch") || H("photo") ? "" : (player.primary_arch || "");
   const color = ARCH_COLOR[arch] || "#9ca3af";
   const slug = ARCH_SLUG[arch];
   const imgSrc = slug ? `/archetypes/${slug}.png` : null;
 
-  const hasOverall = player.overall_score != null;
+  const hasOverall = player.overall_score != null && !H("rating");
   const overall = hasOverall ? Math.round(player.overall_score * 100) : null;
-  const topPct = topPctLabel(player.overall_pct);
-  const pts = player.PTS != null ? Number(player.PTS).toFixed(1) : null;
-  const reb = player.REB != null ? Number(player.REB).toFixed(1) : null;
-  const ast = player.AST != null ? Number(player.AST).toFixed(1) : null;
-  const awards = awardBadges(player.PLAYER_NAME);
+  const topPct = H("toppct") ? null : topPctLabel(player.overall_pct);
+  const pts = player.PTS != null && !H("pts") ? Number(player.PTS).toFixed(1) : null;
+  const reb = player.REB != null && !H("reb") ? Number(player.REB).toFixed(1) : null;
+  const ast = player.AST != null && !H("ast") ? Number(player.AST).toFixed(1) : null;
+  const awards = H("name") || !expandable ? [] : awardBadges(player.PLAYER_NAME);
 
   const cardRef = useRef(null);
   const [expanded, setExpanded] = useState(!!defaultExpanded);
@@ -282,11 +294,12 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
   };
 
   const handleCardClick = () => {
+    if (disabled) return;
     if (expandable) { if (!expanded) toggleExpand(); }
     else if (onClick) onClick(player);
   };
   const handleMouseMove = (e) => {
-    if (expanded || !cardRef.current) return;
+    if (!interactive || expanded || !cardRef.current) return;
     const r = cardRef.current.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
     const y = (e.clientY - r.top) / r.height;
@@ -295,7 +308,7 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
     cardRef.current.style.setProperty("--my", `${y * 100}%`);
   };
   const handleMouseLeave = () => {
-    if (expanded || !cardRef.current) return;
+    if (!interactive || expanded || !cardRef.current) return;
     cardRef.current.style.transform = "";
   };
 
@@ -314,10 +327,15 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
     : [];
 
   return (
-    <div className={`pcard-stage${compact ? " compact" : ""}`}>
+    <div className={`pcard-stage${compact ? " compact" : ""}${SIZES.includes(size) ? ` pcs pcs-${size}` : ""}`}>
       <div
         ref={cardRef}
-        className={`pcard${expanded ? " pcard-expanded" : ""}${discover ? " pcard-discover" : ""}`}
+        className={`pcard${expanded ? " pcard-expanded" : ""}${discover ? " pcard-discover" : ""}${interactive ? "" : " pcard-game"}${selected ? " pcard-selected" : ""}${disabled ? " pcard-disabled" : ""}${hid.size ? " pcard-masked" : ""}`}
+        role={!interactive && onClick ? "button" : undefined}
+        tabIndex={!interactive && onClick && !disabled ? 0 : undefined}
+        aria-pressed={!interactive && onClick ? selected : undefined}
+        aria-disabled={disabled || undefined}
+        onKeyDown={!interactive && onClick ? (e) => { if ((e.key === "Enter" || e.key === " ") && !disabled) { e.preventDefault(); onClick(player); } } : undefined}
         style={{ "--accent": color, "--accent-a": color + "48", "--accent-b": color + "30", "--accent-line": color + "66" }}
         onClick={handleCardClick}
         onMouseMove={handleMouseMove}
@@ -330,24 +348,27 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
 
         <div className="pcard-top">
           <span className={`pcard-rank${rank != null && rank <= 3 ? " top" : ""}`}>{rank != null ? `#${rank}` : ""}</span>
-          {hasOverall ? <span className="pcard-rating">{overall}</span> : <span className="pcard-gp">{player.GP || 0} gp</span>}
+          {hasOverall ? <span className="pcard-rating">{overall}</span>
+            : H("rating") ? <span className="pcard-gp">?</span>
+            : <span className="pcard-gp">{player.GP || 0} gp</span>}
         </div>
 
         <div className="pcard-photo">
           <div className="pcard-photo-glow" />
           {topPct && <span className="pcard-toppct">top {topPct}</span>}
-          {imgSrc
+          {H("photo") && <div className="pcard-photo-mask" aria-hidden="true">?</div>}
+          {!H("photo") && imgSrc
             ? <img src={imgSrc} alt={arch} className="pcard-photo-img" loading="lazy" />
             : <div className="pcard-photo-fallback" />}
           <div className="pcard-photo-fade" />
         </div>
 
         <div className="pcard-nameband">
-          <h3 className="pcard-name">{player.PLAYER_NAME}</h3>
+          <h3 className={`pcard-name${H("name") ? " pcard-hid" : ""}`}>{H("name") ? "? ? ?" : player.PLAYER_NAME}</h3>
           <div className="pcard-meta">
             <span className="pcard-team">
-              {player.TEAM_ABBREVIATION}{player.POSITION ? ` · ${player.POSITION}` : ""}
-              {season && season !== currentSeason ? ` · ${season}` : ""}
+              {H("team") ? "—" : <>{player.TEAM_ABBREVIATION}{player.POSITION ? ` · ${player.POSITION}` : ""}
+              {season && season !== currentSeason ? ` · ${season}` : ""}</>}
             </span>
             {arch && <><span className="pcard-dot">·</span><span className="pcard-arch">{arch}</span></>}
           </div>

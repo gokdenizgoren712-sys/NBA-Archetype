@@ -1,24 +1,20 @@
 import { useEffect, useState } from "react";
 import { SEO } from "../../hooks/useSEO";
 import { useAuth } from "../../contexts/AuthContext";
-import { ARCHETYPE_COLOR } from "../../constants/archetypeColors";
+import PlayerCard from "../../components/PlayerCard";
 import { arcadeReq, newSeed, playedToday, readGame, recordDaily, shareText } from "../../lib/arcade";
 import Leaderboard from "./Leaderboard";
 import "./arcade.css";
 
 const GAME = "chemistry";
 
-function Badge({ arch }) {
-  return <span className="hl-badge" style={{ background: ARCHETYPE_COLOR[arch] || "#888" }}>{arch}</span>;
-}
-
 function Five({ title, five, accent }) {
   return (
     <div className={`ch-five${accent ? " best" : ""}`}>
       <p className="ax-eyebrow">{title} · {five.archetypes}/5 archetypes</p>
-      <ul>
-        {five.players.map((p) => <li key={p.name}><span>{p.name}</span><Badge arch={p.arch} /></li>)}
-      </ul>
+      <div className="ch-row">
+        {five.players.map((p) => <PlayerCard key={p.name} size="xs" interactive={false} player={p.card} />)}
+      </div>
       <p className="ax-note">Lineup score {Math.round(five.score * 100)}</p>
     </div>
   );
@@ -117,11 +113,7 @@ function Run({ mode, seed, setMode, setSeed }) {
             {puz.players.map((p) => {
               const on = picked.includes(p.name);
               return (
-                <button key={p.name} type="button" className={`ch-card${on ? " on" : ""}`} aria-pressed={on} onClick={() => toggle(p.name)}>
-                  <span className="hl-name">{p.name}</span>
-                  <span className="hl-meta">{p.team}{p.pos ? ` · ${p.pos}` : ""}</span>
-                  <Badge arch={p.arch} />
-                </button>
+                <PlayerCard key={p.name} size="xs" interactive={false} player={p.card} selected={on} onClick={() => toggle(p.name)} />
               );
             })}
           </div>
@@ -142,7 +134,7 @@ function Run({ mode, seed, setMode, setSeed }) {
           {res.rank_board && <p className="ax-note">Board rank {res.rank_board.place} of {res.rank_board.of}</p>}
           {!res.saved && !isLoggedIn && !res.already_played && <p className="ax-note">Sign in to put your score on the leaderboard.</p>}
           {mode === "daily" && g.streak > 0 && <p className="ax-note">🔥 {g.streak}-day streak</p>}
-          <div className="ch-compare">
+          <div className="ch-fives">
             <Five title="Your five" five={res.mine} />
             <Five title="Best five" five={res.best} accent />
           </div>

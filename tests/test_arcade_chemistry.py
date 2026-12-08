@@ -95,7 +95,8 @@ def test_pct_is_100_when_all_combos_tie(puzzle):
 
 def test_public_puzzle_has_no_scores(puzzle):
     pub = ch.public_puzzle(puzzle)
-    assert all(set(p) == {"name", "team", "pos", "arch"} for p in pub)
+    assert all(set(p) == {"name", "team", "pos", "arch", "card"} for p in pub)
+    assert all("score" not in repr(p).lower() for p in pub)
 
 
 def test_share_text_has_no_names():

@@ -14,14 +14,14 @@
    Hover'da containment kalkıyor — yoksa kartın rotateX/rotateY + scale(1.02)
    eğilmesi sahne kutusunun kenarından kırpılırdı.
    .compact (Compare) ve .mode (oyun modu kartları) farklı boyda, onlar hariç. */
-.pcard-stage:not(.compact):not(.mode) {
+.pcard-stage:not(.compact):not(.mode):not(.pcs) {
   content-visibility: auto;
   contain-intrinsic-size: 280px 449px;
 }
 /* :not() argümanları da specificity'ye sayıldığı için hover kuralı yukarıdaki
    seçiciyle AYNI zinciri taşımalı, yoksa 0,2,0 vs 0,3,0'a yenilip containment
    hover'da kalkmıyor (kartın eğilmesi kırpılıyor). */
-.pcard-stage:not(.compact):not(.mode):hover { content-visibility: visible; }
+.pcard-stage:not(.compact):not(.mode):not(.pcs):hover { content-visibility: visible; }
 
 .pcard {
   width: 280px;
@@ -574,3 +574,61 @@
 /* Katkı: kart detayından tam profil sayfasına bağlantı (profileHref verilirse) */
 .pcard-profile-link { display: flex; align-items: center; justify-content: center; min-height: 44px; font: 700 12px var(--font-logo, inherit); letter-spacing: .1em; text-transform: uppercase; color: var(--accent, #FFB11B); text-decoration: none; }
 .pcard-profile-link:hover { text-decoration: underline; }
+
+
+/* ── Ölçekli kart (size="xs|sm|lg") — GERÇEK yerleşim ölçeği, transform DEĞİL.
+   --pcs çarpanı her piksel ölçüsünü --u üzerinden büyütür/küçültür. "md" (varsayılan)
+   sınıfsızdır, yukarıdaki kurallar aynen geçerli → mevcut sayfalar değişmez.
+   Ölçekli kartlar kapalı yüzü içindir (expand paneli md boyutunda kalır). */
+.pcard-stage.pcs { --u: calc(var(--pcs, 1) * 1px); width: calc(280 * var(--u)); border-radius: calc(17 * var(--u)); box-shadow: 0 calc(24 * var(--u)) calc(48 * var(--u)) calc(-18 * var(--u)) rgba(0,0,0,.8); }
+.pcs-xs { --pcs: 0.46; }
+.pcs-sm { --pcs: 0.6; }
+.pcs-lg { --pcs: 1.18; }
+@media (max-width: 420px) { .pcs-lg { --pcs: 1; } }
+.pcs .pcard { width: calc(280 * var(--u)); border-radius: calc(17 * var(--u)); border-width: max(1px, calc(1 * var(--u)));
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28 * var(--u)), calc(100% - 28 * var(--u)) 100%, 0 100%); }
+.pcs .pcard-top { padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(8 * var(--u)); }
+.pcs .pcard-rank { font-size: calc(13 * var(--u)); }
+.pcs .pcard-rating { font-size: calc(16 * var(--u)); padding: calc(2 * var(--u)) calc(9 * var(--u)); }
+.pcs .pcard-gp { font-size: calc(10 * var(--u)); }
+.pcs .pcard-photo { height: calc(236 * var(--u)); }
+.pcs .pcard-toppct { font-size: calc(9 * var(--u)); top: calc(8 * var(--u)); left: calc(10 * var(--u)); }
+.pcs .pcard-photo-fade { height: calc(46 * var(--u)); }
+.pcs .pcard-nameband { margin: 0 calc(14 * var(--u)); padding: calc(8 * var(--u)) calc(10 * var(--u)); }
+.pcs .pcard-name { font-size: calc(17 * var(--u)); }
+.pcs .pcard-meta { font-size: calc(10 * var(--u)); gap: calc(6 * var(--u)); margin-top: calc(2 * var(--u)); }
+.pcs .pcard-stats { margin: calc(9 * var(--u)) calc(12 * var(--u)) 0; padding: calc(9 * var(--u)) calc(10 * var(--u)); border-radius: calc(11 * var(--u)); }
+.pcs .pcard-stats.flat { margin-bottom: calc(12 * var(--u)); }
+.pcs .pcard-stat-val { font-size: calc(14 * var(--u)); }
+.pcs .pcard-stat-lbl { font-size: calc(7.5 * var(--u)); }
+.pcs .pcard-tags { margin: calc(8 * var(--u)) calc(12 * var(--u)) 0; gap: calc(4 * var(--u)); }
+.pcs .pcard-league-tag, .pcs .pcard-sample-tag { font-size: calc(8.5 * var(--u)); padding: calc(2 * var(--u)) calc(7 * var(--u)); }
+/* xs'te okunmayan ayrıntılar gizlenir: 10'luk havuzda isim + rating + arketip yeter */
+.pcs-xs .pcard-stats, .pcs-xs .pcard-tags, .pcs-xs .pcard-toppct, .pcs-xs .pcard-holo, .pcs-xs .pcard-sparkle { display: none; }
+.pcs-xs .pcard-nameband { margin-bottom: calc(14 * var(--u)); }
+.pcs-xs .pcard-name { font-size: calc(21 * var(--u)); }
+.pcs-xs .pcard-meta { font-size: calc(12.5 * var(--u)); }
+.pcs-xs .pcard-rating { font-size: calc(20 * var(--u)); }
+.pcs-xs .pcard-photo { height: calc(200 * var(--u)); }
+
+/* ── Oyun modu (interactive={false}) ─────────────────────────────────── */
+.pcard.pcard-game { cursor: default; }
+.pcard.pcard-game[role="button"] { cursor: pointer; }
+.pcard.pcard-game:hover .pcard-foil { animation: none; }
+.pcard.pcard-game[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pcard.pcard-selected { border-color: var(--accent); }
+/* clip-path dış gölgeyi keser → seçim işareti kartın İÇİNDE: kalın çerçeve + ✓ rozeti */
+.pcard.pcard-selected::after {
+  content: "✓"; position: absolute; inset: 0; z-index: 6; pointer-events: none; border-radius: inherit;
+  border: calc(3 * var(--u, 1px)) solid var(--accent); box-sizing: border-box;
+  background: linear-gradient(180deg, var(--accent-b), transparent 40%);
+  font: 700 calc(16 * var(--u, 1px))/1 var(--font-logo); color: #fff; text-shadow: 0 1px 3px #000; text-align: left; padding: calc(8 * var(--u, 1px)) 0 0 calc(10 * var(--u, 1px));
+}
+.pcard.pcard-disabled { opacity: .42; filter: grayscale(.7); cursor: not-allowed; pointer-events: none; }
+.pcard.pcard-masked { --accent: #9ca3af; --accent-a: #9ca3af30; --accent-b: #9ca3af20; --accent-line: #9ca3af44; }
+.pcard-photo-mask {
+  position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-logo); font-weight: 700; font-size: calc(110 * var(--u, 1px));
+  color: rgba(255,255,255,.14); background: radial-gradient(ellipse at 50% 70%, rgba(255,255,255,.06), transparent 70%);
+}
+.pcard-hid { letter-spacing: .3em; color: var(--text-muted); }
