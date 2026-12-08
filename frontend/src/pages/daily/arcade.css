@@ -58,7 +58,8 @@ main.pa-grid:has(> .ax) { overflow-y: auto; }
 .dp-input { position: relative; display: grid; gap: 8px; max-width: 560px; margin: 0 auto 18px; }
 .dp-field { width: 100%; box-sizing: border-box; padding: 14px; font-size: 16px; border-radius: 10px; border: 2px solid var(--frame); background: var(--bg-elevated); color: var(--text-primary); }
 .dp-field:focus { border-color: var(--accent); outline: none; }
-.dp-list { position: absolute; top: 88px; left: 0; right: 0; z-index: 5; margin: 0; padding: 4px; list-style: none; background: var(--bg-surface); border: 1px solid var(--accent-border); border-radius: 10px; max-height: 280px; overflow: auto; }
+.dp-combo { position: relative; }
+.dp-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 5; margin: 0; padding: 4px; list-style: none; background: var(--bg-surface); border: 1px solid var(--accent-border); border-radius: 10px; max-height: 280px; overflow: auto; }
 .dp-list li { padding: 11px 12px; border-radius: 8px; cursor: pointer; } .dp-list li:hover, .dp-list li.on { background: var(--fill-sel); }
 .dp-board { display: grid; gap: 6px; }
 .dp-row { display: grid; grid-template-columns: minmax(120px, 1.4fr) repeat(7, minmax(0, 1fr)); gap: 6px; align-items: stretch; }

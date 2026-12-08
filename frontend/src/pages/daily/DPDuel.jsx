@@ -55,14 +55,14 @@ function Board({ room, send, msLeft }) {
   const prevN = useRef(g.me.length);
 
   useEffect(() => {
-    if (q.trim().length < 2) return undefined;
+    if (q.trim().length < 1) return undefined;
     let off = false;
     const t = setTimeout(() => { arcadeReq("GET", "/daily/players", { params: { q } }).then((r) => { if (!off) { setOpts(r.players.map((p) => p.name)); setHi(-1); } }).catch(() => {}); }, 150);
     return () => { off = true; clearTimeout(t); };
   }, [q]);
   useEffect(() => { if (g.me.length !== prevN.current) { prevN.current = g.me.length; setQ(""); setOpts([]); setErr(""); inputRef.current?.focus(); } }, [g.me.length]);
 
-  const shown = q.trim().length >= 2 ? opts.filter((n) => !g.me.some((r) => r.guess.name === n)) : [];
+  const shown = q.trim().length >= 1 ? opts.filter((n) => !g.me.some((r) => r.guess.name === n)) : [];
   const submit = (name) => { const n = (name || q).trim(); if (n && !done && !finished) { setErr(""); send({ t: "action", a: "guess", name: n }); } };
   const onKey = (e) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setHi((h) => Math.min(h + 1, shown.length - 1)); }
@@ -81,6 +81,7 @@ function Board({ room, send, msLeft }) {
 
       {!finished && !done && (
         <div className="dp-input">
+          <div className="dp-combo">
           <input ref={inputRef} className="dp-field" value={q} placeholder="Type a player name…" aria-label="Player name" role="combobox"
             aria-expanded={shown.length > 0} aria-controls="dpd-list" aria-autocomplete="list" autoComplete="off" autoCapitalize="off"
             onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} />
@@ -89,6 +90,7 @@ function Board({ room, send, msLeft }) {
               {shown.map((n, i) => <li key={n} role="option" aria-selected={i === hi} className={i === hi ? "on" : ""} onMouseDown={(e) => { e.preventDefault(); submit(n); }}>{n}</li>)}
             </ul>
           )}
+          </div>
           <button type="button" className="ax-btn" disabled={!q.trim()} onClick={() => submit()}>Guess</button>
         </div>
       )}

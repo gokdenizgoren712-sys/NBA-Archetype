@@ -85,7 +85,10 @@ def test_pick_answer_deterministic_and_in_pool(recs):
 def test_search_is_accent_insensitive_and_ranks_prefix_first(recs):
     assert dp.search(recs, "jose alv")[0]["name"] == "José Álvarez"
     assert dp.search(recs, "ALVAREZ")[0]["name"] == "José Álvarez"
-    assert dp.search(recs, "x") == []
+    assert dp.search(recs, "") == []
+    one = dp.search(recs, "j")
+    assert one and len(one) <= 8
+    assert all(any(w.startswith("j") for w in dp.fold(r["name"]).split()) for r in one)
     assert dp.resolve_name(recs, "jose alvarez") == "José Álvarez" and dp.resolve_name(recs, "nobody") is None
 
 

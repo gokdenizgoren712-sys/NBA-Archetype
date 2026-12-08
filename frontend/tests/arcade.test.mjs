@@ -155,3 +155,14 @@ test("PlayerCard: oyun kartında SEASON görünür, hidden'da 'season' maskeler,
   assert.match(src, /ALL_FIELDS = \[[^\]]*"season"\]/);
   assert.match(src, /season && season !== currentSeason \? season : null/);   // Players/Compare/Profil davranışı aynı
 });
+
+test("Daily Player / Duel: öneri listesi alana bağlı (dp-combo) ve tek harfte açılır", () => {
+  const css = readFileSync(new URL("../src/pages/daily/arcade.css", import.meta.url), "utf8");
+  assert.match(css, /\.dp-combo \{ position: relative; \}/);
+  assert.doesNotMatch(css, /\.dp-list \{[^}]*top: 88px/);
+  for (const f of ["DailyPlayer.jsx", "DPDuel.jsx"]) {
+    const src = readFileSync(new URL(`../src/pages/daily/${f}`, import.meta.url), "utf8");
+    assert.match(src, /className="dp-combo"/);
+    assert.doesNotMatch(src, /q\.trim\(\)\.length [<>]=? 2/);
+  }
+});

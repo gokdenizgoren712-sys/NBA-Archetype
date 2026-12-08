@@ -84,7 +84,7 @@ function Run({ mode, seed, setMode, setSeed }) {
 
   // Otomatik tamamlama (150 ms debounce).
   useEffect(() => {
-    if (q.trim().length < 2) return undefined;
+    if (q.trim().length < 1) return undefined;
     let off = false;
     const t = setTimeout(() => {
       arcadeReq("GET", "/daily/players", { params: { q } }).then((r) => { if (!off) { setOpts(r.players.map((p) => p.name)); setHi(-1); } }).catch(() => {});
@@ -92,7 +92,7 @@ function Run({ mode, seed, setMode, setSeed }) {
     return () => { off = true; clearTimeout(t); };
   }, [q]);
 
-  const shown = q.trim().length >= 2 ? opts.filter((n) => !rows.some((r) => r.guess.name === n)) : [];
+  const shown = q.trim().length >= 1 ? opts.filter((n) => !rows.some((r) => r.guess.name === n)) : [];
 
   async function submit(name) {
     const pick = (name || q).trim();
@@ -147,6 +147,7 @@ function Run({ mode, seed, setMode, setSeed }) {
       {!done && game && (
         <div className="dp-input">
           <div className="ax-bar"><span>{left} {left === 1 ? "guess" : "guesses"} left</span><span>{rows.length}/{MAX}</span></div>
+          <div className="dp-combo">
           <input ref={inputRef} className="dp-field" value={q} placeholder="Type a player name…" aria-label="Player name" role="combobox"
             aria-expanded={shown.length > 0} aria-controls="dp-list" aria-autocomplete="list" autoComplete="off" autoCapitalize="off"
             onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} disabled={busy} />
@@ -155,6 +156,7 @@ function Run({ mode, seed, setMode, setSeed }) {
               {shown.map((n, i) => <li key={n} role="option" aria-selected={i === hi} className={i === hi ? "on" : ""} onMouseDown={(e) => { e.preventDefault(); submit(n); }}>{n}</li>)}
             </ul>
           )}
+          </div>
           <button type="button" className="ax-btn" disabled={busy || !q.trim()} onClick={() => submit()}>{busy ? "…" : "Guess"}</button>
         </div>
       )}
