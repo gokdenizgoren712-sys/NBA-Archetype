@@ -1,0 +1,297 @@
+# -*- coding: utf-8 -*-
+"""Machine-local note counters and session-bound feedback."""
+from contextlib import closing
+from datetime import datetime, timezone, timedelta
+import hashlib
+import json
+from pathlib import Path
+import re
+import sqlite3
+
+from beyin_v3 import _untrusted, sensitive_fold, sensitive_source
+
+DATABASE = "note-usage.sqlite3"
+MAX_ENTRIES = 2000
+DEAD_WEIGHT_THRESHOLD = 10
+VERDICTS = ("ok", "wrong", "stale")
+NO_SESSION = "Geri bildirim oturumu belirlenemedi; --session ile hook'un gösterdiği oturumu belirtin."
+
+
+def session_key(raw):
+    if isinstance(raw, str) and raw.strip() and raw != "unknown":
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+    return None
+
+
+def _is_private_or_sensitive(record):
+    if record.get("private") or record.get("is_private") or record.get("trusted") is False:
+        return True
+    # Count only what the default internal audience may already see; any other
+    # or unknown visibility stays out (#891).
+    if record.get("visibility", "internal") not in ("public", "internal"):
+        return True
+    if record.get("trust") in ("false", "private") or _untrusted(record):
+        return True
+    if any(record.get(key) == "private" for key in ("status", "kind")):
+        return True
+    source = record["source"].replace("\\", "/")
+    return sensitive_source(source) or any(
+        part in sensitive_fold(source) for part in (".env", "secret", "password", "credential", "private", "token", "key")
+    )
+
+
+def _targets(records):
+    return {record["id"]: record["source"] for record in records
+            if isinstance(record.get("id"), str) and record["id"].strip()
+            and isinstance(record.get("source"), str) and record["source"].strip()
+            and not _is_private_or_sensitive(record)}
+
+
+def _connect(state, *, mode="rw", timeout=0):
+    path = state / DATABASE
+    if path.is_symlink():
+        raise ValueError("Usage database must not be a symlink")
+    uri = path.absolute().as_uri() + "?mode=" + mode
+    return closing(sqlite3.connect(uri, uri=True, timeout=timeout))
+
+
+def _schema(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS notes (
+        id TEXT PRIMARY KEY, source TEXT NOT NULL, injected INTEGER NOT NULL DEFAULT 0,
+        recent TEXT NOT NULL DEFAULT '[]', cited INTEGER NOT NULL DEFAULT 0,
+        ok INTEGER NOT NULL DEFAULT 0, wrong INTEGER NOT NULL DEFAULT 0,
+        stale INTEGER NOT NULL DEFAULT 0, touched REAL NOT NULL
+    )""")
+    db.execute("CREATE INDEX IF NOT EXISTS notes_touched ON notes(touched)")
+    db.execute("""CREATE TABLE IF NOT EXISTS turns (
+        session TEXT PRIMARY KEY, at REAL NOT NULL, targets TEXT NOT NULL
+    )""")
+    db.execute("CREATE INDEX IF NOT EXISTS turns_at ON turns(at)")
+    db.execute("CREATE TABLE IF NOT EXISTS deliveries (id TEXT PRIMARY KEY)")
+    db.execute("CREATE TABLE IF NOT EXISTS citations (id TEXT PRIMARY KEY)")
+
+
+def _inserted(db, sql, params):
+    """True when the statement added a row; rowcount is -1 for INSERT under a Turkish locale on Python 3.12."""
+    before = db.total_changes
+    db.execute(sql, params)
+    return db.total_changes != before
+
+
+def _timestamp(now):
+    return (now if now is not None else datetime.now(timezone.utc)).timestamp()
+
+
+def _prune(db, table, limit):
+    db.execute(f"DELETE FROM {table} WHERE rowid IN ("
+               f"SELECT rowid FROM {table} ORDER BY {'touched' if table == 'notes' else 'at'} DESC, rowid DESC "
+               "LIMIT -1 OFFSET ?)", (limit,))
+
+
+def _remember_injection(previous, at):
+    values = sorted([*json.loads(previous), at])[-DEAD_WEIGHT_THRESHOLD:]
+    return json.dumps(values)
+
+
+def record_injected(state, records, *, session, turn, now=None):
+    """Record the delivered projection in one non-waiting transaction."""
+    targets = _targets(records)
+    if not targets and (not session or not (state / DATABASE).is_file()):
+        return
+    at = _timestamp(now)
+    with _connect(state, mode="rwc" if targets else "rw") as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        if targets:
+            _schema(db)
+        elif _turn(db, session) is None:
+            return  # Only tracked sessions need empty deliveries remembered for replay.
+        event = hashlib.sha256((str(session) + ":" + turn).encode("utf-8")).hexdigest()
+        if not _inserted(db, "INSERT OR IGNORE INTO deliveries VALUES (?)", (event,)):
+            return
+        db.create_function("remember_injection", 2, _remember_injection)
+        db.executemany("""INSERT INTO notes(id, source, injected, recent, touched)
+                          VALUES (?, ?, 1, remember_injection('[]', ?), ?)
+                          ON CONFLICT(id) DO UPDATE SET source=excluded.source, injected=injected+1,
+                          recent=remember_injection(recent, excluded.touched), touched=MAX(touched, excluded.touched)""",
+                       ((note_id, source, at, at) for note_id, source in targets.items()))
+        if session:
+            db.execute("""INSERT INTO turns VALUES (?, ?, ?) ON CONFLICT(session) DO UPDATE
+                          SET at=excluded.at, targets=excluded.targets WHERE excluded.at >= turns.at""",
+                       (session, at, json.dumps(targets, ensure_ascii=False)))
+            _prune(db, "turns", MAX_ENTRIES)
+        _prune(db, "notes", MAX_ENTRIES)
+        db.execute("DELETE FROM deliveries WHERE rowid <= (SELECT MAX(rowid) - ? FROM deliveries)",
+                   (MAX_ENTRIES * 10,))
+
+
+def record_cited(state, event_id, refs, sync):
+    # The receipt has already validated the paths and synced the source index.
+    sources = {Path(ref).as_posix() for ref in refs}
+    ids = {sync.source_ids[source] for source in sources if source in sync.source_ids}
+    aliases = {}
+    for source in sources.difference(sync.source_ids):
+        aliases.setdefault(sensitive_fold(source), set()).add(sync._source_identity(sync.root / source))
+    if aliases:
+        for source, note_id in sync.source_ids.items():
+            candidates = aliases.get(sensitive_fold(source))
+            if candidates and sync._source_identity(sync.root / source) in candidates:
+                ids.add(note_id)
+
+    with sync.store._connect() as db:
+        records = []
+        for note_id in ids:
+            row = db.execute("SELECT payload FROM records WHERE id=?", (note_id,)).fetchone()
+            if row:
+                records.append(json.loads(row[0]))
+    targets = _targets(records)
+    if not targets:
+        return
+    at = _timestamp(None)
+    with _connect(state, mode="rwc", timeout=1) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        _schema(db)
+        event = hashlib.sha256(event_id.encode("utf-8")).hexdigest()
+        if not _inserted(db, "INSERT OR IGNORE INTO citations VALUES (?)", (event,)):
+            return
+        db.executemany("""INSERT INTO notes(id, source, cited, touched) VALUES (?, ?, 1, ?)
+                          ON CONFLICT(id) DO UPDATE SET source=excluded.source, cited=cited+1,
+                          touched=MAX(touched, excluded.touched)""",
+                       ((note_id, source, at) for note_id, source in targets.items()))
+        _prune(db, "notes", MAX_ENTRIES)
+
+
+def _turn(db, session):
+    row = db.execute("SELECT targets FROM turns WHERE session = ?", (session,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def record_feedback(state, target, verdict, *, session):
+    if not session or not (state / DATABASE).is_file():
+        raise ValueError(NO_SESSION)
+    if verdict not in VERDICTS:
+        raise ValueError("Geri bildirim değeri ok, wrong veya stale olmalı.")
+    target = target.strip()
+    if not target:
+        raise ValueError("Geri bildirim için bir not kimliği veya yolu belirtin.")
+    with _connect(state, timeout=1) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        targets = _turn(db, session)
+        if not targets:
+            raise ValueError("Bu oturumda geri bildirim verilebilecek bir not kaydı yok; --session değerini doğrulayın.")
+        normalized = target.replace("\\", "/")
+        matches = [(note_id, source) for note_id, source in targets.items()
+                   if note_id == target or source.replace("\\", "/") == normalized]
+        if len(matches) != 1:
+            raise ValueError("Geri bildirim hedefi bu oturumda sunulan tek bir notla eşleşmeli.")
+        note_id, source = matches[0]
+        db.execute(f"""INSERT INTO notes(id, source, {verdict}, touched) VALUES (?, ?, 1, ?)
+                       ON CONFLICT(id) DO UPDATE SET {verdict}={verdict}+1,
+                       touched=MAX(touched, excluded.touched)""", (note_id, source, _timestamp(None)))
+        counts = db.execute("SELECT ok, wrong, stale FROM notes WHERE id=?", (note_id,)).fetchone()
+        _prune(db, "notes", MAX_ENTRIES)
+    return {"success": True, "target": note_id, "verdict": verdict, "feedback": dict(zip(VERDICTS, counts))}
+
+
+def summarize_usage(state, *, window_days=30, now=None):
+    totals = dict.fromkeys(VERDICTS, 0)
+    result = {"tracked": 0, "dead_weight_count": 0, "feedback_totals": totals}
+    if not (state / DATABASE).is_file():
+        return result
+    cutoff = _timestamp(now) - timedelta(days=window_days).total_seconds()
+    with _connect(state, mode="ro") as db:
+        for recent, cited, ok, wrong, stale in db.execute("SELECT recent, cited, ok, wrong, stale FROM notes"):
+            result["tracked"] += 1
+            if cited == 0 and ok == 0 and sum(at >= cutoff for at in json.loads(recent)) >= DEAD_WEIGHT_THRESHOLD:
+                result["dead_weight_count"] += 1
+            for verdict, count in zip(VERDICTS, (ok, wrong, stale)):
+                totals[verdict] += count
+    return result
+
+
+# SessionStart budget for the flagged-note hint, as for the learning candidate scan (#1126).
+OPENING_MAX_FLAGGED_NOTES = 64
+OPENING_MAX_FLAGGED_BYTES = 512 * 1024
+
+
+def flagged_notes(state, store, *, max_notes=None, max_bytes=None):
+    """Notes with more wrong/stale than ok verdicts that the internal audience may still see.
+
+    Verdicts are counters with no time or note revision, so a later fix or `ok` cannot be told
+    apart from an earlier one: the balance of the counters is the only stored fact.
+    With a budget (the SessionStart hint) the result is None, never a partial list, when the
+    check would pass max_notes flagged notes, max_bytes of index payload or of live note files
+    (the freshness gate hashes each file), or a homepage dependency (it reads the whole index).
+    `feedback --list` passes no budget and stays exact.
+    """
+    if not (state / DATABASE).is_file():
+        return []
+    query = "SELECT id, ok, wrong, stale FROM notes WHERE wrong + stale > ok"
+    with _connect(state, mode="ro") as db:
+        rows = (db.execute(query).fetchall() if max_notes is None
+                else db.execute(query + " LIMIT ?", (max_notes + 1,)).fetchall())
+    if max_notes is not None and len(rows) > max_notes:
+        return None
+    counts = {note_id: (ok, wrong, stale) for note_id, ok, wrong, stale in rows}
+    if not counts:
+        return []
+    # Only the flagged ids, never the whole index; the usage writer's own filter also applies,
+    # so a note renamed to a name the counters refuse is not listed under that name.
+    ids = json.dumps(sorted(counts))
+    with store._connect() as db:
+        if max_bytes is None:
+            rows = db.execute("SELECT payload FROM records WHERE id IN (SELECT value FROM json_each(?))",
+                              (ids,)).fetchall()
+        else:
+            # One statement, so the measured rows are the fetched rows. octet_length (SQLite 3.43)
+            # takes the byte size from the record header; older SQLite measures through a cast.
+            size = "octet_length(payload)" if sqlite3.sqlite_version_info >= (3, 43) else "length(CAST(payload AS BLOB))"
+            rows = db.execute(
+                f"WITH total(n) AS (SELECT coalesce(sum({size}), 0) FROM records "
+                "WHERE id IN (SELECT value FROM json_each(?1))) "
+                "SELECT n, NULL FROM total UNION ALL SELECT NULL, payload FROM records, total "
+                "WHERE n <= ?2 AND id IN (SELECT value FROM json_each(?1))", (ids, max_bytes)).fetchall()
+            if next(n for n, _ in rows if n is not None) > max_bytes:
+                return None
+            rows = [(payload,) for n, payload in rows if n is None]
+        records = [json.loads(row[0]) for row in rows]
+    records = [record for record in records if record.get("id") in counts
+               and isinstance(record.get("source"), str) and not _is_private_or_sensitive(record)]
+    if max_bytes is not None:
+        if store._homepage_dependent(records):
+            return None
+        size = 0
+        for record in records:
+            try:
+                size += (store.vault_root / record["source"]).stat().st_size
+            except (OSError, ValueError):
+                continue  # the bounded read below still covers it
+        if size > max_bytes:
+            return None  # cheap early exit; the read itself is bounded too
+        from beyin_v3 import ReadBudgetExceeded
+        try:
+            eligible, _ = store._eligible("internal", records=records, max_read=max_bytes)
+        except ReadBudgetExceeded:
+            return None  # a note grew after the size check
+    else:
+        eligible, _ = store._eligible("internal", records=records)
+    return [dict(id=record["id"], source=record["source"], **dict(zip(VERDICTS, counts[record["id"]])))
+            for record in sorted(eligible, key=lambda record: record["source"])]
+
+
+def feedback_hint(state, query, *, session):
+    if not session or not query:
+        return ""
+    query = query.strip()
+    if not query or len(query) > 40:
+        return ""
+    cues = {"yanlis", "eski", "eskimis", "dogru", "wrong", "stale", "ok"}
+    words = re.findall(r"[^\W_]+", sensitive_fold(query))
+    if cues.isdisjoint(words) or not (state / DATABASE).is_file():
+        return ""
+    with _connect(state, mode="ro") as db:
+        targets = _turn(db, session)
+    if not targets:
+        return ""
+    sources = ", ".join(list(targets.values())[:10])
+    return (f"[Hafıza geri bildirimi] Önceki turda sunulan kaynaklar: {sources}. "
+            f"Geri bildirim vermek için: beyin.py feedback <hedef> <ok|wrong|stale> --session {session}")
