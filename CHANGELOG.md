@@ -9,6 +9,24 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.6.0 — 2026-12-08
+
+Birleşen branch: `games`.
+
+### Eklendi
+- **Predictions** (`/basketball/game/predictions`): veri destekli MVP Ladder (günlük ▲/▼), All-Star (Doğu/Batı),
+  All-NBA 1./2./3. takım ve DPOY/ROY/6MOY/MIP merdivenleri. Ağırlıklar `config/predictions.py`'de; 65 maç kuralı
+  sabit eşik değil, kalan maçla ulaşılabilirlik projeksiyonu. API `/api/predictions/{mvp|all-star|all-nba|awards}`,
+  günlük cache, `prediction_snapshots` tablosu.
+- **Predictions — kendi listelerin**: MVP top 10, All-Star (Doğu/Batı) ve All-NBA listeni kur; masaüstünde
+  oyuncu kartı havuzundan sürükle-bırak, mobilde slota dokun → ara → seç. Girişli kayıt (`user_predictions`), paylaşım
+  linki, Primary Arch ile örtüşme skoru, topluluk konsensüsü. API `/api/prediction-lists/*`, sunucu doğrulamalı.
+- **Çok oyunculu odalar (M0)**: sunucu-otoriter oda motoru, REST + WebSocket `/api/arcade/ws/{kod}`, lobi,
+  yeniden bağlanma, `arcade_rooms` tablosu.
+- **Chemistry Draft (M1)**: 2–4 kişilik online yılan draft, 20 sn tur + otomatik seçim, gizli skor sızmaz.
+
+Ayrıntılar: `changelogs/games.md`.
+
 ## v2.5.2 — 2026-12-08
 
 Birleşen branch: `games`.
