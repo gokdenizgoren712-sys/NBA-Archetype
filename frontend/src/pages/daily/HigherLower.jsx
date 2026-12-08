@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SEO } from "../../hooks/useSEO";
 import { useAuth } from "../../contexts/AuthContext";
-import { ARCHETYPE_COLOR } from "../../constants/archetypeColors";
+import PlayerCard from "../../components/PlayerCard";
 import {
   arcadeReq, hlEndlessShareText, hlShareText, newSeed, playedToday, readGame, recordDaily, shareText,
 } from "../../lib/arcade";
@@ -11,15 +11,15 @@ import "./arcade.css";
 const GAME = "higher-lower";
 const REVEAL_MS = 1200;
 
-function Card({ c, value, unit, state, onPick, label, entering }) {
-  const interactive = !!onPick;
+// Soruyu cevaplatan alan kartta gizli ("?"): API zaten göndermiyor, hidden yalnızca görünümü belirler.
+const HIDE = { overall: ["rating"], pts: ["pts"] };
+
+function Slot({ c, qtype, value, unit, state, onPick, entering }) {
+  const live = !!onPick;
   return (
-    <div className={`hl-card${interactive ? " pick" : ""}${state ? ` ${state}` : ""}${entering ? " in" : ""}`}
-      role={interactive ? "button" : undefined} tabIndex={interactive ? 0 : undefined} aria-label={interactive ? `${label}: ${c.name} ${c.season}` : undefined}
-      onClick={onPick} onKeyDown={(e) => interactive && (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onPick())}>
-      <div className="hl-name">{c.name}</div>
-      <div className="hl-meta">{c.season} · {c.team}</div>
-      <span className="hl-badge" style={{ background: ARCHETYPE_COLOR[c.arch] || "#888" }}>{c.arch}</span>
+    <div className={`hl-slot${state ? ` ${state}` : ""}${entering ? " in" : ""}`}>
+      <PlayerCard size="sm" interactive={false} player={c.card} hidden={HIDE[qtype] || false}
+        onClick={live ? onPick : undefined} selected={state === "bad" || state === "ok"} />
       <div className="hl-val" aria-live="polite">{value ?? "?"}{value != null && unit ? <small>{unit}</small> : null}</div>
     </div>
   );
@@ -139,9 +139,9 @@ function Run({ mode, seed, setMode, setSeed }) {
           </div>
           <div className="ax-q" role="heading" aria-level={2}>{round.question.text}</div>
           <div className="ax-duel">
-            <Card c={round.left} label="Pick left" onPick={reveal ? undefined : () => pick("left")} state={stateOf("left")}
+            <Slot c={round.left} qtype={round.question.type} onPick={reveal ? undefined : () => pick("left")} state={stateOf("left")}
               value={reveal?.left_value} unit={reveal?.unit} />
-            <Card key={`${i}-${round.right.name}-${round.right.season}`} c={round.right} label="Pick right" entering={enter}
+            <Slot key={`${i}-${round.right.name}-${round.right.season}`} c={round.right} qtype={round.question.type} entering={enter}
               onPick={reveal ? undefined : () => pick("right")} state={stateOf("right")} value={reveal?.right_value} unit={reveal?.unit} />
           </div>
           <p className="hl-hint">{reveal ? (reveal.correct ? "Correct!" : "Not this time.") : "Tap the card with the higher value."}</p>

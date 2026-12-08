@@ -10,6 +10,14 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.5.2 — 2026-12-08 (main'e çıktı)
+
+### Değişti — Oyunlarda gerçek PlayerCard
+- PlayerCard ölçeklenebilir ve oyun moduna açıldı (varsayılanlar aynı — Players/Compare/PlayerProfile kart ekran görüntüleri öncesi/sonrası piksel-eşit): `size` ("xs" | "sm" | "md" varsayılan | "lg", gerçek yerleşim ölçeği `--pcs`, transform değil), `interactive={false}` (link/expand/tilt yok, tıklama yalnızca `onClick`, klavye Enter/Space), `selected`, `disabled`, `hidden` (true veya alan listesi: name, photo, arch, rating, pts, reb, ast, team, toppct — gizli alanın verisi DOM'a hiç yazılmaz).
+- Higher/Lower (sm, yan yana telefonda da sığar), Chemistry (xs havuz + sonuçta iki beşli), Daily Player (cevap kartı lg, oyun sürerken "?" kart), Deal or Dunk sıfırdan: 26 kutu xs kart, banker teklifi / son kart lg, Lineup beşlisi sm kartlar. Oyuna özel sahte kart bileşenleri silindi.
+- API: kartlar `card` alanı (PlayerCard şekli) taşır; sorulan/gizli alan ASLA gönderilmez: HL'de sorulan metrik (overall_score / PTS), Chemistry'de overall_score hiç, Deal'da kapalı/kendi kutunun overall_score'u (değeri belirler), Daily Player'da cevap kartı yalnızca oyun bitince.
+- Chemistry donma düzeltmesinin games kopyası (yeniden-giriş koruması) main'deki yapısal düzeltme lehine bırakıldı; regresyon testi ona uyarlandı.
+
 ## v2.5.0 — 2026-12-08 (main'e çıktı)
 
 ### Eklendi

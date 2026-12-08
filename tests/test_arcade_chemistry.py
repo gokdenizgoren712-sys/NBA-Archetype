@@ -95,7 +95,8 @@ def test_pct_is_100_when_all_combos_tie(puzzle):
 
 def test_public_puzzle_has_no_scores(puzzle):
     pub = ch.public_puzzle(puzzle)
-    assert all(set(p) == {"name", "team", "pos", "arch"} for p in pub)
+    assert all(set(p) == {"name", "team", "pos", "arch", "card"} for p in pub)
+    assert all("score" not in repr(p).lower() for p in pub)
 
 
 def test_share_text_has_no_names():
@@ -192,3 +193,18 @@ def test_early_season_table_builds_puzzle():
     rows = [{"PLAYER_NAME": f"P{i}", "TEAM_ABBREVIATION": "AAA", "GP": int(rs.integers(12, 23)), "MIN": 28.0,
              "primary_arch": archs[i % len(archs)], "overall_score": float(rs.random())} for i in range(40)]
     assert len(ch.eligible(pd.DataFrame(rows))) >= ch.POOL_SIZE
+
+
+def test_affinity_or_none_no_recursion():
+    """Regresyon: real_lineups -> _affinity_or_none -> blended -> lineups_with_archs -> real_lineups döngüsü soğuk isteği
+    dakikalarca kilitliyordu (Chemistry 524). Çift dakikaları artık fit'siz ayrı önbellekte; soğuk çağrı saniyeler."""
+    import time
+    import api.main as m
+    for f in (m._lineup_pair_minutes, m._load_real_lineups, m._load_lineups_with_archs):
+        f.cache_clear()
+    t = time.time()
+    m._affinity_or_none()
+    assert time.time() - t < 15
+    t = time.time()
+    m._affinity_or_none()
+    assert time.time() - t < 1

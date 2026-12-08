@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SEO } from "../../hooks/useSEO";
 import { useAuth } from "../../contexts/AuthContext";
-import { ARCHETYPE_COLOR } from "../../constants/archetypeColors";
+import PlayerCard from "../../components/PlayerCard";
 import { arcadeReq, istanbulToday, newSeed, readGame, recordDaily, shareText } from "../../lib/arcade";
 import Leaderboard from "./Leaderboard";
 import "./arcade.css";
@@ -12,25 +12,19 @@ const sessionKey = (variant) => `pa_deal_session_v1_${variant}`;
 const loadSession = (variant) => { try { return JSON.parse(localStorage.getItem(sessionKey(variant)) || "{}"); } catch { return {}; } };
 const saveSession = (variant, day, id) => { try { localStorage.setItem(sessionKey(variant), JSON.stringify({ day, id })); } catch { /* özel mod */ } };
 
-function Badge({ arch }) {
-  return <span className="hl-badge" style={{ background: ARCHETYPE_COLOR[arch] || "#888" }}>{arch}</span>;
-}
-
+// Kutu = gerçek PlayerCard (xs). Kapalı kutuda rating "?" (API overall_score'u zaten göndermez); açılınca gerçek rating +
+// altında oyun değeri. Kendi kutun "mine" olarak seçili çerçeveli.
 function Box({ b, onClick, canOpen, canPick }) {
-  const cls = `dd-box ${b.state}${canOpen || canPick ? " can" : ""}`;
-  const inner = (
-    <>
-      <span className="dd-num">{b.i + 1}</span>
-      <span className="dd-name">{b.name}</span>
-      <span className="hl-meta">{b.season} · {b.team}</span>
-      <Badge arch={b.arch} />
-      {b.value != null ? <span className="dd-val">{b.value}</span> : <span className="dd-val hid">?</span>}
-      {b.state === "mine" && <span className="dd-tag">YOURS</span>}
-    </>
+  const act = canOpen || canPick;
+  const open = b.state === "opened" || b.value != null;
+  return (
+    <div className={`dd-slot ${b.state}${open ? " shown" : ""}`}
+      aria-label={`Box ${b.i + 1}: ${b.name}${b.value != null ? `, value ${b.value}` : ", value hidden"}${b.state === "mine" ? ", your box" : ""}`}>
+      <PlayerCard size="xs" interactive={false} player={b.card} rank={b.i + 1} hidden={b.card.overall_score == null ? ["rating"] : false}
+        selected={b.state === "mine"} onClick={act ? onClick : undefined} />
+      <span className={`dd-val${b.value == null ? " hid" : ""}`}>{b.value != null ? b.value : "?"}{b.state === "mine" ? " · yours" : ""}</span>
+    </div>
   );
-  return (canOpen || canPick)
-    ? <button type="button" className={cls} onClick={onClick} aria-label={`${canPick ? "Pick" : "Open"} box ${b.i + 1}: ${b.name} ${b.season}`}>{inner}</button>
-    : <div className={cls} aria-label={`Box ${b.i + 1}: ${b.name}${b.value != null ? `, value ${b.value}` : ", value hidden"}${b.state === "mine" ? ", your box" : ""}`}>{inner}</div>;
 }
 
 export default function DealOrDunk() {
@@ -148,7 +142,8 @@ function Run({ mode, variant, seed, setMode, setVariant, setSeed }) {
       {v && phase === "offer" && v.offer && (
         <div ref={panel} className="ax-result dd-offer" role="dialog" aria-label="Banker offer">
           <p className="ax-eyebrow">The Banker</p>
-          <p className="dd-offer-text">The Banker offers <strong>{v.offer.season} {v.offer.name}</strong> <Badge arch={v.offer.arch} /> — Deal or Dunk?</p>
+          <p className="dd-offer-text">The Banker offers <strong>{v.offer.season} {v.offer.name}</strong> — Deal or Dunk?</p>
+          <div className="dd-vault"><PlayerCard size="lg" interactive={false} player={v.offer.card} season={v.offer.season} /></div>
           <div className="ax-score">{v.offer.value}</div>
           <p className="ax-note">value of the offered player (boxes you opened are shown below)</p>
           <div className="ax-actions">
@@ -163,8 +158,9 @@ function Run({ mode, variant, seed, setMode, setVariant, setSeed }) {
           <p className="ax-eyebrow">{v.position} done · {v.stage}/{v.stages}</p>
           <p className="dd-offer-text">
             {v.stage_result.route === "deal" ? "You took the deal:" : v.stage_result.route === "swap" ? "You swapped and got:" : "You kept your box:"}{" "}
-            <strong>{v.stage_result.season} {v.stage_result.name}</strong> <Badge arch={v.stage_result.arch} /> <span className="ax-note">value {v.stage_result.value}</span>
+            <strong>{v.stage_result.season} {v.stage_result.name}</strong> <span className="ax-note">value {v.stage_result.value}</span>
           </p>
+          <div className="dd-vault"><PlayerCard size="sm" interactive={false} player={v.stage_result.card} season={v.stage_result.season} /></div>
           <div className="ax-actions"><button type="button" className="ax-btn" disabled={busy} onClick={() => act("next")}>Next position →</button></div>
         </div>
       )}
@@ -185,9 +181,14 @@ function Run({ mode, variant, seed, setMode, setVariant, setSeed }) {
           <p className="ax-eyebrow">Your lineup</p>
           <div className="ax-score">{v.result.score}</div>
           <p className="ax-note">lineup score (par for these boxes: {v.result.par}) · {v.result.score >= v.result.par ? "above par" : "below par"}</p>
-          <ul className="dd-lineup">
-            {v.result.players.map((p) => <li key={p.name + p.season}><span><strong>{p.pos}</strong> {p.season} {p.name}</span><Badge arch={p.arch} /><span className="ax-note">value {p.value}</span></li>)}
-          </ul>
+          <div className="dd-lineup">
+            {v.result.players.map((p) => (
+              <div key={p.name + p.season} className="dd-lu">
+                <PlayerCard size="sm" interactive={false} player={p.card} season={p.season} />
+                <span className="ax-note"><strong>{p.pos}</strong> · value {p.value}</span>
+              </div>
+            ))}
+          </div>
           <p className="ax-note">Total value {v.result.total_value} — it does not count towards your score.</p>
           {v.rank_board && <p className="ax-note">Board rank {v.rank_board.place} of {v.rank_board.of}</p>}
           {v.played && <p className="ax-note">You already played today.</p>}
@@ -205,7 +206,8 @@ function Run({ mode, variant, seed, setMode, setVariant, setSeed }) {
       {v && phase === "done" && !lineup && (
         <div ref={panel} className="ax-result">
           <p className="ax-eyebrow">{v.result.route === "deal" ? `You took the deal in round ${v.result.round}` : v.result.route === "swap" ? "You swapped boxes" : "You kept your box"}</p>
-          <p className="dd-offer-text"><strong>{v.result.season} {v.result.name}</strong> <Badge arch={v.result.arch} /></p>
+          <p className="dd-offer-text"><strong>{v.result.season} {v.result.name}</strong></p>
+          <div className="dd-vault"><PlayerCard size="lg" interactive={false} player={v.result.card} season={v.result.season} /></div>
           <div className="ax-score">{v.result.score}</div>
           <p className="ax-note">points · the best box on the board was {v.result.best_box}</p>
           {v.rank_board && <p className="ax-note">Board rank {v.rank_board.place} of {v.rank_board.of}</p>}

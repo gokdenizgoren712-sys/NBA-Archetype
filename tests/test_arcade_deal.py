@@ -117,6 +117,8 @@ def test_view_hides_closed_values_until_done(pool):
     v = dl.view(pool, st)
     assert "value" in v["boxes"][0] and all("value" not in b for b in v["boxes"][1:])
     assert v["offer"] is None and v["result"] is None
+    # Kart da sızdırmaz: kapalı/kendi kutunun rating'i (overall_score) yok, açılan kutuda gerçek rating var.
+    assert "overall_score" in v["boxes"][0]["card"] and all("overall_score" not in b["card"] for b in v["boxes"][1:])
     final = dl.view(pool, play(pool, "p3"))
     assert all("value" in b for b in final["boxes"]) and final["result"]["score"] == final["result"]["value"]
     assert final["result"]["best_box"] == max(b["value"] for b in final["boxes"])
