@@ -9,6 +9,15 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.6.1 — 2026-12-08
+
+Doğrudan sürüm branch'inde düzeltme.
+
+### Düzeltildi
+- **Oyun sayfaları kaymıyordu**: Predictions, Chemistry, Higher/Lower, Daily Player ve Deal or Dunk'ta içerik ekranın
+  altında kesiliyordu (kabuktaki `<main>` `overflow-hidden`, bu sayfaların kendi kaydırma kabı yoktu). Kaydırma
+  `<main>`'e verildi (`arcade.css`).
+
 ## v2.6.0 — 2026-12-08
 
 Birleşen branch: `games`.

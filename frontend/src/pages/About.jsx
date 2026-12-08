@@ -13,6 +13,13 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.6.1", date: "December 2026",
+    label: "Game pages scroll again",
+    items: [
+      "Predictions, Chemistry, Higher / Lower, Daily Player and Deal or Dunk pages scroll again instead of cutting off at the bottom",
+    ],
+  },
+  {
     version: "v2.6.0", date: "December 2026",
     label: "Predictions and online Chemistry Draft",
     items: [
