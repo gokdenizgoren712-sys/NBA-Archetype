@@ -9,7 +9,8 @@
    "stage": "Matchday 3",
    "provider": "fotmob",
    "status": "live",
-   "starts_at": "2026-12-05T17:24:44Z",
+   "starts_at": "2026-12-07T20:08:37Z",
+   "date_only": false,
    "live_minute": "73'",
    "live_updated_at": null,
    "home": {
@@ -75,7 +76,8 @@
    "stage": "Matchday 3",
    "provider": "fotmob",
    "status": "upcoming",
-   "starts_at": "2026-12-08T17:24:44Z",
+   "starts_at": "2026-12-10T20:08:37Z",
+   "date_only": false,
    "live_minute": null,
    "live_updated_at": null,
    "home": {
@@ -141,7 +143,8 @@
    "stage": null,
    "provider": "fotmob",
    "status": "finished",
-   "starts_at": "2026-12-03T17:24:44Z",
+   "starts_at": "2026-12-05T20:08:37Z",
+   "date_only": false,
    "live_minute": null,
    "live_updated_at": null,
    "home": {
@@ -202,7 +205,8 @@
    "stage": "Matchday 2",
    "provider": "fotmob",
    "status": "finished",
-   "starts_at": "2026-11-22T17:24:44Z",
+   "starts_at": "2026-11-24T20:08:37Z",
+   "date_only": false,
    "live_minute": null,
    "live_updated_at": null,
    "home": {
@@ -263,7 +267,8 @@
    "stage": "Matchday 2",
    "provider": "fotmob",
    "status": "finished",
-   "starts_at": "2026-11-22T17:24:44Z",
+   "starts_at": "2026-11-24T20:08:37Z",
+   "date_only": false,
    "live_minute": null,
    "live_updated_at": null,
    "home": {
@@ -303,7 +308,7 @@
    "my_spoiler": false,
    "my_visibility": "public",
    "my_rewatch": false,
-   "my_watched_date": "2026-12-06",
+   "my_watched_date": "2026-12-08",
    "my_skin": "default",
    "my_potm_id": null,
    "my_respect_ids": [],
@@ -324,7 +329,8 @@
    "stage": "Matchday 1",
    "provider": "fotmob",
    "status": "finished",
-   "starts_at": "2026-11-15T17:24:44Z",
+   "starts_at": "2026-11-17T20:08:37Z",
+   "date_only": false,
    "live_minute": null,
    "live_updated_at": null,
    "home": {
@@ -382,7 +388,7 @@
    "my_spoiler": false,
    "my_visibility": "public",
    "my_rewatch": false,
-   "my_watched_date": "2026-12-06",
+   "my_watched_date": "2026-12-08",
    "my_skin": "ember",
    "my_potm_id": null,
    "my_respect_ids": [],
@@ -403,7 +409,8 @@
    "stage": "Matchday 1",
    "provider": "fotmob",
    "status": "finished",
-   "starts_at": "2026-11-15T17:24:44Z",
+   "starts_at": "2026-11-17T20:08:37Z",
+   "date_only": false,
    "live_minute": null,
    "live_updated_at": null,
    "home": {
@@ -462,7 +469,7 @@
    "review": "The away end never sat down.",
    "spoiler": false,
    "rating": 4.0,
-   "created_at": "2026-12-06 17:24:44",
+   "created_at": "2026-12-08 20:08:37",
    "username": "user2",
    "user_id": 2,
    "match_id": 1,
@@ -477,7 +484,7 @@
    "review": "Stayed on my feet from the 70th minute.",
    "spoiler": false,
    "rating": 5.0,
-   "created_at": "2026-12-06 17:24:44",
+   "created_at": "2026-12-08 20:08:37",
    "username": "user1",
    "user_id": 1,
    "match_id": 1,
@@ -489,8 +496,8 @@
   }
  ],
  "day": {
-  "start": "2026-12-06T11:00:00",
-  "end": "2026-12-07T11:00:00",
+  "start": "2026-12-08T11:00:00",
+  "end": "2026-12-09T11:00:00",
   "matches": 0
  }
 }

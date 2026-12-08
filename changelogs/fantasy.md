@@ -14,6 +14,25 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## v2.5.1 — 2026-12-08 (main'e çıktı)
 
+### Eklendi — Tek maç simülatörü (NBA Kupa finali videosu)
+- **`python -m src.fantasy.matchup --home TEAM --away TEAM --sims 50000 --neutral --as-of 2026-12-08 [--out "A,B"] [--questionable "X:0.5"]`**
+  (`src/fantasy/matchup.py`). Takım adı/kısaltma serbest ("BOS", "Boston", "Celtics"). Rapor + JSON + Türkçe özet + 4 PNG →
+  `docs/matchup/<AWAY>@<HOME>_<as-of>/` (`report.md`, `result.json`, `ozet_tr.txt`, grafikler: fark dağılımı, toplam sayı baremleri,
+  kazanma %, oyuncu PRA). 50.000 simülasyon **~1 sn** (tüm komut ~2 sn).
+- **Takım katmanı**: B-Ref ORtg/DRtg/Pace (önbellek `data/2026-27__team_ratings.json`, `--refresh-ratings` ile tek istek; as-of etiketli),
+  lige doğru küçültme, saha avantajı yalnız `--neutral` değilse; fark ~ N, toplam ~ N (σ'lar backtest'ten), uzatma ≈ %6 (ölçülü bant),
+  uzatma puanları. **Oyuncu katmanı**: projeksiyon per-dakika oranları, 10 kişilik rotasyon (240 dk), `--out` / Bernoulli `--questionable`,
+  eksik oyuncunun puan payı takımın beklenen puanını düşürür (yedekler %75'ini geri alır; savunma etkisi modellenmedi), takım puanı
+  oyuncular arasında Gamma ağırlıklarıyla bölüşülür (tutarlı toplam), REB/AST/STL/BLK/3PM negatif binom (world.DISPERSION).
+- **Çıktı**: kazanma %, skor/fark/toplam medyan + P10–P90, toplam (5 barem) ve fark (±2.5…9.5) geçme olasılıkları, uzatma %, her oyuncu için
+  PTS/REB/AST/3PM/PRA medyan + P10–P90 + x.5 barem merdiveni (üst olasılığı), "dikkat edilecek oyuncular" (kazanma korelasyonu × PRA sd ve en oynak).
+- **Backtest** (`--backtest` → `data/matchup_backtest.json`, takım katmanı, son 10 sezon, ~12.000 maç, yalnız maç öncesi sezon-içi sonuçlar):
+  kazanma Brier **0.216** (yazı-tura 0.250, ev-oranı sabiti 0.246), log-loss 0.621 (0.693), kalibrasyon bin'leri ±0.02 içinde;
+  toplam sayı MAE **14.8** (sezon ortalaması 16.9); fark MAE 10.5 (sıfır 11.9). Ölçülen: n0=5, HFA 2.2, σ_fark 13.4, σ_toplam 18.7, ρ≈0.
+  **Oyuncu katmanı backtest EDİLEMEDİ** (geçmiş oyuncu maç logu yok) — dakika/kullanım payları projeksiyondan, gürültülü.
+- Örnek raporlar: `docs/matchup/SAS@BOS_2026-12-08`, `docs/matchup/HOU@BOS_2026-12-08` (bugünkü iki aday; finalistler belli değil —
+  Cuma `--home/--away` ile tek komut). Testler: `tests/test_fantasy_matchup.py` (+10). matplotlib yalnız grafikler için (`pip install matplotlib`).
+
 ### Değişti — Asistan takasları: kabul edilebilirlik + serbest takas soruları
 - **Kök neden**: model yalnız önceden hesaplanmış `trade_candidates` görüyordu ve öneriler rakibin kabulünü hesaba katmıyordu.
 - **Yeni takas motoru** (`src/fantasy_assistant/trades.py`, `TradeDesk`): her takas İKİ TARAFIN gözünden değerlendirilir. Birim = VOR
