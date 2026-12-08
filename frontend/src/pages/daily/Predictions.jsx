@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { SEO } from "../../hooks/useSEO";
 import PlayerCard from "../../components/PlayerCard";
 import { KINDS, getPrediction, moveLabel } from "../../lib/predictions";
@@ -21,6 +22,7 @@ export default function Predictions() {
           {KINDS.map(([k, l]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</button>)}
         </div>
       </div>
+      <p className="pl-actions"><Link className="ax-btn" to={`${PATH}/mine/${kind === "awards" ? "mvp" : kind}`}>Make your own picks</Link><Link className="ax-btn ghost" to={`${PATH}/community/${kind === "awards" ? "mvp" : kind}`}>Community picks</Link></p>
       <Panel key={kind} kind={kind} />
     </div>
   );

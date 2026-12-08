@@ -29,7 +29,7 @@ export const NAV = {
   games: [
     { title: "Play", items: [
       { to: "/basketball/game",    icon: "game",    label: "Lineup Builder",
-        exclude: ["/basketball/game/higher-lower", "/basketball/game/chemistry", "/basketball/game/daily-player", "/basketball/game/deal", "/basketball/game/predictions"] },
+        exclude: ["/basketball/game/higher-lower", "/basketball/game/chemistry", "/basketball/game/daily-player", "/basketball/game/deal", "/basketball/game/predictions", "/basketball/game/predictions/mine", "/basketball/game/predictions/community"] },
       { to: "/basketball/guess",   icon: "guess",   label: "Guess" },
       { to: "/leaderboard",        icon: "trophy",  label: "Leaderboard" },
     ] },
@@ -131,6 +131,7 @@ const CRUMBS = [
   [/^\/basketball\/game\/daily-player$/, ["Daily games", "Daily Player"]],
   [/^\/basketball\/game\/deal$/, ["Daily games", "Deal or Dunk"]],
   [/^\/basketball\/game\/predictions$/, ["Predictions", "Predictions"]],
+  [/^\/basketball\/game\/predictions\/(mine|list|community)/, ["Predictions", "Predictions"]],
   [/^\/basketball\/game\/single$/,    ["Lineup Builder", "Single player"]],
   [/^\/basketball\/game\/same-screen$/, ["Lineup Builder", "Same Screen"]],
   [/^\/basketball\/game\/friend$/,    ["Lineup Builder", "With a Friend"]],
