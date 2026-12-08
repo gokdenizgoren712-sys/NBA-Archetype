@@ -12,6 +12,25 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **`scripts/fa_live_smoke.py`**: Fantasy Assistant'ın GERÇEK Anthropic API ile canlı duman testi (geçici DB, uygulamanın
+  kendi TestClient/llm yolu, anahtar yalnız `ANTHROPIC_API_KEY="$FA_TEST_ANTHROPIC_KEY" python scripts/fa_live_smoke.py`
+  ile tek komuta verilir; çağrı başı usage/USD yazar, bütçe tavanı 0.50$). a) PNG ekran görüntüsü (Haiku, 13 oyuncu,
+  kısaltılmış + aksanlı isim) + bulanık görselle Sonnet yeniden deneme; b) 2 takımlı lig chat + cache_read kontrolü.
+- `llm.describe_error()`: 502 loglarında istisna türü + HTTP `status_code` + API hata type/message (anahtar maskeli).
+
+### Düzeltildi
+- **Okunamayan ekran görüntüsü**: Haiku + Sonnet ikisi de oyuncu çıkaramazsa boş taslak yerine `422 {code:"unreadable",
+  message:"Couldn't read this screenshot — try a sharper, full-screen capture of the roster page."}`; bu istek kotadan
+  sayılmaz (harcama `llm_usage`'da kalır, `counts=0`). +1 test.
+- **Prompt caching hiç çalışmıyordu**: cache breakpoint yalnız kısa `CHAT_SYSTEM`'e (~250 token) konmuştu, Sonnet'in min.
+  önbellek uzunluğunun altında → `cache_read=0`. Lig bağlamı artık sistem bloğunun SONUNDA (cache breakpoint onda),
+  geçmiş + soru ardından; canlıda 2. çağrıda `cache_read_input_tokens=3201`, çağrı maliyeti ~$0.0103 → ~$0.0033.
+- `stop_reason` `refusal`/`max_tokens`/`pause_turn` olduğunda uyarı loglanır (boş yanıt zaten nazik yedek mesaja düşer).
+- Canlı test sonucu: `output_config.format` json_schema, `effort: "low"`, model id'leri (`claude-haiku-5-5`,
+  `claude-sonnet-5-5`), görsel base64/media_type şekli doğrulandı — değişiklik gerekmedi. Mock testleri yeni bağlam
+  yerleşimine göre güncellendi (+2 test).
+
 ## v2.4.0 — 2026-12-07 (main'e çıktı)
 
 ### Eklendi
