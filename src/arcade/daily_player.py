@@ -56,11 +56,15 @@ def _pos5(df: pd.DataFrame) -> pd.Series:
     return assign_pos5(df)
 
 
+def _num(v):
+    return None if v is None or pd.isna(v) else round(float(v), 1)
+
+
 def build_records(frames: list[pd.DataFrame]) -> dict[str, dict]:
     """frames: SEASON sütunlu tablolar; AYNI (oyuncu, sezon) için ÖNCEKİ çerçeve kazanır (zengin sezon dosyaları önce)."""
     parts = []
     for f in frames:
-        keep = [c for c in ["PLAYER_NAME", "SEASON", "TEAM_ABBREVIATION", "POSITION", "GP", "MIN", "AST", "REB", "overall_score",
+        keep = [c for c in ["PLAYER_NAME", "SEASON", "TEAM_ABBREVIATION", "POSITION", "GP", "MIN", "AST", "REB", "PTS", "overall_score",
                             "primary_arch", "PLAYER_HEIGHT_INCHES"] + [f"score_{a}" for a in CORE + MODIFIERS] if c in f.columns]
         parts.append(f[keep])
     d = pd.concat(parts, ignore_index=True).drop_duplicates(["PLAYER_NAME", "SEASON"], keep="first")
@@ -87,6 +91,8 @@ def build_records(frames: list[pd.DataFrame]) -> dict[str, dict]:
             "arch": peak["primary_arch"], "arch_top3": top3, "mod": mtop[0] if mtop else None, "mod_top3": mtop,
             "decade": _decade(peak["SEASON"]), "peak": int(round(float(peak["overall_score"]) * 100)),
             "height": height.get(name), "seasons": int(len(g)),
+            "gp": int(peak["GP"]), "pts": _num(peak.get("PTS")), "reb": _num(peak.get("REB")), "ast": _num(peak.get("AST")),
+            "overall": round(float(peak["overall_score"]), 3),
             "recognizable": bool(len(g) >= MIN_SEASONS and (g["_top"] & (g["overall_score"] >= MIN_PEAK)).any()),
         }
     return out
@@ -186,7 +192,12 @@ def evaluate(records: dict[str, dict], answer: str, name: str) -> dict:
 def reveal(rec: dict) -> dict:
     """Oyun bitince gösterilen cevap kartı."""
     return {"name": rec["name"], "season": rec["season"], "team": rec["team"], "arch": rec["arch"], "mod": rec["mod"],
-            "pos": rec["pos"], "peak": rec["peak"], "height": _fmt_h(rec["height"]), "era": f"{rec['decade']}s"}
+            "pos": rec["pos"], "peak": rec["peak"], "height": _fmt_h(rec["height"]), "era": f"{rec['decade']}s",
+            # PlayerCard şekli — yalnızca OYUN BİTİNCE (cevap kartı); oyun sürerken hiçbir yanıtta yok.
+            "card": {k: v for k, v in {
+                "PLAYER_NAME": rec["name"], "TEAM_ABBREVIATION": rec["team"], "POSITION": rec["pos"], "primary_arch": rec["arch"],
+                "overall_score": rec.get("overall"), "PTS": rec.get("pts"), "REB": rec.get("reb"), "AST": rec.get("ast"),
+                "GP": rec.get("gp")}.items() if v is not None}}
 
 
 _SQ = {"green": "🟩", "yellow": "🟨", "gray": "⬛", "na": "⬜"}

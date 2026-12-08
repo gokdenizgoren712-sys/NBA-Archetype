@@ -94,7 +94,12 @@ def build_puzzle(table: pd.DataFrame, key: str, affinity=None) -> dict:
 def public_puzzle(puzzle: dict) -> list[dict]:
     """İstemciye giden oyuncular: kimlik + arketip rozeti, SKOR YOK."""
     return [{"name": p["PLAYER_NAME"], "team": p.get("TEAM_ABBREVIATION", ""), "pos": p.get("POSITION") or "",
-             "arch": p["primary_arch"]} for p in puzzle["players"]]
+             "arch": p["primary_arch"],
+             # PlayerCard şekli — skor/uyum bilgisi YOK (overall_score bile gönderilmez, ipucu olmasın).
+             "card": {"PLAYER_NAME": p["PLAYER_NAME"], "TEAM_ABBREVIATION": p.get("TEAM_ABBREVIATION", ""),
+                      "POSITION": p.get("POSITION") or "", "primary_arch": p["primary_arch"],
+                      "GP": int(p["GP"]) if p.get("GP") is not None and not pd.isna(p.get("GP")) else None}}
+            for p in puzzle["players"]]
 
 
 def all_combos(puzzle: dict, affinity=None) -> list[tuple[float, tuple]]:

@@ -47,7 +47,7 @@ def game_name(variant: str) -> str:
 def build_pool(frames: list[pd.DataFrame]) -> pd.DataFrame:
     """Oyuncu-sezon havuzu: GP>=40, MIN>=20, çok takımlı satır yok; `value` (1-1000) ve `pct` eklenir."""
     from score_compat import assign_pos5
-    keep_core = ["PLAYER_NAME", "SEASON", "TEAM_ABBREVIATION", "POSITION", "GP", "MIN", "AST", "REB", "overall_score", "primary_arch"]
+    keep_core = ["PLAYER_NAME", "SEASON", "TEAM_ABBREVIATION", "POSITION", "GP", "MIN", "AST", "REB", "PTS", "overall_score", "primary_arch"]
     parts = []
     for f in frames:
         if f is None or not len(f):
@@ -64,10 +64,19 @@ def build_pool(frames: list[pd.DataFrame]) -> pd.DataFrame:
     return d
 
 
-def card(pool: pd.DataFrame, i: int) -> dict:
+def card(pool: pd.DataFrame, i: int, reveal: bool = False) -> dict:
+    """Kutu/oyuncu kartı. `card` = PlayerCard şekli. overall_score (kutunun DEĞERİNİ belirleyen tek girdi) yalnızca
+    reveal=True iken konur — kapalı kutuda kartın rating'i "?" kalır, değer sızmaz."""
     r = pool.iloc[i]
+    pc = {"PLAYER_NAME": r["PLAYER_NAME"], "TEAM_ABBREVIATION": r["TEAM_ABBREVIATION"], "POSITION": r["POS5"],
+          "primary_arch": r["primary_arch"], "GP": int(r["GP"])}
+    for k in ("PTS", "REB", "AST"):
+        if k in r.index and not pd.isna(r[k]):
+            pc[k] = round(float(r[k]), 1)
+    if reveal:
+        pc["overall_score"] = round(float(r["overall_score"]), 3)
     return {"name": r["PLAYER_NAME"], "season": r["SEASON"], "team": r["TEAM_ABBREVIATION"], "arch": r["primary_arch"],
-            "pos": r["POS5"]}
+            "pos": r["POS5"], "card": pc}
 
 
 def coef(round_i: int, n_rounds: int) -> float:
@@ -230,7 +239,7 @@ def best_box_value(pool: pd.DataFrame, state: dict) -> int:
 
 
 def _end_card(pool, res) -> dict:
-    return {**card(pool, res["idx"]), "value": res["value"], "route": res["route"], "round": res["round"]}
+    return {**card(pool, res["idx"], True), "value": res["value"], "route": res["route"], "round": res["round"]}
 
 
 def view(pool: pd.DataFrame, state: dict) -> dict:
@@ -240,7 +249,7 @@ def view(pool: pd.DataFrame, state: dict) -> dict:
     out_boxes = []
     for b, idx in enumerate(boxes):
         st = "mine" if b == state["mine"] else "opened" if b in state["opened"] else "closed"
-        item = {"i": b, **card(pool, idx), "state": st}
+        item = {"i": b, **card(pool, idx, st == "opened" or reveal), "state": st}
         if st == "opened" or reveal:
             item["value"] = int(pool.at[idx, "value"])
         out_boxes.append(item)
@@ -252,7 +261,7 @@ def view(pool: pd.DataFrame, state: dict) -> dict:
          "so_far": [_end_card(pool, r) for r in state["results"]] if lineup else []}
     if state["offer"]:
         o = state["offer"]
-        v["offer"] = {**card(pool, o["idx"]), "value": o["value"], "coef": round(coef(state["round"], len(plan)), 2)}
+        v["offer"] = {**card(pool, o["idx"], True), "value": o["value"], "coef": round(coef(state["round"], len(plan)), 2)}
     if reveal and state["results"]:
         last = _end_card(pool, state["results"][-1])
         v["stage_result"] = {**last, "best_box": best_box_value(pool, state)}

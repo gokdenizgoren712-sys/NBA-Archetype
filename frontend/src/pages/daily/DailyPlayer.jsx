@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import PlayerCard from "../../components/PlayerCard";
 import { SEO } from "../../hooks/useSEO";
 import { useAuth } from "../../contexts/AuthContext";
 import { arcadeReq, newSeed, playedToday, readGame, recordDaily, shareText } from "../../lib/arcade";
@@ -151,12 +152,16 @@ function Run({ mode, seed, setMode, setSeed }) {
           {rows.map((r, i) => <Row key={`${r.guess.name}-${i}`} g={r} />)}
         </div>
       )}
+      {!done && game && (
+        <div className="dp-mystery"><PlayerCard size="sm" interactive={false} hidden player={{}} /><p className="hl-hint">Who is this player-season?</p></div>
+      )}
       {rows.length > 0 && <p className="hl-hint">🟩 match · 🟨 close · ⬛ no · ↑ answer is higher · ↓ lower · ⬜ no data for this player</p>}
 
       {done && (
         <div className="ax-result">
           <p className="ax-eyebrow">{done.already_played ? "You already played today" : done.solved ? "Solved" : "Out of guesses"}</p>
           <div className="ax-score">{done.solved ? `${done.n}/${MAX}` : `X/${MAX}`}</div>
+          {done.answer.card && <div className="dp-reveal"><PlayerCard size="lg" interactive={false} player={done.answer.card} season={done.answer.season} /></div>}
           <p className="ax-note">The player was <strong>{done.answer.name}</strong> — {done.answer.season} peak · {done.answer.arch}{done.answer.mod ? ` · ${done.answer.mod}` : ""}</p>
           {done.rank_board && <p className="ax-note">Board rank {done.rank_board.place} of {done.rank_board.of} · {done.points} pts</p>}
           {!done.saved && !isLoggedIn && !done.already_played && <p className="ax-note">Sign in to put your score on the leaderboard.</p>}
