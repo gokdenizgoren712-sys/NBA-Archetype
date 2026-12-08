@@ -5,6 +5,8 @@ import PlayerCard from "../../components/PlayerCard";
 import {
   arcadeReq, hlEndlessShareText, hlShareText, newSeed, playedToday, readGame, recordDaily, shareText,
 } from "../../lib/arcade";
+import { codeFromSearch } from "../../lib/rooms";
+import HLRace from "./HLRace";
 import Leaderboard from "./Leaderboard";
 import "./arcade.css";
 
@@ -27,8 +29,18 @@ function Slot({ c, qtype, value, unit, state, onPick, entering }) {
 
 // Mod/tohum değişince Run `key` ile sıfırdan kurulur: durum sıfırlama efekt içinde setState gerektirmez.
 export default function HigherLower() {
-  const [mode, setMode] = useState("daily");
+  // Davet bağlantısı (?room=KOD) doğrudan Multiplayer sekmesini açar.
+  const [mode, setMode] = useState(() => (codeFromSearch(globalThis.location?.search) ? "race" : "daily"));
   const [seed, setSeed] = useState(() => newSeed());
+  if (mode === "race") {
+    return <HLRace tabs={(
+      <div className="ax-tabs" role="group" aria-label="Mode">
+        <button type="button" aria-pressed={false} onClick={() => setMode("daily")}>Daily</button>
+        <button type="button" aria-pressed={false} onClick={() => { setSeed(newSeed()); setMode("endless"); }}>Endless</button>
+        <button type="button" aria-pressed onClick={() => setMode("race")}>Race</button>
+      </div>
+    )} />;
+  }
   return <Run key={`${mode}-${seed}`} mode={mode} seed={seed} setMode={setMode} setSeed={setSeed} />;
 }
 
@@ -124,6 +136,7 @@ function Run({ mode, seed, setMode, setSeed }) {
         <div className="ax-tabs" role="group" aria-label="Mode">
           <button type="button" aria-pressed={mode === "daily"} onClick={() => setMode("daily")}>Daily</button>
           <button type="button" aria-pressed={mode === "endless"} onClick={() => { setSeed(newSeed()); setMode("endless"); }}>Endless</button>
+          <button type="button" aria-pressed={false} onClick={() => setMode("race")}>Race</button>
         </div>
       </div>
 

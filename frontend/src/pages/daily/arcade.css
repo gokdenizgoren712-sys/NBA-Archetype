@@ -161,3 +161,9 @@
 .pl-layout.withpool { grid-template-columns: minmax(0, 1fr) 440px; }
 .pl-pool { min-width: 0; }
 .pl-poolgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* HL Race */
+.hr-board { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.hr-board li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 14px; background: var(--fill-1); border-radius: 12px; }
+.hr-board li.win { outline: 2px solid var(--accent); }
+.hr-pts { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 56px; text-align: right; }

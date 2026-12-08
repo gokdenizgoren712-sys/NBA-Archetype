@@ -118,3 +118,13 @@ test("Chemistry Draft UI: multiplayer tab, invite link opens it, board only send
   assert.match(board, /<RoomLobby game="chemistry-draft"/);
   assert.doesNotMatch(board, /\.score\b|\.raw\b.*(?:sort|max)/, "board must not compute results itself");
 });
+
+import { readFileSync as _rf } from "node:fs";
+test("HL Race: yalnız answer niyeti gönderir, tur açılmadan değer göstermez", () => {
+  const src = _rf(new URL("../src/pages/daily/HLRace.jsx", import.meta.url), "utf8");
+  assert.match(src, /a: "answer", side/);
+  assert.match(src, /rev\?\.left_value/);                      // değerler yalnız reveal'den
+  assert.doesNotMatch(src, /Math\.random|Date\.now/);          // süre/puan sunucuda
+  const hl = _rf(new URL("../src/pages/daily/HigherLower.jsx", import.meta.url), "utf8");
+  assert.match(hl, /codeFromSearch/);
+});

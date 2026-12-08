@@ -10,6 +10,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+- **M2 Higher/Lower Race:** Higher/Lower sayfasında "Race" sekmesi — 2–4 kişi aynı 10 turluk zinciri aynı anda oynar (12 sn/tur). Doğru = 100 puan + hız bonusu (en çok 50). Başkalarının seçimi ve doğru cevap/değerler tur açılana dek istemciye gitmez; süre ve puan sunucuda. Bağlantısız oyuncu turu bekletmez. Oda oyunu adı: `hl-race` (`src/arcade/hl_race.py`).
+
 - **Predictions — kendi listelerin:** MVP top 10, All-Star (Doğu/Batı 2×12), All-NBA (3×5) listeni kur (`/basketball/game/predictions/mine/:kind`). Masaüstünde oyuncu havuzundan (arama + pozisyon/arketip/takım filtresi) slotlara sürükle-bırak, slotlar arası yer değiştirme, havuza geri bırakma; mobilde sürükleme yok — slota dokun → arama sayfası → seç; klavyeyle slotta Enter. Girişli kullanıcı kaydeder (`user_predictions`), paylaşım linki (`/predictions/list/:userId/:kind`), Primary Arch ile örtüşme skoru, topluluk konsensüsü (`/predictions/community/:kind`). API: `/api/prediction-lists/{pool|mine|shared|consensus}`; aynı oyuncu iki slotta olamaz, slot sayısı ve All-Star konferansı sunucuda doğrulanır.
 
 - **Predictions (veri destekli):** `/basketball/game/predictions` — MVP Ladder (top 10, günlük snapshot ile ▲/▼), All-Star (Doğu/Batı, 2 guard + 3 forvet + 7 yedek), All-NBA 1./2./3. takım, DPOY/ROY/6MOY/MIP mini merdivenleri. Skor ağırlıkları tek dosyada (`config/predictions.py`); 65 maç kuralı sabit eşik değil, "kalan maçla ulaşılabilir mi" projeksiyonu; havuz eşikleri takımların oynadığı maça göre ölçeklenir. Endpoint'ler `/api/predictions/{mvp|all-star|all-nba|awards}`, günlük cache.
