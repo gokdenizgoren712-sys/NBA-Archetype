@@ -12,6 +12,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi — Davet linkinde giriş sonrası dönüş
+- Mevcut `?next=` mekanizması (Login/Register/GoogleSignIn, `lib/safeNext.js` — yalnız site-içi yol; `//`, `/\`, şema, kontrol
+  karakteri reddedilir) kullanıldı, yeni mekanizma yazılmadı. Asistan sayfasındaki "Sign in" artık
+  `/login?next=/basketball/fantasy/league-assistant?join=KOD` açar (`assistantNext`; kod yalnız `[A-Za-z0-9_-]{6,64}` ise eklenir);
+  girişten sonra sayfa kodla açılır ve otomatik katılır. `SignInPrompt`'a opsiyonel `next` eklendi. Node +1 test.
+
 ### Eklendi — Paylaşılan lig (Fantasy Assistant)
 - **Üyelik**: `fa_league_members` (league_id, user_id, role owner|member, my_team_id, joined_at). Lig oluşturan owner. Davet kodu
   (`fa_leagues.invite_code`, 12 karakter ~72 bit, `secrets.token_urlsafe`): `POST /leagues/join {code}` (idempotent; geçersiz/iptal

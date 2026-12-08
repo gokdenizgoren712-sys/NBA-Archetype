@@ -123,3 +123,9 @@ export function updatedText(team, now = Date.now()) {
   const when = n === null ? "just now" : `${n} ${unit}${n === 1 ? "" : "s"} ago`;
   return `updated ${when}${team.updated_by ? ` by ${team.updated_by}` : ""}`;
 }
+
+/** Giriş/kayıt sonrası dönüş yolu (`/login?next=`): asistan sayfası + varsa davet kodu (yeni sekme/e-posta onayında da kaybolmaz). */
+export function assistantNext(code) {
+  const base = "/basketball/fantasy/league-assistant";
+  return code && /^[A-Za-z0-9_-]{6,64}$/.test(code) ? `${base}?join=${encodeURIComponent(code)}` : base;
+}

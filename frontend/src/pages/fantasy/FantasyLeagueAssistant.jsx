@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { SEO } from "../../hooks/useSEO";
 import {
-  SUGGESTIONS, draftToPayload, fa, inviteUrl, isComingSoon, joinCodeFromSearch, nearLimit, quotaText, savePendingJoin,
+  SUGGESTIONS, assistantNext, draftToPayload, fa, inviteUrl, isComingSoon, joinCodeFromSearch, nearLimit, quotaText, savePendingJoin,
   takePendingJoin, trimHistory, unmatchedCount, updatedText, validateImage,
 } from "../../lib/fantasyAssistant";
 import { SignInPrompt } from "./ui";
@@ -177,6 +177,13 @@ function Chat({ leagueId, ready, onQuota }) {
   );
 }
 
+/** Girişsiz kullanıcı: bekleyen davet kodu varsa giriş sonrası aynı kodla geri döner (next güvenli yol, bkz. lib/safeNext). */
+function SignIn() {
+  const pending = takePendingJoin();
+  return <SignInPrompt next={assistantNext(pending)}
+    text={pending ? "Sign in to join the shared league — you'll be added automatically." : "Sign in to add your league and chat with the assistant."} />;
+}
+
 function Roster({ team, isOwner, onEdit, onDelete, onClaim }) {
   const info = updatedText(team);
   const taken = team.claimed_by && !team.is_mine;
@@ -291,7 +298,7 @@ export default function FantasyLeagueAssistant() {
       {err && <Notice tone="err">{err}</Notice>}
       {!status ? <span className="fz-sub">Loading…</span>
         : isComingSoon(status) ? <ComingSoon />
-        : !isLoggedIn ? <div className="fz-card"><SignInPrompt text={takePendingJoin() ? "Sign in to join the shared league — you'll be added automatically." : "Sign in to add your league and chat with the assistant."} /></div>
+        : !isLoggedIn ? <div className="fz-card"><SignIn /></div>
         : (
           <>
             <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>

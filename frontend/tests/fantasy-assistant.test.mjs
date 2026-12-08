@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { safeNextPath } from "../src/lib/safeNext.js";
 import {
   AssistantError, HISTORY_LIMIT, draftToPayload, isComingSoon, nearLimit, parseDetail, quotaText, trimHistory,
-  unmatchedCount, validateImage, joinCodeFromSearch, inviteUrl, updatedText,
+  unmatchedCount, validateImage, joinCodeFromSearch, inviteUrl, updatedText, assistantNext,
 } from "../src/lib/fantasyAssistant.js";
 
 test("coming soon only when the server says configured=false", () => {
@@ -85,4 +86,17 @@ test("updatedText: relative time and author", () => {
   assert.equal(updatedText({ updated_at: "2026-12-10T11:59:30Z" }, now), "updated just now");
   assert.equal(updatedText({ updated_at: "2026-12-10T09:00:00Z", updated_by: "b" }, now), "updated 3 hours ago by b");
   assert.equal(updatedText({ updated_at: null }, now), "");
+});
+
+test("assistantNext carries a valid join code and is always a safe in-site path", () => {
+  assert.equal(assistantNext(""), "/basketball/fantasy/league-assistant");
+  assert.equal(assistantNext("abc_DEF-123456"), "/basketball/fantasy/league-assistant?join=abc_DEF-123456");
+  for (const bad of ["//evil.com", "/\\evil", "http://x", "<s>", "a b", "ab"]) {
+    const n = assistantNext(bad);
+    assert.equal(n, "/basketball/fantasy/league-assistant", bad);
+    assert.equal(safeNextPath(n), n);
+  }
+  assert.equal(safeNextPath(assistantNext("abc_DEF-123456")), assistantNext("abc_DEF-123456"));
+  // login'e giden next açık yönlendirme olamaz
+  for (const evil of ["//evil.com/league-assistant", "https://evil.com", "/\\evil.com"]) assert.equal(safeNextPath(evil), null);
 });
