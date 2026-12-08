@@ -166,7 +166,15 @@ function Run({ mode, seed, setMode, setSeed }) {
         </div>
       )}
       {!done && game && (
-        <div className="dp-mystery"><PlayerCard size="sm" interactive={false} hidden player={{}} /><p className="hl-hint">Who is this player-season?</p></div>
+        <div className="dp-mystery">
+          <div><PlayerCard size="sm" interactive={false} hidden player={{}} /><p className="hl-hint">Who is this player-season?</p></div>
+          <ul className="dp-howto" aria-label="How to read the clues">
+            <li><b>Archetype / Modifier</b> — green: same; yellow: in the answer's top three.</li>
+            <li><b>Era</b> — decade of the peak season; arrow points toward the answer.</li>
+            <li><b>Team / Pos</b> — green: same; yellow: a career team / neighboring position.</li>
+            <li><b>Height / Peak</b> — arrows show higher or lower; yellow is within an inch / 3 points.</li>
+          </ul>
+        </div>
       )}
       {rows.length > 0 && <p className="hl-hint">🟩 match · 🟨 close · ⬛ no · ↑ answer is higher · ↓ lower · ⬜ no data for this player</p>}
 

@@ -107,12 +107,24 @@ def test_build_scores_a_season_into_the_output_dir(tmp_path, monkeypatch):
         df.to_parquet(work / f"{s}__merged_bref.parquet")
         return df
 
+    from nba_api.stats.endpoints import leaguestandingsv3
+
+    class FakeStandings:                                   # ağ yok: 30 takımlık sahte puan durumu
+        def __init__(self, **kw):
+            assert kw["season"] == season
+
+        def get_data_frames(self):
+            return [pd.DataFrame({"TeamSlug": [f"t{i}" for i in range(30)], "WINS": 10, "LOSSES": 5,
+                                  "Conference": ["East", "West"] * 15})]
+
+    monkeypatch.setattr(leaguestandingsv3, "LeagueStandingsV3", FakeStandings)
     monkeypatch.setattr(fetch_data, "fetch_full_season", fake_fetch)
     monkeypatch.setattr(fetch_bref_positions, "merge_bref_positions", fake_bref)
     monkeypatch.setattr(score_compat, "SEASON_INPUT_DIR", work)   # alt süreçte NBA_DATA_DIR'den gelir
     monkeypatch.setenv("NBA_DATA_DIR", str(work))
     summary = build_season.build(season, work, out)
     assert summary["season"] == season and summary["players"] >= build_season.MIN_PLAYERS
+    assert summary["standings_error"] is None
     for kind in build_season.OUTPUT_KINDS:
         assert (out / f"{season}__{kind}.parquet").exists()
     assert not list(out.glob(".*.tmp"))

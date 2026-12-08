@@ -69,7 +69,7 @@ def card(pool: pd.DataFrame, i: int, reveal: bool = False) -> dict:
     reveal=True iken konur — kapalı kutuda kartın rating'i "?" kalır, değer sızmaz."""
     r = pool.iloc[i]
     pc = {"PLAYER_NAME": r["PLAYER_NAME"], "TEAM_ABBREVIATION": r["TEAM_ABBREVIATION"], "POSITION": r["POS5"],
-          "primary_arch": r["primary_arch"], "GP": int(r["GP"])}
+          "primary_arch": r["primary_arch"], "GP": int(r["GP"]), "SEASON": r["SEASON"]}
     for k in ("PTS", "REB", "AST"):
         if k in r.index and not pd.isna(r[k]):
             pc[k] = round(float(r[k]), 1)

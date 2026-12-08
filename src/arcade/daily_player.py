@@ -197,7 +197,7 @@ def reveal(rec: dict) -> dict:
             "card": {k: v for k, v in {
                 "PLAYER_NAME": rec["name"], "TEAM_ABBREVIATION": rec["team"], "POSITION": rec["pos"], "primary_arch": rec["arch"],
                 "overall_score": rec.get("overall"), "PTS": rec.get("pts"), "REB": rec.get("reb"), "AST": rec.get("ast"),
-                "GP": rec.get("gp")}.items() if v is not None}}
+                "GP": rec.get("gp"), "SEASON": rec["season"]}.items() if v is not None}}
 
 
 _SQ = {"green": "🟩", "yellow": "🟨", "gray": "⬛", "na": "⬜"}

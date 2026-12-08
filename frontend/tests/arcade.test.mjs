@@ -147,3 +147,11 @@ test("Deal Showdown: yalnız niyet gönderir, kapalı kutu değeri istemcide hes
   const dd = readFileSync(new URL("../src/pages/daily/DealOrDunk.jsx", import.meta.url), "utf8");
   assert.match(dd, /codeFromSearch/);
 });
+
+test("PlayerCard: oyun kartında SEASON görünür, hidden'da 'season' maskeler, interaktif varsayılan değişmez", () => {
+  const src = readFileSync(new URL("../src/components/PlayerCard.jsx", import.meta.url), "utf8");
+  assert.match(src, /const gameSeason = !interactive \? player\.SEASON : null/);
+  assert.match(src, /H\("season"\)/);
+  assert.match(src, /ALL_FIELDS = \[[^\]]*"season"\]/);
+  assert.match(src, /season && season !== currentSeason \? season : null/);   // Players/Compare/Profil davranışı aynı
+});

@@ -42,13 +42,13 @@ export default function Sidebar() {
 
   // Bileşen değil düz fonksiyon: her render'da yeni bir bileşen tipi yaratıp
   // NavLink'leri yeniden bağlamasın.
-  const item = ({ to, icon, label, dot, also, custom, onClick, kids }) => {
-    const on = !onClick && isActive({ to, also }, pathname);
+  const item = ({ to, icon, label, dot, also, exclude, custom, onClick, kids }) => {
+    const on = !onClick && isActive({ to, also, exclude }, pathname);
     // Alt sayfalar (Fantasy): öğe etkinken ve çubuk açıkken altında listelenir.
     if (kids && on && !collapsed) {
       return (
         <div key={to} className="pa-nav-kids-wrap">
-          {item({ to, icon, label, dot, also, custom })}
+          {item({ to, icon, label, dot, also, exclude, custom })}
           <div className="pa-nav-kids">
             {kids.map((k) => {
               const kOn = isActive(k, pathname);

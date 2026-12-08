@@ -149,7 +149,7 @@ class ChemistryDraft(Driver):
     def view(self, room: Room, player: Player) -> dict:
         d = room.data
         rows = d["rows"]
-        pub = ch.public_puzzle({"players": rows})                      # kimlik + arketip + kart — SKOR YOK
+        pub = ch.public_puzzle({"players": rows}, d["season"])                      # kimlik + arketip + kart — SKOR YOK
         drafting = room.state == "playing"
         out = {
             "season": d["season"], "pick_no": d["pick_no"], "total_picks": len(d["order"]), "per_team": PER_TEAM,

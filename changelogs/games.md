@@ -10,6 +10,15 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+- **Games QA turu (canlı v2.6.0 bulguları):**
+  - Menü: Lineup Builder tüm oyun sayfalarında da aktif görünüyordu (`exclude` isActive'e iletilmiyordu) → Sidebar + MobileDrawer düzeltildi, tek aktif öğe; her oyuna ayrı ikon (Higher/Lower, Chemistry, Daily Player, Deal or Dunk, Predictions).
+  - Breadcrumb: "Predictions / Predictions" → "Predictions", "Predictions / My lists | Community | Shared list".
+  - Oyun kartlarında sezon etiketi (Higher/Lower, Deal, Daily Player cevabı, Chemistry + Draft): kart `card.SEASON` taşır, PlayerCard `interactive=false` iken gösterir (`hidden` içinde "season" maskeler); Players/Compare/Profil varsayılanı değişmedi. Küçük kartlarda "gp"/ad/meta yazıları okunur taban boyuta çekildi.
+  - Chemistry bulmacası: 10 oyuncuda ≥4 arketip ve ≥3 pozisyon şartı (tohumlu yeniden deneme; canlıda 8/10 Engine-SG idi) + sağda "Your five" paneli.
+  - Predictions: MVP merdiveninde küçük kart + "Race at a glance" yan paneli; ilk gün hareket kolonu ("-") gizli; mobil Mine sekmeleri tek satır, slot ızgarası 3 sütun.
+  - Dead space: oyun sayfası genişliği 880 → 1120px, Higher/Lower kartları masaüstünde büyük, Daily Player'a "nasıl okunur" paneli.
+  - Sync: `src/build_season.py` artık `team_standings` dosyasını da üretir (best-effort; Predictions takım-galibiyet ağırlığı + konferans için).
+
 - **M4 Deal or Dunk Showdown:** Deal or Dunk sayfasında "Showdown" sekmesi — 2–4 kişi aynı 26 kutuluk tahtayı eşzamanlı ve ayrı ayrı oynar (sunucu-otoriter; kapalı kutu değeri hiçbir görünümde yok). Rakipler yalnızca ilerlemeyi (faz/tur/açılan kutu sayısı/bitirdi mi) görür; herkes bitince ya da 8 dk dolunca (kalanlar otomatik oynatılır) herkesin son oyuncusu, değeri, yolu ve skoru açılır; en yüksek skor kazanır, eşitlik paylaşılır. Oda oyunu adı: `deal-showdown` (`src/arcade/deal_showdown.py`).
 - **Düzeltme:** M3 Duel'in `.dd-grid` CSS sınıfı Deal tahtasıyla çakışıyordu → `.du-grid` olarak yeniden adlandırıldı (Deal kutu ızgarası eski haline döndü).
 
