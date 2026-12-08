@@ -3,6 +3,8 @@ import PlayerCard from "../../components/PlayerCard";
 import { SEO } from "../../hooks/useSEO";
 import { useAuth } from "../../contexts/AuthContext";
 import { arcadeReq, newSeed, playedToday, readGame, recordDaily, shareText } from "../../lib/arcade";
+import { codeFromSearch } from "../../lib/rooms";
+import DPDuel from "./DPDuel";
 import Leaderboard from "./Leaderboard";
 import "./arcade.css";
 
@@ -32,8 +34,18 @@ function Row({ g }) {
 }
 
 export default function DailyPlayer() {
-  const [mode, setMode] = useState("daily");
+  // Davet bağlantısı (?room=KOD) doğrudan Duel sekmesini açar.
+  const [mode, setMode] = useState(() => (codeFromSearch(globalThis.location?.search) ? "duel" : "daily"));
   const [seed, setSeed] = useState(() => newSeed());
+  if (mode === "duel") {
+    return <DPDuel tabs={(
+      <div className="ax-tabs" role="group" aria-label="Mode">
+        <button type="button" aria-pressed={false} onClick={() => setMode("daily")}>Daily</button>
+        <button type="button" aria-pressed={false} onClick={() => { setSeed(newSeed()); setMode("practice"); }}>Practice</button>
+        <button type="button" aria-pressed onClick={() => setMode("duel")}>Duel</button>
+      </div>
+    )} />;
+  }
   return <Run key={`${mode}-${seed}`} mode={mode} seed={seed} setMode={setMode} setSeed={setSeed} />;
 }
 
@@ -126,6 +138,7 @@ function Run({ mode, seed, setMode, setSeed }) {
         <div className="ax-tabs" role="group" aria-label="Mode">
           <button type="button" aria-pressed={mode === "daily"} onClick={() => setMode("daily")}>Daily</button>
           <button type="button" aria-pressed={mode === "practice"} onClick={() => { setSeed(newSeed()); setMode("practice"); }}>Practice</button>
+          <button type="button" aria-pressed={false} onClick={() => setMode("duel")}>Duel</button>
         </div>
       </div>
 

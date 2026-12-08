@@ -128,3 +128,12 @@ test("HL Race: yalnız answer niyeti gönderir, tur açılmadan değer gösterme
   const hl = _rf(new URL("../src/pages/daily/HigherLower.jsx", import.meta.url), "utf8");
   assert.match(hl, /codeFromSearch/);
 });
+
+test("DP Duel: yalnız guess niyeti; rakipler renk ızgarası (durum), ad/değer yok", () => {
+  const src = readFileSync(new URL("../src/pages/daily/DPDuel.jsx", import.meta.url), "utf8");
+  assert.match(src, /a: "guess", name/);
+  assert.match(src, /o\?\.grid/);                                   // rakip: ızgara
+  assert.doesNotMatch(src, /others\[[^\]]*\]\.(me|guess|cells)/);
+  const dp = readFileSync(new URL("../src/pages/daily/DailyPlayer.jsx", import.meta.url), "utf8");
+  assert.match(dp, /codeFromSearch/);
+});

@@ -10,6 +10,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+- **M3 Daily Player Duel:** Daily Player sayfasında "Duel" sekmesi — 2–4 kişi aynı gizli oyuncuyu ayrı ayrı arar (8 tahmin, toplam 4 dk). Kendi tahminlerin tam geri bildirimle, rakiplerinki yalnızca renk ızgarası olarak görünür (ad/değer/ok yok). Çözen = 9 − tahmin sayısı puan, eşitlikte önce çözen kazanır; ilk çözümden sonra kalanlara 20 sn. Cevap kartı oyun bitene dek hiçbir görünümde yok. Oda oyunu adı: `daily-duel` (`src/arcade/dp_duel.py`).
+
 - **M2 Higher/Lower Race:** Higher/Lower sayfasında "Race" sekmesi — 2–4 kişi aynı 10 turluk zinciri aynı anda oynar (12 sn/tur). Doğru = 100 puan + hız bonusu (en çok 50). Başkalarının seçimi ve doğru cevap/değerler tur açılana dek istemciye gitmez; süre ve puan sunucuda. Bağlantısız oyuncu turu bekletmez. Oda oyunu adı: `hl-race` (`src/arcade/hl_race.py`).
 
 - **Predictions — kendi listelerin:** MVP top 10, All-Star (Doğu/Batı 2×12), All-NBA (3×5) listeni kur (`/basketball/game/predictions/mine/:kind`). Masaüstünde oyuncu havuzundan (arama + pozisyon/arketip/takım filtresi) slotlara sürükle-bırak, slotlar arası yer değiştirme, havuza geri bırakma; mobilde sürükleme yok — slota dokun → arama sayfası → seç; klavyeyle slotta Enter. Girişli kullanıcı kaydeder (`user_predictions`), paylaşım linki (`/predictions/list/:userId/:kind`), Primary Arch ile örtüşme skoru, topluluk konsensüsü (`/predictions/community/:kind`). API: `/api/prediction-lists/{pool|mine|shared|consensus}`; aynı oyuncu iki slotta olamaz, slot sayısı ve All-Star konferansı sunucuda doğrulanır.
