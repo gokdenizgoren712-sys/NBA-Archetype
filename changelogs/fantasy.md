@@ -12,6 +12,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.5.0 — 2026-12-08 (main'e çıktı)
+
 ### Eklendi
 - **`scripts/fa_live_smoke.py`**: Fantasy Assistant'ın GERÇEK Anthropic API ile canlı duman testi (geçici DB, uygulamanın
   kendi TestClient/llm yolu, anahtar yalnız `ANTHROPIC_API_KEY="$FA_TEST_ANTHROPIC_KEY" python scripts/fa_live_smoke.py`
