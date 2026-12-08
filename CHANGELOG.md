@@ -9,6 +9,18 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.5.2 — 2026-12-08
+
+Birleşen branch: `games`.
+
+### Değişti
+- **Oyunlarda sitenin gerçek oyuncu kartı**: `PlayerCard` artık `size` (xs/sm/md/lg; gerçek yerleşim, transform yok),
+  `interactive={false}`, `selected`, `disabled` ve `hidden` (alan listesi; gizli veri DOM'a yazılmaz, "?" maskesi) alıyor.
+  Higher/Lower, Chemistry, Daily Player ve Deal or Dunk bu karta geçti, oyuna özel sahte kartlar kaldırıldı. API'ler
+  `card` alanı taşır; sorulan/gizli alanlar gönderilmez. Players/Compare/Profil'deki varsayılan kart görünümü değişmedi.
+
+Ayrıntılar: `changelogs/games.md`.
+
 ## v2.5.1 — 2026-12-08
 
 Birleşen branch'ler: `fantasy`; Chemistry düzeltmesi doğrudan sürüm branch'inde.

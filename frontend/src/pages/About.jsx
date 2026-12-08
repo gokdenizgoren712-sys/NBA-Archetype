@@ -13,6 +13,14 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.5.2", date: "December 2026",
+    label: "Real player cards in every game",
+    items: [
+      "Higher / Lower, Chemistry, Daily Player and Deal or Dunk now use the site's player cards, sized to fit each game",
+      "Hidden details stay hidden: the Daily Player card shows a question mark until the game ends",
+    ],
+  },
+  {
     version: "v2.5.1", date: "December 2026",
     label: "Share your fantasy league",
     items: [
