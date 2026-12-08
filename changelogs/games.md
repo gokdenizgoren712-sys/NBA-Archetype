@@ -10,6 +10,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+- **Predictions (veri destekli):** `/basketball/game/predictions` — MVP Ladder (top 10, günlük snapshot ile ▲/▼), All-Star (Doğu/Batı, 2 guard + 3 forvet + 7 yedek), All-NBA 1./2./3. takım, DPOY/ROY/6MOY/MIP mini merdivenleri. Skor ağırlıkları tek dosyada (`config/predictions.py`); 65 maç kuralı sabit eşik değil, "kalan maçla ulaşılabilir mi" projeksiyonu; havuz eşikleri takımların oynadığı maça göre ölçeklenir. Endpoint'ler `/api/predictions/{mvp|all-star|all-nba|awards}`, günlük cache.
+
 ## v2.5.2 — 2026-12-08 (main'e çıktı)
 
 ### Değişti — Oyunlarda gerçek PlayerCard
@@ -70,3 +72,22 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - Daily Player: boy ve modifier yalnızca 2013-14+ sezon dosyalarında var; peak sezonu 2013 öncesi olan oyuncularda
   (havuzun ~%50'si boy, ~%67'si modifier) bu iki sütun "no data" çıkar. Eski token tekrar kullanılarak ek tahmin
   denenebilir (sunucu durumsuz). İlk istek soğuk kayıt kurulumu nedeniyle ~4 sn.
+
+## [Yayınlanmamış] — Chemistry canlı donma düzeltmesi
+- Chemistry (günlük) ilk istekte dakikalarca sürüp 524/500 veriyordu: `_blended_affinity_matrix` → `_load_lineups_with_archs` → `_load_real_lineups` → `_affinity_or_none` döngüsü (RecursionError `except` içinde yutuluyordu, her seviye tekrar çalışıyordu). Yeniden-giriş koruması + sonucun önbelleğe alınması eklendi; soğuk ilk istek ~2.5 sn, sonrası anlık. Etkilediği diğer yerler: Deal Lineup, Lineups sayfası, /api/affinity (hepsi aynı fonksiyon).
+
+## [Yayınlanmamış] — Oyunlarda gerçek PlayerCard
+- PlayerCard ölçeklenebilir ve oyun moduna açıldı (varsayılanlar aynı — Players/Compare/PlayerProfile kart ekran görüntüleri öncesi/sonrası piksel-eşit): `size` ("xs" | "sm" | "md" varsayılan | "lg", gerçek yerleşim ölçeği `--pcs`, transform değil), `interactive={false}` (link/expand/tilt yok, tıklama yalnızca `onClick`, klavye Enter/Space), `selected`, `disabled`, `hidden` (true veya alan listesi: name, photo, arch, rating, pts, reb, ast, team, toppct — gizli alanın verisi DOM'a hiç yazılmaz).
+- Higher/Lower (sm, yan yana telefonda da sığar), Chemistry (xs havuz + sonuçta iki beşli), Daily Player (cevap kartı lg, oyun sürerken "?" kart), Deal or Dunk sıfırdan: 26 kutu xs kart, banker teklifi / son kart lg, Lineup beşlisi sm kartlar. Oyuna özel sahte kart bileşenleri silindi.
+- API: kartlar `card` alanı (PlayerCard şekli) taşır; sorulan/gizli alan ASLA gönderilmez: HL'de sorulan metrik (overall_score / PTS), Chemistry'de overall_score hiç, Deal'da kapalı/kendi kutunun overall_score'u (değeri belirler), Daily Player'da cevap kartı yalnızca oyun bitince.
+
+## [Yayınlanmamış] — M0 çok oyunculu oda altyapısı
+- Sunucu-otoriter oda motoru (`src/arcade/rooms.py`, saf Python): lobby → playing → round_reveal → finished; 2–4 oyuncu, host başlatır, hazır kontrolü, misafir takma adı (temizlenir, odada tekil), sunucu saatiyle tur süresi, 60 sn aynı token ile yeniden bağlanma, host devri, 30 dk boşta temizlik, oda tavanı (300), token başına mesaj hız sınırı. İstemciye her zaman OYUNCUYA ÖZEL görünüm gider (token ve gizli sürücü verisi yok). Oyunlar `Driver` arayüzüyle takılır (M1-M4).
+- API (`api/arcade_rooms.py`): `POST /api/arcade/rooms`, `POST /rooms/{kod}/join`, `GET /rooms/{kod}` (önizleme, token yok), WebSocket `/api/arcade/ws/{kod}?token=`. Oda özeti `arcade_rooms` tablosuna (token/gizli veri yok); açılışta bitmemiş odalar `abandoned`. HTTP hız sınırı WebSocket'i etkilemez (test var).
+- Frontend: `hooks/useRoom.js` (otomatik yeniden bağlanma), `lib/rooms.js`, `RoomLobby.jsx` (oda kur/katıl, davet bağlantısı `?room=KOD`, hazır/başlat). Vite dev proxy'sine `/api` için `ws: true` eklendi.
+- Henüz oynanabilir oyun yok: lobi "coming soon" gösterir; sürücüler M1'de (Chemistry Draft).
+
+## [Yayınlanmamış] — M1 Chemistry Draft (çok oyunculu)
+- Chemistry sayfasında yeni "Multiplayer" sekmesi: 2–4 oyuncu, havuz N×5+4 oyuncu (tek sezon), yılan draft (1..N, N..1…), her seçim 20 sn; süre dolarsa ya da sıradaki oyuncu 3 sn'den uzun bağlantısızsa sunucu en iyi kalan oyuncuyu (overall) otomatik seçer. Davet bağlantısı (`?room=KOD`) sekmeyi doğrudan açar.
+- Kazanan: her takımın `lineup_score`'u (lineup-compat formülü); skorlar havuzdan tohumlu 300 rastgele beşli + final takımları üzerinde min-max normalize (0–100), en yüksek ham skor kazanır (eşitlik paylaşılır). Sonuç ekranında herkesin beşlisi kart olarak, çift notlarıyla; sonuç yalnızca draft bitince gönderilir, havuz görünümünde skor yok.
+- Sürücü: `src/arcade/draft.py` (rooms.Driver), `api/arcade_rooms.py`'de `chemistry-draft` olarak kayıtlı. Testler: `tests/test_arcade_draft.py` (8).

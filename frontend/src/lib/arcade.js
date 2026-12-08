@@ -21,7 +21,7 @@ export async function arcadeReq(method, path, { params, body } = {}) {
   });
   if (!res.ok) {
     let d; try { d = (await res.json()).detail; } catch { /* gövde yok */ }
-    throw new ArcadeError(res.status, typeof d === "string" ? d : undefined);
+    throw new ArcadeError(res.status, typeof d === "string" ? d : d?.message);
   }
   return res.json();
 }

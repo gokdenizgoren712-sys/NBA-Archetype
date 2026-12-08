@@ -85,3 +85,42 @@
 .dd-lu { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 
 .dp-reveal { display: flex; justify-content: center; margin: 14px 0; } .dp-mystery { display: flex; flex-direction: column; align-items: center; margin: 10px 0 0; }
+
+/* Çok oyunculu oda kapısı + lobi (RoomLobby) */
+.rl-gate, .rl-lobby { max-width: 520px; margin: 18px auto; text-align: center; }
+.rl-field { display: grid; gap: 6px; text-align: left; font-size: 13px; color: var(--text-secondary); margin: 14px 0; }
+.rl-field input, .rl-join input { background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: 10px; padding: 10px 12px; color: inherit; font: inherit; }
+.rl-join { display: flex; gap: 8px; justify-content: center; } .rl-join input { width: 120px; text-align: center; letter-spacing: .25em; text-transform: uppercase; }
+.rl-code { font: 800 40px var(--font-logo, inherit); letter-spacing: .3em; margin: 8px 0 12px; padding-left: .3em; }
+.rl-players { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 6px; text-align: left; }
+.rl-players li { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; background: var(--fill-1); border-radius: 10px; }
+.rl-players li.off { opacity: .5; } .rl-players li.empty { opacity: .45; justify-content: center; font-size: 13px; border: 1px dashed var(--frame); background: none; }
+
+/* Chemistry Draft */
+.cd-teams { display: grid; gap: 14px; margin-top: 18px; }
+.cd-team { padding: 12px; border: 2px solid var(--frame); border-radius: 14px; text-align: left; }
+.cd-team.turn { border-color: var(--accent); } .cd-team.win { border-color: #fbbf24; background: var(--accent-dim); }
+.cd-pct { font-size: 32px; font-weight: 800; margin: 2px 0 6px; } .cd-pct small { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.cd-slot { width: calc(280px * .46); height: calc(449px * .46 * .55); border: 2px dashed var(--frame); border-radius: 10px; opacity: .4; }
+@media (max-width: 760px) { .cd-slot { width: calc(280px * .38); } .cd-team .pcs-xs { --pcs: 0.3; } .cd-slot { width: calc(280px * .3); height: 60px; } }
+
+/* Predictions */
+.pr-ladder { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 10px; }
+.pr-ladder li { display: grid; grid-template-columns: 28px auto 1fr auto auto; align-items: center; gap: 12px; padding: 10px 12px; background: var(--fill-1); border-radius: 12px; }
+.pr-ladder li.compact { grid-template-columns: 28px 1fr auto; padding: 8px 10px; }
+.pr-rank { font: 800 20px var(--font-logo, inherit); color: var(--text-muted); text-align: center; }
+.pr-info { display: grid; gap: 2px; min-width: 0; } .pr-why { font-size: 12px; color: var(--text-secondary); }
+.pr-score { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pr-move { font: 700 12px var(--font-mono, monospace); min-width: 44px; text-align: right; color: var(--text-muted); }
+.pr-move.up { color: #4ade80; } .pr-move.down { color: #f87171; } .pr-move.new { color: var(--accent); }
+.pr-conf, .pr-awards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 14px; }
+.pr-teams { display: grid; gap: 18px; margin-top: 14px; }
+.pr-cardwrap { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pr-bench { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.pr-bench li { display: flex; gap: 8px; justify-content: space-between; padding: 6px 10px; background: var(--fill-1); border-radius: 8px; }
+.pr-foot { margin-top: 18px; }
+@media (max-width: 760px) {
+  .pr-conf, .pr-awards { grid-template-columns: 1fr; }
+  .pr-ladder li { grid-template-columns: 22px auto 1fr auto; } .pr-ladder li .pr-move { display: none; }
+  .pr-ladder .pcs-xs, .pr .ch-row .pcs-xs { --pcs: 0.3; } .pr-ladder li.compact { grid-template-columns: 22px 1fr auto; }
+}

@@ -3,6 +3,8 @@ import { SEO } from "../../hooks/useSEO";
 import { useAuth } from "../../contexts/AuthContext";
 import PlayerCard from "../../components/PlayerCard";
 import { arcadeReq, newSeed, playedToday, readGame, recordDaily, shareText } from "../../lib/arcade";
+import { codeFromSearch } from "../../lib/rooms";
+import ChemistryDraft from "./ChemistryDraft";
 import Leaderboard from "./Leaderboard";
 import "./arcade.css";
 
@@ -35,8 +37,18 @@ function Pairs({ title, pairs, kind }) {
 }
 
 export default function Chemistry() {
-  const [mode, setMode] = useState("daily");
+  // Davet bağlantısı (?room=KOD) doğrudan Multiplayer sekmesini açar.
+  const [mode, setMode] = useState(() => (codeFromSearch(globalThis.location?.search) ? "multi" : "daily"));
   const [seed, setSeed] = useState(() => newSeed());
+  if (mode === "multi") {
+    return <ChemistryDraft tabs={(
+      <div className="ax-tabs" role="group" aria-label="Mode">
+        <button type="button" aria-pressed={false} onClick={() => setMode("daily")}>Daily</button>
+        <button type="button" aria-pressed={false} onClick={() => { setSeed(newSeed()); setMode("practice"); }}>Practice</button>
+        <button type="button" aria-pressed onClick={() => setMode("multi")}>Multiplayer</button>
+      </div>
+    )} />;
+  }
   return <Run key={`${mode}-${seed}`} mode={mode} seed={seed} setMode={setMode} setSeed={setSeed} />;
 }
 
@@ -101,6 +113,7 @@ function Run({ mode, seed, setMode, setSeed }) {
         <div className="ax-tabs" role="group" aria-label="Mode">
           <button type="button" aria-pressed={mode === "daily"} onClick={() => setMode("daily")}>Daily</button>
           <button type="button" aria-pressed={mode === "practice"} onClick={() => { setSeed(newSeed()); setMode("practice"); }}>Practice</button>
+          <button type="button" aria-pressed={false} onClick={() => setMode("multi")}>Multiplayer</button>
         </div>
       </div>
 
