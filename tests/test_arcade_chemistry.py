@@ -180,17 +180,31 @@ def test_api_practice_unlimited_and_leaderboards(api):
     assert c.post("/api/arcade/runs", json={"game": "chemistry", "mode": "daily", "picks": []}).status_code == 422
 
 
-def test_affinity_or_none_no_recursion_and_cached():
-    """Regresyon: blended -> lineups_with_archs -> real_lineups -> _affinity_or_none döngüsü soğuk isteği dakikalarca
-    kilitliyordu (Chemistry 524). Artık saniyeler içinde biter ve ikinci çağrı önbellekten gelir."""
+def test_min_gp_scales_early_season():
+    # Aralık: takımlar ~22 maç oynamışken 35 maç şartı havuzu boşaltıyordu (canlı 500, 2026-12-08)
+    assert ch.min_gp(pd.Series([22, 10, 5])) == 9
+    assert ch.min_gp(pd.Series([82, 40])) == ch.MIN_GP
+    assert ch.min_gp(pd.Series([3])) == 1
+
+
+def test_early_season_table_builds_puzzle():
+    rs = np.random.default_rng(0)
+    archs = ["Engine", "Spacer", "Anchor", "Finisher", "Hub", "Stopper", "Force", "Creator"]
+    rows = [{"PLAYER_NAME": f"P{i}", "TEAM_ABBREVIATION": "AAA", "GP": int(rs.integers(12, 23)), "MIN": 28.0,
+             "primary_arch": archs[i % len(archs)], "overall_score": float(rs.random())} for i in range(40)]
+    assert len(ch.eligible(pd.DataFrame(rows))) >= ch.POOL_SIZE
+
+
+def test_affinity_or_none_no_recursion():
+    """Regresyon: real_lineups -> _affinity_or_none -> blended -> lineups_with_archs -> real_lineups döngüsü soğuk isteği
+    dakikalarca kilitliyordu (Chemistry 524). Çift dakikaları artık fit'siz ayrı önbellekte; soğuk çağrı saniyeler."""
     import time
     import api.main as m
-    m._blended_affinity_cached.cache_clear()
+    for f in (m._lineup_pair_minutes, m._load_real_lineups, m._load_lineups_with_archs):
+        f.cache_clear()
     t = time.time()
-    a = m._affinity_or_none()
-    cold = time.time() - t
+    m._affinity_or_none()
+    assert time.time() - t < 15
     t = time.time()
-    b = m._affinity_or_none()
-    assert cold < 15
-    assert time.time() - t < 0.05
-    assert a is b
+    m._affinity_or_none()
+    assert time.time() - t < 1

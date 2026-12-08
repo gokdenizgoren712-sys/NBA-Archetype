@@ -5,9 +5,13 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import os
+import re
 
 from .pricing import HAIKU, SONNET
+
+log = logging.getLogger("fantasy_assistant")
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
@@ -59,6 +63,36 @@ def get_client():
     return anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"].strip(), max_retries=1, timeout=60.0)
 
 
+_KEY_RE = re.compile(r"sk-[A-Za-z0-9_\-]{8,}")
+
+
+def describe_error(e: BaseException) -> str:
+    """Prod hata ayıklama için GÜVENLİ özet: istisna türü + HTTP status_code + API hata type/message.
+    Anahtar (ortamdaki değer ya da sk-... kalıbı) metinden maskelenir; istek/başlık/gövde asla eklenmez."""
+    parts = [type(e).__name__]
+    code = getattr(e, "status_code", None)
+    if code is not None:
+        parts.append(f"status={code}")
+    body = getattr(e, "body", None)
+    err = body.get("error") if isinstance(body, dict) else None
+    if isinstance(err, dict):
+        parts.append(f"api_type={err.get('type')}")
+        parts.append(f"message={err.get('message')}")
+    else:
+        parts.append(f"message={getattr(e, 'message', None) or str(e)}")
+    text = " ".join(str(x) for x in parts)[:500]
+    key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if key:
+        text = text.replace(key, "[redacted]")
+    return _KEY_RE.sub("[redacted]", text)
+
+
+def _check_stop(resp) -> None:
+    sr = getattr(resp, "stop_reason", None)
+    if sr in ("refusal", "max_tokens", "pause_turn"):
+        log.warning("llm stop_reason=%s (model=%s)", sr, getattr(resp, "model", "?"))
+
+
 def _text(resp) -> str:
     return "".join(getattr(b, "text", "") for b in resp.content if getattr(b, "type", "text") == "text")
 
@@ -80,19 +114,24 @@ def extract_screenshot(client, model: str, data: bytes, media_type: str):
             {"type": "image", "source": {"type": "base64", "media_type": media_type,
                                           "data": base64.b64encode(data).decode()}},
             {"type": "text", "text": SCREENSHOT_PROMPT}]}])
+    _check_stop(resp)
     d = _json(resp)
     players = [str(p).strip() for p in (d.get("players") or []) if str(p).strip()]
     return {"team_name": str(d.get("team_name") or "").strip(), "players": players}, resp
 
 
 def chat_answer(client, context: dict, question: str, history: list[dict]):
-    """→ (answer_text, response). Sabit sistem promptu önbellekli; bağlam + soru son kullanıcı mesajında."""
+    """→ (answer_text, response). Sistem promptu + lig bağlamı önbellekli; geçmiş + soru sonda."""
     msgs = [{"role": m["role"], "content": m["content"]} for m in history[-HISTORY_LIMIT:]
             if m.get("role") in ("user", "assistant") and m.get("content")]
-    msgs.append({"role": "user", "content": f"CONTEXT:\n{json.dumps(context, ensure_ascii=False, separators=(',', ':'))}\n\nQUESTION: {question}"})
+    ctx = f"CONTEXT:\n{json.dumps(context, ensure_ascii=False, separators=(',', ':'))}"
+    msgs.append({"role": "user", "content": f"QUESTION: {question}"})
     resp = client.messages.create(
         model=SONNET, max_tokens=700,
-        system=[{"type": "text", "text": CHAT_SYSTEM, "cache_control": {"type": "ephemeral"}}],
+        # Bağlam (lig verisi) sohbet boyunca aynı → SİSTEM bloğunda, cache breakpoint onda: geçmiş/soru değişse de önek tutar.
+        # (Yalnız kısa CHAT_SYSTEM'i işaretlemek Sonnet'in min. önbellek uzunluğunun altında kalıp hiç cache_read vermiyordu.)
+        system=[{"type": "text", "text": CHAT_SYSTEM}, {"type": "text", "text": ctx, "cache_control": {"type": "ephemeral"}}],
         output_config={"effort": "low", "format": {"type": "json_schema", "schema": CHAT_SCHEMA}},
         messages=msgs)
+    _check_stop(resp)
     return str(_json(resp).get("answer") or "").strip(), resp

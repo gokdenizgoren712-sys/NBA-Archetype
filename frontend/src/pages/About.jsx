@@ -13,6 +13,32 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.5.2", date: "December 2026",
+    label: "Real player cards in every game",
+    items: [
+      "Higher / Lower, Chemistry, Daily Player and Deal or Dunk now use the site's player cards, sized to fit each game",
+      "Hidden details stay hidden: the Daily Player card shows a question mark until the game ends",
+    ],
+  },
+  {
+    version: "v2.5.1", date: "December 2026",
+    label: "Share your fantasy league",
+    items: [
+      "Fantasy League assistant: invite your league mates with a link, everyone asks their own questions about the same rosters",
+      "Chemistry Puzzle's daily puzzle works again early in the season",
+    ],
+  },
+  {
+    version: "v2.5.0", date: "December 2026",
+    label: "Deal or Dunk, and Chemistry is back",
+    items: [
+      "Games: Deal or Dunk, open boxes of player-seasons and decide whether to take the Banker's offer",
+      "Deal or Dunk Lineup mode: one box per position, scored on how well your five fit together",
+      "Chemistry Puzzle loads again, and the Lineups and Affinity pages open faster",
+      "Fantasy League assistant: clearer message when a screenshot can't be read, and faster follow-up answers",
+    ],
+  },
+  {
     version: "v2.4.0", date: "December 2026",
     label: "Two more daily games and a fantasy league assistant",
     items: [

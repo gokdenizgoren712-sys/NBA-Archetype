@@ -64,6 +64,7 @@ def env(monkeypatch):
         c.execute("DELETE FROM llm_usage"); c.execute("DELETE FROM fa_leagues")
         c.execute("INSERT OR IGNORE INTO users(id,email,username,hashed_password) VALUES(9001,'fa1@x.io','fa1','x')")
         c.execute("INSERT OR IGNORE INTO users(id,email,username,hashed_password) VALUES(9002,'fa2@x.io','fa2','x')")
+        c.execute("INSERT OR IGNORE INTO users(id,email,username,hashed_password) VALUES(9003,'fa3@x.io','fa3','x')")
         c.commit()
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-secret-123")
     monkeypatch.setenv("MONTHLY_BUDGET_USD", "40")
@@ -282,6 +283,21 @@ def test_screenshot_low_match_retries_once_with_sonnet_and_does_not_double_count
         assert c.execute("SELECT COUNT(*) FROM llm_usage").fetchone()[0] == 2
 
 
+def test_screenshot_unreadable_returns_clear_422_and_does_not_use_quota(client, monkeypatch):
+    empty = {"team_name": "", "players": []}
+    fake = use(monkeypatch, FakeClient(reply(empty, usage(i=500, o=20)), reply(empty, usage(i=500, o=20))))
+    lid = new_league(client)
+    r = shot(client, lid)
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "unreadable"
+    assert "sharper, full-screen capture" in r.json()["detail"]["message"]
+    assert [c["model"] for c in fake.calls] == [HAIKU, SONNET]
+    with DB.get_conn() as c:
+        assert c.execute("SELECT COUNT(*) FROM llm_usage").fetchone()[0] == 2            # harcama kaydı kalır
+        assert c.execute("SELECT COUNT(*) FROM llm_usage WHERE counts=1").fetchone()[0] == 0   # kota sayılmaz
+    use(monkeypatch, FakeClient(reply(SHOT_OK, usage(i=10))))
+    assert shot(client, lid).json()["user_quota_left"]["screenshot"] == 19
+
+
 def test_screenshot_retry_keeps_better_draft(client, monkeypatch):
     worse = {"team_name": "T", "players": ["Nobody Here"]}
     use(monkeypatch, FakeClient(reply(SHOT_OK | {"players": ["Nikola Jokic", "Nope Nope", "Zed Zed"]}, usage(i=10)), reply(worse, usage(i=10))))
@@ -359,9 +375,10 @@ def test_chat_sends_compact_context_cached_system_low_effort_and_bills(client, m
     assert r.status_code == 200 and r.json()["answer"] == "Pick Free Agent One."
     kw = fake.calls[0]
     assert kw["model"] == SONNET and kw["output_config"]["effort"] == "low"
-    assert kw["system"][0]["cache_control"] == {"type": "ephemeral"}
+    assert kw["system"][-1]["cache_control"] == {"type": "ephemeral"} and kw["system"][-1]["text"].startswith("CONTEXT:\n")
     assert len(kw["messages"]) == llm.HISTORY_LIMIT + 1 and kw["messages"][-1]["role"] == "user"
-    ctx = json.loads(kw["messages"][-1]["content"].split("CONTEXT:\n")[1].split("\n\nQUESTION:")[0])
+    assert kw["messages"][-1]["content"] == "QUESTION: Best waiver pickup?"
+    ctx = json.loads(kw["system"][-1]["text"].split("CONTEXT:\n")[1])
     assert ctx["my_team"]["name"] == "Mine" and len(ctx["my_team"]["players"]) == 5
     names = {p["name"] for p in ctx["waiver_candidates"]}
     rostered = {"Nikola Jokić", "Jayson Tatum", "Anthony Davis", "Bam Adebayo", "Trae Young", "Luka Dončić", "Kevin Durant", "Devin Booker", "Jalen Brunson"}
@@ -403,3 +420,174 @@ def test_llm_failure_is_502_without_leaking_and_bills_nothing(client, monkeypatc
     assert r.status_code == 502 and "sk-test" not in r.text
     with DB.get_conn() as c:
         assert c.execute("SELECT COUNT(*) FROM llm_usage").fetchone()[0] == 0
+
+
+def test_describe_error_has_status_and_api_message_but_never_the_key():
+    class APIErr(Exception):
+        status_code = 400
+        body = {"type": "error", "error": {"type": "invalid_request_error", "message": "bad sk-test-secret-123 value"}}
+    s = llm.describe_error(APIErr("x"))
+    assert "status=400" in s and "invalid_request_error" in s and "bad" in s
+    assert "sk-test-secret-123" not in s and "sk-ant-abcdefghij" not in llm.describe_error(RuntimeError("sk-ant-abcdefghij"))
+
+
+def test_llm_failure_log_carries_status_without_key(client, monkeypatch, caplog):
+    class Err(Exception):
+        status_code = 529
+        body = {"error": {"type": "overloaded_error", "message": "Overloaded sk-test-secret-123"}}
+    use(monkeypatch, SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: (_ for _ in ()).throw(Err("x")))))
+    lid = seeded_league(client)
+    with caplog.at_level("WARNING", logger="fantasy_assistant"):
+        assert client.post("/api/fantasy-assistant/chat", json={"league_id": lid, "message": "hi"}).status_code == 502
+    assert "status=529" in caplog.text and "overloaded_error" in caplog.text and "sk-test-secret-123" not in caplog.text
+
+
+# ── Paylaşılan lig ──────────────────────────────────────────────────────────
+
+def as_user(env, uid):
+    env["id"] = uid
+
+
+def league_with_code(client, env):
+    as_user(env, 9001)
+    lid = seeded_league(client)
+    code = client.get(f"/api/fantasy-assistant/leagues/{lid}").json()["league"]["invite_code"]
+    return lid, code
+
+
+def join(client, code):
+    return client.post("/api/fantasy-assistant/leagues/join", json={"code": code})
+
+
+def team_ids(client, lid):
+    return {t["name"]: t["id"] for t in client.get(f"/api/fantasy-assistant/leagues/{lid}").json()["teams"]}
+
+
+def test_non_member_gets_404_everywhere_and_cannot_see_code(client, env, monkeypatch):
+    fake = use(monkeypatch, FakeClient())
+    lid, code = league_with_code(client, env)
+    as_user(env, 9002)
+    base = "/api/fantasy-assistant"
+    assert client.get(f"{base}/leagues/{lid}").status_code == 404
+    assert client.get(f"{base}/leagues").json()["leagues"] == []
+    assert client.delete(f"{base}/leagues/{lid}").status_code == 404
+    assert client.delete(f"{base}/leagues/{lid}/teams/1").status_code == 404
+    assert client.post(f"{base}/leagues/{lid}/invite").status_code == 404
+    assert client.put(f"{base}/leagues/{lid}/my-team", json={"team_id": None}).status_code == 404
+    assert client.put(f"{base}/leagues/{lid}/team", json={"name": "X", "players": []}).status_code == 404
+    assert client.post(f"{base}/chat", json={"league_id": lid, "message": "hi"}).status_code == 404
+    assert shot(client, lid).status_code == 404 and fake.calls == []
+
+
+def test_join_with_code_lists_league_with_role_and_members(client, env):
+    lid, code = league_with_code(client, env)
+    assert len(code) >= 10
+    as_user(env, 9002)
+    r = join(client, code)
+    assert r.status_code == 200 and r.json()["id"] == lid and r.json()["role"] == "member"
+    assert join(client, code).status_code == 200                                   # idempotent
+    j = client.get(f"/api/fantasy-assistant/leagues/{lid}").json()
+    assert "invite_code" not in j["league"] and [m["role"] for m in j["members"]] == ["owner", "member"]
+    assert len(j["teams"]) == 2
+    assert client.get("/api/fantasy-assistant/leagues").json()["leagues"][0]["role"] == "member"
+    assert join(client, "nope-nope-nope").status_code == 404
+
+
+def test_revoked_and_rotated_codes_stop_working(client, env):
+    lid, code = league_with_code(client, env)
+    new = client.post(f"/api/fantasy-assistant/leagues/{lid}/invite").json()["invite_code"]
+    assert new != code
+    as_user(env, 9002)
+    assert join(client, code).status_code == 404 and join(client, new).status_code == 200
+    as_user(env, 9001)
+    assert client.delete(f"/api/fantasy-assistant/leagues/{lid}/invite").status_code == 200
+    as_user(env, 9003)
+    assert join(client, new).status_code == 404
+
+
+def test_two_members_same_rosters_separate_chat_context(client, env, monkeypatch):
+    fake = use(monkeypatch, FakeClient(reply({"answer": "a"}, usage(i=10)), reply({"answer": "b"}, usage(i=10)), reply({"answer": "c"}, usage(i=10))))
+    lid, code = league_with_code(client, env)
+    ids = team_ids(client, lid)
+    assert client.put(f"/api/fantasy-assistant/leagues/{lid}/my-team", json={"team_id": ids["Mine"]}).status_code == 200
+    as_user(env, 9002)
+    join(client, code)
+    # takımını seçmemiş üye → 409, model çağrılmaz
+    assert client.post("/api/fantasy-assistant/chat", json={"league_id": lid, "message": "hi"}).status_code == 409 and fake.calls == []
+    assert client.put(f"/api/fantasy-assistant/leagues/{lid}/my-team", json={"team_id": ids["Rival"]}).status_code == 200
+    for uid in (9001, 9002):
+        as_user(env, uid)
+        assert client.post("/api/fantasy-assistant/chat", json={"league_id": lid, "message": "hi",
+                                                                "history": [{"role": "user", "content": f"private-{uid}"}]}).status_code == 200
+    mine = [json.loads(c["system"][-1]["text"].split("CONTEXT:\n")[1])["my_team"]["name"] for c in fake.calls]
+    assert mine == ["Mine", "Rival"]
+    assert "private-9001" not in json.dumps(fake.calls[1]["messages"]) and "private-9002" in json.dumps(fake.calls[1]["messages"])
+    with DB.get_conn() as c:                                                       # kota yükleyen/soran kişiye
+        assert {r[0]: r[1] for r in c.execute("SELECT user_id, COUNT(*) FROM llm_usage WHERE kind='chat' GROUP BY user_id")} == {9001: 1, 9002: 1}
+
+
+def test_claiming_a_taken_team_conflicts_and_changes_nothing(client, env):
+    lid, code = league_with_code(client, env)
+    ids = team_ids(client, lid)
+    base = f"/api/fantasy-assistant/leagues/{lid}"
+    assert client.put(f"{base}/my-team", json={"team_id": ids["Mine"]}).status_code == 200
+    as_user(env, 9002)
+    join(client, code)
+    assert client.put(f"{base}/my-team", json={"team_id": ids["Mine"]}).status_code == 409
+    r = client.put(f"{base}/team", json={"team_id": ids["Mine"], "name": "Hijack", "is_mine": True, "players": [{"raw_name": "Kevin Durant"}]})
+    assert r.status_code == 409
+    t = {x["id"]: x for x in client.get(base).json()["teams"]}[ids["Mine"]]
+    assert t["name"] == "Mine" and len(t["players"]) == 5 and t["claimed_by"] == "fa1" and not t["is_mine"]
+    assert client.put(f"{base}/my-team", json={"team_id": 99999}).status_code == 404
+    # sahiplenen bırakınca başkası alabilir
+    as_user(env, 9001)
+    client.put(f"{base}/my-team", json={"team_id": None})
+    as_user(env, 9002)
+    assert client.put(f"{base}/my-team", json={"team_id": ids["Mine"]}).status_code == 200
+
+
+def test_members_edit_rosters_and_updates_are_attributed(client, env):
+    lid, code = league_with_code(client, env)
+    as_user(env, 9002)
+    join(client, code)
+    r = client.put(f"/api/fantasy-assistant/leagues/{lid}/team", json={"name": "Third", "players": [{"raw_name": "Trae Young"}]})
+    assert r.status_code == 200
+    t = {x["name"]: x for x in r.json()["teams"]}["Third"]
+    assert t["updated_by"] == "fa2" and t["updated_at"].endswith("Z")
+    ids = team_ids(client, lid)
+    r = client.put(f"/api/fantasy-assistant/leagues/{lid}/team", json={"team_id": ids["Rival"], "name": "Rival", "players": [{"raw_name": "Kevin Durant"}]})
+    assert {x["name"]: x for x in r.json()["teams"]}["Rival"]["updated_by"] == "fa2"
+
+
+def test_owner_only_delete_and_invite(client, env):
+    lid, code = league_with_code(client, env)
+    ids = team_ids(client, lid)
+    as_user(env, 9002)
+    join(client, code)
+    base = f"/api/fantasy-assistant/leagues/{lid}"
+    assert client.delete(base).status_code == 403
+    assert client.delete(f"{base}/teams/{ids['Rival']}").status_code == 403
+    assert client.post(f"{base}/invite").status_code == 403 and client.delete(f"{base}/invite").status_code == 403
+    as_user(env, 9001)
+    client.put(f"{base}/my-team", json={"team_id": ids["Rival"]})
+    assert client.delete(f"{base}/teams/{ids['Rival']}").status_code == 200
+    assert client.get(base).json()["league"]["my_team_id"] is None                    # sahiplenilen takım silinince bırakılır
+    assert client.delete(base).status_code == 200
+    as_user(env, 9002)
+    assert client.get(base).status_code == 404
+
+
+def test_legacy_migration_is_idempotent_and_does_not_resurrect(env):
+    with DB.get_conn() as c:
+        lid = c.execute("INSERT INTO fa_leagues (user_id,name,platform,scoring) VALUES (9001,'Old','espn','9-cat')").lastrowid
+        t1 = c.execute("INSERT INTO fa_teams (league_id,name,is_mine) VALUES (?,?,0)", (lid, "A")).lastrowid
+        t2 = c.execute("INSERT INTO fa_teams (league_id,name,is_mine) VALUES (?,?,1)", (lid, "B")).lastrowid
+        c.commit()
+    DB.init_db(); DB.init_db()
+    with DB.get_conn() as c:
+        rows = c.execute("SELECT user_id, role, my_team_id FROM fa_league_members WHERE league_id=?", (lid,)).fetchall()
+        assert [tuple(r) for r in rows] == [(9001, "owner", t2)]
+        c.execute("UPDATE fa_league_members SET my_team_id=NULL WHERE league_id=?", (lid,)); c.commit()
+    DB.init_db()
+    with DB.get_conn() as c:
+        assert c.execute("SELECT my_team_id FROM fa_league_members WHERE league_id=?", (lid,)).fetchone()[0] is None

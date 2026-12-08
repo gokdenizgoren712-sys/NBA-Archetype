@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { SEO } from "../../hooks/useSEO";
 import {
-  SUGGESTIONS, draftToPayload, fa, isComingSoon, nearLimit, quotaText, trimHistory, unmatchedCount, validateImage,
+  SUGGESTIONS, assistantNext, draftToPayload, fa, inviteUrl, isComingSoon, joinCodeFromSearch, nearLimit, quotaText, savePendingJoin,
+  takePendingJoin, trimHistory, unmatchedCount, updatedText, validateImage,
 } from "../../lib/fantasyAssistant";
 import { SignInPrompt } from "./ui";
 
@@ -152,7 +153,7 @@ function Chat({ leagueId, ready, onQuota }) {
   return (
     <div className="fz-card" style={{ display: "grid", gap: 10 }}>
       <strong>Ask your assistant</strong>
-      {!ready && <span className="fz-sub" style={{ fontSize: 13 }}>Add your team and mark it as yours to start chatting.</span>}
+      {!ready && <span className="fz-sub" style={{ fontSize: 13 }}>Add your team (or pick it below with "This is my team") to start chatting.</span>}
       <div aria-live="polite" style={{ display: "grid", gap: 8, maxHeight: 420, overflowY: "auto" }}>
         {msgs.map((m, i) => (
           <div key={i} style={{ justifySelf: m.role === "user" ? "end" : "start", maxWidth: "88%", padding: "8px 12px", borderRadius: 10,
@@ -176,15 +177,62 @@ function Chat({ leagueId, ready, onQuota }) {
   );
 }
 
-function Roster({ team, onEdit, onDelete }) {
+/** Girişsiz kullanıcı: bekleyen davet kodu varsa giriş sonrası aynı kodla geri döner (next güvenli yol, bkz. lib/safeNext). */
+function SignIn() {
+  const pending = takePendingJoin();
+  return <SignInPrompt next={assistantNext(pending)}
+    text={pending ? "Sign in to join the shared league — you'll be added automatically." : "Sign in to add your league and chat with the assistant."} />;
+}
+
+function Roster({ team, isOwner, onEdit, onDelete, onClaim }) {
+  const info = updatedText(team);
+  const taken = team.claimed_by && !team.is_mine;
   return (
     <div className="fz-card" style={{ display: "grid", gap: 6 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <strong style={{ flex: 1 }}>{team.name}{team.is_mine ? " · yours" : ""}</strong>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <strong style={{ flex: 1 }}>{team.name}{team.is_mine ? " · yours" : taken ? ` · ${team.claimed_by}` : ""}</strong>
+        {team.is_mine
+          ? <button className="fz-btn quiet sm" onClick={() => onClaim(null)}>Not my team</button>
+          : !taken && <button className="fz-btn quiet sm" onClick={() => onClaim(team.id)}>This is my team</button>}
         <button className="fz-btn quiet sm" onClick={() => onEdit(team)}>Edit</button>
-        <button className="fz-btn quiet sm danger" onClick={() => onDelete(team)}>Remove</button>
+        {isOwner && <button className="fz-btn quiet sm danger" onClick={() => onDelete(team)}>Remove</button>}
       </div>
       <span className="fz-sub" style={{ fontSize: 13 }}>{team.players.map((p) => p.raw_name).join(" · ") || "Empty roster"}</span>
+      {info && <span className="fz-sub" style={{ fontSize: 12 }}>{info}</span>}
+    </div>
+  );
+}
+
+/** Sahip: davet linki (kopyala / yenile / iptal). Herkes: üye listesi. */
+function Members({ league, members, onLeague }) {
+  const [msg, setMsg] = useState("");
+  const code = league.invite_code;
+  const url = inviteUrl(window.location.origin, code);
+  const act = async (fn, ok) => {
+    try { const r = await fn(); onLeague({ invite_code: r.invite_code }); setMsg(ok); } catch (x) { setMsg(x.message); }
+  };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(url); setMsg("Invite link copied."); } catch { setMsg(url); }
+  };
+  return (
+    <div className="fz-card" style={{ display: "grid", gap: 8 }}>
+      <strong>League members</strong>
+      <span className="fz-sub" style={{ fontSize: 13 }}>
+        {members.map((m) => `${m.username}${m.role === "owner" ? " (owner)" : ""}`).join(" · ")}
+      </span>
+      {league.role === "owner" && (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          {code
+            ? <>
+                <button className="fz-btn light sm" onClick={copy}>Invite — copy link</button>
+                <button className="fz-btn quiet sm" onClick={() => act(() => fa.rotateInvite(league.id), "New link created — the old one no longer works.")}>New link</button>
+                <button className="fz-btn quiet sm danger" onClick={() => act(() => fa.revokeInvite(league.id), "Invite link turned off.")}>Turn off</button>
+              </>
+            : <button className="fz-btn light sm" onClick={() => act(() => fa.rotateInvite(league.id), "Invite link created.")}>Create invite link</button>}
+        </div>
+      )}
+      <span className="fz-sub" style={{ fontSize: 12 }}>Everyone in the league shares the rosters; your chat and your team choice stay your own.</span>
+      {msg && <span className="fz-sub" role="status" style={{ fontSize: 13, wordBreak: "break-all" }}>{msg}</span>}
     </div>
   );
 }
@@ -195,23 +243,45 @@ export default function FantasyLeagueAssistant() {
   const [leagues, setLeagues] = useState([]);
   const [sel, setSel] = useState(null);
   const [teams, setTeams] = useState([]);
+  const [info, setInfo] = useState(null);       // {league (role, invite_code, my_team_id), members}
   const [draft, setDraft] = useState(null);
   const [err, setErr] = useState("");
 
   const setQuota = useCallback((q) => q && setStatus((s) => (s ? { ...s, user_quota_left: q } : s)), []);
   useEffect(() => { fa.status().then(setStatus).catch((x) => setErr(x.message)); }, [isLoggedIn]);
+  // Davet linki (?join=KOD): kodu sakla (girişsiz kullanıcı giriş yapıp dönebilsin), URL'den temizle
+  useEffect(() => {
+    const c = joinCodeFromSearch(window.location.search);
+    if (c) { savePendingJoin(c); window.history.replaceState(null, "", window.location.pathname); }
+  }, []);
   useEffect(() => {
     if (!isLoggedIn || !status?.configured) return;
-    fa.leagues().then((r) => { setLeagues(r.leagues); setSel((s) => s ?? r.leagues[0]?.id ?? null); }).catch((x) => setErr(x.message));
+    (async () => {
+      let joined = null;
+      const code = takePendingJoin();
+      if (code) {
+        savePendingJoin("");
+        try { joined = await fa.join(code); } catch (x) { setErr(x.message); }
+      }
+      try {
+        const r = await fa.leagues();
+        setLeagues(r.leagues);
+        setSel((s) => joined?.id ?? s ?? r.leagues[0]?.id ?? null);
+      } catch (x) { setErr(x.message); }
+    })();
   }, [isLoggedIn, status?.configured]);
   useEffect(() => {
-    setDraft(null);
+    setDraft(null); setInfo(null);
     if (sel == null) { setTeams([]); return; }
-    fa.league(sel).then((r) => setTeams(r.teams)).catch((x) => setErr(x.message));
+    fa.league(sel).then((r) => { setTeams(r.teams); setInfo({ league: r.league, members: r.members }); }).catch((x) => setErr(x.message));
   }, [sel]);
 
   const league = leagues.find((l) => l.id === sel);
+  const isOwner = info?.league.role === "owner";
   const ready = teams.some((t) => t.is_mine && t.players.some((p) => p.player_id != null));
+  const claim = async (teamId) => {
+    try { setTeams((await fa.setMyTeam(sel, teamId)).teams); } catch (x) { setErr(x.message); }
+  };
   const del = async () => {
     if (!league || !window.confirm(`Delete "${league.name}" and its rosters?`)) return;
     try { await fa.deleteLeague(league.id); const rest = leagues.filter((l) => l.id !== league.id); setLeagues(rest); setSel(rest[0]?.id ?? null); }
@@ -228,7 +298,7 @@ export default function FantasyLeagueAssistant() {
       {err && <Notice tone="err">{err}</Notice>}
       {!status ? <span className="fz-sub">Loading…</span>
         : isComingSoon(status) ? <ComingSoon />
-        : !isLoggedIn ? <div className="fz-card"><SignInPrompt text="Sign in to add your league and chat with the assistant." /></div>
+        : !isLoggedIn ? <div className="fz-card"><SignIn /></div>
         : (
           <>
             <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
@@ -238,17 +308,18 @@ export default function FantasyLeagueAssistant() {
             {leagues.length > 0 && (
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                 <select className="fz-input" aria-label="League" value={sel ?? ""} onChange={(e) => setSel(Number(e.target.value))}>
-                  {leagues.map((l) => <option key={l.id} value={l.id}>{l.name} · {l.scoring}</option>)}
+                  {leagues.map((l) => <option key={l.id} value={l.id}>{l.name} · {l.scoring}{l.role === "member" ? " · shared" : ""}</option>)}
                 </select>
-                <button className="fz-btn quiet sm danger" onClick={del}>Delete league</button>
+                {isOwner && <button className="fz-btn quiet sm danger" onClick={del}>Delete league</button>}
               </div>
             )}
             <NewLeague onCreated={(l) => { setLeagues((x) => [l, ...x]); setSel(l.id); }} />
             {league && (
               <>
-                {teams.map((t) => <Roster key={t.id} team={t} onEdit={(tm) => setDraft({ team_id: tm.id, team_name: tm.name, is_mine: tm.is_mine, players: tm.players.map((p) => ({ ...p, matched_name: p.player_id != null ? p.raw_name : null })) })} onDelete={delTeam} />)}
+                {info && <Members league={info.league} members={info.members} onLeague={(p) => setInfo((i) => ({ ...i, league: { ...i.league, ...p } }))} />}
+                {teams.map((t) => <Roster key={t.id} team={t} isOwner={isOwner} onClaim={claim} onEdit={(tm) => setDraft({ team_id: tm.id, team_name: tm.name, is_mine: tm.is_mine, players: tm.players.map((p) => ({ ...p, matched_name: p.player_id != null ? p.raw_name : null })) })} onDelete={delTeam} />)}
                 {draft
-                  ? <DraftEditor key={draft.team_id ?? "new"} leagueId={league.id} draft={draft} onDiscard={() => setDraft(null)} onSaved={(r) => { setTeams(r.teams); setDraft(null); }} />
+                  ? <DraftEditor key={draft.team_id ?? "new"} leagueId={league.id} draft={draft} onDiscard={() => setDraft(null)} onSaved={(r) => { setTeams(r.teams); setDraft(null); fa.league(league.id).then((x) => setInfo({ league: x.league, members: x.members })).catch(() => {}); }} />
                   : <Upload leagueId={league.id} onDraft={setDraft} onQuota={setQuota} disabled={status.user_quota_left?.screenshot === 0} />}
                 <Chat leagueId={league.id} ready={ready} onQuota={setQuota} />
               </>

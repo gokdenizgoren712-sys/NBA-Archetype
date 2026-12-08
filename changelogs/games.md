@@ -10,20 +10,17 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
-## v2.4.0 — 2026-12-07 (main'e çıktı)
+## v2.5.2 — 2026-12-08 (main'e çıktı)
+
+### Değişti — Oyunlarda gerçek PlayerCard
+- PlayerCard ölçeklenebilir ve oyun moduna açıldı (varsayılanlar aynı — Players/Compare/PlayerProfile kart ekran görüntüleri öncesi/sonrası piksel-eşit): `size` ("xs" | "sm" | "md" varsayılan | "lg", gerçek yerleşim ölçeği `--pcs`, transform değil), `interactive={false}` (link/expand/tilt yok, tıklama yalnızca `onClick`, klavye Enter/Space), `selected`, `disabled`, `hidden` (true veya alan listesi: name, photo, arch, rating, pts, reb, ast, team, toppct — gizli alanın verisi DOM'a hiç yazılmaz).
+- Higher/Lower (sm, yan yana telefonda da sığar), Chemistry (xs havuz + sonuçta iki beşli), Daily Player (cevap kartı lg, oyun sürerken "?" kart), Deal or Dunk sıfırdan: 26 kutu xs kart, banker teklifi / son kart lg, Lineup beşlisi sm kartlar. Oyuna özel sahte kart bileşenleri silindi.
+- API: kartlar `card` alanı (PlayerCard şekli) taşır; sorulan/gizli alan ASLA gönderilmez: HL'de sorulan metrik (overall_score / PTS), Chemistry'de overall_score hiç, Deal'da kapalı/kendi kutunun overall_score'u (değeri belirler), Daily Player'da cevap kartı yalnızca oyun bitince.
+- Chemistry donma düzeltmesinin games kopyası (yeniden-giriş koruması) main'deki yapısal düzeltme lehine bırakıldı; regresyon testi ona uyarlandı.
+
+## v2.5.0 — 2026-12-08 (main'e çıktı)
 
 ### Eklendi
-- **Chemistry Puzzle** (`/basketball/game/chemistry`, commit 0eb82e2): günlük 10 oyuncu, en uyumlu beşliyi seç.
-  Günlük = güncel NBA sezonu (ampirik affinity ile), Practice = tohumdan tarihsel sezon. Sunucu C(10,5)=252
-  kombinasyonu puanlar; sonuç ekranı senin beşlin vs en iyi beşli, uyan/çakışan arketip çiftleri, paylaşım metni.
-  API: `GET /api/arcade/chem/puzzle`, `POST /api/arcade/chem/submit`.
-- **Daily Player** (`/basketball/game/daily-player`): günün gizli oyuncusunu 8 tahminde bul. Cevap havuzu tanınır
-  oyuncular (1983+; kendi sezonunun üst %10 overall'ı, overall >= 0.62, 3+ uygun sezon; ~214 oyuncu), peak sezonla
-  temsil. Ad otomatik tamamlama TÜM oyuncularda, aksansız. 7 sütun geri bildirimi: arketip, modifier, on yıl, takım,
-  pozisyon, boy, peak overall (yeşil/sarı/gri + ok). Cevap yalnızca doğru bilince ya da 8. yanlışta açılır; tahmin
-  geçmişi imzalı token'da (HMAC, `JWT_SECRET`) taşınır. Puan n. tahminde 9-n, bilemezse 0; paylaşım ad içermeyen emoji
-  ızgarası. Günlük tek kayıt + Practice, misafir localStorage + seri.
-  API: `GET /api/arcade/daily/players|start`, `POST /api/arcade/daily/guess`.
 - **Deal or Dunk — Classic** (`/basketball/game/deal`): 26 kutu, her birinde bir oyuncu-sezon (arketip rozeti açık,
   değer gizli); değer overall persantilinden 1-1000 eğriyle (`1 + 999·pct^4`: birkaç yıldız çok değerli, çoğu düşük)
   ve kutular tabakalı seçilir (1 süper yıldız, 2 yüksek, 4 iyi, 8 orta, 11 düşük). Biri senin kutun; turlar 6,5,4,3,2,
@@ -43,6 +40,21 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   ile zorlar, misafirde yalnız arayüz). Ayrı liderlik tablosu/kayıt (`deal-lineup`), paylaşım
   `Deal or Dunk Lineup · 87.4 lineup score · par 79.1`.
   API: `deal/start` artık `variant` (classic|lineup) alır, `deal/act` yeni `next` eylemini bilir.
+
+## v2.4.0 — 2026-12-07 (main'e çıktı)
+
+### Eklendi
+- **Chemistry Puzzle** (`/basketball/game/chemistry`, commit 0eb82e2): günlük 10 oyuncu, en uyumlu beşliyi seç.
+  Günlük = güncel NBA sezonu (ampirik affinity ile), Practice = tohumdan tarihsel sezon. Sunucu C(10,5)=252
+  kombinasyonu puanlar; sonuç ekranı senin beşlin vs en iyi beşli, uyan/çakışan arketip çiftleri, paylaşım metni.
+  API: `GET /api/arcade/chem/puzzle`, `POST /api/arcade/chem/submit`.
+- **Daily Player** (`/basketball/game/daily-player`): günün gizli oyuncusunu 8 tahminde bul. Cevap havuzu tanınır
+  oyuncular (1983+; kendi sezonunun üst %10 overall'ı, overall >= 0.62, 3+ uygun sezon; ~214 oyuncu), peak sezonla
+  temsil. Ad otomatik tamamlama TÜM oyuncularda, aksansız. 7 sütun geri bildirimi: arketip, modifier, on yıl, takım,
+  pozisyon, boy, peak overall (yeşil/sarı/gri + ok). Cevap yalnızca doğru bilince ya da 8. yanlışta açılır; tahmin
+  geçmişi imzalı token'da (HMAC, `JWT_SECRET`) taşınır. Puan n. tahminde 9-n, bilemezse 0; paylaşım ad içermeyen emoji
+  ızgarası. Günlük tek kayıt + Practice, misafir localStorage + seri.
+  API: `GET /api/arcade/daily/players|start`, `POST /api/arcade/daily/guess`.
 
 ### Değişti
 - **Chemistry skoru min-max normalize**: puan artık günün 252 beşlisi içinde en kötü = 0, en iyi = 100

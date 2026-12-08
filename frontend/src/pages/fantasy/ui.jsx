@@ -301,12 +301,12 @@ export function ErrorNote({ error, onRetry, what = "projections" }) {
   );
 }
 
-export function SignInPrompt({ text = "Sign in to save leagues and drafts." }) {
+export function SignInPrompt({ text = "Sign in to save leagues and drafts.", next = null }) {
   const navigate = useNavigate();
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
       <span className="fz-sub" style={{ flex: 1, fontSize: 13 }}>{text}</span>
-      <button className="fz-btn sm" onClick={() => navigate("/login")}>Sign in</button>
+      <button className="fz-btn sm" onClick={() => navigate(next ? `/login?next=${encodeURIComponent(next)}` : "/login")}>Sign in</button>
     </div>
   );
 }

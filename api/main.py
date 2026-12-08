@@ -945,27 +945,7 @@ def _load_affinity() -> pd.DataFrame:
     return pd.read_parquet(p) if p.exists() else pd.DataFrame()
 
 
-_AFF_BUSY = threading.local()
-
-
 def _blended_affinity_matrix() -> tuple[pd.DataFrame, dict]:
-    """Önbellekli + yeniden-giriş korumalı sarmalayıcı. Eskiden her çağrı 2000 lineup'ı iterrows ile
-    yeniden tarıyordu VE döngü vardı: blended -> _load_lineups_with_archs -> _load_real_lineups
-    -> _affinity_or_none -> blended ... (RecursionError `except Exception: pass` içinde yutuluyor,
-    her seviye tekrar çalıştığı için soğuk istek dakikalarca sürüyordu — Chemistry 524'ü).
-    İçerideki (lineup fit_score hesabı) çağrı sade PRIOR alır; dışarıdaki tam harman önbelleğe girer."""
-    if getattr(_AFF_BUSY, "on", False):
-        from roles import AFFINITY_MATRIX as _PRIOR
-        return _PRIOR.copy(), {}
-    _AFF_BUSY.on = True
-    try:
-        return _blended_affinity_cached()
-    finally:
-        _AFF_BUSY.on = False
-
-
-@lru_cache(maxsize=1)
-def _blended_affinity_cached() -> tuple[pd.DataFrame, dict]:
     """PRIOR (roles.AFFINITY_MATRIX, elle yazılmış) + ham empirik'in (_load_affinity())
     adaptif-alpha harmanı — /api/affinity endpoint'iyle TEK KAYNAK.
 
@@ -985,19 +965,12 @@ def _blended_affinity_cached() -> tuple[pd.DataFrame, dict]:
     pair_min: dict = {}
     sample_counts: dict = {}
     try:
-        lu = _load_lineups_with_archs()
-        if not lu.empty and "_archs" in lu.columns:
-            from itertools import combinations as _comb
-            for _, row in lu.iterrows():
-                archs = [a for a in row["_archs"] if a]
-                mins  = float(row.get("MIN", 0) or 0)
-                for a, b in _comb(sorted(set(archs)), 2):
-                    pair_min[(a, b)] = pair_min.get((a, b), 0) + mins
-            for (a, b), total_min in pair_min.items():
-                sample_counts.setdefault(a, {})[b] = round(total_min)
-                sample_counts.setdefault(b, {})[a] = round(total_min)
+        pair_min = _lineup_pair_minutes()
+        for (a, b), total_min in pair_min.items():
+            sample_counts.setdefault(a, {})[b] = round(total_min)
+            sample_counts.setdefault(b, {})[a] = round(total_min)
     except Exception:
-        pass
+        pair_min = {}
 
     if empirical.empty:
         return PRIOR, sample_counts
@@ -1178,11 +1151,11 @@ def clear_cache(_user=Depends(_require_admin_early)):
     _load_lineup_compat.cache_clear()
     _load_lineup_compat_positional.cache_clear()
     _load_affinity.cache_clear()
-    _blended_affinity_cached.cache_clear()
     _load_historical.cache_clear()
     _load_hist_base_stats.cache_clear()
     _load_real_lineups.cache_clear()
     _load_lineups_with_archs.cache_clear()
+    _lineup_pair_minutes.cache_clear()
     _load_position_lookup.cache_clear()
     _load_role_stats.cache_clear()
     global _SCORES_MTIME, _HIST_MTIME
@@ -1728,7 +1701,37 @@ def custom_lineup_compat(body: dict):
 @lru_cache(maxsize=1)
 def _load_lineups_with_archs() -> pd.DataFrame:
     """Real lineup'ları arketip bilgisiyle zenginleştirir; /api/affinity/lineups için."""
-    lineups = _load_real_lineups()
+    return _attach_lineup_archs(_load_real_lineups())
+
+
+def _raw_real_lineups() -> pd.DataFrame:
+    """_load_real_lineups ile aynı filtre (MIN >= 50), fit_score HESAPLAMADAN."""
+    p5 = season_data.season_file(season_data.LINEUP_SEASON, "lineups_5man")
+    if not p5.exists():
+        return pd.DataFrame()
+    lu = pd.read_parquet(p5)
+    return lu[lu["MIN"] >= 50].copy().reset_index(drop=True)
+
+
+@lru_cache(maxsize=1)
+def _lineup_pair_minutes() -> dict:
+    """Arketip çifti -> toplam lineup dakikası (affinity harmanının alpha'sı için).
+    fit_score'a İHTİYAÇ YOK: önceden _load_lineups_with_archs() üzerinden okunuyordu ve
+    _load_real_lineups -> _affinity_or_none -> _blended -> _load_lineups_with_archs ->
+    _load_real_lineups döngüsü RecursionError'a kadar yüzlerce kez tüm lineup'ları
+    yeniden skorluyordu (soğuk ilk istek dakikalar; Chemistry 524, 2026-12-07)."""
+    from itertools import combinations as _comb
+    pair_min: dict = {}
+    lu = _attach_lineup_archs(_raw_real_lineups())
+    if lu.empty or "_archs" not in lu.columns:
+        return pair_min
+    for archs, mins in zip(lu["_archs"], lu["MIN"]):
+        for a, b in _comb(sorted({x for x in archs if x}), 2):
+            pair_min[(a, b)] = pair_min.get((a, b), 0) + float(mins or 0)
+    return pair_min
+
+
+def _attach_lineup_archs(lineups: pd.DataFrame) -> pd.DataFrame:
     if lineups.empty:
         return lineups
     scores = _load_scores()

@@ -9,6 +9,56 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.5.2 — 2026-12-08
+
+Birleşen branch: `games`.
+
+### Değişti
+- **Oyunlarda sitenin gerçek oyuncu kartı**: `PlayerCard` artık `size` (xs/sm/md/lg; gerçek yerleşim, transform yok),
+  `interactive={false}`, `selected`, `disabled` ve `hidden` (alan listesi; gizli veri DOM'a yazılmaz, "?" maskesi) alıyor.
+  Higher/Lower, Chemistry, Daily Player ve Deal or Dunk bu karta geçti, oyuna özel sahte kartlar kaldırıldı. API'ler
+  `card` alanı taşır; sorulan/gizli alanlar gönderilmez. Players/Compare/Profil'deki varsayılan kart görünümü değişmedi.
+
+Ayrıntılar: `changelogs/games.md`.
+
+## v2.5.1 — 2026-12-08
+
+Birleşen branch'ler: `fantasy`; Chemistry düzeltmesi doğrudan sürüm branch'inde.
+
+### Eklendi
+- **Fantasy League Assistant — paylaşılan lig**: ligi kuran davet linki paylaşır (yenilenebilir/kapatılabilir, lig başı
+  20 üye); üyeler ortak kadrolar üzerinden KENDİ sorularını sorar (sohbet kişisel, "benim takımım" üye bazında). Kadroyu
+  her üye güncelleyebilir ("updated … by X"); silme ve davet yönetimi yalnız kurucuda; üye olmayana erişim yok. Davet
+  linkiyle gelen girişsiz kullanıcı girişten sonra lige otomatik döner (yalnız site içi `next`). Mevcut ligler otomatik
+  taşınır (kurucu üyeliği + "my team").
+
+### Düzeltildi
+- **Chemistry günlük bulmacası canlıda 500 veriyordu**: güncel sezonda (Aralık, en çok ~21 maç) sabit 35 maç şartı havuzu
+  boşaltıyordu. Eşik artık sezonun ilerleyişine göre ölçekli; havuz yetmezse tarihsel sezona düşer.
+
+Ayrıntılar: `changelogs/fantasy.md`.
+
+## v2.5.0 — 2026-12-08
+
+Birleşen branch'ler: `games`, `fantasy`; düzeltme doğrudan sürüm branch'inde.
+
+### Eklendi
+- **Games / Deal or Dunk** (`/basketball/game/deal`): 26 kutuda oyuncu-sezonlar, banker her tur somut bir oyuncu
+  teklif eder ("The Banker offers 1996-97 Dennis Rodman — Deal or Dunk?"); son iki kutuda Swap/Keep. **Lineup modu**:
+  PG→C 5 tur, final skor beş oyuncunun lineup uyumu (toplam değer değil), "par" ile kıyas. Yeni `deal_sessions`
+  tablosu otomatik; kapalı kutu değerleri yanıtlarda yok.
+
+### Düzeltildi
+- **Chemistry Puzzle canlıda açılmıyordu** (ilk istek Cloudflare 524, sonra 500): `api/main.py`'de lineup fit skoru →
+  harmanlı affinity → lineup arketipleri → lineup fit skoru döngüsü, RecursionError'a kadar tüm lineup'ları yüzlerce
+  kez yeniden skorluyordu. Arketip çifti dakikaları fit'siz ayrı önbelleğe alındı; soğuk istek ~0.3 sn. Lineups ve
+  Affinity sayfalarının ilk açılışı da hızlandı. Harmanlanan matris değişmedi.
+- **Fantasy League Assistant**: prompt caching artık gerçekten çalışıyor (2. mesaj ~3 kat ucuz); okunamayan ekran
+  görüntüsünde net "try a sharper capture" mesajı (422) ve kota sayılmıyor; hata logları HTTP durum kodu ve API
+  mesajını (anahtar maskeli) gösteriyor. Gerçek API ile duman testi: `scripts/fa_live_smoke.py`.
+
+Ayrıntılar: `changelogs/games.md`, `changelogs/fantasy.md`.
+
 ## v2.4.0 — 2026-12-07
 
 Birleşen branch'ler: `games` (Games), `fantasy` (Fantasy Assistant).
