@@ -61,6 +61,12 @@ const PATHS = {
   wheel:    (c) => <g stroke={c.gray} strokeWidth="2"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2" /><path d="M12 3 v3.5 M12 17.5 V21 M3 12 h3.5 M17.5 12 H21 M5.6 5.6 l2.5 2.5 M15.9 15.9 l2.5 2.5 M18.4 5.6 l-2.5 2.5 M8.1 15.9 l-2.5 2.5" /></g>,
   cap:      (c) => <g stroke={c.gray} strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="M14.5 9 a3 2.2 0 0 0 -5 0.8 c0 2.6 5 1.4 5 4 a3 2.2 0 0 1 -5 0.8" /><path d="M12 6.5 v11" /></g>,
   bolt:     (c) => <path d="M13 2 L4 13.5 h6 L11 22 l9 -11.5 h-6 z" fill={c.gray} stroke={c.gray} strokeWidth="1.2" />,
+  // Games ikonları: her oyun ayrı simge (menüde karışmasın)
+  hilo:     (c) => <g stroke={c.gold}><path d="M6 10l3-4 3 4M9 6v12" /><path d="M12 14l3 4 3-4M15 18V6" /></g>,
+  chem:     (c) => <g stroke={c.teal}><circle cx="6" cy="7" r="2.2" /><circle cx="18" cy="7" r="2.2" /><circle cx="12" cy="18" r="2.2" /><path d="M8 8l3 8M16 8l-3 8M8.2 7h7.6" /></g>,
+  dplayer:  (c) => <g stroke={c.gold}><circle cx="12" cy="8" r="3.2" /><path d="M5.5 20c.6-4 3.2-6 6.5-6s5.9 2 6.5 6" /><path d="M17.5 3.5l.7 1.4 1.5.2-1.1 1 .3 1.5-1.4-.8-1.4.8.3-1.5-1.1-1 1.5-.2z" /></g>,
+  deal:     (c) => <g stroke={c.red}><rect x="3.5" y="8" width="17" height="11.5" rx="2" /><path d="M9 8V6a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0115 6v2M3.5 13h17M11 13v2h2v-2" /></g>,
+  podium:   (c) => <g stroke={c.asagi}><path d="M3.5 20.5v-6h5.5v6M9 20.5V9h6v11.5M15 20.5v-9h5.5v9" /><path d="M3 20.5h18" /></g>,
   calendar: (c) => <g stroke={c.gray} strokeWidth="2"><rect x="3.5" y="5" width="17" height="16" rx="2" /><path d="M3.5 9.5 h17 M8 3 v4 M16 3 v4" /></g>,
 };
 

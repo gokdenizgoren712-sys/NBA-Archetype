@@ -9,7 +9,7 @@ import { LISTS, STARTERS, canPlace, clearSlot, emptyPayload, filled, filterPool,
 import "./arcade.css";
 
 const BASE = "/basketball/game/predictions";
-const KIND_TABS = Object.entries(LISTS).map(([k, v]) => [k, v.title]);
+const KIND_TABS = [["mvp", "MVP"], ["all-star", "All-Star"], ["all-nba", "All-NBA"]];
 const POS = ["PG", "SG", "SF", "PF", "C"];
 const useFine = () => useMediaQuery("(min-width: 900px) and (hover: hover) and (pointer: fine)");
 

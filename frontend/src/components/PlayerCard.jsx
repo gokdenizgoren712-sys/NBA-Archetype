@@ -203,7 +203,7 @@ function ProspectPanel({ prospect, ceilingNote }) {
 }
 
 const SIZES = ["xs", "sm", "lg"]; // "md" = varsayılan (sınıfsız, bugünkü 280px görünüm)
-const ALL_FIELDS = ["name", "photo", "arch", "rating", "pts", "reb", "ast", "team", "toppct"];
+const ALL_FIELDS = ["name", "photo", "arch", "rating", "pts", "reb", "ast", "team", "toppct", "season"];
 
 /* size: "xs" | "sm" | "md"(varsayılan) | "lg" — GERÇEK yerleşim ölçeği (--pcs), transform değil.
    interactive={false}: oyun modu — link/expand/tilt yok, tıklama yalnızca onClick(player).
@@ -220,6 +220,10 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
   const leagueCfg = LEAGUE_CONFIG[league];
   const smallSampleThreshold = leagueCfg?.smallSample ?? 20;
   const isCurrent = isNBA ? !season : true;
+  // Oyun kartı (interactive=false) player.SEASON taşıyorsa sezon HER ZAMAN görünür (tarihsel sezonlu oyunlar); `hidden` içinde
+  // "season" varsa maskelenir. Players/Compare/Profil (interactive) varsayılanı değişmez: orada yalnızca geçmiş sezon etiketi.
+  const gameSeason = !interactive ? player.SEASON : null;
+  const seasonTag = H("season") ? (gameSeason || season ? "????-??" : null) : (gameSeason || (season && season !== currentSeason ? season : null));
 
   const arch = H("arch") || H("photo") ? "" : (player.primary_arch || "");
   const color = ARCH_COLOR[arch] || "#9ca3af";
@@ -368,7 +372,7 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
           <div className="pcard-meta">
             <span className="pcard-team">
               {H("team") ? "—" : <>{player.TEAM_ABBREVIATION}{player.POSITION ? ` · ${player.POSITION}` : ""}
-              {season && season !== currentSeason ? ` · ${season}` : ""}</>}
+              {seasonTag ? ` · ${seasonTag}` : ""}</>}
             </span>
             {arch && <><span className="pcard-dot">·</span><span className="pcard-arch">{arch}</span></>}
           </div>

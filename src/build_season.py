@@ -29,7 +29,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUT_KINDS = ("player_scores", "merged_bref", "versatility")
+OUTPUT_KINDS = ("player_scores", "merged_bref", "versatility", "team_standings")
 # Sezon başı (Ekim sonu) bile ~400+ oyuncu oynamış olur; bunun altı = eksik çekim.
 MIN_PLAYERS = 300
 
@@ -69,12 +69,25 @@ def build(season: str, work: Path, out: Path) -> dict:
         vers_in = scores.merge(bref[["PLAYER_ID", "bref_pos_raw"]], on="PLAYER_ID", how="left")
     compute_versatility(vers_in).to_parquet(work / f"{season}__versatility.parquet")
 
+    # Takım rekorları (Predictions takım-galibiyet ağırlığı + konferans): best-effort; çekilemezse dosya yazılmaz, eski dosya
+    # yerinde kalır, Predictions nötr ağırlık + mesaj gösterir (sezon üretimi bundan ASLA düşmez).
+    standings_error = None
+    try:
+        from nba_api.stats.endpoints import leaguestandingsv3
+        st = leaguestandingsv3.LeagueStandingsV3(season=season, season_type="Regular Season", timeout=30).get_data_frames()[0]
+        if len(st) >= 20 and {"TeamSlug", "WINS", "LOSSES", "Conference"} <= set(st.columns):
+            st.to_parquet(work / f"{season}__team_standings.parquet")
+        else:
+            standings_error = f"unexpected standings shape: {len(st)} rows"
+    except Exception as exc:                       # noqa: BLE001
+        standings_error = f"{type(exc).__name__}: {exc}"[:300]
+
     # Hepsi hazır: önce .tmp, sonra os.replace (okuyan API yarım dosya görmesin)
     out.mkdir(parents=True, exist_ok=True)
     for kind in OUTPUT_KINDS:
         name = f"{season}__{kind}.parquet"
-        if kind == "merged_bref" and not (work / name).exists():
-            continue                               # B-Ref düştüyse eski merged_bref yerinde kalır
+        if kind in ("merged_bref", "team_standings") and not (work / name).exists():
+            continue                               # B-Ref / standings düştüyse eski dosya yerinde kalır
         tmp = out / f".{name}.tmp"
         shutil.copyfile(work / name, tmp)
         os.replace(tmp, out / name)
@@ -85,6 +98,7 @@ def build(season: str, work: Path, out: Path) -> dict:
         "ranked": int(scores["overall_score"].notna().sum()) if "overall_score" in scores.columns else None,
         "bref_matched": int(bref["bref_pos"].notna().sum()) if "bref_pos" in bref.columns else None,
         "bref_error": bref_error,
+        "standings_error": standings_error,
         "seconds": round(time.time() - started, 1),
         "out": str(out),
         "pandas": pd.__version__,

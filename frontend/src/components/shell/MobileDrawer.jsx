@@ -39,8 +39,8 @@ export default function MobileDrawer({ open, onClose }) {
   // Rota değişince kendiliğinden kapansın
   useEffect(() => { onClose(); }, [pathname]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const row = ({ to, icon, label, dot, also, custom, kids }) => {
-    const on = isActive({ to, also }, pathname);
+  const row = ({ to, icon, label, dot, also, exclude, custom, kids }) => {
+    const on = isActive({ to, also, exclude }, pathname);
     const link = (
       <NavLink key={to} to={to} onClick={onClose} className={`pa-drawer-item${on ? " on" : ""}`}
         aria-current={on && !kids ? "page" : undefined}>

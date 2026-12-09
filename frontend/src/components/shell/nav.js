@@ -34,13 +34,13 @@ export const NAV = {
       { to: "/leaderboard",        icon: "trophy",  label: "Leaderboard" },
     ] },
     { title: "Daily games", items: [
-      { to: "/basketball/game/higher-lower", icon: "game", label: "Higher / Lower" },
-      { to: "/basketball/game/chemistry", icon: "lineups", label: "Chemistry Puzzle" },
-      { to: "/basketball/game/daily-player", icon: "guess", label: "Daily Player" },
-      { to: "/basketball/game/deal", icon: "trophy", label: "Deal or Dunk" },
+      { to: "/basketball/game/higher-lower", icon: "hilo", label: "Higher / Lower" },
+      { to: "/basketball/game/chemistry", icon: "chem", label: "Chemistry Puzzle" },
+      { to: "/basketball/game/daily-player", icon: "dplayer", label: "Daily Player" },
+      { to: "/basketball/game/deal", icon: "deal", label: "Deal or Dunk" },
     ] },
     { title: "Predictions", items: [
-      { to: "/basketball/game/predictions", icon: "trophy", label: "Predictions" },
+      { to: "/basketball/game/predictions", icon: "podium", label: "Predictions" },
     ] },
     { title: "Fantasy", items: [
       // Fantezi: etkinken alt sayfaları açılır (tasarım L1-1).
@@ -130,8 +130,10 @@ const CRUMBS = [
   [/^\/basketball\/game\/chemistry$/, ["Daily games", "Chemistry Puzzle"]],
   [/^\/basketball\/game\/daily-player$/, ["Daily games", "Daily Player"]],
   [/^\/basketball\/game\/deal$/, ["Daily games", "Deal or Dunk"]],
-  [/^\/basketball\/game\/predictions$/, ["Predictions", "Predictions"]],
-  [/^\/basketball\/game\/predictions\/(mine|list|community)/, ["Predictions", "Predictions"]],
+  [/^\/basketball\/game\/predictions$/, ["Predictions"]],
+  [/^\/basketball\/game\/predictions\/mine/, ["Predictions", "My lists"]],
+  [/^\/basketball\/game\/predictions\/community/, ["Predictions", "Community"]],
+  [/^\/basketball\/game\/predictions\/list/, ["Predictions", "Shared list"]],
   [/^\/basketball\/game\/single$/,    ["Lineup Builder", "Single player"]],
   [/^\/basketball\/game\/same-screen$/, ["Lineup Builder", "Same Screen"]],
   [/^\/basketball\/game\/friend$/,    ["Lineup Builder", "With a Friend"]],
