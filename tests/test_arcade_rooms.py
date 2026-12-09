@@ -2,7 +2,9 @@
 """Games / M0 oda altyapısı: durum makinesi (sahte saatle), kapasite, hazır/başlat kuralları, yeniden bağlanma, host devri,
 hız sınırı, boşta temizlik; WebSocket üzerinden gizli bilginin erken sızmaması."""
 
+import signal
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -230,6 +232,28 @@ def test_idle_cleanup_and_room_cap(env, monkeypatch):
 
 # ── WebSocket (TestClient) ──────────────────────────────────────────────────
 
+WS_TEST_TIMEOUT = 30    # sn — takılan bir WS testi asılı kalmasın, düşsün (pytest-timeout bağımlılığı yok)
+
+
+@pytest.fixture(autouse=True)
+def _ws_watchdog():
+    """Starlette TestClient WS receive() zaman aşımsız bloklar; SIGALRM ana iş parçacığındaki
+    bloklayan bekleyişi keser. Tekrarlayan zamanlayıcı, `with` çıkışında da takılırsa tekrar vurur."""
+    if not hasattr(signal, "SIGALRM") or threading.current_thread() is not threading.main_thread():
+        yield
+        return
+
+    def boom(signum, frame):
+        raise TimeoutError(f"WS testi {WS_TEST_TIMEOUT} sn içinde bitmedi (takıldı)")
+
+    old = signal.signal(signal.SIGALRM, boom)
+    signal.setitimer(signal.ITIMER_REAL, WS_TEST_TIMEOUT, 5)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, old)
+
 @pytest.fixture()
 def client(env):
     app = FastAPI()
@@ -312,3 +336,14 @@ def test_ws_unaffected_by_http_rate_limit(env, monkeypatch):
     assert c.get("/api/health").status_code == 429
     with c.websocket_connect(f"/api/arcade/ws/{room.code}?token={host.token}") as ws:
         assert recv_state(ws)["state"] == "lobby"
+
+
+@pytest.mark.skipif(not hasattr(signal, "SIGALRM"), reason="SIGALRM yok")
+def test_ws_watchdog_breaks_a_stuck_receive(client):
+    """Mesaj gelmeyecek bir receive() sonsuza dek beklemez: zamanlayıcı TimeoutError ile düşürür."""
+    r = client.post("/api/arcade/rooms", json={"game": "chemistry-draft", "nickname": "Host"}).json()
+    with pytest.raises(TimeoutError):
+        with client.websocket_connect(f"/api/arcade/ws/{r['code']}?token={r['token']}") as ws:
+            recv_state(ws)                              # lobi durumu
+            signal.setitimer(signal.ITIMER_REAL, 1, 5)  # test için kısa süre
+            ws.receive_json()                           # artık mesaj yok → bloklar → zamanlayıcı keser

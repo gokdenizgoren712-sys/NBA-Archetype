@@ -10,6 +10,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+- **Test sağlamlaştırma:** `tests/test_arcade_rooms.py` WS testleri artık 30 sn watchdog'u altında (SIGALRM + tekrarlayan zamanlayıcı; Starlette TestClient `receive()` zaman aşımsız bloklar). `test_ws_lobby_to_reveal_without_early_leak` bir ortamda takılırsa asılı kalmaz, `TimeoutError` ile düşer (atlanmaz). Watchdog'un kendisi `test_ws_watchdog_breaks_a_stuck_receive` ile test edilir.
+
 ## v2.6.3 — 2026-12-09 (main'e çıktı)
 
 - **Düzeltme — Daily Player isim önerileri:** öneri listesi `top: 88px` ile sabitlenmişti (Duel'de alanın çok altına/Guess düğmesinin üstüne düşüyordu); artık alanı saran `.dp-combo` içinde `top: 100%`. Tek harfte de öneri çıkar (`/daily/players?q=l` → önek/kelime başı eşleşmesi, en çok 8; 2+ harfte içerme eşleşmesi aynen). Test: `test_search_is_accent_insensitive...`, `arcade.test.mjs`.
