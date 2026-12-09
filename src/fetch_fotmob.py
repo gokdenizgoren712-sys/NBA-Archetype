@@ -84,32 +84,45 @@ def _page_url(path):
     return None
 
 
+# Son SAYFA isteğinin sonucu: HTTP kodu, "<kod> no_next_data" (200 ama gömülü veri
+# yok: bot sınaması / yapı değişti), "no_page_for_path" ya da istisna adı. Sayfa
+# yoluna hiç düşülmediyse None. sync-health'te "API 401 / sayfa 403" ayrımı için:
+# Railway'de fallback'in denenip denenmediği ve ne aldığı buradan okunur.
+last_page_status = None
+
+
 def page_payload(path, timeout=30):
     """401 veren API yolunun sayfa karşılığı; veri yoksa None."""
+    global last_page_status
     import json as _json
     url = _page_url(path)
     if not url:
+        last_page_status = "no_page_for_path"
         return None
     try:
         r = cr.get(url, impersonate="chrome124", timeout=timeout)
         if r.status_code != 200:
+            last_page_status = str(r.status_code)
             return None
         m = _NEXT_DATA.search(r.text)
         props = ((_json.loads(m.group(1)) if m else {}).get("props") or {}).get("pageProps")
-    except Exception:
+    except Exception as exc:
+        last_page_status = type(exc).__name__
         return None
-    if not isinstance(props, dict):
+    ok = isinstance(props, dict) and (
+        (path.startswith("leagues") and props.get("details") and props.get("fixtures"))
+        or (path.startswith("matchDetails") and props.get("general")))
+    if not ok:
+        last_page_status = "200 no_next_data"
         return None
-    if path.startswith("leagues") and not (props.get("details") and props.get("fixtures")):
-        return None
-    if path.startswith("matchDetails") and not props.get("general"):
-        return None
+    last_page_status = "200"
     return props
 
 
 def fetch(path, timeout=30):
     """Tek istek: (HTTP kodu ya da istisna adı, json|None). 401'de sayfa yoluna düşer."""
-    global last_status
+    global last_status, last_page_status
+    last_page_status = None
     try:
         r = cr.get(f"{API}/{path}", impersonate="chrome124", timeout=timeout)
     except Exception as exc:

@@ -72,3 +72,29 @@ def test_page_without_data_keeps_the_401_visible(monkeypatch):
     assert ff.fetch("leagues?id=47") == (401, None)
     assert ff.api("leagues?id=47") is None and ff.last_status == 401        # sync-health nedeni görsün
     assert ff.fetch("teams?id=1") == (401, None)                           # sayfa karşılığı olmayan yol
+
+
+def test_page_status_is_recorded_so_sync_health_can_tell_why(monkeypatch):
+    # Sayfa 403 (IP engeli): API 401 + sayfa 403 ayrı görünür
+    monkeypatch.setattr(ff.cr, "get", lambda url, **kw: Resp(401) if "/api/" in url else Resp(403))
+    ff.fetch("leagues?id=47")
+    assert (ff.last_status, ff.last_page_status) == (401, "403")
+    # 200 ama gömülü veri yok (bot sınaması sayfası)
+    monkeypatch.setattr(ff.cr, "get", lambda url, **kw: Resp(401) if "/api/" in url else Resp(200, "<html>challenge</html>"))
+    ff.fetch("leagues?id=47")
+    assert ff.last_page_status == "200 no_next_data"
+    # API 200 ise sayfa hiç denenmez
+    monkeypatch.setattr(ff.cr, "get", lambda url, **kw: Resp(200, data={"ok": 1}))
+    ff.fetch("leagues?id=47")
+    assert ff.last_page_status is None
+
+
+def test_football_error_message_carries_the_page_status(monkeypatch):
+    import pytest
+    from src import rankit_sync as rs
+    monkeypatch.setattr(ff.cr, "get", lambda url, **kw: Resp(401) if "/api/" in url else Resp(403))
+    monkeypatch.setattr(ff.time, "sleep", lambda s: None)
+    monkeypatch.setattr(rs, "FOOTBALL_LEAGUES", {"premier-league": (47, "Premier League", "ENG", "league")})
+    with pytest.raises(RuntimeError) as err:
+        rs.sync_football("2026-27")
+    assert "last response: 401; page: 403" in str(err.value)

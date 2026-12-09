@@ -415,12 +415,15 @@ def sync_football(season: str) -> dict:
     for slug, (league_id, _name, _country, _mode) in FOOTBALL_LEAGUES.items():
         payloads[slug] = ff.api(f"leagues?id={league_id}&season={fotmob_season.replace('/', '%2F')}") or {}
         if not payloads[slug]:
-            empty.append((slug, getattr(ff, "last_status", None)))
+            empty.append((slug, getattr(ff, "last_status", None), getattr(ff, "last_page_status", None)))
     # Hiçbir ligden veri gelmediyse tur BAŞARILI sayılmasın: eskiden 0 maçla
     # ok=1 yazılıyor, sağlayıcının düştüğü sync-health'te görünmüyordu.
     if empty and len(empty) == len(payloads):
-        codes = sorted({str(code) for _slug, code in empty})
-        raise RuntimeError(f"FotMob returned no data for all {len(empty)} leagues (last response: {', '.join(codes)})")
+        codes = sorted({str(code) for _slug, code, _page in empty})
+        pages = sorted({str(page) for _slug, _code, page in empty})
+        # "page": 401'de denenen herkese açık sayfa yolunun sonucu (None = denenmedi)
+        raise RuntimeError(f"FotMob returned no data for all {len(empty)} leagues "
+                           f"(last response: {', '.join(codes)}; page: {', '.join(pages)})")
     with get_conn() as conn:
         for slug, (league_id, league_name, country, mode) in FOOTBALL_LEAGUES.items():
             payload = payloads[slug]
@@ -507,7 +510,7 @@ def sync_football(season: str) -> dict:
     if empty:
         # Bazı ligler boş döndü (kimlik yanlış, sezon yok ya da istek reddedildi).
         result["errors"] = [f"FotMob no data for {len(empty)}/{len(payloads)} leagues: "
-                            + ", ".join(f"{slug} ({code})" for slug, code in empty)]
+                            + ", ".join(f"{slug} ({code})" for slug, code, _page in empty)]
     return result
 
 

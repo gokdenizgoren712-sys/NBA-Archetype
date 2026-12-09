@@ -882,9 +882,14 @@ def rankit_sync_health():
         # Geçmiş tarihli ama hâlâ "upcoming" futbol maçı = sağlayıcı yenilemesi çalışmıyor
         # işareti (sync_runs ok=1/0 maçla tutmayabilir; katalog tur sonunda bunları kapatır).
         totals = dict(totals)
-        totals["past_upcoming"] = conn.execute(
-            """SELECT COUNT(*) FROM rankit_matches WHERE provider IS NOT NULL AND status='upcoming'
-               AND COALESCE(date_only,0)=0 AND datetime(starts_at) < datetime('now','-6 hours')""").fetchone()[0]
+        by_provider = {r["provider"]: r["n"] for r in conn.execute(
+            """SELECT provider, COUNT(*) n FROM rankit_matches WHERE provider IS NOT NULL AND status='upcoming'
+               AND COALESCE(date_only,0)=0 AND datetime(starts_at) < datetime('now','-6 hours')
+               GROUP BY provider""")}
+        totals["past_upcoming"] = sum(by_provider.values())
+        # Hangi sağlayıcının maçları takılı: yalnız 'fotmob' kapatılır (close_stale_upcoming);
+        # diğerlerinde sayı > 0 ise o sağlayıcının yenilemesi çalışmıyordur.
+        totals["past_upcoming_by_provider"] = by_provider
         return {"providers": out, "catalog": totals}
 
 
