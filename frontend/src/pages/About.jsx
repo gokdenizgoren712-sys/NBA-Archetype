@@ -13,6 +13,18 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.6.3", date: "December 2026",
+    label: "Online game modes and new college and EuroLeague season",
+    items: [
+      "Higher / Lower Race, Daily Player Duel and Deal or Dunk Showdown: play the daily games live against 2 to 4 friends",
+      "Daily Player suggestions now appear right under the box, from the first letter",
+      "Game pages are wider, cards show the player's season, and each game has its own menu icon",
+      "NCAA and EuroLeague 2026-27 players are in, and league pages open on the newest season",
+      "Fantasy assistant: teams on the left, chat on the right, and trade ideas the other side could actually accept; ask about any trade you like",
+      "RankIt: football fixtures and scores update again",
+    ],
+  },
+  {
     version: "v2.6.1", date: "December 2026",
     label: "Game pages scroll again",
     items: [

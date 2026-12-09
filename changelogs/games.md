@@ -10,6 +10,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.6.3 — 2026-12-09 (main'e çıktı)
+
 - **Düzeltme — Daily Player isim önerileri:** öneri listesi `top: 88px` ile sabitlenmişti (Duel'de alanın çok altına/Guess düğmesinin üstüne düşüyordu); artık alanı saran `.dp-combo` içinde `top: 100%`. Tek harfte de öneri çıkar (`/daily/players?q=l` → önek/kelime başı eşleşmesi, en çok 8; 2+ harfte içerme eşleşmesi aynen). Test: `test_search_is_accent_insensitive...`, `arcade.test.mjs`.
 
 - **Games QA turu (canlı v2.6.0 bulguları):**

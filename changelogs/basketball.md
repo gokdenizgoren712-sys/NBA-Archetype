@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.6.3 — 2026-12-09 (main'e çıktı)
+
 ### Eklendi
 - NCAA (Torvik, 828 oyuncu) ve EuroLeague (237 oyuncu) **2026-27** verisi: `data/ncaa__2026-27__player_scores.parquet`,
   `data/euroleague__2026-27__player_scores.parquet`. NCAA'da MIN_GP=10 kapısı sezon başında havuzu küçültüyor, sezon

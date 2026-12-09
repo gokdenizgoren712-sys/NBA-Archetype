@@ -9,6 +9,36 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.6.3 — 2026-12-09
+
+Birleşen branch'ler: `basketball`, `games`, `fantasy`, `rankit`, `beyin`.
+
+### Eklendi
+- **Online oyun modları** (games): Higher/Lower **Race**, Daily Player **Duel**, Deal or Dunk **Showdown** — 2–4 kişi, sunucu-otoriter
+  (gizli değerler istemciye gitmez). Oda oyunları: `hl-race`, `daily-duel`, `deal-showdown`.
+- **NCAA (828) ve EuroLeague (237) 2026-27 verisi** (basketball); lig sayfaları en yeni sezonla açılır. G-League 2026-27 henüz yok.
+- **Tek maç simülatörü** (fantasy, NBA Kupa finali videosu için): `python -m src.fantasy.matchup --home X --away Y --sims 50000 --neutral`
+  → kazanma %, skor/fark/toplam baremleri, oyuncu baremleri, dikkat edilecek oyuncular, Türkçe özet + 4 grafik (`docs/matchup/`).
+  Takım katmanı backtest: Brier 0.216 (yazı-tura 0.250), toplam MAE 14.8; oyuncu katmanı backtest edilmedi.
+- **Fantasy asistanı takasları**: iki taraflı takas motoru + kabul olasılığı (likely/possible/long shot; unlikely gösterilmez),
+  `evaluate_trade` / `find_trades` araçları ile serbest takas soruları (en çok 3 araç turu).
+- `docs/plans/ROADMAP.md` + alan planları (`docs/plans/<alan>.md`) ve beyin notları (`knowledge/<alan>-durum.md`).
+
+### Değişti
+- Games QA: tek aktif menü öğesi + oyun başına ikon, breadcrumb düzeltmeleri, kartlarda sezon etiketi, Chemistry bulmacasında
+  ≥4 arketip/≥3 pozisyon, Predictions yan paneli, oyun sayfası genişliği 1120px; `build_season.py` `team_standings` üretir.
+- Fantasy League Assistant: masaüstünde solda takımlar, sağda sabit sohbet; mobilde yüzen düğme + sheet.
+- `.gitignore`: lig skor dosyaları sezon bağımsız allowlist; beyin oturum günlükleri (`daily/`, `receipts/`, `knowledge/v3/`) git dışı.
+
+### Düzeltildi
+- **RankIt futbol senkronu** (FotMob 2026-12-02'den beri 401): `/api/data/*` imzalı istek istiyor; imza taklit edilmeden aynı veri
+  herkese açık sayfadaki `__NEXT_DATA__`'dan okunuyor (katalog, canlı skor, kadro, olaylar). Ayrıca 6 saatten eski "upcoming"
+  maçlar skorsuz `finished` olur; `/sync-health` `catalog.past_upcoming` döner.
+- **Daily Player isim önerileri** sabit `top: 88px` yüzünden bazı ekranlarda alanın çok altına düşüyordu; artık alanın hemen altında,
+  tek harften itibaren (en çok 8).
+
+Ayrıntılar: `changelogs/{basketball,games,fantasy,rankit,beyin}.md`.
+
 ## v2.6.2 — 2026-12-08
 
 Birleşen branch: `beyin`.

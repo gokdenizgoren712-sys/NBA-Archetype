@@ -12,7 +12,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
-## v2.5.1 — 2026-12-08 (main'e çıktı)
+## v2.6.3 — 2026-12-09 (main'e çıktı)
 
 ### Eklendi — Tek maç simülatörü (NBA Kupa finali videosu)
 - **`python -m src.fantasy.matchup --home TEAM --away TEAM --sims 50000 --neutral --as-of 2026-12-08 [--out "A,B"] [--questionable "X:0.5"]`**
@@ -62,6 +62,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   (✕ kapat; `visualViewport` ile klavyeyle giriş kutusu görünür kalır; hedefler ≥44px; sohbet durumu kapanınca kaybolmaz).
 - Lig varken "Add your league" formu "+ Add another league" altına katlandı (takımlar öne çıksın).
 - Giriş yapılmamış / coming soon durumları eski dar tek sütun düzeninde kalır.
+
+## v2.5.1 — 2026-12-08 (main'e çıktı)
 
 ### Eklendi — Davet linkinde giriş sonrası dönüş
 - Mevcut `?next=` mekanizması (Login/Register/GoogleSignIn, `lib/safeNext.js` — yalnız site-içi yol; `//`, `/\`, şema, kontrol
