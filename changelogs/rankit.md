@@ -11,6 +11,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.6.4 — 2026-12-09 (main'e çıktı)
+
+### Düzeltildi
+- Futbol sync hata mesajı artık sayfa yolunun sonucunu da taşıyor: `... (last response: 401; page: 403)` (`page`: 401'de denenen herkese açık sayfanın HTTP kodu, `200 no_next_data` = sayfa geldi ama gömülü veri yok / bot sınaması, `None` = fallback hiç denenmedi). `/sync-health` `football.last_run.error` bunu gösterir; Railway'de fallback'in neden veri getirmediği buradan okunur (`src/fetch_fotmob.py` `last_page_status`).
+- Eski upcoming maçlar canlıda kapanmadı (695): kapatma turun SONUNDA, NBA/Sofascore'dan sonra çalışıyordu ve stats.nba.com zaman aşımında dakikalarca gecikiyordu. Artık futbol turundan hemen sonra çalışır. `/sync-health` `catalog.past_upcoming_by_provider` takılı maçları sağlayıcıya göre ayırır (yalnız `fotmob` kapatılır; sayı başka sağlayıcıda sürüyorsa o sağlayıcının yenilemesi çalışmıyordur).
+
 ## v2.6.3 — 2026-12-09 (main'e çıktı)
 
 ### Düzeltildi

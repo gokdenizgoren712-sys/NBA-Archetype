@@ -13,6 +13,13 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.6.4", date: "December 2026",
+    label: "RankIt football fixes",
+    items: [
+      "RankIt: football matches that already started no longer show as upcoming",
+    ],
+  },
+  {
     version: "v2.6.3", date: "December 2026",
     label: "Online game modes and new college and EuroLeague season",
     items: [

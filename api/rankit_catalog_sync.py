@@ -205,6 +205,11 @@ def refresh_catalog(now: datetime | None = None) -> dict:
         # bile digerlerinin turu yapilmis olur.
         for provider, fn in _providers():
             ok = _run(provider, lambda s=season, f=fn: f(s), season) and ok
+            # Futbol turundan HEMEN sonra kapat: sıradaki NBA/Sofascore turları
+            # stats.nba.com zaman aşımında dakikalarca sürebiliyor, o zamana kadar
+            # 6 gün önceki maçlar "upcoming" görünürdü (2026-12-09 canlı kontrol).
+            if provider == "football":
+                close_stale_upcoming()
     closed = close_stale_upcoming()
     _mark_refresh(ok, "" if ok else "see rankit_sync_runs")
     return {"seasons": seasons, "ok": ok, "closed_stale": closed}

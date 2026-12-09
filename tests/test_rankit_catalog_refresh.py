@@ -253,7 +253,8 @@ def test_stale_upcoming_football_matches_are_closed_when_the_provider_is_down(fr
     from api import rankit as rk
     with db.get_conn() as conn:
         assert conn.execute("SELECT COUNT(*) FROM rankit_matches WHERE status='upcoming'").fetchone()[0] == 3
-    assert rk.rankit_sync_health()["catalog"]["past_upcoming"] == 1       # sağlık ucu da görüyor
+    health = rk.rankit_sync_health()["catalog"]
+    assert health["past_upcoming"] == 1 and health["past_upcoming_by_provider"] == {"fotmob": 1}
     assert catalog.close_stale_upcoming() == 1
     with db.get_conn() as conn:
         got = {r["provider_match_id"]: (r["status"], r["home_score"]) for r in conn.execute(
@@ -262,3 +263,25 @@ def test_stale_upcoming_football_matches_are_closed_when_the_provider_is_down(fr
                    "s3": ("upcoming", None), "s4": ("live", None)}
     assert catalog.close_stale_upcoming() == 0                            # idempotent
     assert rk.rankit_sync_health()["catalog"]["past_upcoming"] == 0
+
+
+def test_stale_matches_are_closed_right_after_the_football_round_not_after_slow_providers(fresh_db, monkeypatch):
+    """Canlı (2026-12-09): kapatma tüm sağlayıcılardan sonra olduğundan, NBA turu
+    takılırken 695 maç hâlâ upcoming görünüyordu."""
+    from datetime import timedelta
+    seen = {}
+    with db.get_conn() as conn:
+        _seed_match(conn, season="2026-27", starts_at=(datetime.utcnow() - timedelta(days=3)).strftime("%Y-%m-%dT%H:%M:%S"),
+                    status="upcoming", external_id="late1")
+
+    def status():
+        with db.get_conn() as conn:
+            return conn.execute("SELECT status FROM rankit_matches").fetchone()[0]
+
+    def fake_providers():
+        return (("football", lambda s: {"matches": 0}),
+                ("nba", lambda s: seen.setdefault("status_during_nba", status()) or {"matches": 0}))
+    monkeypatch.setattr(catalog, "_providers", fake_providers)
+    monkeypatch.setattr("src.rankit_sync._record_run", lambda *a, **k: None)
+    catalog.refresh_catalog(datetime(2026, 12, 9, 13, 0))
+    assert seen["status_during_nba"] == "finished"

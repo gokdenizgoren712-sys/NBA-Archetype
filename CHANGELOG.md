@@ -9,6 +9,18 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.6.4 — 2026-12-09
+
+Birleşen branch: `rankit`.
+
+### Düzeltildi
+- **RankIt futbol senkronu teşhisi**: hata mesajı artık sayfa yolunun sonucunu da taşıyor (`last response: 401; page: <kod>`),
+  böylece Railway'den FotMob sayfasının da engellenip engellenmediği görülür.
+- **Eski "upcoming" maçlar** kapanmıyordu: kapatma turun sonunda NBA zaman aşımından sonra çalışıyordu; artık futbol turundan hemen
+  sonra da çalışır. `/sync-health` `catalog.past_upcoming_by_provider` döner (yalnız `fotmob` kapanır).
+
+Ayrıntılar: `changelogs/rankit.md`.
+
 ## v2.6.3 — 2026-12-09
 
 Birleşen branch'ler: `basketball`, `games`, `fantasy`, `rankit`, `beyin`.
