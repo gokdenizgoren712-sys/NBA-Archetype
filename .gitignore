@@ -171,3 +171,9 @@ graphify-out/
 .impeccable/review/
 .impeccable/mocks/
 .impeccable/build/
+
+# AvenoxBeyin oturum günlükleri: her turda hook tarafından yazılır; depoda tutulursa her oturum
+# commit döngüsüne girer ve dallar arasında çakışır. Kalıcı bilgi knowledge/ altındaki notlardadır.
+/daily/
+/receipts/
+/knowledge/v3/
