@@ -11,11 +11,13 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
-## v2.6.3 — 2026-12-09 (main'e çıktı)
+## v2.6.4 — 2026-12-09 (main'e çıktı)
 
 ### Düzeltildi
 - Futbol sync hata mesajı artık sayfa yolunun sonucunu da taşıyor: `... (last response: 401; page: 403)` (`page`: 401'de denenen herkese açık sayfanın HTTP kodu, `200 no_next_data` = sayfa geldi ama gömülü veri yok / bot sınaması, `None` = fallback hiç denenmedi). `/sync-health` `football.last_run.error` bunu gösterir; Railway'de fallback'in neden veri getirmediği buradan okunur (`src/fetch_fotmob.py` `last_page_status`).
 - Eski upcoming maçlar canlıda kapanmadı (695): kapatma turun SONUNDA, NBA/Sofascore'dan sonra çalışıyordu ve stats.nba.com zaman aşımında dakikalarca gecikiyordu. Artık futbol turundan hemen sonra çalışır. `/sync-health` `catalog.past_upcoming_by_provider` takılı maçları sağlayıcıya göre ayırır (yalnız `fotmob` kapatılır; sayı başka sağlayıcıda sürüyorsa o sağlayıcının yenilemesi çalışmıyordur).
+
+## v2.6.3 — 2026-12-09 (main'e çıktı)
 
 ### Düzeltildi
 - FotMob futbol senkronu 401 kök nedeni: `/api/data/*` artık imzasız isteğe 401 veriyor (tarayıcı sayfa betiğiyle imzalı başlık yolluyor; ana sayfa 200). İmza taklit edilmedi: `src/fetch_fotmob.py` `fetch()` 401'de aynı veriyi herkese açık HTML sayfasından (`__NEXT_DATA__` pageProps: lig sayfası `fixtures`/`details`/`stats`, `/match/{id}` sayfası `general`/`header`/`content`) okur; şekil API yanıtıyla aynı. `api()`, `api/rankit_live_sync.py` (fikstür, kadro, canlı olaylar, istatistik) ve takım logosu aramasının hepsi bunu kullanır. Ölçüldü (2026-12-08): `sync_football("2026-27")` 3705 maçı 28 sn'de çekti, PL 380 maç, maç sayfasında skor/olay/kadro dolu. Sayfa da veri vermezse 401 `last_status`'ta kalır (sync-health nedeni gösterir). Test: `tests/test_fotmob_page_fallback.py`.
