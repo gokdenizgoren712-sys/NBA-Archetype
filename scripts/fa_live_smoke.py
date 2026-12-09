@@ -145,7 +145,24 @@ def main():
         else:
             print("  ", r.text[:300]); ok = False
         report("chat")
-    chat_rows = [x for x in usage_rows() if x["kind"] == "chat"]
+    print("c) Takas araçları (evaluate_trade / find_trades) — kabul edilebilirlik")
+    mine_best, rival_best, rival2 = pool[10], pool[0], pool[1]
+    qs = (f"Would the other manager accept my {mine_best} for their {rival_best}? Evaluate that trade.",
+          f"Find me a trade for {rival2} that the other side would actually accept.",
+          "Evaluate: I give Zzzq Wxyzz, I get Jokic.")                      # eşleşmeyen isim: model hangi oyuncuyu kastettiğini sormalı
+    n_before = len(usage_rows())
+    for q in qs:
+        r = cl.post(f"{BASE}/chat", json={"league_id": lid, "message": q})
+        print(f"   Q: {q} -> HTTP {r.status_code}")
+        if r.status_code == 200:
+            print("   A:", r.json()["answer"][:600].replace("\n", " "))
+        else:
+            print("  ", r.text[:300]); ok = False
+        report("tools")
+    rows = usage_rows()[n_before:]
+    print(f"   API çağrısı sayısı (3 soru): {len(rows)} (tool turu varsa > 3), kota sayan: {sum(x['counts'] for x in rows)}")
+    ok &= len(rows) > 3
+    chat_rows = [x for x in usage_rows() if x["kind"] == "chat"][:2]
     cr = [x.get("cache_read_tokens", 0) for x in chat_rows]
     print("   chat cache_read_tokens:", cr)
     if len(cr) >= 2 and cr[1] <= 0:

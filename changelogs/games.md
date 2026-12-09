@@ -10,6 +10,26 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.6.3 — 2026-12-09 (main'e çıktı)
+
+- **Düzeltme — Daily Player isim önerileri:** öneri listesi `top: 88px` ile sabitlenmişti (Duel'de alanın çok altına/Guess düğmesinin üstüne düşüyordu); artık alanı saran `.dp-combo` içinde `top: 100%`. Tek harfte de öneri çıkar (`/daily/players?q=l` → önek/kelime başı eşleşmesi, en çok 8; 2+ harfte içerme eşleşmesi aynen). Test: `test_search_is_accent_insensitive...`, `arcade.test.mjs`.
+
+- **Games QA turu (canlı v2.6.0 bulguları):**
+  - Menü: Lineup Builder tüm oyun sayfalarında da aktif görünüyordu (`exclude` isActive'e iletilmiyordu) → Sidebar + MobileDrawer düzeltildi, tek aktif öğe; her oyuna ayrı ikon (Higher/Lower, Chemistry, Daily Player, Deal or Dunk, Predictions).
+  - Breadcrumb: "Predictions / Predictions" → "Predictions", "Predictions / My lists | Community | Shared list".
+  - Oyun kartlarında sezon etiketi (Higher/Lower, Deal, Daily Player cevabı, Chemistry + Draft): kart `card.SEASON` taşır, PlayerCard `interactive=false` iken gösterir (`hidden` içinde "season" maskeler); Players/Compare/Profil varsayılanı değişmedi. Küçük kartlarda "gp"/ad/meta yazıları okunur taban boyuta çekildi.
+  - Chemistry bulmacası: 10 oyuncuda ≥4 arketip ve ≥3 pozisyon şartı (tohumlu yeniden deneme; canlıda 8/10 Engine-SG idi) + sağda "Your five" paneli.
+  - Predictions: MVP merdiveninde küçük kart + "Race at a glance" yan paneli; ilk gün hareket kolonu ("-") gizli; mobil Mine sekmeleri tek satır, slot ızgarası 3 sütun.
+  - Dead space: oyun sayfası genişliği 880 → 1120px, Higher/Lower kartları masaüstünde büyük, Daily Player'a "nasıl okunur" paneli.
+  - Sync: `src/build_season.py` artık `team_standings` dosyasını da üretir (best-effort; Predictions takım-galibiyet ağırlığı + konferans için).
+
+- **M4 Deal or Dunk Showdown:** Deal or Dunk sayfasında "Showdown" sekmesi — 2–4 kişi aynı 26 kutuluk tahtayı eşzamanlı ve ayrı ayrı oynar (sunucu-otoriter; kapalı kutu değeri hiçbir görünümde yok). Rakipler yalnızca ilerlemeyi (faz/tur/açılan kutu sayısı/bitirdi mi) görür; herkes bitince ya da 8 dk dolunca (kalanlar otomatik oynatılır) herkesin son oyuncusu, değeri, yolu ve skoru açılır; en yüksek skor kazanır, eşitlik paylaşılır. Oda oyunu adı: `deal-showdown` (`src/arcade/deal_showdown.py`).
+- **Düzeltme:** M3 Duel'in `.dd-grid` CSS sınıfı Deal tahtasıyla çakışıyordu → `.du-grid` olarak yeniden adlandırıldı (Deal kutu ızgarası eski haline döndü).
+
+- **M3 Daily Player Duel:** Daily Player sayfasında "Duel" sekmesi — 2–4 kişi aynı gizli oyuncuyu ayrı ayrı arar (8 tahmin, toplam 4 dk). Kendi tahminlerin tam geri bildirimle, rakiplerinki yalnızca renk ızgarası olarak görünür (ad/değer/ok yok). Çözen = 9 − tahmin sayısı puan, eşitlikte önce çözen kazanır; ilk çözümden sonra kalanlara 20 sn. Cevap kartı oyun bitene dek hiçbir görünümde yok. Oda oyunu adı: `daily-duel` (`src/arcade/dp_duel.py`).
+
+- **M2 Higher/Lower Race:** Higher/Lower sayfasında "Race" sekmesi — 2–4 kişi aynı 10 turluk zinciri aynı anda oynar (12 sn/tur). Doğru = 100 puan + hız bonusu (en çok 50). Başkalarının seçimi ve doğru cevap/değerler tur açılana dek istemciye gitmez; süre ve puan sunucuda. Bağlantısız oyuncu turu bekletmez. Oda oyunu adı: `hl-race` (`src/arcade/hl_race.py`).
+
 ## v2.6.1 — 2026-12-08 (main'e çıktı)
 
 ### Düzeltildi

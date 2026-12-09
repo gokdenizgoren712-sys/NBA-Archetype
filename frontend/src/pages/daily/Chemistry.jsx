@@ -122,19 +122,36 @@ function Run({ mode, seed, setMode, setSeed }) {
       {puz && !res && (
         <>
           <div className="ax-bar"><span>{puz.season} season</span><span>{picked.length}/5 picked</span></div>
-          <div className="ch-grid" role="group" aria-label="Choose five players">
-            {puz.players.map((p) => {
-              const on = picked.includes(p.name);
-              return (
-                <PlayerCard key={p.name} size="xs" interactive={false} player={p.card} selected={on} onClick={() => toggle(p.name)} />
-              );
-            })}
-          </div>
-          <div className="ax-actions">
-            <button type="button" className="ax-btn" disabled={picked.length !== 5 || busy} onClick={lock}>
-              {busy ? "Scoring…" : mode === "daily" ? "Lock in (one try)" : "Lock in"}
-            </button>
-            {picked.length > 0 && <button type="button" className="ax-btn ghost" onClick={() => setPicked([])}>Clear</button>}
+          <div className="ch-layout">
+            <div className="ch-grid" role="group" aria-label="Choose five players">
+              {puz.players.map((p) => {
+                const on = picked.includes(p.name);
+                return (
+                  <PlayerCard key={p.name} size="xs" interactive={false} player={p.card} selected={on} onClick={() => toggle(p.name)} />
+                );
+              })}
+            </div>
+            <aside className="ch-panel" aria-label="Your five">
+              <p className="ax-eyebrow">Your five</p>
+              <ol className="ch-picks">
+                {Array.from({ length: 5 }, (_, i) => {
+                  const p = puz.players.find((x) => x.name === picked[i]);
+                  return p
+                    ? <li key={i} className="on"><button type="button" onClick={() => toggle(p.name)} aria-label={`Remove ${p.name}`}><strong>{p.name}</strong><span className="ax-note">{p.pos} · {p.arch}</span><i aria-hidden="true">×</i></button></li>
+                    : <li key={i} className="empty"><span>Pick a player</span></li>;
+                })}
+              </ol>
+              <p className="ax-note" aria-live="polite">
+                {picked.length === 0 ? "Tap cards to build your lineup." : `${new Set(picked.map((n) => puz.players.find((x) => x.name === n)?.arch)).size} archetypes · ${new Set(picked.map((n) => puz.players.find((x) => x.name === n)?.pos)).size} positions`}
+              </p>
+              <div className="ax-actions">
+                <button type="button" className="ax-btn" disabled={picked.length !== 5 || busy} onClick={lock}>
+                  {busy ? "Scoring…" : mode === "daily" ? "Lock in (one try)" : "Lock in"}
+                </button>
+                {picked.length > 0 && <button type="button" className="ax-btn ghost" onClick={() => setPicked([])}>Clear</button>}
+              </div>
+              <p className="ax-note">Scored by the site's lineup engine: archetype fit, spacing and role balance — not just talent.</p>
+            </aside>
           </div>
         </>
       )}

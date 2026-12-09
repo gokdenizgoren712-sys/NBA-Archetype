@@ -118,3 +118,51 @@ test("Chemistry Draft UI: multiplayer tab, invite link opens it, board only send
   assert.match(board, /<RoomLobby game="chemistry-draft"/);
   assert.doesNotMatch(board, /\.score\b|\.raw\b.*(?:sort|max)/, "board must not compute results itself");
 });
+
+import { readFileSync as _rf } from "node:fs";
+test("HL Race: yalnız answer niyeti gönderir, tur açılmadan değer göstermez", () => {
+  const src = _rf(new URL("../src/pages/daily/HLRace.jsx", import.meta.url), "utf8");
+  assert.match(src, /a: "answer", side/);
+  assert.match(src, /rev\?\.left_value/);                      // değerler yalnız reveal'den
+  assert.doesNotMatch(src, /Math\.random|Date\.now/);          // süre/puan sunucuda
+  const hl = _rf(new URL("../src/pages/daily/HigherLower.jsx", import.meta.url), "utf8");
+  assert.match(hl, /codeFromSearch/);
+});
+
+test("DP Duel: yalnız guess niyeti; rakipler renk ızgarası (durum), ad/değer yok", () => {
+  const src = readFileSync(new URL("../src/pages/daily/DPDuel.jsx", import.meta.url), "utf8");
+  assert.match(src, /a: "guess", name/);
+  assert.match(src, /o\?\.grid/);                                   // rakip: ızgara
+  assert.doesNotMatch(src, /others\[[^\]]*\]\.(me|guess|cells)/);
+  const dp = readFileSync(new URL("../src/pages/daily/DailyPlayer.jsx", import.meta.url), "utf8");
+  assert.match(dp, /codeFromSearch/);
+});
+
+test("Deal Showdown: yalnız niyet gönderir, kapalı kutu değeri istemcide hesaplanmaz; M3 CSS sınıfı Deal ızgarasıyla çakışmaz", () => {
+  const src = readFileSync(new URL("../src/pages/daily/DealShowdown.jsx", import.meta.url), "utf8");
+  assert.match(src, /a, box/);
+  assert.doesNotMatch(src, /Math\.random|overall_score\s*\*/);
+  const css = readFileSync(new URL("../src/pages/daily/arcade.css", import.meta.url), "utf8");
+  assert.equal((css.match(/^\.dd-grid \{/gm) || []).length, 1);   // Deal tahtası sınıfı tek tanım
+  const dd = readFileSync(new URL("../src/pages/daily/DealOrDunk.jsx", import.meta.url), "utf8");
+  assert.match(dd, /codeFromSearch/);
+});
+
+test("PlayerCard: oyun kartında SEASON görünür, hidden'da 'season' maskeler, interaktif varsayılan değişmez", () => {
+  const src = readFileSync(new URL("../src/components/PlayerCard.jsx", import.meta.url), "utf8");
+  assert.match(src, /const gameSeason = !interactive \? player\.SEASON : null/);
+  assert.match(src, /H\("season"\)/);
+  assert.match(src, /ALL_FIELDS = \[[^\]]*"season"\]/);
+  assert.match(src, /season && season !== currentSeason \? season : null/);   // Players/Compare/Profil davranışı aynı
+});
+
+test("Daily Player / Duel: öneri listesi alana bağlı (dp-combo) ve tek harfte açılır", () => {
+  const css = readFileSync(new URL("../src/pages/daily/arcade.css", import.meta.url), "utf8");
+  assert.match(css, /\.dp-combo \{ position: relative; \}/);
+  assert.doesNotMatch(css, /\.dp-list \{[^}]*top: 88px/);
+  for (const f of ["DailyPlayer.jsx", "DPDuel.jsx"]) {
+    const src = readFileSync(new URL(`../src/pages/daily/${f}`, import.meta.url), "utf8");
+    assert.match(src, /className="dp-combo"/);
+    assert.doesNotMatch(src, /q\.trim\(\)\.length [<>]=? 2/);
+  }
+});

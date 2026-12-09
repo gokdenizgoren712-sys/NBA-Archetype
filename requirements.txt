@@ -29,3 +29,5 @@ nh3>=0.2.14          # makale HTML temizleme (blog XSS koruması)
 # Saf Python, html.parser kullanıyor (lxml gerekmez).
 beautifulsoup4>=4.12
 anthropic>=0.50       # Fantasy Assistant (api/fantasy_assistant.py) — ANTHROPIC_API_KEY yoksa site yine çalışır
+
+# matplotlib: yalnız src/fantasy/matchup.py grafikleri için (API/sunucu gerektirmez) — elle: pip install matplotlib

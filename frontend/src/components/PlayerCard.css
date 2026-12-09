@@ -590,13 +590,13 @@
 .pcs .pcard-top { padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(8 * var(--u)); }
 .pcs .pcard-rank { font-size: calc(13 * var(--u)); }
 .pcs .pcard-rating { font-size: calc(16 * var(--u)); padding: calc(2 * var(--u)) calc(9 * var(--u)); }
-.pcs .pcard-gp { font-size: calc(10 * var(--u)); }
+.pcs .pcard-gp { font-size: max(9px, calc(10 * var(--u))); color: var(--text-secondary, #b5b0a8); }
 .pcs .pcard-photo { height: calc(236 * var(--u)); }
 .pcs .pcard-toppct { font-size: calc(9 * var(--u)); top: calc(8 * var(--u)); left: calc(10 * var(--u)); }
 .pcs .pcard-photo-fade { height: calc(46 * var(--u)); }
 .pcs .pcard-nameband { margin: 0 calc(14 * var(--u)); padding: calc(8 * var(--u)) calc(10 * var(--u)); }
-.pcs .pcard-name { font-size: calc(17 * var(--u)); }
-.pcs .pcard-meta { font-size: calc(10 * var(--u)); gap: calc(6 * var(--u)); margin-top: calc(2 * var(--u)); }
+.pcs .pcard-name { font-size: max(9px, calc(17 * var(--u))); }
+.pcs .pcard-meta { flex-wrap: wrap; row-gap: 0; font-size: max(7.5px, calc(10 * var(--u))); gap: calc(6 * var(--u)); margin-top: calc(2 * var(--u)); }
 .pcs .pcard-stats { margin: calc(9 * var(--u)) calc(12 * var(--u)) 0; padding: calc(9 * var(--u)) calc(10 * var(--u)); border-radius: calc(11 * var(--u)); }
 .pcs .pcard-stats.flat { margin-bottom: calc(12 * var(--u)); }
 .pcs .pcard-stat-val { font-size: calc(14 * var(--u)); }

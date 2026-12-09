@@ -64,13 +64,31 @@ def combo_score(rows: list[dict], idx: tuple, affinity=None) -> float:
     return float(_lineup_role_score([rows[i] for i in idx], affinity)["lineup_score"])
 
 
+MIN_ARCHS, MIN_POS = 4, 3          # bulmaca çeşitliliği: en az 4 arketip, en az 3 farklı pozisyon
+TRIES = 40
+
+
 def build_puzzle(table: pd.DataFrame, key: str, affinity=None) -> dict:
-    """Deterministik puzzle: {'players': 10 satır (dict, tam skorlu — sunucuda kalır), 'core': beşli indeksleri (havuz içi)}."""
+    """Deterministik puzzle: {'players': 10 satır (dict, tam skorlu — sunucuda kalır), 'core': beşli indeksleri (havuz içi)}.
+    Çeşitlilik şartı: 10 oyuncuda ≥MIN_ARCHS arketip ve ≥MIN_POS pozisyon (canlı sezonda 8/10 Engine-SG gibi bulmacalar
+    anlamsızdı). Tohumlu yeniden denemeler (ilk deneme eskisiyle aynı); hiçbiri sağlamazsa en çeşitli olan seçilir."""
     cand = eligible(table)
     if len(cand) < POOL_SIZE:
         raise ValueError("Not enough eligible players for a puzzle")
-    r = rng(GAME, "puzzle", key)
     rows = _rows(cand)
+    best, best_div = None, (-1, -1)
+    for attempt in range(TRIES):
+        pz = _attempt(rows, key, affinity, attempt)
+        div = (len({p["primary_arch"] for p in pz["players"]}), len({p.get("POSITION") or "?" for p in pz["players"]}))
+        if div[0] >= MIN_ARCHS and div[1] >= MIN_POS:
+            return pz
+        if div > best_div:
+            best, best_div = pz, div
+    return best
+
+
+def _attempt(rows: list[dict], key: str, affinity, attempt: int) -> dict:
+    r = rng(GAME, "puzzle", key) if attempt == 0 else rng(GAME, "puzzle", key, attempt)
     n = len(rows)
     trials = {tuple(sorted(r.sample(range(n), TEAM))) for _ in range(CORE_TRIALS)}
     scored = sorted(((combo_score(rows, t, affinity), t) for t in trials), reverse=True)
@@ -91,14 +109,15 @@ def build_puzzle(table: pd.DataFrame, key: str, affinity=None) -> dict:
     return {"players": [rows[i] for i in members], "core": sorted(members.index(i) for i in core)}
 
 
-def public_puzzle(puzzle: dict) -> list[dict]:
-    """İstemciye giden oyuncular: kimlik + arketip rozeti, SKOR YOK."""
+def public_puzzle(puzzle: dict, season: str | None = None) -> list[dict]:
+    """İstemciye giden oyuncular: kimlik + arketip rozeti, SKOR YOK. `season` verilirse karta SEASON konur (oyun kartında sezon etiketi)."""
     return [{"name": p["PLAYER_NAME"], "team": p.get("TEAM_ABBREVIATION", ""), "pos": p.get("POSITION") or "",
              "arch": p["primary_arch"],
              # PlayerCard şekli — skor/uyum bilgisi YOK (overall_score bile gönderilmez, ipucu olmasın).
              "card": {"PLAYER_NAME": p["PLAYER_NAME"], "TEAM_ABBREVIATION": p.get("TEAM_ABBREVIATION", ""),
                       "POSITION": p.get("POSITION") or "", "primary_arch": p["primary_arch"],
-                      "GP": int(p["GP"]) if p.get("GP") is not None and not pd.isna(p.get("GP")) else None}}
+                      "GP": int(p["GP"]) if p.get("GP") is not None and not pd.isna(p.get("GP")) else None,
+                      **({"SEASON": season} if season else {})}}
             for p in puzzle["players"]]
 
 
@@ -121,7 +140,7 @@ def pair_notes(rows: list[dict], idx: tuple, affinity=None, k: int = 2) -> dict:
     return {"fits": pairs[:k], "clashes": list(reversed(pairs[-k:]))}
 
 
-def judge(puzzle: dict, names: list[str], affinity=None, combos=None) -> dict:
+def judge(puzzle: dict, names: list[str], affinity=None, combos=None, season: str | None = None) -> dict:
     """Kullanıcının beşlisini değerlendir. Ad hataları ValueError."""
     rows = puzzle["players"]
     by = {p["PLAYER_NAME"]: i for i, p in enumerate(rows)}
@@ -139,7 +158,7 @@ def judge(puzzle: dict, names: list[str], affinity=None, combos=None) -> dict:
     pct = 100.0 * (my_score - worst_score) / span if span > 1e-12 else 100.0
     raw_pct = 100.0 * my_score / best_score if best_score > 0 else 0.0
     rank = 1 + sum(1 for s, _ in combos if s > my_score + 1e-12)
-    pack = lambda idx, s: {"players": [public_puzzle({"players": rows})[i] for i in idx], "score": round(s, 3),
+    pack = lambda idx, s: {"players": [public_puzzle({"players": rows}, season)[i] for i in idx], "score": round(s, 3),
                            "archetypes": len({rows[i]["primary_arch"] for i in idx}), "notes": pair_notes(rows, idx, affinity)}
     return {"pct": round(pct, 1), "raw_pct": round(raw_pct, 1), "rank": rank, "of": len(combos), "mine": pack(mine, my_score), "best": pack(best, best_score),
             "is_best": mine == best, "archetypes": len({rows[i]["primary_arch"] for i in mine})}

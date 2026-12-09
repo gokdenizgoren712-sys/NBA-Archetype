@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { SEO } from "../../hooks/useSEO";
 import { useAuth } from "../../contexts/AuthContext";
 import PlayerCard from "../../components/PlayerCard";
+import { codeFromSearch } from "../../lib/rooms";
+import DealShowdown from "./DealShowdown";
 import { arcadeReq, istanbulToday, newSeed, readGame, recordDaily, shareText } from "../../lib/arcade";
 import Leaderboard from "./Leaderboard";
 import "./arcade.css";
@@ -28,9 +30,19 @@ function Box({ b, onClick, canOpen, canPick }) {
 }
 
 export default function DealOrDunk() {
-  const [mode, setMode] = useState("daily");
+  // Davet bağlantısı (?room=KOD) doğrudan Showdown sekmesini açar.
+  const [mode, setMode] = useState(() => (codeFromSearch(globalThis.location?.search) ? "showdown" : "daily"));
   const [variant, setVariant] = useState("classic");
   const [seed, setSeed] = useState(() => newSeed());
+  if (mode === "showdown") {
+    return <DealShowdown tabs={(
+      <div className="ax-tabs" role="group" aria-label="Mode">
+        <button type="button" aria-pressed={false} onClick={() => setMode("daily")}>Daily</button>
+        <button type="button" aria-pressed={false} onClick={() => { setSeed(newSeed()); setMode("practice"); }}>Practice</button>
+        <button type="button" aria-pressed onClick={() => setMode("showdown")}>Showdown</button>
+      </div>
+    )} />;
+  }
   return <Run key={`${variant}-${mode}-${seed}`} mode={mode} variant={variant} seed={seed} setMode={setMode} setVariant={setVariant} setSeed={setSeed} />;
 }
 
@@ -105,6 +117,7 @@ function Run({ mode, variant, seed, setMode, setVariant, setSeed }) {
         <div className="ax-tabs" role="group" aria-label="Mode">
           <button type="button" aria-pressed={mode === "daily"} onClick={() => setMode("daily")}>Daily</button>
           <button type="button" aria-pressed={mode === "practice"} onClick={() => { setSeed(newSeed()); setMode("practice"); }}>Practice</button>
+          <button type="button" aria-pressed={false} onClick={() => setMode("showdown")}>Showdown</button>
         </div>
       </div>
 
