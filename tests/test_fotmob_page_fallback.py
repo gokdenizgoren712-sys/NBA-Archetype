@@ -98,3 +98,11 @@ def test_football_error_message_carries_the_page_status(monkeypatch):
     with pytest.raises(RuntimeError) as err:
         rs.sync_football("2026-27")
     assert "last response: 401; page: 403" in str(err.value)
+
+
+def test_german_super_cup_name_from_fotmob_passes_the_name_check():
+    # FotMob id 8924'ün adı "Super Cup" (GER): ad doğrulaması her turda atlıyordu
+    from api import rankit_competitions as rc
+    assert rc.name_matches(rc.BY_KEY["dfl-supercup"], "Super Cup")
+    assert rc.name_matches(rc.BY_KEY["dfl-supercup"], "DFL-Supercup")
+    assert not rc.name_matches(rc.BY_KEY["dfl-supercup"], "Community Shield")

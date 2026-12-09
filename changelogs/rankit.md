@@ -11,6 +11,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Düzeltildi
+- DFL-Supercup her katalog turunda "ad uyuşmazlığı" ile atlanıyordu: FotMob id 8924'ün adı "Super Cup" (GER, Dortmund–Bayern 2026-08-22), beklenen ad yalnız "supercup" idi. "super cup" de kabul edilir; `tests/test_fotmob_page_fallback.py`.
+
 ## v2.6.4 — 2026-12-09 (main'e çıktı)
 
 ### Düzeltildi
