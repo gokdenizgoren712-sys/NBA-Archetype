@@ -208,3 +208,25 @@ def test_affinity_or_none_no_recursion():
     t = time.time()
     m._affinity_or_none()
     assert time.time() - t < 1
+
+
+def lopsided(n=80) -> pd.DataFrame:
+    """Canlı 2026-27'deki gibi: aday havuzunun çoğu Engine/SG."""
+    t = table(n)
+    t.loc[t.index % 3 != 0, "primary_arch"] = "Engine"
+    t.loc[t.index % 3 != 0, "POSITION"] = "SG"
+    return t
+
+
+@pytest.mark.parametrize("day", [f"2026-12-{d:02d}" for d in range(1, 15)])
+def test_puzzle_is_diverse_even_when_pool_is_lopsided(day):
+    pz = ch.build_puzzle(lopsided(), day)
+    assert len(pz["players"]) == ch.POOL_SIZE and len(pz["core"]) == ch.TEAM
+    assert len({p["primary_arch"] for p in pz["players"]}) >= ch.MIN_ARCHS
+    assert len({p["POSITION"] for p in pz["players"]}) >= ch.MIN_POS
+
+
+def test_public_cards_carry_season_when_given():
+    pz = ch.build_puzzle(table(), "2026-12-07")
+    assert all(c["card"]["SEASON"] == "1997-98" for c in ch.public_puzzle(pz, "1997-98"))
+    assert all("SEASON" not in c["card"] for c in ch.public_puzzle(pz))

@@ -30,6 +30,8 @@ data/*
 # kaynak veri (yayin haklari). Surum kontrolunde durmali ki duzenlenip
 # yeniden ice aktarilabilsin. app.db ve parquet'ler yukaridaki kuralda kalir.
 !data/broadcast/
+# Maç simülatörü takım katmanı backtest çıktısı (src/fantasy/matchup.py --backtest) — sabitleri buradan okur
+!data/matchup_backtest.json
 
 # ── Kritik runtime dosyaları (API için zorunlu) ──────────────────────────────
 !data/2025-26__player_scores.parquet
@@ -49,9 +51,9 @@ data/*
 !data/2025-26__merged_bref.parquet
 !data/2025-26__labeled.parquet
 !data/position_lookup.parquet
-!data/gleague__2025-26__player_scores.parquet
-!data/euroleague__2025-26__player_scores.parquet
-!data/ncaa__2025-26__player_scores.parquet
+!data/gleague__*__player_scores.parquet
+!data/euroleague__*__player_scores.parquet
+!data/ncaa__*__player_scores.parquet
 # Basketbol fantezi — api/fantasy.py'nin okuduğu türetilmiş dosyalar (~445 KB).
 # Ham maç logları ve kadrolar deploy'a girmez; üretim: python -m src.fantasy.build
 !data/2026-27__fantasy_projections.parquet
@@ -169,3 +171,9 @@ graphify-out/
 .impeccable/review/
 .impeccable/mocks/
 .impeccable/build/
+
+# AvenoxBeyin oturum günlükleri: her turda hook tarafından yazılır; depoda tutulursa her oturum
+# commit döngüsüne girer ve dallar arasında çakışır. Kalıcı bilgi knowledge/ altındaki notlardadır.
+/daily/
+/receipts/
+/knowledge/v3/

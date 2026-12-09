@@ -110,9 +110,10 @@ def pick_answer(records: dict[str, dict], key: str) -> str:
 
 
 def search(records: dict[str, dict], q: str, limit: int = 8) -> list[dict]:
-    """Aksansız, büyük/küçük harfsiz ad arama: önce önek, sonra herhangi bir kelime başı, sonra içerme."""
+    """Aksansız, büyük/küçük harfsiz ad arama: önce önek, sonra herhangi bir kelime başı, sonra içerme.
+    Tek harfte yalnız önek/kelime başı (içerme çok gürültülü): "l" → Lebron, "Kevin Love"."""
     f = fold(q)
-    if len(f) < 2:
+    if not f:
         return []
     scored = []
     for n, r in records.items():
@@ -121,7 +122,7 @@ def search(records: dict[str, dict], q: str, limit: int = 8) -> list[dict]:
             rank = 0
         elif any(w.startswith(f) for w in fn.split()):
             rank = 1
-        elif f in fn:
+        elif len(f) >= 2 and f in fn:
             rank = 2
         else:
             continue
@@ -197,7 +198,7 @@ def reveal(rec: dict) -> dict:
             "card": {k: v for k, v in {
                 "PLAYER_NAME": rec["name"], "TEAM_ABBREVIATION": rec["team"], "POSITION": rec["pos"], "primary_arch": rec["arch"],
                 "overall_score": rec.get("overall"), "PTS": rec.get("pts"), "REB": rec.get("reb"), "AST": rec.get("ast"),
-                "GP": rec.get("gp")}.items() if v is not None}}
+                "GP": rec.get("gp"), "SEASON": rec["season"]}.items() if v is not None}}
 
 
 _SQ = {"green": "🟩", "yellow": "🟨", "gray": "⬛", "na": "⬜"}

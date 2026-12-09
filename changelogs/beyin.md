@@ -5,6 +5,16 @@ companion klasörü, knowledge/ notları, hook'lar).
 
 ## [Yayınlanmamış]
 
+## v2.6.3 — 2026-12-09 (main'e çıktı)
+
+### Eklendi
+- `.agents/skills` ve `.kiro/skills` aynaları (mevcut proje skill'leri dahil).
+- `docs/plans/ROADMAP.md`: çalışma modeli, oturum/dal tablosu, sürümler, açık işler, kalıcı kararlar.
+- `knowledge/primary-arch-calisma-modeli.md`, `knowledge/primary-arch-yol-haritasi-2026-12-08.md`.
+
+### Değişti
+- Oturum günlükleri (`daily/`, `receipts/`, `knowledge/v3/`) `.gitignore`'a alındı (Stop hook'u takipsiz dosya döngüsü).
+
 ## v2.6.2 — 2026-12-08 (main'e çıktı)
 
 ### Eklendi

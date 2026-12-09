@@ -1,0 +1,79 @@
+{
+ "seasons": [
+  "2015-16",
+  "2016-17",
+  "2017-18",
+  "2018-19",
+  "2019-20",
+  "2020-21",
+  "2021-22",
+  "2022-23",
+  "2023-24",
+  "2024-25"
+ ],
+ "games": 9646,
+ "min_games_before": 15,
+ "fit": {
+  "n0": 5,
+  "hfa": 2.16,
+  "sigma_margin": 13.38,
+  "sigma_total": 18.65,
+  "rho": -0.007
+ },
+ "win_prob": {
+  "brier": 0.2163,
+  "brier_coin_flip": 0.25,
+  "brier_home_rate": 0.2462,
+  "logloss": 0.6213,
+  "logloss_coin_flip": 0.6931,
+  "calibration": [
+   {
+    "bin": "(0.0, 0.2]",
+    "n": 174,
+    "pred": 0.16,
+    "actual": 0.195
+   },
+   {
+    "bin": "(0.2, 0.35]",
+    "n": 1067,
+    "pred": 0.286,
+    "actual": 0.272
+   },
+   {
+    "bin": "(0.35, 0.5]",
+    "n": 2272,
+    "pred": 0.431,
+    "actual": 0.438
+   },
+   {
+    "bin": "(0.5, 0.65]",
+    "n": 3113,
+    "pred": 0.573,
+    "actual": 0.579
+   },
+   {
+    "bin": "(0.65, 0.8]",
+    "n": 2274,
+    "pred": 0.717,
+    "actual": 0.73
+   },
+   {
+    "bin": "(0.8, 1.0]",
+    "n": 746,
+    "pred": 0.85,
+    "actual": 0.858
+   }
+  ],
+  "home_win_rate": 0.562
+ },
+ "total": {
+  "mae": 14.76,
+  "mae_league_avg_baseline": 16.89,
+  "mae_team_only_baseline_note": "baseline = sezon-içi tüm maçların ortalama toplamı"
+ },
+ "margin": {
+  "mae": 10.48,
+  "mae_zero_baseline": 11.85
+ },
+ "note": "Yalnız takım katmanı (rating→fark/toplam→kazanma). Oyuncu katmanı için geçmiş maç logu yok → test edilmedi."
+}

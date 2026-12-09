@@ -56,3 +56,23 @@ test("filterPool: aksan/harf duyarsız metin + pozisyon + arketip + takım", () 
   assert.equal(filterPool(pl).length, 2);
 });
 test("shareUrl", () => assert.equal(shareUrl("https://x.io", 7, "mvp"), "https://x.io/basketball/game/predictions/list/7/mvp"));
+
+import { NAV, isActive } from "../src/components/shell/nav.js";
+import { readFileSync as rf } from "node:fs";
+
+test("Games menüsü: her oyun sayfasında TEK öğe aktif (Lineup Builder kardeş oyunlarda kapalı)", () => {
+  const items = NAV.games.flatMap((g) => g.items);
+  for (const p of ["/basketball/game/predictions", "/basketball/game/predictions/mine/mvp", "/basketball/game/predictions/community/all-nba",
+    "/basketball/game/chemistry", "/basketball/game/higher-lower", "/basketball/game/daily-player", "/basketball/game/deal"]) {
+    const on = items.filter((i) => isActive(i, p));
+    assert.equal(on.length, 1, `${p}: ${on.map((i) => i.label)}`);
+  }
+  assert.ok(isActive(items.find((i) => i.label === "Lineup Builder"), "/basketball/game/single"));
+});
+test("Games menüsü: her oyunun ayrı ikonu var; Sidebar/Drawer exclude'u isActive'e iletir", () => {
+  const dailies = NAV.games.find((g) => g.title === "Daily games").items.map((i) => i.icon);
+  assert.equal(new Set(dailies).size, dailies.length);
+  for (const f of ["Sidebar", "MobileDrawer"]) {
+    assert.match(rf(new URL(`../src/components/shell/${f}.jsx`, import.meta.url), "utf8"), /isActive\(\{ to, also, exclude \}/);
+  }
+});

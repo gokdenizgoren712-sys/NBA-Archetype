@@ -104,7 +104,7 @@ def card(pool: Pool, idx: int, q: str | None = None) -> dict:
     sorulan metrik (q) buraya konmaz — kart o alanı boş gösterir."""
     r = pool.df.iloc[idx]
     pc = {"PLAYER_NAME": r["PLAYER_NAME"], "TEAM_ABBREVIATION": r["TEAM_ABBREVIATION"], "primary_arch": r["primary_arch"],
-          "GP": int(r["GP"])}
+          "GP": int(r["GP"]), "SEASON": r["SEASON"]}
     for k in ("POSITION", "overall_score", "PTS", "REB", "AST"):
         if k == _HIDE_FIELD.get(q) or k not in r.index or pd.isna(r[k]):
             continue

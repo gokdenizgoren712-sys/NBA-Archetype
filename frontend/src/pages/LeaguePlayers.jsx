@@ -99,7 +99,12 @@ export default function LeaguePlayers({ league }) {
   const reqRef = useRef(0);
 
   useEffect(() => {
-    L.seasons().then(d => setSeasons(d.seasons?.length ? d.seasons : ["2025-26"])).catch(() => {});
+    // Sezon listesi en yeni önce gelir; sayfa en yeni sezonla açılsın (eskiden 2025-26'da kalıyordu)
+    L.seasons().then(d => {
+      if (!d.seasons?.length) return;
+      setSeasons(d.seasons);
+      setSeason(d.seasons[0]);
+    }).catch(() => {});
   }, [L]);
 
   const fetchPage = useCallback((offset) => {

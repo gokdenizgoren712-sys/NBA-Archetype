@@ -281,7 +281,7 @@ def _chem_state(mode: str, key: str):
 def chem_puzzle(mode: str = Query("daily"), seed: Optional[str] = Query(None), day: Optional[str] = Query(None)):
     key, today = _chem_key(mode, day, seed)
     puzzle, _, _, season = _chem_state(mode, key)
-    return {"game": ch.GAME, "mode": mode, "day": today, "season": season, "size": ch.TEAM, "players": ch.public_puzzle(puzzle)}
+    return {"game": ch.GAME, "mode": mode, "day": today, "season": season, "size": ch.TEAM, "players": ch.public_puzzle(puzzle, season)}
 
 
 class ChemSubmit(BaseModel):
@@ -297,7 +297,7 @@ def chem_submit(body: ChemSubmit, user=Depends(get_optional_user)):
     key, today = _chem_key(body.mode, body.day, body.seed)
     puzzle, combos, aff, season = _chem_state(body.mode, key)
     try:
-        res = ch.judge(puzzle, body.names, aff, combos)
+        res = ch.judge(puzzle, body.names, aff, combos, season)
     except ValueError as e:
         raise HTTPException(422, str(e))
     out = {"game": ch.GAME, "mode": body.mode, "day": today, "season": season, **res, "saved": False, "rank_board": None,

@@ -22,7 +22,7 @@ export default function Predictions() {
           {KINDS.map(([k, l]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</button>)}
         </div>
       </div>
-      <p className="pl-actions"><Link className="ax-btn" to={`${PATH}/mine/${kind === "awards" ? "mvp" : kind}`}>Make your own picks</Link><Link className="ax-btn ghost" to={`${PATH}/community/${kind === "awards" ? "mvp" : kind}`}>Community picks</Link></p>
+      {kind !== "mvp" && <p className="pl-actions"><Link className="ax-btn" to={`${PATH}/mine/${kind === "awards" ? "mvp" : kind}`}>Make your own picks</Link><Link className="ax-btn ghost" to={`${PATH}/community/${kind === "awards" ? "mvp" : kind}`}>Community picks</Link></p>}
       <Panel key={kind} kind={kind} />
     </div>
   );
@@ -43,7 +43,12 @@ function Panel({ kind }) {
     <>
       <p className="ax-bar"><span>{data.season} season</span><span>Updated {data.day}</span></p>
       {data.message && <p className="ax-note" role="note">{data.message}</p>}
-      {kind === "mvp" && <Ladder items={data.items} />}
+      {kind === "mvp" && (
+        <div className="pr-split">
+          <Ladder items={data.items} />
+          <Side data={data} />
+        </div>
+      )}
       {kind === "all-star" && <AllStar data={data} />}
       {kind === "all-nba" && <AllNba data={data} />}
       {kind === "awards" && <Awards awards={data.awards} />}
@@ -54,10 +59,34 @@ function Panel({ kind }) {
 
 function Empty() { return <p className="ax-note">No eligible players yet.</p>; }
 
+function Side({ data }) {
+  const items = data.items || [];
+  if (!items.length) return null;
+  const riser = items.filter((i) => i.move > 0).sort((a, b) => b.move - a.move)[0];
+  const faller = items.filter((i) => i.move < 0).sort((a, b) => a.move - b.move)[0];
+  const gap = items.length > 1 ? Math.round(items[0].score - items[1].score) : null;
+  return (
+    <aside className="pr-side" aria-label="Ladder summary">
+      <p className="ax-eyebrow">Race at a glance</p>
+      <p className="pr-lead"><strong>{items[0].name}</strong> leads{gap != null ? ` by ${gap} ${gap === 1 ? "point" : "points"}` : ""}.</p>
+      {riser && <p className="ax-note">▲ Biggest riser: <strong>{riser.name}</strong> (+{riser.move})</p>}
+      {faller && <p className="ax-note">▼ Biggest faller: <strong>{faller.name}</strong> ({faller.move})</p>}
+      {!riser && !faller && <p className="ax-note">Movement shows up from tomorrow — we compare each day's ladder to the last.</p>}
+      <p className="ax-eyebrow">How it's scored</p>
+      <p className="ax-note">Overall archetype score, BPM, team success and availability (can the player still reach 65 games?). The "why" line under each name shows the biggest drivers.</p>
+      <div className="pr-sidelinks">
+        <Link className="ax-btn" to={`${PATH}/mine/mvp`}>Make your MVP list</Link>
+        <Link className="ax-btn ghost" to={`${PATH}/community/mvp`}>Community picks</Link>
+      </div>
+    </aside>
+  );
+}
+
 function Ladder({ items, compact }) {
   if (!items?.length) return <Empty />;
+  const hasMove = items.some((p) => p.is_new || p.move != null);
   return (
-    <ol className="pr-ladder">
+    <ol className={`pr-ladder${hasMove ? "" : " nomove"}`}>
       {items.map((p) => {
         const m = moveLabel(p);
         return (
@@ -70,7 +99,7 @@ function Ladder({ items, compact }) {
               <span className="pr-why">{p.why}</span>
             </div>
             <span className="pr-score">{Math.round(p.score)}</span>
-            {!compact && <span className={`pr-move ${m.tone}`}>{m.text}</span>}
+            {!compact && hasMove && <span className={`pr-move ${m.tone}`}>{m.text}</span>}
           </li>
         );
       })}

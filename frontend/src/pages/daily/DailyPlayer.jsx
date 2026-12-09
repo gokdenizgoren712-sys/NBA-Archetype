@@ -3,6 +3,8 @@ import PlayerCard from "../../components/PlayerCard";
 import { SEO } from "../../hooks/useSEO";
 import { useAuth } from "../../contexts/AuthContext";
 import { arcadeReq, newSeed, playedToday, readGame, recordDaily, shareText } from "../../lib/arcade";
+import { codeFromSearch } from "../../lib/rooms";
+import DPDuel from "./DPDuel";
 import Leaderboard from "./Leaderboard";
 import "./arcade.css";
 
@@ -32,8 +34,18 @@ function Row({ g }) {
 }
 
 export default function DailyPlayer() {
-  const [mode, setMode] = useState("daily");
+  // Davet bağlantısı (?room=KOD) doğrudan Duel sekmesini açar.
+  const [mode, setMode] = useState(() => (codeFromSearch(globalThis.location?.search) ? "duel" : "daily"));
   const [seed, setSeed] = useState(() => newSeed());
+  if (mode === "duel") {
+    return <DPDuel tabs={(
+      <div className="ax-tabs" role="group" aria-label="Mode">
+        <button type="button" aria-pressed={false} onClick={() => setMode("daily")}>Daily</button>
+        <button type="button" aria-pressed={false} onClick={() => { setSeed(newSeed()); setMode("practice"); }}>Practice</button>
+        <button type="button" aria-pressed onClick={() => setMode("duel")}>Duel</button>
+      </div>
+    )} />;
+  }
   return <Run key={`${mode}-${seed}`} mode={mode} seed={seed} setMode={setMode} setSeed={setSeed} />;
 }
 
@@ -72,7 +84,7 @@ function Run({ mode, seed, setMode, setSeed }) {
 
   // Otomatik tamamlama (150 ms debounce).
   useEffect(() => {
-    if (q.trim().length < 2) return undefined;
+    if (q.trim().length < 1) return undefined;
     let off = false;
     const t = setTimeout(() => {
       arcadeReq("GET", "/daily/players", { params: { q } }).then((r) => { if (!off) { setOpts(r.players.map((p) => p.name)); setHi(-1); } }).catch(() => {});
@@ -80,7 +92,7 @@ function Run({ mode, seed, setMode, setSeed }) {
     return () => { off = true; clearTimeout(t); };
   }, [q]);
 
-  const shown = q.trim().length >= 2 ? opts.filter((n) => !rows.some((r) => r.guess.name === n)) : [];
+  const shown = q.trim().length >= 1 ? opts.filter((n) => !rows.some((r) => r.guess.name === n)) : [];
 
   async function submit(name) {
     const pick = (name || q).trim();
@@ -126,6 +138,7 @@ function Run({ mode, seed, setMode, setSeed }) {
         <div className="ax-tabs" role="group" aria-label="Mode">
           <button type="button" aria-pressed={mode === "daily"} onClick={() => setMode("daily")}>Daily</button>
           <button type="button" aria-pressed={mode === "practice"} onClick={() => { setSeed(newSeed()); setMode("practice"); }}>Practice</button>
+          <button type="button" aria-pressed={false} onClick={() => setMode("duel")}>Duel</button>
         </div>
       </div>
 
@@ -134,6 +147,7 @@ function Run({ mode, seed, setMode, setSeed }) {
       {!done && game && (
         <div className="dp-input">
           <div className="ax-bar"><span>{left} {left === 1 ? "guess" : "guesses"} left</span><span>{rows.length}/{MAX}</span></div>
+          <div className="dp-combo">
           <input ref={inputRef} className="dp-field" value={q} placeholder="Type a player name…" aria-label="Player name" role="combobox"
             aria-expanded={shown.length > 0} aria-controls="dp-list" aria-autocomplete="list" autoComplete="off" autoCapitalize="off"
             onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} disabled={busy} />
@@ -142,6 +156,7 @@ function Run({ mode, seed, setMode, setSeed }) {
               {shown.map((n, i) => <li key={n} role="option" aria-selected={i === hi} className={i === hi ? "on" : ""} onMouseDown={(e) => { e.preventDefault(); submit(n); }}>{n}</li>)}
             </ul>
           )}
+          </div>
           <button type="button" className="ax-btn" disabled={busy || !q.trim()} onClick={() => submit()}>{busy ? "…" : "Guess"}</button>
         </div>
       )}
@@ -153,7 +168,15 @@ function Run({ mode, seed, setMode, setSeed }) {
         </div>
       )}
       {!done && game && (
-        <div className="dp-mystery"><PlayerCard size="sm" interactive={false} hidden player={{}} /><p className="hl-hint">Who is this player-season?</p></div>
+        <div className="dp-mystery">
+          <div><PlayerCard size="sm" interactive={false} hidden player={{}} /><p className="hl-hint">Who is this player-season?</p></div>
+          <ul className="dp-howto" aria-label="How to read the clues">
+            <li><b>Archetype / Modifier</b> — green: same; yellow: in the answer's top three.</li>
+            <li><b>Era</b> — decade of the peak season; arrow points toward the answer.</li>
+            <li><b>Team / Pos</b> — green: same; yellow: a career team / neighboring position.</li>
+            <li><b>Height / Peak</b> — arrows show higher or lower; yellow is within an inch / 3 points.</li>
+          </ul>
+        </div>
       )}
       {rows.length > 0 && <p className="hl-hint">🟩 match · 🟨 close · ⬛ no · ↑ answer is higher · ↓ lower · ⬜ no data for this player</p>}
 

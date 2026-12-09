@@ -3274,6 +3274,9 @@ _CRITICAL_DATA_FILES = [
     "gleague__2025-26__player_scores.parquet",
     "euroleague__2025-26__player_scores.parquet",
     "ncaa__2025-26__player_scores.parquet",
+    "gleague__2026-27__player_scores.parquet",
+    "euroleague__2026-27__player_scores.parquet",
+    "ncaa__2026-27__player_scores.parquet",
 ]
 _missing = []
 for _fname in _CRITICAL_DATA_FILES:

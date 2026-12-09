@@ -23,7 +23,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from config.fantasy_formats import get_format  # noqa: E402
-from src.fantasy_assistant import budget, candidates, llm  # noqa: E402
+from src.fantasy_assistant import budget, candidates, llm, trades  # noqa: E402
 from src.fantasy_assistant.matching import NameIndex, match_rate  # noqa: E402
 from src.fantasy_assistant.pricing import HAIKU, SONNET, usage_tokens, usd_cost  # noqa: E402
 
@@ -134,6 +134,8 @@ def _call_llm(fn, *a):
         return fn(*a)
     except llm.NotConfigured:
         raise HTTPException(503, "assistant not configured")
+    except HTTPException:                       # bütçe kapısı vb. kendi durum koduyla geçsin
+        raise
     except Exception as e:                      # noqa: BLE001 — SDK/ağ hatası; anahtar/ayrıntı sızdırma
         log.warning("llm call failed: %s", llm.describe_error(e))
         raise HTTPException(502, "The assistant is temporarily unavailable. Please try again shortly.")
@@ -426,6 +428,22 @@ class ChatBody(BaseModel):
     history: list[ChatMsg] = Field(default_factory=list, max_length=20)
 
 
+def _cats(scoring: str):
+    """Kategori formatında kategori listesi (ihtiyaç ayarı için); puan formatında None."""
+    fmt = get_format(candidates.format_key(scoring))
+    return list(fmt["categories"]) if fmt.get("kind") == "categories" else None
+
+
+def make_desk(df, lg: dict, teams: list[dict]) -> "trades.TradeDesk":
+    """Sohbet araçları için iki taraflı takas masası (kullanıcının takımı = üyenin my_team_id'si)."""
+    d = candidates._index(df)
+    mine = next((t for t in teams if t["is_mine"]), None)
+    if mine is None:
+        raise HTTPException(409, "Pick which team is yours first (\"This is my team\")")
+    return trades.TradeDesk(df, {t["id"]: [p["player_id"] for p in t["players"] if p["player_id"] in d.index] for t in teams},
+                            {t["id"]: t["name"] for t in teams}, mine["id"], _cats(lg["scoring"]))
+
+
 def build_context(df, lg: dict, teams: list[dict], ideas_fn=None) -> dict:
     """Deterministik bağlam: kadrolar + hazır trade/waiver adayları. Modele giden TEK veri bu."""
     import pandas as pd  # noqa: F401
@@ -452,7 +470,7 @@ def build_context(df, lg: dict, teams: list[dict], ideas_fn=None) -> dict:
         "my_team": {"name": mine["name"], "players": [brief(p) for p in sorted(rosters[mine["id"]], key=lambda p: -float(d.at[p, "VALUE"]))],
                     "unmatched": [p["raw_name"] for p in mine["players"] if p["player_id"] not in d.index]},
         "other_teams": others,
-        "trade_candidates": candidates.trade_candidates(df, rosters, mine["id"], names, ideas),
+        "trade_candidates": candidates.trade_candidates(df, rosters, mine["id"], names, ideas, cats=_cats(lg["scoring"])),
         "waiver_candidates": candidates.waiver_ranking(df, rosters, rosters[mine["id"]]),
     }
 
@@ -480,9 +498,19 @@ def chat(body: ChatBody, user=Depends(get_current_user)):
         lg = _league(conn, body.league_id, user)
         _gate(conn, uid, "chat")
         df = _pool_df(lg["scoring"])
-        ctx = build_context(df, lg, _teams(conn, body.league_id, lg["my_team_id"]), _ideas_fn(df, lg["scoring"]))
+        teams = _teams(conn, body.league_id, lg["my_team_id"])
+        ctx = build_context(df, lg, teams, _ideas_fn(df, lg["scoring"]))
+        desk = make_desk(df, lg, teams)
         client = _call_llm(llm.get_client)
-        answer, resp = _call_llm(llm.chat_answer, client, ctx, body.message.strip(), [m.model_dump() for m in body.history])
-        _bill(conn, uid, "chat", SONNET, resp)
+        calls = {"n": 0}
+
+        def bill(resp):                          # her API yanıtı faturalanır; yalnız İLK çağrı kotadan sayılır (araç turları sayılmaz)
+            _bill(conn, uid, "chat", SONNET, resp, counts=calls["n"] == 0)
+            calls["n"] += 1
+
+        answer = _call_llm(lambda: llm.chat_answer(
+            client, ctx, body.message.strip(), [m.model_dump() for m in body.history],
+            run_tool=lambda n, a: trades.run_tool(desk, n, a), on_response=bill,
+            before_call=lambda: _gate(conn, uid, "chat", quota=False)))      # araç turları da bütçe/günlük sınıra tabi
         return {"answer": answer or "I couldn't put together an answer — please try rephrasing.",
                 "user_quota_left": budget.user_quota_left(conn, uid), "month_spend_pct": budget.month_spend_pct(conn)}
