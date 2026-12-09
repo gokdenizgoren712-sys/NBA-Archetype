@@ -1,6 +1,6 @@
 # Fantasy League Assistant — durum ve plan
 
-Son güncelleme: 2026-12-08 · Dal: `fantasy` · Ayrıntılı notlar: `changelogs/fantasy.md` · Önceki fantasy fazları (projeksiyon, draft,
+Son güncelleme: 2026-12-09 · Dal: `fantasy` · Ayrıntılı notlar: `changelogs/fantasy.md` · Önceki fantasy fazları (projeksiyon, draft,
 canlı skor, simülatör): [`docs/FANTASY_PLAN.md`](../FANTASY_PLAN.md) (ana yol haritasına dokunulmadı).
 
 ## Yapılanlar
@@ -11,11 +11,12 @@ canlı skor, simülatör): [`docs/FANTASY_PLAN.md`](../FANTASY_PLAN.md) (ana yol
 | v2.5.0 | İlk GERÇEK API denemesi (`scripts/fa_live_smoke.py`). **Prompt caching düzeltmesi** (önceden hiç `cache_read` yoktu; lig bağlamı sistem bloğunun sonuna taşındı, canlıda 2. çağrıda 3201 token okuma). Güvenli hata logu (`llm.describe_error`: status + API type/message, anahtar maskeli). `stop_reason` uyarıları. Okunamayan ekran görüntüsü → `422 {code:"unreadable"}` ve kota sayılmaz. |
 | v2.5.1 | **Paylaşılan lig**: üyelik (`fa_league_members`, owner/member), davet linki (12 karakter kod; yenile/iptal), ortak kadrolar ("updated … by X"), "This is my team" ÜYE başına (bir takım tek üyede), kişisel sohbet, üye olmayana 404, owner-only silme. İdempotent migration (`init_db`). Giriş sonrası dönüş: mevcut `?next=` mekanizması (`lib/safeNext.js`) + `?join=KOD`. |
 | `05117be` | Asistan yerleşimi: sol takımlar/üyeler, sağda sabit sohbet paneli (≥1024px); dar ekranda yüzen düğme → tam ekran sheet. |
+| v2.6.3 | **Takas motoru** (`src/fantasy_assistant/trades.py`): iki taraflı değerlendirme, kabul etiketi (likely/possible/long shot/unlikely), lopsided öneriler elenir, `evaluate_trade` / `find_trades` model araçları (tur ≤3). **Tek maç simülatörü** (`python -m src.fantasy.matchup`): B-Ref ORtg/DRtg/Pace + oyuncu projeksiyonu, 50.000 sim ~1 sn, rapor/JSON/Türkçe özet/4 PNG (`docs/matchup/`); takım katmanı backtest Brier 0.216 (yazı-tura 0.250), toplam MAE 14.8 (16.9). |
 
 ## Açık işler
 
-- **Takas kabul edilebilirliği + `evaluate_trade` / `find_trades` araçları** (devam ediyor): iki taraflı değerlendirme, "unlikely" (lopsided)
-  önerilerin elenmesi, kabul etiketi (likely / possible / long shot), serbest takas soruları için model araçları, araç turu ≤3.
+- **Cuma (2026-12-11) NBA Kupa finali**: finalistler belli olunca tek komut — `python -m src.fantasy.matchup --home X --away Y --sims 50000 --neutral --as-of <tarih> --refresh-ratings --out "..." --questionable "..."`; o gün güncel ratings ve sakatlık listesi kontrol edilir.
+- Maç simülatörü: oyuncu katmanı backtest edilemedi (geçmiş maç logu yok); sakatlıkta savunma etkisi modellenmedi; matplotlib yalnız grafikler için elle kurulur.
 - Bilinen eksikler: mobilde yüzen "Ask assistant" düğmesi footer linklerinin bir kısmını örtüyor; mobil klavye (`visualViewport`)
   yalnız emülasyonda denendi, gerçek cihazda denenmedi; `FantasyLeagueAssistant.jsx` eslint `set-state-in-effect` hatası eskiden beri var.
 - Takas eşikleri (STAR_EXP, ihtiyaç çarpanı 0.92–1.10, `ACCEPT_SCALE`, etiket sınırları) sezgisel — gerçek takas sonuçlarına karşı backtest yok.
