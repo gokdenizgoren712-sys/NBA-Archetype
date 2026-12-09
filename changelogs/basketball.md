@@ -11,6 +11,16 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- NCAA (Torvik, 828 oyuncu) ve EuroLeague (237 oyuncu) **2026-27** verisi: `data/ncaa__2026-27__player_scores.parquet`,
+  `data/euroleague__2026-27__player_scores.parquet`. NCAA'da MIN_GP=10 kapısı sezon başında havuzu küçültüyor, sezon
+  ilerledikçe büyür. G-League 2026-27 çekilemedi (stats.nba.com bu ortamdan zaman aşımı; normal sezon Aralık sonunda başlıyor).
+
+### Değişti
+- G-League/NCAA/EuroLeague sayfaları en yeni sezonla açılıyor (eskiden 2025-26'da kalıyordu, `LeaguePlayers.jsx`).
+- `.gitignore`: lig skor dosyaları sezon bağımsız allowlist'te (`data/{lig}__*__player_scores.parquet`); startup kritik
+  dosya listesine 2026-27 eklendi.
+
 ## v2.1.0 — 2026-12-06 (main'e çıktı)
 
 ### Eklendi
