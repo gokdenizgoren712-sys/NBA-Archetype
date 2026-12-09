@@ -18,7 +18,7 @@
  "reward": "TURF",
  "next": {
   "match_id": 5,
-  "starts_at": "2026-12-08T17:24:44Z",
+  "starts_at": "2026-12-10T20:08:37Z",
   "status": "upcoming",
   "home_name": "Arsenal",
   "home_short": "ARS",
@@ -35,7 +35,8 @@
    "stage": "Matchday 1",
    "provider": "fotmob",
    "status": "finished",
-   "starts_at": "2026-11-15T17:24:44Z",
+   "starts_at": "2026-11-17T20:08:37Z",
+   "date_only": false,
    "live_minute": null,
    "live_updated_at": null,
    "home": {
@@ -93,7 +94,7 @@
    "my_spoiler": false,
    "my_visibility": "public",
    "my_rewatch": false,
-   "my_watched_date": "2026-12-06",
+   "my_watched_date": "2026-12-08",
    "my_skin": "ember",
    "my_potm_id": null,
    "my_respect_ids": [],
@@ -116,7 +117,8 @@
    "stage": "Matchday 2",
    "provider": "fotmob",
    "status": "finished",
-   "starts_at": "2026-11-22T17:24:44Z",
+   "starts_at": "2026-11-24T20:08:37Z",
+   "date_only": false,
    "live_minute": null,
    "live_updated_at": null,
    "home": {
@@ -179,7 +181,8 @@
    "stage": "Matchday 3",
    "provider": "fotmob",
    "status": "upcoming",
-   "starts_at": "2026-12-08T17:24:44Z",
+   "starts_at": "2026-12-10T20:08:37Z",
+   "date_only": false,
    "live_minute": null,
    "live_updated_at": null,
    "home": {

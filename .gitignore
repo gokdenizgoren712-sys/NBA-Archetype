@@ -30,6 +30,8 @@ data/*
 # kaynak veri (yayin haklari). Surum kontrolunde durmali ki duzenlenip
 # yeniden ice aktarilabilsin. app.db ve parquet'ler yukaridaki kuralda kalir.
 !data/broadcast/
+# Maç simülatörü takım katmanı backtest çıktısı (src/fantasy/matchup.py --backtest) — sabitleri buradan okur
+!data/matchup_backtest.json
 
 # ── Kritik runtime dosyaları (API için zorunlu) ──────────────────────────────
 !data/2025-26__player_scores.parquet

@@ -591,3 +591,150 @@ def test_legacy_migration_is_idempotent_and_does_not_resurrect(env):
     DB.init_db()
     with DB.get_conn() as c:
         assert c.execute("SELECT my_team_id FROM fa_league_members WHERE league_id=?", (lid,)).fetchone()[0] is None
+
+
+# ── Takas motoru: kabul edilebilirlik + araçlar ─────────────────────────────
+
+from src.fantasy_assistant import trades  # noqa: E402
+
+
+def trade_pool() -> pd.DataFrame:
+    """40 oyunculu havuz + POS_GROUP + iki kategori Z sütunu (BLK/PTS) — ihtiyaç ayarı ve odak testleri için."""
+    n = 40
+    names = ["Nikola Jokić", "Luka Dončić", "Jayson Tatum", "Shai Gilgeous-Alexander", "Kevin Durant", "Anthony Davis", "Devin Booker",
+             "Bam Adebayo", "Tyrese Haliburton", "Jalen Brunson", "Trae Young", "Scoot Henderson"] + [f"Player {i}" for i in range(12, n)]
+    df = pd.DataFrame({"PLAYER_ID": range(1, n + 1), "PLAYER_NAME": names, "TEAM": "XXX", "ELIGIBLE": ["C" if i % 3 == 0 else "PG,SG" for i in range(n)],
+                       "POS_GROUP": ["C" if i % 3 == 0 else "G" for i in range(n)], "ARCHETYPE": "Engine",
+                       "VALUE": [10 - 0.25 * i for i in range(n)], "RANK": range(1, n + 1)})
+    df["Z_BLK"] = [2.0 if i % 3 == 0 else -0.5 for i in range(n)]
+    df["Z_PTS"] = [1.0] * n
+    return df
+
+
+def desk(rosters=None, mine=1, cats=("BLK", "PTS")):
+    df = trade_pool()
+    rosters = rosters or {1: [1, 4, 7, 10, 13, 16, 19], 2: [2, 5, 8, 11, 14, 17, 20], 3: [3, 6, 9, 12, 15, 18, 21]}
+    return trades.TradeDesk(df, rosters, {1: "Mine", 2: "Rival", 3: "Third"}, mine, list(cats))
+
+
+def test_acceptance_labels_and_probability_monotonic():
+    assert trades.acceptance_label(trades.accept_prob(0.2)) == "likely"
+    assert trades.acceptance_label(trades.accept_prob(-0.05)) == "possible"
+    assert trades.acceptance_label(trades.accept_prob(-0.12)) == "long shot"
+    assert trades.acceptance_label(trades.accept_prob(-0.5)) == "unlikely"
+    assert trades.accept_prob(-0.1) < trades.accept_prob(0.0) < trades.accept_prob(0.1)
+
+
+def test_lopsided_trade_is_evaluated_unlikely_and_never_proposed():
+    d = desk()
+    r = d.evaluate(["Jalen Brunson"], ["Luka Dončić"])                  # sıra-10 oyuncu için sıra-2 yıldız: rakip çok kaybeder
+    assert r["my_gain"] > trades.MIN_GAIN and r["partner_gain"] < -0.15
+    assert r["acceptance"] == "unlikely" and "warning" in r
+    cands = d.candidates(50)
+    assert cands and all(c["acceptance"] != "unlikely" and c["my_gain"] >= trades.MIN_GAIN and c["partner_gain"] > -0.2 for c in cands)
+    assert not any(c["give"][0]["name"] == "Jalen Brunson" and len(c["give"]) == 1 and any(p["name"] == "Luka Dončić" for p in c["get"]) for c in cands)
+
+
+def test_evaluate_trade_two_sided_scores_names_and_errors():
+    d = desk()
+    r = d.evaluate(["jalen brunson"], ["kevin durant"], "rival")             # küçük harf + aksansız + takım adı
+    assert {"my_gain", "partner_gain", "accept_prob", "acceptance", "verdict_for_user", "user_weak_categories", "partner_weak_categories"} <= r.keys()
+    assert r["partner"] == "Rival" and r["give"][0]["name"] == "Jalen Brunson" and r["get"][0]["name"] == "Kevin Durant"
+    # eşleşmeyen isim → kullanıcıya sorulacak öneriler
+    e = d.evaluate(["Jalen Brunson"], ["Jokiq"])
+    assert "error" in e and "Nikola Jokić" in e["did_you_mean"]
+    assert "not on the user's team" in d.evaluate(["Luka Dončić"], ["Kevin Durant"])["error"]
+    assert "free agent" in d.evaluate(["Jalen Brunson"], ["Player 30"])["error"]
+    assert "not Third" in d.evaluate(["Jalen Brunson"], ["Luka Dončić"], "third")["error"]
+    assert "one team" in d.evaluate(["Jalen Brunson"], ["Luka Dončić", "Jayson Tatum"])["error"]
+
+
+def test_find_trades_constraints():
+    d = desk()
+    t = d.find(target="Luka Dončić")
+    assert t["trades"] and all(any(p["name"] == "Luka Dončić" for p in x["get"]) for x in t["trades"])
+    assert all(x["acceptance"] != "unlikely" for x in t["trades"])
+    t = d.find(partner_team="Third")
+    assert t["trades"] and {x["partner"] for x in t["trades"]} == {"Third"}
+    t = d.find(give_player="Booker")
+    assert t["trades"] and all(any(p["name"] == "Devin Booker" for p in x["give"]) for x in t["trades"])
+    d = desk({1: [2, 3, 5, 6, 8, 9, 11], 2: [1, 4, 7, 10, 13, 16, 19], 3: [12, 14, 15, 17, 18, 20, 21]})   # C'ler rakipte
+    c = d._enumerate(None, None, None, "C")
+    assert c and all(any("C" in str(p["pos"]).split(",") for p in x["get"]) for x in c)
+    b = d._enumerate(None, None, None, "BLK")                             # kategori odağı: alınanlardan biri BLK'de güçlü (Z≥0.75)
+    assert b and all(any(d.d.at[p["player_id"], "Z_BLK"] >= 0.75 for p in x["get"]) for x in b)
+    assert "error" in d.find(target="Zzzz Qqqq") and "error" in d.find(partner_team="Nope")
+    assert "error" in d.find(target="Luka Dončić")                        # kendi oyuncun hedef olamaz
+    assert "error" in d.find(target="Player 35")                           # serbest oyuncu: takas değil
+
+
+def test_need_adjustment_prefers_weak_category_without_big_swings():
+    d = desk({1: [1, 4, 7, 10, 13, 16, 19], 2: [3, 6, 9, 12, 15, 18, 21], 3: [2, 5, 8, 11, 14, 17, 20]})
+    pid = 3                                                                # C (BLK güçlü)
+    m = [d.mult(k, pid) for k in (1, 2, 3)]
+    assert all(trades.MULT_LO <= x <= trades.MULT_HI for x in m)
+
+
+def test_candidates_shape_includes_both_sides():
+    for x in desk().candidates(10):
+        assert {"my_gain", "partner_gain", "acceptance", "accept_prob", "gain", "give", "get", "partner"} <= x.keys()
+        assert x["gain"] == x["my_gain"]
+
+
+def tool_reply(tid, name, args, u=None):
+    blk = SimpleNamespace(type="tool_use", id=tid, name=name, input=args)
+    return SimpleNamespace(content=[blk], usage=u or usage(i=100, o=20), stop_reason="tool_use")
+
+
+def test_tool_loop_evaluate_trade_then_answer(client, monkeypatch):
+    fake = use(monkeypatch, FakeClient(
+        tool_reply("t1", "evaluate_trade", {"give": ["Nikola Jokic"], "get": ["Luka Doncic"], "partner_team": "Rival"}, usage(i=3000, o=40, cw=2900)),
+        reply({"answer": "That one is a long shot."}, usage(i=3200, o=60, cr=2900))))
+    lid = seeded_league(client)
+    r = client.post("/api/fantasy-assistant/chat", json={"league_id": lid, "message": "Would Rival do Jokic for Doncic?"})
+    assert r.status_code == 200 and r.json()["answer"] == "That one is a long shot."
+    first, second = fake.calls
+    assert [t["name"] for t in first["tools"]] == ["evaluate_trade", "find_trades"] and "tool_choice" not in first
+    msgs = second["messages"]
+    assert msgs[-2]["role"] == "assistant" and msgs[-2]["content"][0]["type"] == "tool_use"
+    tr = msgs[-1]["content"][0]
+    assert tr["type"] == "tool_result" and tr["tool_use_id"] == "t1"
+    res = json.loads(tr["content"])
+    assert res["partner"] == "Rival" and "partner_gain" in res and "acceptance" in res
+    assert first["system"][-1]["cache_control"] == {"type": "ephemeral"} and second["system"] == first["system"]
+    with DB.get_conn() as c:
+        rows = c.execute("SELECT counts, cache_read_tokens FROM llm_usage WHERE kind='chat' ORDER BY id").fetchall()
+        assert [tuple(x) for x in rows] == [(1, 0), (0, 2900)]               # iki çağrı faturalanır, yalnız ilki kota sayar
+    assert r.json()["user_quota_left"]["chat"] == 99
+
+
+def test_tool_loop_is_capped_and_last_call_has_no_tools(client, monkeypatch):
+    calls = [tool_reply(f"t{i}", "find_trades", {"target_player": "Luka Doncic"}) for i in range(5)]
+    fake = use(monkeypatch, FakeClient(*calls[:3], reply({"answer": "done"}, usage(i=10))))
+    lid = seeded_league(client)
+    r = client.post("/api/fantasy-assistant/chat", json={"league_id": lid, "message": "ideas?"})
+    assert r.status_code == 200 and r.json()["answer"] == "done"
+    assert len(fake.calls) == llm.MAX_TOOL_ROUNDS + 1
+    assert fake.calls[-1]["tool_choice"] == {"type": "none"} and all("tool_choice" not in c for c in fake.calls[:-1])
+
+
+def test_tool_loop_stops_on_budget_gate_between_calls(client, monkeypatch):
+    fake = use(monkeypatch, FakeClient(tool_reply("t1", "find_trades", {}), reply({"answer": "x"}, usage(i=10))))
+    lid = seeded_league(client)
+    real = fa.budget.check
+    n = {"c": 0}
+
+    def check(conn, uid, kind, now=None, quota=True):
+        n["c"] += 1
+        return real(conn, uid, kind, now, quota) if n["c"] == 1 else fa.budget.Decision(False, "day_limit", fa.budget.DAY_MSG)
+    monkeypatch.setattr(fa.budget, "check", check)
+    r = client.post("/api/fantasy-assistant/chat", json={"league_id": lid, "message": "ideas?"})
+    assert r.status_code == 429 and r.json()["detail"]["code"] == "day_limit" and len(fake.calls) == 1
+
+
+def test_run_tool_never_raises_and_unknown_tool_errors():
+    d = desk()
+    assert "error" in trades.run_tool(d, "nope", {})
+    assert "error" in trades.run_tool(d, "evaluate_trade", {"give": [], "get": []})
+    assert "error" in trades.run_tool(d, "evaluate_trade", "garbage")
+    assert "trades" in trades.run_tool(d, "find_trades", {"position_or_category": "BLK"})

@@ -7,13 +7,9 @@ yalnız VALUE'dan VOR tabanlı 1×1/2×1 yedek üretici (aynı yıldız primi ma
 
 from __future__ import annotations
 
-from itertools import combinations
-
 import pandas as pd
 
-STAR_EXP = 1.5
-MIN_GAIN = 0.05
-FAIR_SLACK = 1.10        # rakibin gözünde verdiklerimiz alınanın %10 eksiğine kadar "adil"
+from .trades import MIN_GAIN, TradeDesk  # noqa: E402
 
 
 def format_key(scoring: str | None) -> str:
@@ -53,55 +49,14 @@ def waiver_ranking(df: pd.DataFrame, rosters: dict, mine: list[int], limit: int 
     return out
 
 
-def _fallback_trades(d: pd.DataFrame, rosters: dict, mine_key, names: dict, limit: int) -> list[dict]:
-    n_pool = max(1, sum(len(r) for r in rosters.values()))
-    vals = d["VALUE"].sort_values(ascending=False)
-    repl = float(vals.iloc[min(n_pool, len(vals) - 1)])
-    v = (d["VALUE"] - repl).clip(lower=0.0)
-    unit = float(v.sort_values(ascending=False).iloc[min(len(rosters), len(v)) - 1]) or 1.0
-    u = v / unit
-    give_pool = [p for p in sorted((p for p in rosters.get(mine_key, []) if p in d.index), key=lambda p: -u[p])[:8] if u[p] > 0]
-    cands = []
-    for partner, roster in rosters.items():
-        if partner == mine_key:
-            continue
-        get_pool = [p for p in sorted((p for p in roster if p in d.index), key=lambda p: -u[p])[:6] if u[p] > 0]
-        for n_give in (1, 2):
-            for g in combinations(give_pool, n_give):
-                g_lin, g_star = sum(u[p] for p in g), sum(u[p] ** STAR_EXP for p in g)
-                for t in get_pool:
-                    if g_lin * FAIR_SLACK < u[t]:
-                        continue                              # rakip için adil görünmüyor
-                    gain = u[t] ** STAR_EXP - g_star
-                    if gain >= MIN_GAIN:
-                        cands.append((gain, g, t, partner))
-    out, seen = [], set()
-    for gain, g, t, partner in sorted(cands, key=lambda x: -x[0]):
-        key = (frozenset(g), t)
-        if key in seen or any(t == o["_t"] for o in out):
-            continue
-        seen.add(key)
-        out.append({"_t": t, "partner": names.get(partner, str(partner)), "shape": f"{len(g)}x1", "kind": "value",
-                    "gain": round(float(gain), 2), "give": [_brief(d.loc[p]) for p in g], "get": [_brief(d.loc[t])]})
-        if len(out) >= limit:
-            break
-    for o in out:
-        o.pop("_t")
-    return out
-
-
 def trade_candidates(df: pd.DataFrame, rosters: dict, mine_key, names: dict, ideas: dict | None = None,
-                     limit: int = 6) -> list[dict]:
-    """ideas: src.fantasy.trade_ideas.trade_ideas(...) çıktısı (slot anahtarlı) ya da None → VALUE yedeği."""
-    d = _index(df)
+                     limit: int = 6, cats: list[str] | None = None) -> list[dict]:
+    """İki taraflı değerlendirme + kabul filtresi (src/fantasy_assistant/trades.py): rakibin kabul etmeyeceği ("unlikely") takas çıkmaz;
+    her öneride my_gain / partner_gain / acceptance / accept_prob var. ideas: sezon içi trade_ideas çıktısı → aynı filtreden geçer;
+    yoksa ya da hepsi elenirse VALUE tabanlı üretici."""
+    desk = TradeDesk(df, rosters, names, mine_key, cats)
     if ideas and ideas.get("ideas"):
-        out = []
-        for i in ideas["ideas"][:limit]:
-            if not all(p in d.index for p in i["give"] + i["get"]):
-                continue
-            out.append({"partner": names.get(i["partner"], str(i["partner"])), "shape": i["shape"], "kind": i["kind"],
-                        "gain": i["ros_gain"], "give": [_brief(d.loc[p]) for p in i["give"]],
-                        "get": [_brief(d.loc[p]) for p in i["get"]]})
+        out = desk.rescore(ideas["ideas"], limit)
         if out:
             return out
-    return _fallback_trades(d, rosters, mine_key, names, limit)
+    return desk.candidates(limit)

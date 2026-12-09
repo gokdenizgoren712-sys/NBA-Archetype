@@ -14,6 +14,55 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## v2.5.1 — 2026-12-08 (main'e çıktı)
 
+### Eklendi — Tek maç simülatörü (NBA Kupa finali videosu)
+- **`python -m src.fantasy.matchup --home TEAM --away TEAM --sims 50000 --neutral --as-of 2026-12-08 [--out "A,B"] [--questionable "X:0.5"]`**
+  (`src/fantasy/matchup.py`). Takım adı/kısaltma serbest ("BOS", "Boston", "Celtics"). Rapor + JSON + Türkçe özet + 4 PNG →
+  `docs/matchup/<AWAY>@<HOME>_<as-of>/` (`report.md`, `result.json`, `ozet_tr.txt`, grafikler: fark dağılımı, toplam sayı baremleri,
+  kazanma %, oyuncu PRA). 50.000 simülasyon **~1 sn** (tüm komut ~2 sn).
+- **Takım katmanı**: B-Ref ORtg/DRtg/Pace (önbellek `data/2026-27__team_ratings.json`, `--refresh-ratings` ile tek istek; as-of etiketli),
+  lige doğru küçültme, saha avantajı yalnız `--neutral` değilse; fark ~ N, toplam ~ N (σ'lar backtest'ten), uzatma ≈ %6 (ölçülü bant),
+  uzatma puanları. **Oyuncu katmanı**: projeksiyon per-dakika oranları, 10 kişilik rotasyon (240 dk), `--out` / Bernoulli `--questionable`,
+  eksik oyuncunun puan payı takımın beklenen puanını düşürür (yedekler %75'ini geri alır; savunma etkisi modellenmedi), takım puanı
+  oyuncular arasında Gamma ağırlıklarıyla bölüşülür (tutarlı toplam), REB/AST/STL/BLK/3PM negatif binom (world.DISPERSION).
+- **Çıktı**: kazanma %, skor/fark/toplam medyan + P10–P90, toplam (5 barem) ve fark (±2.5…9.5) geçme olasılıkları, uzatma %, her oyuncu için
+  PTS/REB/AST/3PM/PRA medyan + P10–P90 + x.5 barem merdiveni (üst olasılığı), "dikkat edilecek oyuncular" (kazanma korelasyonu × PRA sd ve en oynak).
+- **Backtest** (`--backtest` → `data/matchup_backtest.json`, takım katmanı, son 10 sezon, ~12.000 maç, yalnız maç öncesi sezon-içi sonuçlar):
+  kazanma Brier **0.216** (yazı-tura 0.250, ev-oranı sabiti 0.246), log-loss 0.621 (0.693), kalibrasyon bin'leri ±0.02 içinde;
+  toplam sayı MAE **14.8** (sezon ortalaması 16.9); fark MAE 10.5 (sıfır 11.9). Ölçülen: n0=5, HFA 2.2, σ_fark 13.4, σ_toplam 18.7, ρ≈0.
+  **Oyuncu katmanı backtest EDİLEMEDİ** (geçmiş oyuncu maç logu yok) — dakika/kullanım payları projeksiyondan, gürültülü.
+- Örnek raporlar: `docs/matchup/SAS@BOS_2026-12-08`, `docs/matchup/HOU@BOS_2026-12-08` (bugünkü iki aday; finalistler belli değil —
+  Cuma `--home/--away` ile tek komut). Testler: `tests/test_fantasy_matchup.py` (+10). matplotlib yalnız grafikler için (`pip install matplotlib`).
+
+### Değişti — Asistan takasları: kabul edilebilirlik + serbest takas soruları
+- **Kök neden**: model yalnız önceden hesaplanmış `trade_candidates` görüyordu ve öneriler rakibin kabulünü hesaba katmıyordu.
+- **Yeni takas motoru** (`src/fantasy_assistant/trades.py`, `TradeDesk`): her takas İKİ TARAFIN gözünden değerlendirilir. Birim = VOR
+  (yedek seviyesi gerçek lig boyutuna göre: 12 takım × 13), `STAR_EXP=1.5` yıldız primi HER İKİ taraf için; rakip kendi gözünden
+  kazanır/kaybeder. İhtiyaç ayarı (çarpan 0.92–1.10): kategori formatında takımın kategori toplamları lig içinde sıralanır, zayıf
+  kategoriler daha çok ağırlık alır; puan formatında POS_GROUP (G/F/C) derinliği. Fazla oyuncu alan taraf kadrosunun en zayıfını bırakır.
+  Girilmemiş takımların oyuncuları "serbest" sayılmaz (aksi halde ekleme kazancı şişiyordu).
+- **Kabul**: `p = lojistik(rakip_kazancı/0.05)`; etiket likely (p≥0.5) / possible (≥0.2) / long shot (≥0.05) / unlikely. **unlikely (lopsided)
+  hiçbir öneri listesinde çıkmaz**; sıralama = bizim kazancımız × p. Her öneride `my_gain`, `partner_gain`, `acceptance`, `accept_prob`.
+  Sezon içi `trade_ideas` çıktısı da aynı filtreden geçer (`rescore`). Eşikler sezgisel, backtest edilmedi.
+- **Model araçları** (`llm.chat_answer`): `evaluate_trade(give, get, partner_team?)` (iki taraf skoru + kabul + zayıf kategoriler + bırakma
+  notları; isimler aksan/küçük harf/tek kelime soyad toleranslı, bulunamazsa `did_you_mean` → model kullanıcıya sorar) ve
+  `find_trades(target_player?, partner_team?, give_player?, position_or_category?)` (kısıtlı arama, kabul edilebilir adaylar).
+  Hesap deterministik; model yalnız açıklar. Paylaşılan ligde "ben" = üyenin `my_team_id`'si. Sistem promptu: belirli takas →
+  evaluate_trade, yeni fikir → find_trades, kabul etmeyecek takası önerme, etiketi söyle.
+- **Maliyet**: araç turu en fazla 3 (son çağrı `tool_choice: none`), Sonnet effort low; araçlar + sistem + bağlam önbellek önekinde
+  (canlıda tüm tur çağrılarında cache_read=4126). HER API yanıtı faturalanır; yalnız ilki kotadan sayılır; her ek çağrıdan önce aylık/günlük
+  bütçe kapısı tekrar kontrol edilir (aşılırsa 429). Canlı duman testi (3 takas sorusu): 12 çağrı, ~$0.03, toplam ~$0.05.
+- Testler +10 (kabul filtresi, evaluate iki taraf, find kısıtları, araç döngüsü sahte istemciyle, tur sınırı, faturalama, bütçe kapısı).
+
+### Değişti — League assistant masaüstü/mobil yerleşim
+- **Masaüstü (≥1024px)**: sol = lig/takımlar (ana sütun; kadrolar çok sütunlu ızgara, ekran görüntüsü yükleme, üyeler; kendi içinde
+  kayar), sağ = sohbet paneli (360–460px, sabit; mesaj listesi iç kaydırma, giriş kutusu altta sabit). `.fz` kendi kaydırmasını
+  yaptığı ve `<main>` overflow-hidden olduğu için split sayfa `.fz`'nin kalan yüksekliğini (bar 56px) doldurur; sayfa kesilmez.
+  Sağda boş alan kalmaz; lig yokken de panel görünür ("Create or join a league to start chatting").
+- **Dar ekran (<1024px)**: takımlar tam genişlik; sohbet sağ alttan "Ask assistant" yüzen düğmesi → tam ekran sheet
+  (✕ kapat; `visualViewport` ile klavyeyle giriş kutusu görünür kalır; hedefler ≥44px; sohbet durumu kapanınca kaybolmaz).
+- Lig varken "Add your league" formu "+ Add another league" altına katlandı (takımlar öne çıksın).
+- Giriş yapılmamış / coming soon durumları eski dar tek sütun düzeninde kalır.
+
 ### Eklendi — Davet linkinde giriş sonrası dönüş
 - Mevcut `?next=` mekanizması (Login/Register/GoogleSignIn, `lib/safeNext.js` — yalnız site-içi yol; `//`, `/\`, şema, kontrol
   karakteri reddedilir) kullanıldı, yeni mekanizma yazılmadı. Asistan sayfasındaki "Sign in" artık
