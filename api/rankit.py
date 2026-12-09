@@ -92,14 +92,12 @@ def backfill_rankit_team_logos() -> dict:
                 season = f"{start}/{int(start) + 1}"
                 for league_id in league_ids:
                     try:
-                        response = curl_requests.get(
-                            "https://www.fotmob.com/api/data/leagues",
-                            params={"id": league_id, "season": season},
-                            impersonate="chrome124", timeout=20,
-                        )
-                        if response.status_code != 200:
+                        from src import fetch_fotmob
+                        status_code, data = fetch_fotmob.fetch(
+                            f"leagues?id={league_id}&season={season.replace('/', '%2F')}", 20)
+                        if status_code != 200 or not data:
                             continue
-                        fixtures = ((response.json().get("fixtures") or {}).get("allMatches") or [])
+                        fixtures = ((data.get("fixtures") or {}).get("allMatches") or [])
                     except Exception:
                         continue
                     for match in fixtures:
@@ -881,7 +879,13 @@ def rankit_sync_health():
         totals = conn.execute("""SELECT COUNT(*) matches,
             SUM(status='finished') finished, SUM(status='upcoming') upcoming, SUM(status='live') live
             FROM rankit_matches""").fetchone()
-        return {"providers": out, "catalog": dict(totals)}
+        # Geçmiş tarihli ama hâlâ "upcoming" futbol maçı = sağlayıcı yenilemesi çalışmıyor
+        # işareti (sync_runs ok=1/0 maçla tutmayabilir; katalog tur sonunda bunları kapatır).
+        totals = dict(totals)
+        totals["past_upcoming"] = conn.execute(
+            """SELECT COUNT(*) FROM rankit_matches WHERE provider IS NOT NULL AND status='upcoming'
+               AND COALESCE(date_only,0)=0 AND datetime(starts_at) < datetime('now','-6 hours')""").fetchone()[0]
+        return {"providers": out, "catalog": totals}
 
 
 _ADMIN_SYNC_LOCK = threading.Lock()
