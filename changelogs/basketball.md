@@ -11,6 +11,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- `docs/plans/pbp-veri-katmani.md`: oyun olayı (1996+) + oyuncu/takım maç kaydı (1946+) veri katmanı planı. stats.nba.com bulut ortamından erişilemiyor (ölçüldü), geri doldurma Railway işçisinde.
+
 ## v2.6.3 — 2026-12-09 (main'e çıktı)
 
 ### Eklendi

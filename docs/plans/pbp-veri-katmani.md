@@ -1,0 +1,104 @@
+# Oyun olayı (play-by-play) + oyuncu maç kaydı veri katmanı — plan
+
+Durum: plan (2026-12-11). Başlangıç: 2026-12-12. Sahip: `basketball` oturumu.
+Amaç: NBA Miner tarzı derin istatistikleri (kazanma olasılığı, beşliler/on-off, clutch, asist ağı,
+Heartbreak, Worth Watching?, Myth Lab) KENDİ verimiz ve KENDİ formüllerimizle kurmak. Bir yan
+kazanç da var: Fantasy maç simülatörünün (`src/fantasy/matchup.py`) oyuncu baremleri bugün geçmiş
+maçlarda test edilemiyor, çünkü elimizde geçmiş oyuncu maç kaydı yok. Bu katman o boşluğu kapatır.
+
+Kaynak: stats.nba.com (`nba_api`, mevcut bağımlılık). NBA Miner'ın verisi ya da CSV'leri
+KULLANILMAZ (lisans yok); yalnız aynı ham kaynaktan kendimiz çekeriz.
+
+## 0. Ön koşul: istekler nereden atılacak (en kritik karar)
+
+2026-12-11'de ölçüldü:
+- Bulut oturum ortamından stats.nba.com'a her istek **zaman aşımına düşüyor** (`000`, 31 sn; G-League
+  çekimi 2026-12-08'de de aynı). NBA bulut IP'lerini kesiyor.
+- **Railway sunucusu erişebiliyor**: `nba_season` senkronu her gün başarılı (son: 2026-12-10 21:47, 492 oyuncu).
+
+Karar: geri doldurma (backfill) **Railway'de, `nba_season_sync` gibi ayrı bir arka plan işçisi**
+olarak çalışır, çıktıyı volume'a yazar. Yedek yol: Gökdeniz'in yerel makinesinde aynı betik
+(`python -m src.pbp.backfill`), çıktı sonra volume'a yüklenir. İkisi de aynı kodu kullanır.
+
+## 1. Kapsam: hangi tablo, ne kadar istek
+
+| # | Tablo | Endpoint | Kapsam | İstek sayısı | Not |
+|---|---|---|---|---|---|
+| A | Oyuncu maç kaydı | `leaguegamelog` (P) | 1946-47 → bugün, normal sezon + playoff | ~160 (sezon × tür başına 1) | Fantasy'nin `fetch_player_gamelogs` kalıbı; birkaç dakika |
+| B | Takım maç kaydı | `leaguegamelog` (T) | 1946-47 → bugün | ~160 | Elo / Time Machine / Scorigami için 1983 öncesi eksiği de kapatır |
+| C | Oyun olayları | `playbyplayv3` | 1996-97 → bugün | ~39.000 (maç başına 1) | Asıl yük |
+| D | Rotasyon (kim ne zaman sahada) | `gamerotation` | 1996-97 → bugün | ~39.000 | Beşli/on-off için oyuncu değişikliğini olaylardan çözmekten çok daha güvenilir |
+| E | Hustle kutu skoru | `boxscorehustlev2` | 2016-17 → bugün | ~13.000 | Sonraya bırakılabilir |
+
+Sıra: **A + B (1. gün, dakikalar) → C + D güncel sezondan geriye doğru → E en son.**
+Geriye doğru gitmek önemli: ilk günlerde bile en değerli yıllar (son 5 sezon) hazır olur.
+
+## 2. Hız ve süre tahmini
+
+- İstek arası ~0.8–1.0 sn + rastgele sapma; 429/zaman aşımında üstel geri çekilme (5 → 10 → 20 → 60 sn), art arda 5 hatada işçi 15 dk durur.
+- C + D: ~78.000 istek ≈ 22–30 saat net; gerçekçi tahmin **2–4 gün** (gece yoğun, gündüz yavaş).
+- Gece güncellemesi (backfill bittikten sonra): o günün maçları, ~15 maç × 2 istek, 1 dakikadan kısa.
+
+## 3. Depolama
+
+- Tahmin: ~39.000 maç × ~480 olay ≈ **19 milyon satır**; parquet + zstd ile ~0.5–0.8 GB (ölçülecek).
+  Rotasyon ~1–2 milyon satır, küçük.
+- **Ham olaylar repoya GİRMEZ** (repo şu an 14 MB). Railway volume'da sezon başına bir dosya:
+  `season_data/pbp/{season}__pbp.parquet`, `season_data/pbp/{season}__rotation.parquet`.
+- Repoya yalnız küçük türetilmiş tablolar girer (sezon başına MB'lar): beşli dönemleri (stint), oyuncu maç kaydı, kazanma olasılığı model katsayıları.
+- **Önce volume'un boyutu ve boşluğu ölçülür** (Railway panelinden ya da `/api/admin` sağlık ucuna disk kullanımı eklenerek). Yetmezse: ham olayları sezon bazında türetip sadece türetilmiş tabloyu tutmak (ham dosya silinir, gerekirse yeniden çekilir).
+
+## 4. Kod yapısı (yeni `src/pbp/` paketi)
+
+- `src/pbp/fetch.py` — tek maç / tek sezon çekme, önbellek kontrolü (dosya varsa çekmez), şema doğrulama
+  (beklenen sütun düşerse hata, sessiz boş dosya yok).
+- `src/pbp/backfill.py` — sıra yöneticisi: hangi maçlar eksik → çek → sezon dosyasına ekle. **Kaldığı yerden devam eder**:
+  ilerleme `season_data/pbp/_progress.json` + SQLite tablosu `pbp_backfill` (game_id, durum, deneme, hata, zaman).
+  CLI: `python -m src.pbp.backfill --from 2026-27 --to 1996-97 --tables pbp,rotation [--dry-run] [--limit N]`.
+- `api/pbp_sync.py` — Railway işçisi (nba_season_sync kalıbı): açılıştan 5 dk sonra başlar, tek kilit, yalnız
+  `PBP_BACKFILL=1` ortam değişkeni açıksa çalışır (istemeden başlamasın). Gece modunda o günün maçlarını ekler.
+- `/api/sync-health` → `pbp` bölümü: tamamlanan maç / toplam, sezon bazında yüzde, son hata, tahmini bitiş.
+- `/api/admin/pbp/start|pause` — elle başlat/durdur.
+- `src/pbp/derive.py` — türetilmiş tablolar (bkz. §6).
+
+## 5. Doğrulama (her aşamada)
+
+- **Mutabakat**: her maçta olaylardan toplanan PTS/FGA/REB = kutu skoru (tablo A). Uymayan maç `pbp_backfill`'e
+  `mismatch` olarak düşer, sayısı sync-health'te görünür. Hedef: maçların ≥%99'u birebir.
+- **Rotasyon kontrolü**: her an sahada takım başına tam 5 oyuncu; oyuncu dakikaları kutu skoru dakikasıyla ±1 dk.
+- **Kapsam raporu**: sezon başına beklenen maç sayısı (takvimden) vs çekilen. Eksikler listelenir.
+- Testler: `tests/test_pbp_*.py` — sahte endpoint yanıtlarıyla çekme/devam etme/şema/mutabakat; canlıya bağlı test yok.
+
+## 6. Bu katmanın açtığı işler (sonraki adımlar, sırayla)
+
+1. **Fantasy simülatörü oyuncu katmanı backtest'i** (tablo A yeter, 1. günden sonra yapılabilir): dakika/kullanım
+   payları ve barem olasılıkları geçmiş maçlarda kalibre edilir. Kupa finali gibi videolar için oyuncu baremlerini
+   de "test edildi" diye sunabiliriz.
+2. **Elo 1946+ / Time Machine / Scorigami** (tablo B).
+3. **Kazanma olasılığı modeli** (C): durum = fark, kalan süre, top kimde, periyot; lojistik/GBM, walk-forward sezon
+   doğrulaması (Brier, kalibrasyon). Bu model RankIt'in "Worth Watching?" puanını ve Heartbreak'i besler.
+4. **Beşliler, on/off, clutch, kapatan beşli** (C + D).
+5. **Arketip katmanı**: her şey arketipten geçer ("clutch'ta hangi arketip", "asist ağında Hub → Rim Runner").
+   Bu, NBA Miner'dan ayrıştığımız yer.
+6. Asist ağı / Rivalries / Signature Moves / Myth Lab.
+
+## 7. Riskler
+
+| Risk | Etki | Önlem |
+|---|---|---|
+| stats.nba.com Railway IP'sini de yavaşlatır/keser | Backfill durur, gece senkronu da etkilenebilir | Düşük hız, geri çekilme, gündüz duraklatma seçeneği; `nba_season` senkronuyla aynı anda çalışmasın (kilit); yedek yol yerel makine |
+| Volume dolar | Site sezon verisi yazamaz | Önce boyut ölçümü; ham dosya türetildikten sonra silinebilir; sync-health'e disk kullanımı |
+| 1996–2000 olaylarında eksik/hatalı alanlar | Mutabakat düşer | Mutabakat raporu; o yıllar türetilmiş istatistiklerde işaretlenir |
+| Endpoint şeması değişir | Sessiz boş veri | Şema doğrulaması + sync-health kırmızı |
+| Kullanım sınırı (%97 kuralı) | Geliştirme durur | Backfill sunucuda kendi başına sürer; Claude yalnız kod + kontrol yapar |
+
+## 8. Yarın (2026-12-12) yapılacaklar — ilk gün
+
+1. Railway volume boyutu/boşluğu öğrenilir (Gökdeniz panelden bakar ya da sağlık ucuna disk kullanımı eklenir).
+2. `src/pbp/fetch.py` + `backfill.py` + testler (sahte yanıtlarla); tablo A + B kodu (Fantasy kalıbı).
+3. `api/pbp_sync.py` işçisi `PBP_BACKFILL` bayrağıyla kapalı olarak main'e çıkar; deploy sonrası bayrak açılır,
+   önce `--limit 50` ile bir deneme (hız, dosya boyutu, mutabakat ölçülür).
+4. Ölçümler bu dosyaya yazılır, tahminler (süre, boyut) güncellenir; sonra tam backfill başlar.
+
+Kabul: A + B tüm sezonlar volume'da ve mutabakatta; C + D için son sezonun ilk 50 maçı mutabakattan geçmiş;
+sync-health ilerlemeyi gösteriyor; testler yeşil.
