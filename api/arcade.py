@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.arcade import cards as bg_cards  # noqa: E402
 from src.arcade import chemistry as ch  # noqa: E402
 from src.arcade import deal as dl  # noqa: E402
 from src.arcade import daily_player as dpl  # noqa: E402
@@ -186,6 +187,33 @@ def _rank(conn, game: str, mode: str, day: Optional[str], score: float) -> dict:
                           (*args, score)).fetchone()[0]
     total = conn.execute(f"SELECT COUNT(DISTINCT user_id) FROM arcade_runs WHERE {where}", args).fetchone()[0]
     return {"place": int(better) + 1, "of": int(total)}
+
+
+# ── Big Games kartları (G0a) ───────────────────────────────────────────────────
+
+@router.get("/cards")
+def cards_list(season: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}$"),
+               rarity: Optional[str] = Query(None), class_group: Optional[str] = Query(None),
+               limit: int = Query(100, ge=1, le=500)):
+    """Sezonun oyuncu kartları (overall persantiline göre azalan). Sezon verilmezse güncel NBA sezonu."""
+    season = season or season_data.current_season()
+    if rarity is not None and rarity not in bg_cards.RARITY_NAMES:
+        raise HTTPException(422, f"Unknown rarity '{rarity}'")
+    if class_group is not None and class_group not in bg_cards.CLASS_GROUPS:
+        raise HTTPException(422, f"Unknown class_group '{class_group}'")
+    allc = bg_cards.build_cards(season)
+    if not allc:
+        raise HTTPException(404, f"No cards for season '{season}'")
+    rows = [c for c in allc if (rarity is None or c["rarity"] == rarity) and (class_group is None or c["class_group"] == class_group)]
+    return {"season": season, "total": len(rows), "cards": rows[:limit]}
+
+
+@router.get("/cards/{card_id}")
+def card_get(card_id: str):
+    c = bg_cards.card_by_id(card_id)
+    if c is None:
+        raise HTTPException(404, "Card not found")
+    return c
 
 
 @router.get("/status")
