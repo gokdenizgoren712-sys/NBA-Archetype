@@ -91,10 +91,16 @@ def test_tarihsel_takas_tekrari_tek_kart():
 
 
 def test_maas_overall_ile_monoton():
+    # G0c: maaş = overall pct ⊕ oyun-içi değer pct harmanı → overall ile güçlü ama tam olmayan sıra ilişkisi
     cs = C.make_cards(synth(), "2020-21", False)
-    by = sorted(cs, key=lambda c: c["overall_pct"])
-    sal = [c["salary"] for c in by]
-    assert sal == sorted(sal) and min(sal) >= 4 and max(sal) <= 30
+    sal = [c["salary"] for c in cs]
+    assert min(sal) >= 4 and max(sal) <= 30
+    xs = [i / 100 for i in range(101)]
+    ys = [C.salary_for(x) for x in xs]
+    assert ys == sorted(ys) and ys[0] == 4 and ys[-1] == 30
+    import pandas as pd
+    df = pd.DataFrame(cs)
+    assert df["salary"].corr(df["overall_pct"], method="spearman") > 0.6
 
 
 def test_deterministik():

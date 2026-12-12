@@ -112,9 +112,18 @@ def _salary_ref() -> np.ndarray:
     return np.sort(df["overall_score"].dropna().to_numpy(dtype=float))
 
 
+# Düello/Roguelike maaş çapaları (overall persantili → maaş). salary.js costOf eğrisi 2025-26'da kartların ~%60'ını
+# taban maaşa (4) yığıyor; deste maaş tavanı altında Efsane kartları kalan 9 slotu "bedava" iyi kartlarla
+# doldurabiliyordu (G0c: sinerji-kör Efsane destesi uyumlu Rotasyon destesini %99 yeniyordu, hedef ≤%65).
+# Uçlar costOf ile aynı (4..30); aralar nadirlik bantlarını fiyatlar. Denge testi (-m balance) ölçer.
+SALARY_OVR_W = 0.5          # maaş = bu ağırlıkla overall pct + kalanı oyun-içi değer pct
+SALARY_ANCHORS = ((0.0, 4.0), (0.50, 6.0), (0.80, 11.0), (0.95, 19.0), (0.99, 27.0), (1.0, 30.0))
+
+
 def salary_for(overall_pct: float) -> int:
-    """overall persantili → referans dağılımdaki karşılığı (quantile eşleme) → costOf. Persantilde monoton."""
-    return cost_of_overall(float(np.quantile(_salary_ref(), float(np.clip(overall_pct, 0.0, 1.0)))))
+    """overall persantili → maaş (SALARY_ANCHORS doğrusal ara değer). Persantilde monoton, dönemden bağımsız."""
+    xs, ys = zip(*SALARY_ANCHORS)
+    return int(round(float(np.interp(float(np.clip(overall_pct, 0.0, 1.0)), xs, ys))))
 
 
 def _chem_raw(row_scores: dict) -> float:
@@ -123,6 +132,53 @@ def _chem_raw(row_scores: dict) -> float:
     w = np.array([max(row_scores[n], 1e-6) for n in top])
     v = np.array([np.sort(AFFINITY_MATRIX.loc[n].to_numpy(dtype=float))[-3:].mean() for n in top])
     return float((w * v).sum() / w.sum())
+
+
+# ── Tarihsel OBPM/DBPM ayrımı ───────────────────────────────────────────────────
+# historical__labeled yalnız BPM taşır; HÜC ve SAV ikisi de BPM'den gelince statüler %85 korelasyonlu oluyordu
+# (modern %28–39) → tarihsel "iki yönlü" kartlar destelerde dengeyi bozuyordu (G0c). Çözüm: OBPM'i modern sezonlardan
+# öğrenilen doğrusal modelle tahmin et (BPM + 36 dakikalık kutu istatistikleri; R²≈0.94), DBPM = BPM − OBPM.
+_OBPM_FEATS = ("PTS", "AST", "REB", "STL", "BLK", "FGA", "FG3A", "FTA")
+
+
+def _obpm_X(df: pd.DataFrame) -> np.ndarray:
+    m = pd.to_numeric(df["MIN"], errors="coerce").clip(lower=1).fillna(1)
+    cols = [pd.to_numeric(df["BPM"], errors="coerce").fillna(0)]
+    cols += [pd.to_numeric(df.get(c, 0), errors="coerce").fillna(0) / m * 36 for c in _OBPM_FEATS]
+    cols += [pd.to_numeric(df.get("FG_PCT", 0.45), errors="coerce").fillna(0.45), np.ones(len(df))]
+    return np.column_stack(cols)
+
+
+@lru_cache(maxsize=1)
+def _obpm_coef() -> np.ndarray | None:
+    """Modern sezonlardan (OBPM/DBPM gerçek) OBPM ~ BPM + kutu istatistikleri en küçük kareler katsayıları."""
+    from api import season_data
+    frames = []
+    for s in season_data.scored_seasons():
+        try:
+            d = _read_modern(s)
+        except Exception:
+            d = None
+        if d is not None and {"OBPM", "BPM", "MIN"} <= set(d.columns):
+            frames.append(d)
+    if not frames:
+        return None
+    d = pd.concat(frames)
+    d = d[d["OBPM"].notna() & d["BPM"].notna() & (pd.to_numeric(d["MIN"], errors="coerce") > 5)]
+    if len(d) < 200:
+        return None
+    coef, *_ = np.linalg.lstsq(_obpm_X(d), d["OBPM"].to_numpy(dtype=float), rcond=None)
+    return coef
+
+
+def split_bpm(df: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
+    """Tarihsel satırlar için (OBPM, DBPM) tahmini. Model yoksa (temiz kurulum) ikisi de BPM."""
+    bpm = pd.to_numeric(df.get("BPM"), errors="coerce")
+    coef = _obpm_coef()
+    if coef is None or bpm.isna().all() or "MIN" not in df:
+        return bpm, bpm
+    ob = pd.Series(_obpm_X(df) @ coef, index=df.index).where(bpm.notna())
+    return ob, bpm - ob
 
 
 # ── Okuma ────────────────────────────────────────────────────────────────────────
@@ -185,8 +241,7 @@ def make_cards(df: pd.DataFrame, season: str, historical: bool) -> list[dict]:
     chem_raw = nouns_m.apply(lambda r: _chem_raw({n: r[f"score_{n}"] for n in NOUNS}), axis=1)
 
     if historical:
-        bpm = pd.to_numeric(df.get("BPM"), errors="coerce")
-        obpm = dbpm = bpm
+        obpm, dbpm = split_bpm(df)
     else:
         obpm = pd.to_numeric(df["OBPM"], errors="coerce")
         dbpm = pd.to_numeric(df["DBPM"], errors="coerce")
@@ -209,6 +264,12 @@ def make_cards(df: pd.DataFrame, season: str, historical: bool) -> list[dict]:
     else:
         ovr_f = comp  # örneklem çok küçük: bileşik persantili kullan
     p_ovr = pct(ovr_f)
+
+    # Maaş girdisi: overall persantili ile oyun-içi değerin (HÜC+SAV) persantili harmanı. Salt overall'dan fiyatlanınca
+    # bazı arketipler (ör. Initiator) oyunda değerinin üstünde, bazıları altında fiyatlanıyor ve sınıf dengesi
+    # kayıyordu (G0c). Nadirlik yine yalnız overall'dan.
+    p_val = pct(p_off.fillna(0) + p_def.fillna(0))
+    p_sal = SALARY_OVR_W * p_ovr + (1 - SALARY_OVR_W) * p_val
 
     mod_cols = [m for m in MODIFIERS if f"score_{m}" in df] if not historical else []
     mod_pct = {m: pct(pd.to_numeric(df[f"score_{m}"], errors="coerce")) for m in mod_cols}
@@ -255,7 +316,7 @@ def make_cards(df: pd.DataFrame, season: str, historical: bool) -> list[dict]:
             "rarity": rname,
             "overall_pct": round(float(p_ovr[i]), 4),
             "badges": badges,
-            "salary": salary_for(float(p_ovr[i])),
+            "salary": salary_for(float(p_sal[i])),
             "estimated": bool(historical),
         })
     cards.sort(key=lambda c: (-c["overall_pct"], c["name"]))
