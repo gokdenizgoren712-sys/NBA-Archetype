@@ -2,7 +2,9 @@
 """Games / M0 oda altyapısı: durum makinesi (sahte saatle), kapasite, hazır/başlat kuralları, yeniden bağlanma, host devri,
 hız sınırı, boşta temizlik; WebSocket üzerinden gizli bilginin erken sızmaması."""
 
+import signal
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -230,11 +232,44 @@ def test_idle_cleanup_and_room_cap(env, monkeypatch):
 
 # ── WebSocket (TestClient) ──────────────────────────────────────────────────
 
+WS_TEST_TIMEOUT = 30    # sn — takılan bir WS testi asılı kalmasın, düşsün (pytest-timeout bağımlılığı yok)
+
+
+@pytest.fixture(autouse=True)
+def _ws_watchdog():
+    """Starlette TestClient WS receive() zaman aşımsız bloklar; SIGALRM ana iş parçacığındaki
+    bloklayan bekleyişi keser. Tekrarlayan zamanlayıcı, `with` çıkışında da takılırsa tekrar vurur."""
+    if not hasattr(signal, "SIGALRM") or threading.current_thread() is not threading.main_thread():
+        yield
+        return
+
+    def boom(signum, frame):
+        raise TimeoutError(f"WS testi {WS_TEST_TIMEOUT} sn içinde bitmedi (takıldı)")
+
+    old = signal.signal(signal.SIGALRM, boom)
+    signal.setitimer(signal.ITIMER_REAL, WS_TEST_TIMEOUT, 5)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, old)
+
+def _shared_client(app, request):
+    """Testin süresince tek olay döngüsü (bkz. client fixture notu)."""
+    c = TestClient(app)
+    c.__enter__()
+    request.addfinalizer(lambda: c.__exit__(None, None, None))
+    return c
+
+
 @pytest.fixture()
 def client(env):
     app = FastAPI()
     app.include_router(AR.router)
-    return TestClient(app)
+    # `with` ŞART: bağlamsız TestClient her WS/istek için ayrı olay döngüsü açar; iki WS arasındaki yayın döngüler-arası kalır
+    # ve alıcı uyanmayabilir (tam suitte aralıklı takılma buydu). Tek paylaşımlı döngü = üretimdeki gibi.
+    with TestClient(app) as c:
+        yield c
 
 
 def recv_state(ws):
@@ -301,14 +336,44 @@ def test_rest_errors_and_create_limit(client):
     assert codes[:AR.CREATE_LIMIT] == [200] * AR.CREATE_LIMIT and codes[-1] == 429
 
 
-def test_ws_unaffected_by_http_rate_limit(env, monkeypatch):
+def test_ws_unaffected_by_http_rate_limit(env, monkeypatch, request):
     """/api HTTP hız sınırı (api.main middleware'i) WebSocket'e uygulanmaz."""
     import api.main as main
     mgr, _ = env
     room, host = mgr.create("chemistry-draft", "Host")
-    c = TestClient(main.app)
+    c = _shared_client(main.app, request)
     for _ in range(main.RL_LIMIT + 5):
         c.get("/api/health")
     assert c.get("/api/health").status_code == 429
     with c.websocket_connect(f"/api/arcade/ws/{room.code}?token={host.token}") as ws:
         assert recv_state(ws)["state"] == "lobby"
+
+
+@pytest.mark.skipif(not hasattr(signal, "SIGALRM"), reason="SIGALRM yok")
+def test_ws_watchdog_breaks_a_stuck_receive(client):
+    """Mesaj gelmeyecek bir receive() sonsuza dek beklemez: zamanlayıcı TimeoutError ile düşürür."""
+    r = client.post("/api/arcade/rooms", json={"game": "chemistry-draft", "nickname": "Host"}).json()
+    with pytest.raises(TimeoutError):
+        with client.websocket_connect(f"/api/arcade/ws/{r['code']}?token={r['token']}") as ws:
+            recv_state(ws)                              # lobi durumu
+            signal.setitimer(signal.ITIMER_REAL, 1, 5)  # test için kısa süre
+            ws.receive_json()                           # artık mesaj yok → bloklar → zamanlayıcı keser
+
+
+def test_silent_heartbeat_client_is_marked_offline_without_waiting_for_tcp(env):
+    """Kısa kopmada rozet için: kalp atışı (ping) atan ama susan oyuncu STALE_SECONDS sonra bağlantısız görünür; ping atmayanlar etkilenmez."""
+    mgr, clock = env
+    room, (host, guest) = lobby(mgr, 2)
+    mgr.handle(room, host, {"t": "ping"})
+    mgr.handle(room, guest, {"t": "ping"})
+    clock.t += rm.STALE_SECONDS - 1
+    mgr.handle(room, host, {"t": "ping"})                    # host canlı, guest sustu
+    clock.t += 2
+    assert room.code in mgr.tick() and host.connected and not guest.connected
+    assert mgr.view(room, host)["players"][1]["connected"] is False
+    mgr.set_connected(room, guest, True)                     # geri döndü (api: ilk mesajda)
+    assert guest.connected
+    plain_room, (a, b) = lobby(mgr, 2)                       # hiç ping atmayan istemci bayatlamaz (eski istemci/test)
+    clock.t += rm.STALE_SECONDS * 3
+    mgr.tick()
+    assert a.connected and b.connected

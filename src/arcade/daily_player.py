@@ -60,8 +60,30 @@ def _num(v):
     return None if v is None or pd.isna(v) else round(float(v), 1)
 
 
-def build_records(frames: list[pd.DataFrame]) -> dict[str, dict]:
-    """frames: SEASON sütunlu tablolar; AYNI (oyuncu, sezon) için ÖNCEKİ çerçeve kazanır (zengin sezon dosyaları önce)."""
+def _height_lookup(heights: pd.DataFrame | None) -> dict[str, list[tuple[int, int, float]]]:
+    """B-Ref oyuncu dizini (bkz. src/fetch_bref_heights.py) → {fold(ad): [(ilk_yıl, son_yıl, boy_inç)]}. Aynı ad birden çok oyuncuya
+    ait olabilir; sezon yılı aralığa düşen tek aday seçilir."""
+    out: dict[str, list[tuple[int, int, float]]] = {}
+    if heights is None or heights.empty:
+        return out
+    for n, a, b, h in zip(heights["fold"], heights["from_year"], heights["to_year"], heights["height_in"]):
+        if pd.notna(h):
+            out.setdefault(n, []).append((int(a), int(b), float(h)))
+    return out
+
+
+def _lookup_height(table: dict, name: str, season: str) -> float | None:
+    cands = table.get(fold(name))
+    if not cands:
+        return None
+    end_year = int(str(season)[:4]) + 1                     # "1996-97" → B-Ref sezon yılı 1997
+    hit = {h for a, b, h in cands if a <= end_year <= b}
+    return next(iter(hit)) if len(hit) == 1 else None      # belirsizse (aynı adlı iki oyuncu) boy uydurma
+
+
+def build_records(frames: list[pd.DataFrame], heights: pd.DataFrame | None = None) -> dict[str, dict]:
+    """frames: SEASON sütunlu tablolar; AYNI (oyuncu, sezon) için ÖNCEKİ çerçeve kazanır (zengin sezon dosyaları önce).
+    heights: tarihsel (2013 öncesi) oyuncuların boyu için B-Ref dizini; sezon dosyasındaki boy her zaman önceliklidir."""
     parts = []
     for f in frames:
         keep = [c for c in ["PLAYER_NAME", "SEASON", "TEAM_ABBREVIATION", "POSITION", "GP", "MIN", "AST", "REB", "PTS", "overall_score",
@@ -74,6 +96,7 @@ def build_records(frames: list[pd.DataFrame]) -> dict[str, dict]:
     if "PLAYER_HEIGHT_INCHES" in d:
         h = d.dropna(subset=["PLAYER_HEIGHT_INCHES"]).sort_values("SEASON")
         height = {n: float(v) for n, v in zip(h["PLAYER_NAME"], h["PLAYER_HEIGHT_INCHES"])}
+    hl_table = _height_lookup(heights)
     ok = d[(d["GP"] >= MIN_GP) & (d["MIN"] >= MIN_MPG) & ~d["TEAM_ABBREVIATION"].isin(MULTI_TEAM)].copy()
     ok["_top"] = ok["overall_score"] >= ok.groupby("SEASON")["overall_score"].transform(lambda s: s.quantile(1 - TOP_FRAC))
     out: dict[str, dict] = {}
@@ -90,7 +113,7 @@ def build_records(frames: list[pd.DataFrame]) -> dict[str, dict]:
             "teams": sorted(set(g["TEAM_ABBREVIATION"])), "pos": peak["POS5"] if peak["POS5"] in POS_ORDER else None,
             "arch": peak["primary_arch"], "arch_top3": top3, "mod": mtop[0] if mtop else None, "mod_top3": mtop,
             "decade": _decade(peak["SEASON"]), "peak": int(round(float(peak["overall_score"]) * 100)),
-            "height": height.get(name), "seasons": int(len(g)),
+            "height": height.get(name) if name in height else _lookup_height(hl_table, name, peak["SEASON"]), "seasons": int(len(g)),
             "gp": int(peak["GP"]), "pts": _num(peak.get("PTS")), "reb": _num(peak.get("REB")), "ast": _num(peak.get("AST")),
             "overall": round(float(peak["overall_score"]), 3),
             "recognizable": bool(len(g) >= MIN_SEASONS and (g["_top"] & (g["overall_score"] >= MIN_PEAK)).any()),

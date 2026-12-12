@@ -220,7 +220,7 @@ def test_api_token_integrity_and_validation(api):
     assert guess(c, t1, wrong_names(rs, answer)[0]).status_code == 422     # aynı oyuncu iki kez
     p = start(c, mode="practice", seed="abcdef12")
     assert guess(c, p["token"], "José Álvarez").status_code == 409         # farklı oyun anahtarı (daily mode, practice token)
-    assert guess(c, tok, "jose alvarez").status_code == 200                # aksansız eşleşme
+    assert guess(c, start(c)["token"], "jose alvarez").status_code == 200  # aksansız eşleşme (yeni token; eskisi yanmış olurdu)
 
 
 def test_api_daily_saves_once_and_status_replays(api):
@@ -254,3 +254,82 @@ def test_api_practice_and_leaderboard(api):
     lb = c.get("/api/arcade/leaderboard", params={"game": "daily-player"}).json()
     assert lb["mode"] == "practice" and lb["entries"] == [{"rank": 1, "username": "deniz", "score": 8}]
     assert c.get("/api/arcade/leaderboard", params={"game": "daily-player", "mode": "endless"}).status_code == 422
+
+
+def test_api_token_is_single_use_replay_is_rejected(api):
+    """N1: eski token tekrar gönderilip fazladan tahmin alınamaz; başarısız (geçersiz) tahmin token'ı yakmaz."""
+    c, _, rs = api
+    answer = dp.pick_answer(rs, common.day_key())
+    wrong = wrong_names(rs, answer)
+    t0 = start(c)["token"]
+    assert guess(c, t0, "Nobody Here").status_code == 422                 # bilinmeyen oyuncu: token yanmaz
+    r1 = guess(c, t0, wrong[0])
+    assert r1.status_code == 200
+    assert guess(c, t0, wrong[1]).status_code == 409                      # aynı token ikinci kez → 4xx
+    assert guess(c, t0, wrong[0]).status_code in (409, 422)
+    t1 = r1.json()["token"]
+    assert t1 != t0 and guess(c, t1, wrong[1]).status_code == 200         # yeni token çalışır
+    assert guess(c, t1, wrong[2]).status_code == 409
+
+
+def test_api_legacy_token_without_nonce_is_accepted_once_then_upgraded(api):
+    c, _, rs = api
+    answer = dp.pick_answer(rs, common.day_key())
+    legacy = AR._sign({"k": common.day_key(), "g": []})
+    r = guess(c, legacy, wrong_names(rs, answer)[0])
+    assert r.status_code == 200
+    nxt = r.json()["token"]
+    assert guess(c, nxt, wrong_names(rs, answer)[1]).status_code == 200
+    assert guess(c, nxt, wrong_names(rs, answer)[2]).status_code == 409
+
+
+def test_api_expired_nonces_are_cleaned_up(api):
+    c, _, rs = api
+    with DB.get_conn() as conn:
+        conn.execute("INSERT INTO dp_nonces(nonce, created_at) VALUES('old', datetime('now','-3 days'))")
+    start(c)
+    with DB.get_conn() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM dp_nonces WHERE nonce='old'").fetchone()[0] == 0
+
+
+# ── Tarihsel boy (B-Ref oyuncu dizini) ──────────────────────────────────────
+
+def _heights(rows):
+    return pd.DataFrame([{"name": n, "fold": dp.fold(n), "from_year": a, "to_year": b, "height_in": h} for n, a, b, h in rows])
+
+
+def test_height_filled_from_bref_index_by_career_years_and_never_overrides_sezon_dosyasi():
+    f = frame(3).drop(columns=["PLAYER_HEIGHT_INCHES"], errors="ignore")
+    peak = {n: g.sort_values("overall_score", ascending=False).iloc[0]["SEASON"] for n, g in f.groupby("PLAYER_NAME")}
+    y = {n: int(s[:4]) + 1 for n, s in peak.items()}
+    idx = _heights([("Test Player 0", y["Test Player 0"] - 3, y["Test Player 0"] + 3, 79.0),
+                    ("Test Player 1", 1950, 1960, 70.0)])                               # kariyer aralığı dışında → bağlanmaz
+    r = dp.build_records([f], idx)
+    assert r["Test Player 0"]["height"] == 79.0 and r["Test Player 1"]["height"] is None and r["Test Player 2"]["height"] is None
+    rich = f.assign(PLAYER_HEIGHT_INCHES=[70.0] * len(f))
+    assert dp.build_records([rich], idx)["Test Player 0"]["height"] == 70.0              # sezon dosyasındaki boy öncelikli
+
+
+def test_height_ambiguous_same_name_is_left_empty():
+    f = frame(2)
+    f = f.drop(columns=["PLAYER_HEIGHT_INCHES"], errors="ignore")
+    idx = _heights([("Test Player 0", 1980, 2030, 75.0), ("Test Player 0", 1980, 2030, 80.0)])   # aynı ad, iki farklı boy, ikisi de uyuyor
+    assert dp.build_records([f], idx)["Test Player 0"]["height"] is None
+
+
+def test_height_lookup_is_accent_insensitive():
+    f = frame(2).drop(columns=["PLAYER_HEIGHT_INCHES"], errors="ignore")
+    f["PLAYER_NAME"] = f["PLAYER_NAME"].replace({"Test Player 0": "Nikola Jokić"})
+    idx = _heights([("Nikola Jokic", 1980, 2030, 83.0)])
+    assert dp.build_records([f], idx)["Nikola Jokić"]["height"] == 83.0
+
+
+def test_parse_bref_index_rows():
+    from src import fetch_bref_heights as fb
+    html = """<table id="players"><tbody>
+      <tr><th>Kareem Abdul-Jabbar*</th><td>1970</td><td>1989</td><td>C</td><td>7-2</td><td>225</td><td>April 16, 1947</td><td>UCLA</td></tr>
+      <tr><th>No Height</th><td>1990</td><td>1991</td><td>G</td><td></td><td></td><td></td><td></td></tr></tbody></table>"""
+    rows = fb.parse_index(html)
+    assert rows[0]["name"] == "Kareem Abdul-Jabbar" and rows[0]["height_in"] == 86.0 and rows[0]["to_year"] == 1989
+    assert rows[1]["height_in"] is None
+    assert fb.parse_height("6-10") == 82.0 and fb.parse_height("x") is None

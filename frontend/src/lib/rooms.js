@@ -4,7 +4,8 @@ import { arcadeReq } from "./arcade.js";
 
 const LS = "pa_room_v1";
 export const NICK_KEY = "pa_room_nick";
-export const RECONNECT_WINDOW_MS = 60000;
+export const RECONNECT_WINDOW_MS = 180000;   // sunucu yeniden başlatması (deploy) sonrası odanın geri gelmesi için pay
+export const HEARTBEAT_MS = 5000;             // sunucu sessiz bağlantıyı ~15 sn sonra "offline" gösterir
 
 export const roomCode = (raw) => String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
 

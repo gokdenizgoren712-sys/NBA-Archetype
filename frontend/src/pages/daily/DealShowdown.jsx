@@ -1,6 +1,7 @@
 import { SEO } from "../../hooks/useSEO";
 import PlayerCard from "../../components/PlayerCard";
 import RoomLobby from "./RoomLobby";
+import ConnPill from "./ConnPill";
 import "./arcade.css";
 
 const PATH = "/basketball/game/deal";
@@ -105,7 +106,7 @@ function Board({ room, send, msLeft }) {
           const r = results?.[p.pid];
           return (
             <li key={p.pid} className={r?.winner ? "win" : ""}>
-              <strong>{r?.winner ? "👑 " : ""}{names[p.pid]}{p.pid === room.you ? " (you)" : ""}{p.connected ? "" : " · offline"}</strong>
+              <strong>{r?.winner ? "👑 " : ""}{names[p.pid]}{p.pid === room.you ? " (you)" : ""}<ConnPill player={p} /></strong>
               <span className="ax-note">
                 {r ? `${r.end.season} ${r.end.name} · ${r.end.route === "deal" ? `deal in round ${r.end.round}` : r.end.route}` : p.pid === room.you ? STEP[phase] : o?.done ? "finished ✓" : `${STEP[o?.phase] || ""}${o?.phase === "open" ? ` · ${o.opened} opened` : ""}`}
               </span>

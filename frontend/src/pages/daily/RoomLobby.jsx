@@ -67,7 +67,7 @@ function Room({ code, session, title, path, toast, setToast, onLeft, children })
   if (room.state !== "lobby") {
     return (
       <>
-        {status === "reconnecting" && <p className="ax-note" role="status">Connection lost — reconnecting…</p>}
+        {status === "reconnecting" && <p className="rl-banner" role="status">You're offline — reconnecting to the room…</p>}
         {error && <p className="ax-note" role="alert">{error.message}</p>}
         {children?.({ room, send, msLeft })}
       </>
@@ -84,6 +84,7 @@ function Room({ code, session, title, path, toast, setToast, onLeft, children })
   }
   return (
     <section className="ax-result rl-lobby" aria-label={`${title} lobby`}>
+      {status === "reconnecting" && <p className="rl-banner" role="status">You're offline — reconnecting to the room…</p>}
       <p className="ax-eyebrow">{title} · lobby</p>
       <div className="rl-code" aria-label="Room code">{code}</div>
       <button type="button" className="ax-btn ghost" onClick={copy}>Copy invite link</button>
@@ -92,7 +93,7 @@ function Room({ code, session, title, path, toast, setToast, onLeft, children })
         {room.players.map((p) => (
           <li key={p.pid} className={p.connected ? "" : "off"}>
             <strong>{p.name}{p.pid === room.you ? " (you)" : ""}</strong>
-            <span>{p.host ? "Host" : p.ready ? "Ready ✓" : "Not ready"}{p.connected ? "" : " · offline"}</span>
+            <span>{p.host ? "Host" : p.ready ? "Ready ✓" : "Not ready"}{p.connected ? "" : " · offline, reconnecting…"}</span>
           </li>
         ))}
         {Array.from({ length: Math.max(0, room.max_players - room.players.length) }, (_, i) => <li key={`e${i}`} className="empty"><span>Waiting for player…</span></li>)}
