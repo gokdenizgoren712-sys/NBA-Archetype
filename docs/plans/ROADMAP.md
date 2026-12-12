@@ -52,6 +52,7 @@ Ayrıntı: `CHANGELOG.md`.
 | Fantasy | Takas önerileri: karşı tarafın kabul edilebilirliği + serbest takas soruları (tool use: `evaluate_trade`, `find_trades`) | Dağıtıldı |
 | Games | v2.6.3 sonrası canlı WS QA (Race/Duel/Showdown) | Deploy bekliyor |
 | Games | N1: Daily Player token nonce | Sırada |
+| Basketball | Oyun olayı + oyuncu maç kaydı veri katmanı (`docs/plans/pbp-veri-katmani.md`): Railway işçisiyle geri doldurma, NBA Miner tarzı istatistiklerin temeli | 2026-12-12 başlıyor |
 | Big Games | Franchise Roguelike + Kart Düellosu (plan: https://claude.ai/artifact/JY6BYUdKErpvKR1mjkNgGy) | **Kullanıcı söyleyene kadar başlanmaz**; bitmeden main'e çıkmaz |
 | Rankit | Yerel APK kartı (0.7.2-alpha build/yayın) | Kullanıcıda |
 | Not panosu | POTM notu | Alp onayı bekleniyor |

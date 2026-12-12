@@ -11,6 +11,21 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **PBP / maç kaydı veri katmanı (bayrak KAPALI)** — plan `docs/plans/pbp-veri-katmani.md`. Yeni paket `src/pbp/`
+  (`store`, `fetch`, `backfill`, `validate`, `derive`) ve Railway işçisi `api/pbp_sync.py`. Önce oyuncu/takım maç kaydı
+  (1946+), sonra oyun olayı + rotasyon (1996-97+) güncel sezondan geriye; kaldığı yerden devam eder, çıktı volume'da
+  (`season_data/pbp/`), repoya girmez. `PBP_BACKFILL=1` yoksa hiçbir şey çalışmaz; `PBP_BACKFILL_LIMIT=N` toplam N maçta
+  durur (sync-health `limit_reached`). Hız ~0.8–1 sn/istek, 5→10→20→60 sn geri çekilme, 5 maç üst üste hata → 15 dk soğuma.
+- `GET /api/rankit/sync-health` yanıtına `pbp` bölümü: durum, sezon bazında ilerleme, mutabakat (mismatch sayısı/yüzdesi),
+  son hata, tahmini bitiş ve **volume disk kullanımı/boş alan** (bayrak kapalıyken de döner).
+- `POST /api/admin/pbp/start` ve `/pause` (yönetici). İşçi `nba_season` günlük turu sürerken maçlar arasında bekler.
+- Mutabakat: olaylardan oyuncu PTS/FGA/REB = kutu skoru; rotasyonda her an takım başına 5 oyuncu ve dakika ±1.
+  `src/pbp/derive.py`: `lineup_stints`, `player_minutes` (türetmelerin iskeleti).
+- 32 test (`tests/test_pbp_{validate,backfill,sync}.py`, sahte endpoint yanıtları; canlıya bağlı test yok).
+- `docs/plans/pbp-veri-katmani.md` §9: uygulama durumu, ortam değişkenleri, ilk 50 maçlık deneme sırası, doğrulanmamış varsayımlar.
+- `docs/plans/pbp-veri-katmani.md`: oyun olayı (1996+) + oyuncu/takım maç kaydı (1946+) veri katmanı planı. stats.nba.com bulut ortamından erişilemiyor (ölçüldü), geri doldurma Railway işçisinde.
+
 ## v2.6.3 — 2026-12-09 (main'e çıktı)
 
 ### Eklendi
