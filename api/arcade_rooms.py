@@ -309,6 +309,9 @@ async def room_ws(ws: WebSocket, code: str, token: str = ""):
             except ValueError:
                 await ws.send_json({"t": "error", "code": "bad_message", "message": "Malformed message"})
                 continue
+            if not me.connected and code in MANAGER.rooms:        # bayat işaretlenmişti ama geri döndü
+                MANAGER.set_connected(room, me, True)
+                await broadcast(code)
             try:
                 MANAGER.handle(room, me, msg)
             except rm.RoomError as e:

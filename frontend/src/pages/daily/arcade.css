@@ -221,3 +221,7 @@ main.pa-grid:has(> .ax) { overflow-y: auto; }
 }
 .dp-howto { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13px; color: var(--text-secondary); text-align: left; }
 .dp-howto b { color: var(--text-primary); }
+
+/* Bağlantı rozetleri (online modlar): kendi bağlantın kopunca üstte şerit, rakibinki adın yanında pill */
+.rl-banner { position: sticky; top: 0; z-index: 6; margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: #a16207; color: #fff; font-size: 13px; font-weight: 700; }
+.conn-pill { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--fill-1); color: var(--text-muted); font: 600 10px var(--font-mono, monospace); font-style: normal; letter-spacing: .04em; white-space: nowrap; }

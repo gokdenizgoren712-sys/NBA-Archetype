@@ -347,3 +347,22 @@ def test_ws_watchdog_breaks_a_stuck_receive(client):
             recv_state(ws)                              # lobi durumu
             signal.setitimer(signal.ITIMER_REAL, 1, 5)  # test için kısa süre
             ws.receive_json()                           # artık mesaj yok → bloklar → zamanlayıcı keser
+
+
+def test_silent_heartbeat_client_is_marked_offline_without_waiting_for_tcp(env):
+    """Kısa kopmada rozet için: kalp atışı (ping) atan ama susan oyuncu STALE_SECONDS sonra bağlantısız görünür; ping atmayanlar etkilenmez."""
+    mgr, clock = env
+    room, (host, guest) = lobby(mgr, 2)
+    mgr.handle(room, host, {"t": "ping"})
+    mgr.handle(room, guest, {"t": "ping"})
+    clock.t += rm.STALE_SECONDS - 1
+    mgr.handle(room, host, {"t": "ping"})                    # host canlı, guest sustu
+    clock.t += 2
+    assert room.code in mgr.tick() and host.connected and not guest.connected
+    assert mgr.view(room, host)["players"][1]["connected"] is False
+    mgr.set_connected(room, guest, True)                     # geri döndü (api: ilk mesajda)
+    assert guest.connected
+    plain_room, (a, b) = lobby(mgr, 2)                       # hiç ping atmayan istemci bayatlamaz (eski istemci/test)
+    clock.t += rm.STALE_SECONDS * 3
+    mgr.tick()
+    assert a.connected and b.connected

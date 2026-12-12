@@ -35,6 +35,7 @@ CODE_LEN = 5
 NICK_RE = re.compile(r"[^0-9A-Za-zÀ-ɏ _.\-]")
 
 # M1+ burada kayıtlı sürücülerle gelir; oda oluşturma bilinen oyun adlarını kabul eder, başlatma sürücü ister.
+STALE_SECONDS = 15.0         # kalp atışı (ping) atan istemci bu kadar sessiz kalırsa "bağlantısız" görünür (TCP kopmasını beklemeden)
 RESTORE_GRACE = 240          # yeniden başlatma sonrası: istemcilerin dönmesi için boşta-temizlik payı (sn)
 RESTORE_MIN_LEFT = 20.0      # geri yüklenen oyunda süreli turun en az kalan süresi (kesinti oyuncuya yazılmasın)
 RESTORE_MAX_AGE = 30 * 60    # bundan eski kayıt geri yüklenmez (sn, duvar saati)
@@ -106,6 +107,8 @@ class Player:
     disconnected_at: Optional[float] = None
     score: float = 0
     stamps: list = field(default_factory=list)      # hız sınırı için son mesaj zamanları
+    last_seen: float = 0.0                          # son mesaj/bağlanma zamanı (clock)
+    hb: bool = False                                # istemci kalp atışı (ping) gönderiyor mu — yalnız o zaman bayatlama sayılır
 
 
 @dataclass
@@ -251,6 +254,8 @@ class Manager:
         now = self.clock()
         player.connected = connected
         player.disconnected_at = None if connected else now
+        if connected:
+            player.last_seen = now
         self._touch(room)
         room.rev += 1
         if connected and not (room.host() and room.host().connected):
@@ -304,7 +309,9 @@ class Manager:
         t = msg["t"]
         now = self.clock()
         self._touch(room)
+        player.last_seen = now
         if t == "ping":
+            player.hb = True
             return
         if t == "ready":
             if room.state != "lobby":
@@ -366,6 +373,10 @@ class Manager:
                     room.rev += 1
                     self._after_state_change(room, now)
                 if before != (room.state, room.round_no, room.rev):
+                    changed.add(code)
+            for p in room.players:                    # sessiz kalan (kalp atışı kesilen) oyuncu: kopmayı beklemeden bağlantısız
+                if p.connected and p.hb and now - p.last_seen > STALE_SECONDS:
+                    self.set_connected(room, p, False)
                     changed.add(code)
             host = room.host()
             if host and not host.connected and host.disconnected_at is not None and now - host.disconnected_at >= 3:
