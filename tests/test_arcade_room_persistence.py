@@ -215,6 +215,14 @@ def api(monkeypatch):
     return app
 
 
+def shared(app, request):
+    """Tek olay döngüsü: bağlamsız TestClient'ta her WS ayrı döngüde koşar, iki WS arası yayın takılabilir."""
+    c = TestClient(app)
+    c.__enter__()
+    request.addfinalizer(lambda: c.__exit__(None, None, None))
+    return c
+
+
 def recv_state(ws):
     while True:
         m = ws.receive_json()
@@ -223,8 +231,8 @@ def recv_state(ws):
         assert m["t"] != "error", m                  # hata sessizce yutulup test asılı kalmasın
 
 
-def test_restart_simulation_over_http_and_websocket(api, monkeypatch):
-    c = TestClient(api)
+def test_restart_simulation_over_http_and_websocket(api, monkeypatch, request):
+    c = shared(api, request)
     r = c.post("/api/arcade/rooms", json={"game": "hl-race", "nickname": "Host"}).json()
     code, ht = r["code"], r["token"]
     gt = c.post(f"/api/arcade/rooms/{code}/join", json={"nickname": "Guest"}).json()["token"]
@@ -236,7 +244,7 @@ def test_restart_simulation_over_http_and_websocket(api, monkeypatch):
         wh.send_json({"t": "start"})
         wh.send_json({"t": "action", "a": "answer", "side": "left"})
         while True:
-            s = recv_state(wh)
+            s = recv_state(wg)
             if s["state"] == "playing" and s["game_view"].get("answered") == ["p1"]:
                 break
     # ── süreç ölür: bellekteki her şey gider, yalnız DB kalır ──
@@ -246,7 +254,7 @@ def test_restart_simulation_over_http_and_websocket(api, monkeypatch):
     monkeypatch.setattr(AR, "MANAGER", mgr2)
     monkeypatch.setattr(AR, "_restored", False)
     AR.CONNS.clear()
-    c2 = TestClient(api)
+    c2 = shared(api, request)
     info = c2.get(f"/api/arcade/rooms/{code}")                               # davet bağlantısı bile ilk istekte geri yükler
     assert info.status_code == 200 and info.json()["state"] == "playing"
     assert "token" not in info.text
@@ -272,8 +280,8 @@ def test_unrestorable_state_rows_are_dropped(api, monkeypatch):
         assert conn.execute("SELECT COUNT(*) FROM arcade_room_state").fetchone()[0] == 0
 
 
-def test_removed_room_state_is_deleted(api):
-    c = TestClient(api)
+def test_removed_room_state_is_deleted(api, request):
+    c = shared(api, request)
     r = c.post("/api/arcade/rooms", json={"game": "hl-race", "nickname": "Host"}).json()
     with DB.get_conn() as conn:
         assert conn.execute("SELECT COUNT(*) FROM arcade_room_state").fetchone()[0] == 1

@@ -254,11 +254,22 @@ def _ws_watchdog():
         signal.setitimer(signal.ITIMER_REAL, 0)
         signal.signal(signal.SIGALRM, old)
 
+def _shared_client(app, request):
+    """Testin süresince tek olay döngüsü (bkz. client fixture notu)."""
+    c = TestClient(app)
+    c.__enter__()
+    request.addfinalizer(lambda: c.__exit__(None, None, None))
+    return c
+
+
 @pytest.fixture()
 def client(env):
     app = FastAPI()
     app.include_router(AR.router)
-    return TestClient(app)
+    # `with` ŞART: bağlamsız TestClient her WS/istek için ayrı olay döngüsü açar; iki WS arasındaki yayın döngüler-arası kalır
+    # ve alıcı uyanmayabilir (tam suitte aralıklı takılma buydu). Tek paylaşımlı döngü = üretimdeki gibi.
+    with TestClient(app) as c:
+        yield c
 
 
 def recv_state(ws):
@@ -325,12 +336,12 @@ def test_rest_errors_and_create_limit(client):
     assert codes[:AR.CREATE_LIMIT] == [200] * AR.CREATE_LIMIT and codes[-1] == 429
 
 
-def test_ws_unaffected_by_http_rate_limit(env, monkeypatch):
+def test_ws_unaffected_by_http_rate_limit(env, monkeypatch, request):
     """/api HTTP hız sınırı (api.main middleware'i) WebSocket'e uygulanmaz."""
     import api.main as main
     mgr, _ = env
     room, host = mgr.create("chemistry-draft", "Host")
-    c = TestClient(main.app)
+    c = _shared_client(main.app, request)
     for _ in range(main.RL_LIMIT + 5):
         c.get("/api/health")
     assert c.get("/api/health").status_code == 429
