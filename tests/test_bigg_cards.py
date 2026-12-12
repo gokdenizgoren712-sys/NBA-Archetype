@@ -112,6 +112,14 @@ def test_rozet_limiti_ve_guc():
         assert pw == sorted(pw, reverse=True) and all(1 <= x <= 99 for x in pw)
 
 
+def test_scores_ve_player_id():
+    m = C.make_cards(synth(), "2020-21", False)[0]
+    assert set(m["scores"]) == set(C.NOUNS) | set(C.MODIFIERS) and isinstance(m["player_id"], int)
+    assert all(0 <= v <= 1 for v in m["scores"].values())
+    h = C.make_cards(synth(historical=True), "1985-86", True)[0]
+    assert set(h["scores"]) == set(C.NOUNS)
+
+
 def test_slug_ve_pozisyon():
     assert C.archetype_slug("Rim Runner") == "rim-runner" and C.archetype_slug("x") is None
     df = synth(100, historical=True); df["POSITION"] = ""

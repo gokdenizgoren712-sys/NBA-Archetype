@@ -237,6 +237,10 @@ def make_cards(df: pd.DataFrame, season: str, historical: bool) -> list[dict]:
         age = r.get("AGE")
         cards.append({
             "id": f"{int(r['PLAYER_ID'])}:{season}",
+            "player_id": int(r["PLAYER_ID"]),
+            # Ham skorlar 0..1 (NaN → 0): 12 noun + (modern) modifier'lar; maç motoru `score_<X>` anahtarına çevirir.
+            "scores": {k: round(float(np.nan_to_num(pd.to_numeric(r.get(f"score_{k}"), errors="coerce"))), 4)
+                       for k in NOUNS + mod_cols},
             "name": r["PLAYER_NAME"],
             "season": season,
             "age": None if age is None or pd.isna(age) else int(round(float(age))),
