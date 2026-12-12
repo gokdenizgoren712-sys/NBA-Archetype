@@ -150,6 +150,15 @@ def init_db():
         );
         UPDATE arcade_rooms SET state = 'abandoned' WHERE state IN ('lobby', 'playing', 'round_reveal');
 
+        -- Oda KURTARMA kaydı (api/arcade_rooms.py): sunucu yeniden başlayınca (Railway deploy) odalar geri yüklensin.
+        -- Token'lar ve gizli sürücü verisi İÇERİR → yalnız sunucu içi; hiçbir endpoint bunu dönmez. Oda silinince satır da silinir.
+        CREATE TABLE IF NOT EXISTS arcade_room_state (
+            code        TEXT PRIMARY KEY,
+            state_json  TEXT NOT NULL,
+            saved_at    REAL NOT NULL,
+            updated_at  TEXT DEFAULT (datetime('now'))
+        );
+
         -- Predictions: MVP merdiveni günlük anlık görüntü (yükselen/düşen oklar için). api/predictions.py.
         CREATE TABLE IF NOT EXISTS user_predictions (
             user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

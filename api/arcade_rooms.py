@@ -98,6 +98,65 @@ def _persist(room: rm.Room) -> None:
                 (snap["code"], snap["game"], snap["state"], snap["players"], snap["round"], snap["data"]))
     except Exception:
         pass       # özet yazılamasa da oyun sürer
+    _save_state(room)
+
+
+def _save_state(room: rm.Room) -> None:
+    """Odanın tam kurtarma kaydı (token + gizli veri; yalnız sunucu içi). Yazılamazsa oyun sürer."""
+    try:
+        blob = json.dumps(MANAGER.dump_room(room), separators=(",", ":"))
+        with get_conn() as c:
+            c.execute("INSERT INTO arcade_room_state(code, state_json, saved_at) VALUES (?,?,?) "
+                      "ON CONFLICT(code) DO UPDATE SET state_json=excluded.state_json, saved_at=excluded.saved_at, "
+                      "updated_at=datetime('now')", (room.code, blob, time.time()))
+    except Exception:
+        pass
+
+
+def _forget_removed() -> None:
+    """Silinen (boşalan/bitmiş/süresi dolan) odaların kurtarma kaydını da sil."""
+    codes, MANAGER.removed = MANAGER.removed, set()
+    if not codes:
+        return
+    try:
+        with get_conn() as c:
+            c.executemany("DELETE FROM arcade_room_state WHERE code = ?", [(k,) for k in codes])
+    except Exception:
+        MANAGER.removed |= codes
+
+
+_restored = False
+
+
+def restore_rooms() -> int:
+    """Süreç başına BİR kez: kayıtlı odaları geri yükle (oyuncular bağlantısız başlar, aynı token ile dönünce tahta gelir).
+    Çok-instance hedef değil: tek süreç varsayımı. Eski/bozuk kayıtlar silinir."""
+    global _restored
+    if _restored:
+        return 0
+    _restored = True
+    n = 0
+    try:
+        with get_conn() as c:
+            rows = c.execute("SELECT code, state_json, saved_at FROM arcade_room_state").fetchall()
+        drop = []
+        for r in rows:
+            room = None
+            try:
+                room = MANAGER.restore_room(json.loads(r["state_json"]), max(0.0, time.time() - float(r["saved_at"])))
+            except Exception:
+                room = None
+            if room is None:
+                drop.append(r["code"])
+            else:
+                n += 1
+                _persist(room)
+        if drop:
+            with get_conn() as c:
+                c.executemany("DELETE FROM arcade_room_state WHERE code = ?", [(k,) for k in drop])
+    except Exception:
+        pass
+    return n
 
 
 def _err(e: rm.RoomError) -> HTTPException:
@@ -137,10 +196,12 @@ async def _tick_loop() -> None:
                         pass
         except Exception:
             pass
+        _forget_removed()
 
 
 def _ensure_ticker() -> None:
     global _ticker
+    restore_rooms()
     if _ticker is None or _ticker.done():
         _ticker = asyncio.get_running_loop().create_task(_tick_loop())
 
@@ -205,6 +266,7 @@ async def join_room(code: str, body: JoinBody, request: Request, user=Depends(ge
 @router.get("/rooms/{code}")
 async def room_info(code: str):
     """Davet bağlantısı önizlemesi: kimlik/token YOK."""
+    _ensure_ticker()
     try:
         room = MANAGER.get(code)
     except rm.RoomError as e:
@@ -254,6 +316,7 @@ async def room_ws(ws: WebSocket, code: str, token: str = ""):
                 continue
             if code in MANAGER.rooms:
                 _persist(room)
+            _forget_removed()
             if isinstance(msg, dict) and msg.get("t") == "leave":
                 await broadcast(code)
                 await ws.close(code=1000)
