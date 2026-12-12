@@ -996,6 +996,14 @@ def init_db():
         # elle degistirilmis bir deger her acilista geri alinmaz.
         from .rankit_rank import seed_rules
         seed_rules(conn)
+        # Deal or Dunk misafir günlük tek oturum: imzalı çerez kimliği (guest_id) + IP özeti (ip_hash, ham IP saklanmaz).
+        for col in ("guest_id", "ip_hash"):
+            try:
+                conn.execute(f"ALTER TABLE deal_sessions ADD COLUMN {col} TEXT")
+            except Exception:
+                pass
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_deal_daily_guest ON deal_sessions(guest_id, game, key) WHERE mode = 'daily' AND guest_id IS NOT NULL")
+        conn.execute("CREATE INDEX IF NOT EXISTS ix_deal_daily_ip ON deal_sessions(ip_hash, game, key)")
         # RankIt katalog senkronizasyonu: dis veri kaynagindaki mac kimligi
         # tekrar calistirmalarda ayni maci gunceller, kopya uretmez.
         # events_polled_at: canli olay yoklamasinda SIRA icin. En eski

@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Optional
 
 import pandas as pd
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -536,13 +536,43 @@ def _deal_out(pool, row, state, extra=None) -> dict:
     return {**out, **(extra or {})}
 
 
+GUEST_COOKIE = "pa_gid"
+GUEST_DAILY_IP_CAP = 3          # aynı ağdan (NAT/aile) günde en çok bu kadar FARKLI misafir günlük oturumu
+
+
+def _guest_id(request: Request, response: Response) -> str:
+    """Misafir cihaz kimliği: imzalı, httpOnly çerez. localStorage silinse de aynı cihaz günlük oyunu yeniden oynayamasın.
+    Geçersiz/eksik çerezde yenisi verilir (çerezi de silen, aşağıdaki IP tavanına takılır)."""
+    raw = request.cookies.get(GUEST_COOKIE, "")
+    try:
+        gid, sig = raw.rsplit(".", 1)
+        if gid and hmac.compare_digest(sig, hmac.new(SECRET_KEY.encode(), f"gid:{gid}".encode(), hashlib.sha256).hexdigest()):
+            return gid
+    except Exception:
+        pass
+    gid = secrets.token_urlsafe(12)
+    sig = hmac.new(SECRET_KEY.encode(), f"gid:{gid}".encode(), hashlib.sha256).hexdigest()
+    response.set_cookie(GUEST_COOKIE, f"{gid}.{sig}", max_age=400 * 86400, httponly=True, samesite="lax",
+                        secure=request.url.scheme == "https", path="/")
+    return gid
+
+
+def _ip_hash(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "")
+    ip = (fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "")) or "?"
+    return hashlib.sha256(f"{SECRET_KEY}|ip|{ip}".encode()).hexdigest()[:16]
+
+
 @router.post("/deal/start")
-def deal_start(body: DealStart, user=Depends(get_optional_user)):
-    """Yeni oyun ya da devam: girişli günlük oyun (kullanıcı+gün) tek oturum; bitmişse sonucu döner (tekrar oynanmaz)."""
+def deal_start(body: DealStart, request: Request, response: Response, user=Depends(get_optional_user)):
+    """Yeni oyun ya da devam: günlük oyun tek oturum — girişlide kullanıcı+gün, misafirde cihaz çerezi+gün (+ IP tavanı);
+    bitmişse sonucu döner (tekrar oynanmaz)."""
     key, today = _deal_key(body.mode, body.day, body.seed)
     pool = deal_pool()
     uid = int(user["sub"]) if user else None
     game = dl.game_name(body.variant)
+    guest = _guest_id(request, response) if (uid is None and body.mode == "daily") else None
+    iph = _ip_hash(request) if guest else None
     with get_conn() as conn:
         conn.execute("DELETE FROM deal_sessions WHERE updated_at < datetime('now','-3 days')")
         row = None
@@ -555,19 +585,26 @@ def deal_start(body: DealStart, user=Depends(get_optional_user)):
                 row = None
         if row is None and uid is not None and body.mode == "daily":
             row = conn.execute("SELECT * FROM deal_sessions WHERE user_id=? AND game=? AND key=?", (uid, game, key)).fetchone()
+        if row is None and guest:        # localStorage silinmiş misafir: aynı cihaz çerezi aynı günün oturumuna döner
+            row = conn.execute("SELECT * FROM deal_sessions WHERE guest_id=? AND game=? AND key=? AND mode='daily'", (guest, game, key)).fetchone()
         if row is None and body.variant == "lineup" and body.mode == "daily" and uid is not None:
             # Lineup, günün Classic oyunu bittikten sonra açılır (girişlide sunucu zorlar; misafirde yalnız arayüz).
             classic = conn.execute("SELECT done FROM deal_sessions WHERE user_id=? AND game=? AND key=?", (uid, dl.GAME, key)).fetchone()
             if not classic or not classic["done"]:
                 raise HTTPException(409, "Finish today's Classic game first to unlock Lineup mode.")
         if row is None:
+            if guest:
+                n = conn.execute("SELECT COUNT(*) FROM deal_sessions WHERE ip_hash=? AND game=? AND key=? AND mode='daily' AND guest_id IS NOT NULL",
+                                 (iph, game, key)).fetchone()[0]
+                if n >= GUEST_DAILY_IP_CAP:
+                    raise HTTPException(429, "Too many daily games were started from this network today. Sign in to play your own.")
             sid = secrets.token_urlsafe(18)
             state = dl.new_state(body.variant, key)
-            conn.execute("INSERT INTO deal_sessions(id,user_id,game,mode,day,key,state_json) VALUES(?,?,?,?,?,?,?)",
-                         (sid, uid, game, body.mode, today, key, json.dumps(state)))
+            conn.execute("INSERT INTO deal_sessions(id,user_id,game,mode,day,key,state_json,guest_id,ip_hash) VALUES(?,?,?,?,?,?,?,?,?)",
+                         (sid, uid, game, body.mode, today, key, json.dumps(state), guest, iph))
             row = conn.execute("SELECT * FROM deal_sessions WHERE id=?", (sid,)).fetchone()
         state = json.loads(row["state_json"])
-    return _deal_out(pool, row, state, {"resumed": bool(state["phase"] != "pick"), "played": bool(row["done"]) and uid is not None and body.mode == "daily"})
+    return _deal_out(pool, row, state, {"resumed": bool(state["phase"] != "pick"), "played": bool(row["done"]) and body.mode == "daily"})
 
 
 class DealAct(BaseModel):
