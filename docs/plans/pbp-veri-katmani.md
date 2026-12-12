@@ -102,3 +102,46 @@ Geriye doğru gitmek önemli: ilk günlerde bile en değerli yıllar (son 5 sezo
 
 Kabul: A + B tüm sezonlar volume'da ve mutabakatta; C + D için son sezonun ilk 50 maçı mutabakattan geçmiş;
 sync-health ilerlemeyi gösteriyor; testler yeşil.
+
+## 9. Uygulama durumu (2026-12-12, ilk gün) — kod hazır, bayrak KAPALI
+
+Yazılan (hepsi sahte endpoint yanıtlarıyla test edildi; **canlı stats.nba.com'a hiç istek atılmadı**,
+bu ortamdan atılamıyor):
+
+| Parça | Dosya | Ne yapar |
+|---|---|---|
+| Disk + ilerleme | `src/pbp/store.py` | Yollar, `pbp_backfill` (maç × tablo durumu) + `pbp_seasons`, parça dosyaları, `_progress.json`, `_paused` bayrağı |
+| Çekme + şema | `src/pbp/fetch.py` | `NbaClient` (leaguegamelog, playbyplayv3, gamerotation), sütun doğrulama (`SchemaError`: sessiz boş dosya yok) |
+| Sıra yöneticisi | `src/pbp/backfill.py` | Önce gamelog (A+B), sonra olay/rotasyon güncel sezondan geriye; kaldığı yerden devam; geri çekilme 5→10→20→60 sn; 5 maç üst üste hata → 15 dk soğuma; 5 denemede `failed`; CLI |
+| Mutabakat | `src/pbp/validate.py` | Olaylardan PTS/FGA/REB = kutu skoru; rotasyonda her an 5 oyuncu, dakika ±1; uymazsa `mismatch` |
+| Türetme iskeleti | `src/pbp/derive.py` | `lineup_stints` (beşli dönemleri), `player_minutes`; kalan türetmeler §6 |
+| Railway işçisi | `api/pbp_sync.py` | `PBP_BACKFILL=1` yoksa çalışmaz; kira (lease) kaydı; `nba_season` turu sürerken maçlar arasında bekler; saatlik yoklama (gece modu) |
+| Sağlık | `GET /api/rankit/sync-health` → `pbp` | Durum, sezon bazında ilerleme, mutabakat sayısı/yüzdesi, son hata, tahmini bitiş, **volume disk kullanımı/boş alan** (bayrak kapalıyken de döner) |
+| Yönetici | `POST /api/admin/pbp/start`, `/pause` | Elle başlat/duraklat (duraklatma bayrağı volume'da kalıcı) |
+| Testler | `tests/test_pbp_{validate,backfill,sync}.py`, `tests/pbp_fakes.py` | 32 test, ağ yok |
+
+Ortam değişkenleri (Railway, kullanıcıda):
+
+| Değişken | Anlamı |
+|---|---|
+| `PBP_BACKFILL=1` | İşçiyi açar. Yoksa hiçbir şey başlamaz, uçlar "set değil" der |
+| `PBP_BACKFILL_LIMIT=50` | Toplam 50 maç çekip durur; sync-health `state: limit_reached`. Sayım ilerleme tablosundan, yani yeniden başlatma sıfırlamaz. Silince kaldığı yerden sürer. Boş/yok = sınırsız |
+
+**İlk deneme (50 maç) için sıra:** 1) `main`'e çıkınca deploy; 2) `PBP_BACKFILL=1` + `PBP_BACKFILL_LIMIT=50` ekle (işçi
+açılıştan 5 dk sonra başlar, ya da `POST /api/admin/pbp/start`); 3) `sync-health.pbp` içinde bak: önce gamelog'lar
+(~324 istek, A+B tüm sezonlar, birkaç dakika), sonra güncel sezonun ilk 50 maçı; 4) `disk.pbp_bytes / fetched_games`
+→ maç başına boyut; `units_per_hour` → hız; `mismatch_pct` → mutabakat. Sonuçlar bu dosyaya yazılır (§8 madde 4).
+
+Yerelde (ağ erişimi olan makine, yedek yol): `python -m src.pbp.backfill --from 2026-27 --to 1996-97 --dir <klasör> [--limit 50] [--dry-run]`.
+
+### Bilinmeyenler ve kararlar (canlı veriyle doğrulanmadı)
+
+| Konu | Durum |
+|---|---|
+| playbyplayv3 / gamerotation 1996-2000 maçlarında dolu mu? | Bilinmiyor. Boş yanıt `empty` olur (bir daha çekilmez, sayısı sync-health'te `counts`'ta) |
+| `pointsTotal` / `isFieldGoal` / takım ribaundu `personId` kuralları | Mutabakat bunlara dayanıyor; ilk 50 maçta `mismatch_pct` yüksek çıkarsa önce buraya bak (`validate.event_totals`) |
+| Eski sezonlarda gamelog sütunları (FGA, REB) eksik olabilir | Zorunlu sütunlar yalnız çekirdek; eksik sütunun metriği mutabakatta atlanır |
+| Play-in maçları | Kapsam dışı (yalnız Regular Season + Playoffs, plan §1); gerekirse `SEASON_TYPES`'a `"PlayIn"` eklenir |
+| Hustle (E) | Yapılmadı; `--tables hustle` bilinçli olarak hata verir |
+| Volume boyutu | **Ölçülmedi.** Plan §3 tahmini (0.5–0.8 GB) ilk denemeden sonra güncellenir; `disk.volume_free_bytes` sync-health'te |
+| Türetme (kazanma olasılığı, on/off, clutch, asist ağı…) | §6; yalnız `lineup_stints` var |
