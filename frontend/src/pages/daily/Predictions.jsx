@@ -18,6 +18,7 @@ export default function Predictions() {
           <h1>Predictions</h1>
           <p className="ax-sub">Our model's picks for the current season — overall score, BPM, team success and availability, updated daily.</p>
         </div>
+        <p className="pl-actions"><Link className="ax-btn ghost" to={`${PATH}/guess`}>Season picks — win totals, standings, champion</Link></p>
         <div className="ax-tabs" role="group" aria-label="Prediction">
           {KINDS.map(([k, l]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</button>)}
         </div>

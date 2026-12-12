@@ -10,6 +10,16 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.1 — 2026-12-12 (main'e çıktı)
+
+### Düzeltildi
+- **Predictions › kendi listen (MVP / All-Star / All-NBA) slot ve kart yerleşimi.** Kart sabit xs ölçeğinde (129px) çiziliyor, slot ise 92px'ti: kartlar slottan taşıyor, komşu kartların üstüne biniyor ve sıra numarası/× düğmesi kartın üstünde kayboluyordu (1440'ta MVP satırı kırpılıyor, mobilde kart slotun sağına taşıyor). Şimdi kart slotun gerçek genişliğine (container query) uyuyor; ızgara en az 112px sütun, boş ve dolu slot aynı boyutta (yerleşince boyut zıplamıyor), sıra numarası kartın sol üstüne, × köşeye taşındı ve rating rozetini kapatmıyor. 1440/1280/1024/768/390'da MVP, All-Star ve All-NBA ile slot↔slot takas ve havuza bırakma doğrulandı. PlayerCard'ın Players/Compare/Profil varsayılanı değişmedi (yalnızca `.pl-slot` içi). Paylaşılan/topluluk liste görünümü aynı slot sınıfını kullandığı için o da düzeldi.
+
+### Değişti
+- **Guess, Predictions'ın içine taşındı ("Season picks").** Yeni adres `/basketball/game/predictions/guess` ve `/predictions/guess/:roomId`; sol menüde "Play" altındaki ayrı Guess öğesi kalktı, Predictions grubunda "Season picks" olarak görünür (tek-aktif-öğe kuralı `exclude` ile korunur, breadcrumb "Games › Predictions › Season picks"). Predictions sayfasına Season picks bağlantısı eklendi; Home ve About metinleri güncellendi.
+- Eski `/basketball/guess` ve `/basketball/guess/:roomId` yeni yere yönlendirir (oda kimliği, query ve hash korunur); paylaşılmış oda linkleri ve `pa-guess-2026-27-v2` / `pa-guess-keys-v1` localStorage verisi bozulmaz. `api/guess.py` değişmedi.
+- Testler: `frontend/tests/guess-move.test.mjs` (menü, tek aktif öğe, breadcrumb, yönlendirme, localStorage anahtarları).
+
 ## v2.7.0 — 2026-12-12 (main'e çıktı)
 
 - **Test düzeltmesi (WS aralıklı takılma kök nedeni):** bağlamsız `TestClient` her WebSocket/istek için AYRI olay döngüsü açar; iki WS arasındaki yayın döngüler-arası kalır ve alıcı uyanmayabilir → `test_ws_lobby_to_reveal_without_early_leak` tam suitte aralıklı asılıyordu (watchdog `TimeoutError` ile yakaladı). WS testleri artık tek paylaşımlı döngüde (`with TestClient(app)`), üretimdeki gibi. Ürün kodunda hata yok. Tam suite: 944 passed, 19 skipped.
