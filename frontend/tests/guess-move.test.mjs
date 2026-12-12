@@ -41,3 +41,12 @@ test("Guess sayfası yeni yolu kullanır, localStorage anahtarları değişmedi"
   assert.match(src, /pa-guess-2026-27-v2/);
   assert.match(src, /pa-guess-keys-v1/);
 });
+
+test("Predictions slotları: kart slot genişliğine uyar (container query), × ve sıra no taşmaz", () => {
+  const css = readFileSync(join(here, "../src/pages/daily/arcade.css"), "utf8");
+  assert.match(css, /\.pl-slot \{[^}]*container-type: inline-size/);
+  assert.match(css, /\.pl-slot \.pcard-stage\.pcs \{ --u: calc\(\(100cqw/);
+  assert.match(css, /\.pl-slot \{[^}]*aspect-ratio/);
+  assert.match(css, /\.pl-n \{ position: absolute/);
+  assert.doesNotMatch(css, /\.pl-slot \.pcs-xs \{ --pcs/);
+});
