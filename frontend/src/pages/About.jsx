@@ -13,6 +13,15 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.1", date: "December 2026",
+    label: "Season picks and tidier prediction lists",
+    items: [
+      "Guess is now Season picks, inside Predictions; old links still work",
+      "Your MVP, All-Star and All-NBA lists: cards fit their slots and no longer overlap or jump",
+      "G-League data now updates every day once the regular season starts",
+    ],
+  },
+  {
     version: "v2.7.0", date: "December 2026",
     label: "Online rooms survive updates",
     items: [
