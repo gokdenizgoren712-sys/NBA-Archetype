@@ -890,7 +890,13 @@ def rankit_sync_health():
         # Hangi sağlayıcının maçları takılı: yalnız 'fotmob' kapatılır (close_stale_upcoming);
         # diğerlerinde sayı > 0 ise o sağlayıcının yenilemesi çalışmıyordur.
         totals["past_upcoming_by_provider"] = by_provider
-        return {"providers": out, "catalog": totals}
+        # pbp: oyun olayı / maç kaydı geri doldurması (api/pbp_sync.py) — ilerleme, mutabakat, volume disk kullanımı
+        try:
+            from .pbp_sync import health as _pbp_health
+            pbp = _pbp_health()
+        except Exception as exc:  # noqa: BLE001 — sağlık ucu hiçbir zaman 500 vermesin
+            pbp = {"state": "error", "error": f"{type(exc).__name__}: {exc}"[:300]}
+        return {"providers": out, "catalog": totals, "pbp": pbp}
 
 
 _ADMIN_SYNC_LOCK = threading.Lock()

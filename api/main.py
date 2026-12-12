@@ -149,6 +149,10 @@ app.include_router(_rankit_router)
 from .fantasy import router as _fantasy_router
 app.include_router(_fantasy_router)
 
+# PBP / maç kaydı geri doldurma — yönetici start/pause uçları (api/pbp_sync.py; PBP_BACKFILL=1 ile açılır)
+from .pbp_sync import router as _pbp_router
+app.include_router(_pbp_router)
+
 # Fantasy Assistant — kullanıcının gerçek ligi için chatbot (ANTHROPIC_API_KEY yoksa 503, site etkilenmez)
 from .fantasy_assistant import router as _fantasy_assistant_router
 app.include_router(_fantasy_assistant_router)
@@ -3182,6 +3186,17 @@ def _rankit_logo_backfill_worker():
         print(f"[startup] RankIt logo backfill failed: {_e}", flush=True)
 
 import threading as _threading
+
+
+def _arcade_warm_worker():
+    try:
+        from .arcade import warm as _arcade_warm
+        print(f"[startup] Games cache warm-up: {_arcade_warm()}", flush=True)
+    except Exception as _e:
+        print(f"[startup] Games cache warm-up failed: {_e}", flush=True)
+
+
+_threading.Thread(target=_arcade_warm_worker, daemon=True).start()
 from .rankit_live_sync import background_jobs_enabled as _rankit_jobs_on
 if _rankit_jobs_on():
     _threading.Thread(target=_rankit_logo_backfill_worker, daemon=True).start()
@@ -3221,6 +3236,12 @@ try:
     _start_nba_season_sync()
 except Exception as _e:
     print(f"[startup] NBA season sync failed to start: {_e}", flush=True)
+
+try:
+    from .pbp_sync import start_pbp_sync as _start_pbp_sync       # PBP_BACKFILL=1 yoksa hiçbir şey yapmaz
+    _start_pbp_sync()
+except Exception as _e:
+    print(f"[startup] PBP sync failed to start: {_e}", flush=True)
 
 # Faz 4 sonrası tek-seferlik otomatik migration'lar — deploy'da HER başlangıçta
 # çalışır, admin'in elle bir endpoint çağırmasına gerek YOK (ikisi de idempotent,

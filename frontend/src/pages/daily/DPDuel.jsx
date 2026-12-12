@@ -3,6 +3,7 @@ import { SEO } from "../../hooks/useSEO";
 import PlayerCard from "../../components/PlayerCard";
 import { arcadeReq } from "../../lib/arcade";
 import RoomLobby from "./RoomLobby";
+import ConnPill from "./ConnPill";
 import "./arcade.css";
 
 const PATH = "/basketball/game/daily-player";
@@ -115,7 +116,7 @@ function Board({ room, send, msLeft }) {
           const win = g.winner?.includes(p.pid);
           return (
             <li key={p.pid} className={win ? "win" : ""}>
-              <strong>{win ? "👑 " : ""}{names[p.pid]}{p.pid === room.you ? " (you)" : ""}{p.connected ? "" : " · offline"}</strong>
+              <strong>{win ? "👑 " : ""}{names[p.pid]}{p.pid === room.you ? " (you)" : ""}<ConnPill player={p} /></strong>
               <span className="du-grid" aria-label={p.pid === room.you ? "Your guesses" : `${names[p.pid]}'s guess colors`}>
                 {(p.pid === room.you ? g.me.map((r) => COLS.map(([k]) => r.cells[k].state)) : o?.grid || []).map((row, i) => <span key={i}>{row.map((s) => SQ[s]).join("")}</span>)}
               </span>

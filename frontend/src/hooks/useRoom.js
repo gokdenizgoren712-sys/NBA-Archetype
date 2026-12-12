@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { backoff, clearSession, wsUrl, RECONNECT_WINDOW_MS } from "../lib/rooms.js";
+import { backoff, clearSession, wsUrl, RECONNECT_WINDOW_MS, HEARTBEAT_MS } from "../lib/rooms.js";
 
 /** Bir odaya (kod + token) WebSocket bağlantısı. Sunucu-otoriter: yalnızca niyet gönderir, durum sunucudan gelir.
  *  Kopunca AYNI token ile 60 sn boyunca otomatik yeniden bağlanır. Dönen `msLeft` sunucunun gönderdiği süreden yerel geri sayım. */
@@ -35,7 +35,8 @@ export function useRoom(code, token) {
     };
     open();
     const tick = setInterval(() => setNow(Date.now()), 250);
-    return () => { off = true; clearTimeout(timer); clearInterval(tick); ws.current?.close(1000); };
+    const beat = setInterval(() => { if (ws.current?.readyState === 1) ws.current.send('{"t":"ping"}'); }, HEARTBEAT_MS);
+    return () => { off = true; clearTimeout(timer); clearInterval(tick); clearInterval(beat); ws.current?.close(1000); };
   }, [code, token]);
 
   const send = useCallback((msg) => { if (ws.current?.readyState === 1) ws.current.send(JSON.stringify(msg)); }, []);

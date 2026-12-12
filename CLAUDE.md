@@ -157,6 +157,9 @@ cd frontend && npm run dev        # frontend
 - api/nba_season_sync.py + src/build_season.py : güncel NBA sezonunu SUNUCUDA günde bir üretir
                          (stats.nba.com -> B-Ref -> build_score_table -> versatility, ayrı süreç,
                          çıktı volume'a). sync-health'te "nba_season"; admin: /api/admin/trigger-refresh.
+- src/pbp/ + api/pbp_sync.py : oyun olayı (playbyplayv3) + maç kaydı (leaguegamelog) + rotasyon geri doldurması;
+                         Railway'de PBP_BACKFILL=1 ile açılan arka plan işçisi, çıktı volume'daki season_data/pbp/.
+                         Plan: docs/plans/pbp-veri-katmani.md. CLI: python -m src.pbp.backfill --dry-run
 - api/main.py          : FastAPI — /api/players, /api/gleague|ncaa|euroleague/players(+/scores,
                          +/seasons), /api/historical/*, /api/lineup-compat, /api/affinity, vb.
 - frontend/            : React/Vite — Players/GLeague/NCAAPage/EuroLeaguePage/Compare/Explore/

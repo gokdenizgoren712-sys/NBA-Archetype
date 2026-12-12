@@ -150,6 +150,15 @@ def init_db():
         );
         UPDATE arcade_rooms SET state = 'abandoned' WHERE state IN ('lobby', 'playing', 'round_reveal');
 
+        -- Oda KURTARMA kaydı (api/arcade_rooms.py): sunucu yeniden başlayınca (Railway deploy) odalar geri yüklensin.
+        -- Token'lar ve gizli sürücü verisi İÇERİR → yalnız sunucu içi; hiçbir endpoint bunu dönmez. Oda silinince satır da silinir.
+        CREATE TABLE IF NOT EXISTS arcade_room_state (
+            code        TEXT PRIMARY KEY,
+            state_json  TEXT NOT NULL,
+            saved_at    REAL NOT NULL,
+            updated_at  TEXT DEFAULT (datetime('now'))
+        );
+
         -- Predictions: MVP merdiveni günlük anlık görüntü (yükselen/düşen oklar için). api/predictions.py.
         CREATE TABLE IF NOT EXISTS user_predictions (
             user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -169,6 +178,14 @@ def init_db():
             created_at   TEXT DEFAULT (datetime('now')),
             PRIMARY KEY (kind, season, day)
         );
+
+        -- Daily Player tahmin token'ı için tek kullanımlık nonce (api/arcade.py): eski token tekrar gönderilip
+        -- fazladan tahmin alınmasın. Tüketilince silinir; kullanılmayanlar 2 gün sonra temizlenir.
+        CREATE TABLE IF NOT EXISTS dp_nonces (
+            nonce       TEXT PRIMARY KEY,
+            created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS ix_dp_nonces_age ON dp_nonces(created_at);
 
         -- Deal or Dunk oturumları (api/arcade.py): kutu içerikleri ve durum SUNUCUDA. Misafir = user_id NULL, id rastgele
         -- bir sır (istemci yalnızca bunu tutar). Girişli günlük oyun için (user_id, game, key) tek oturum.
@@ -979,6 +996,14 @@ def init_db():
         # elle degistirilmis bir deger her acilista geri alinmaz.
         from .rankit_rank import seed_rules
         seed_rules(conn)
+        # Deal or Dunk misafir günlük tek oturum: imzalı çerez kimliği (guest_id) + IP özeti (ip_hash, ham IP saklanmaz).
+        for col in ("guest_id", "ip_hash"):
+            try:
+                conn.execute(f"ALTER TABLE deal_sessions ADD COLUMN {col} TEXT")
+            except Exception:
+                pass
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_deal_daily_guest ON deal_sessions(guest_id, game, key) WHERE mode = 'daily' AND guest_id IS NOT NULL")
+        conn.execute("CREATE INDEX IF NOT EXISTS ix_deal_daily_ip ON deal_sessions(ip_hash, game, key)")
         # RankIt katalog senkronizasyonu: dis veri kaynagindaki mac kimligi
         # tekrar calistirmalarda ayni maci gunceller, kopya uretmez.
         # events_polled_at: canli olay yoklamasinda SIRA icin. En eski

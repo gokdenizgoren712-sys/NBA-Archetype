@@ -9,6 +9,28 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.0 — 2026-12-12
+
+Birleşen branch'ler: `games`, `basketball`, `rankit`, `fantasy`.
+
+### Eklendi
+- **PBP / maç kaydı veri katmanı** (basketball, bayrak KAPALI): `src/pbp/` + Railway işçisi `api/pbp_sync.py`; `PBP_BACKFILL=1`
+  ile açılır, `PBP_BACKFILL_LIMIT=N` N maçta durur. Çıktı volume'da (`season_data/pbp/`). `GET /api/rankit/sync-health` → `pbp`
+  bölümü (ilerleme, mutabakat, ETA, volume disk). `POST /api/admin/pbp/start|pause`. Plan: `docs/plans/pbp-veri-katmani.md`.
+- **Oda kalıcılığı** (games): Race/Duel/Showdown/Draft odaları `arcade_room_state` tablosunda; deploy sonrası tahta geri gelir.
+- **Bağlantı rozeti** (games): 5 sn kalp atışı; kopan oyuncuya "offline · reconnecting…", kendi kopmanda sarı şerit;
+  yeniden bağlanma penceresi 180 sn.
+- **Daily Player boy verisi** (games): B-Ref oyuncu dizininden `data/bref_player_heights.parquet`; boyu boş kayıt 853 → 33.
+  Açılışta Daily/HL/Deal önbellek ısıtma.
+
+### Düzeltildi
+- **N1** (games): Daily Player tahmin token'ı tek kullanımlık nonce taşır (tekrar → 409).
+- **Deal or Dunk misafir** (games): imzalı httpOnly çerez + IP özeti tavanı; localStorage silmek günlük tahtayı sıfırlamaz.
+- **RankIt DFL-Supercup** (rankit): FotMob'un "Super Cup" adı kabul edilir.
+- WS testlerinin aralıklı takılması (games): tek paylaşımlı olay döngüsü + 30 sn watchdog.
+
+Ayrıntılar: `changelogs/{games,basketball,rankit}.md`.
+
 ## v2.6.4 — 2026-12-09
 
 Birleşen branch: `rankit`.

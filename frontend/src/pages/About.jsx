@@ -13,6 +13,17 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.0", date: "December 2026",
+    label: "Online rooms survive updates",
+    items: [
+      "Race, Duel, Showdown and Chemistry Draft rooms now survive site updates: reconnect and your board is back",
+      "Online games show when a player is offline and reconnecting",
+      "Daily Player now has height clues for older players too, and loads faster on the first visit",
+      "Deal or Dunk and Daily Player: one daily board per player, as intended",
+      "RankIt: the German Super Cup shows up again",
+    ],
+  },
+  {
     version: "v2.6.4", date: "December 2026",
     label: "RankIt football fixes",
     items: [
