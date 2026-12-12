@@ -29,8 +29,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   dolumu/kopmada sürücülerce kullanılır.
 - Test: `tests/test_bigg_match.py` (determinizm, replay, gizlilik, sıra/kurallar, taktik döngüsü, yorgunluk,
   Gravity, Pressure, AI seviyeleri). `balance` pytest işareti (`-m balance` ya da `BIGG_BALANCE=1` olmadan atlanır).
-- **Kart üretici (G0a, İŞ-01):** `src/arcade/cards.py` — skor tablosundan oyuncu-sezon kartı. HÜC/SAV/KİM statüleri sezon-içi
-  persantilden (1–99), nadirlik overall persantilinden (legend/star/starter/rotation/bench; statü tavanı + rozet limiti),
-  aktif modifier rozetleri, `salary.js costOf` eğrisinin Python portu (quantile eşlemeli). Tarihsel sezonlar (modern dosyası
-  olmayan) `estimated=True`, rozetsiz. API: `GET /api/arcade/cards` ve `/api/arcade/cards/{id}`. Testler: `tests/test_bigg_cards.py`.
-- Kart üreticiye `player_id` ve ham `scores` (12 noun + modern sezonda 13 modifier, 0..1) alanları eklendi (maç motoru girdisi).
+- **Düello single backend (D1a, İŞ-02):** `src/arcade/teams.py` (deterministik uydurma takım kimliği: ad, 3 harf, 2 renk, rozet;
+  gerçek NBA ad/şehir kara liste testli), `src/arcade/duel.py` (AI destesi easy/medium/hard — maaş tavanı + benzersiz oyuncu,
+  değer/maaş açgözlü + sınıf çeşitliliği + en iyi beşli ölçütü; stil başına ÜRETİLEN 5 hazır deste; bellek-içi maç deposu:
+  30 dk boşta temizlik, 500 maç tavanı, hız sınırı). API: `GET /api/arcade/duel/presets`, `POST /api/arcade/duel/single`,
+  `GET|POST /api/arcade/duel/single/{id}[/move]` (hamle sonrası AI kendi hamlelerini oynar, `new_log`). Biten maç girişli
+  kullanıcı için `arcade_runs`'a (game=`duel`, mode=`single-<level>`, score=sayı farkı, tohum+hamle kaydı) yazılır. Testler: `tests/test_bigg_duel.py`.
