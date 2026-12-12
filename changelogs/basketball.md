@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.0 — 2026-12-12 (main'e çıktı)
+
 ### Eklendi
 - **PBP / maç kaydı veri katmanı (bayrak KAPALI)** — plan `docs/plans/pbp-veri-katmani.md`. Yeni paket `src/pbp/`
   (`store`, `fetch`, `backfill`, `validate`, `derive`) ve Railway işçisi `api/pbp_sync.py`. Önce oyuncu/takım maç kaydı

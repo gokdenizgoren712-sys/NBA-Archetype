@@ -18,7 +18,7 @@ ve `changelogs/<dal>.md`.
 | Basketball | `basketball` | Arketip modeli, veri, sezon sync |
 | Rankit | `rankit` | RankIt uygulaması (web + Android) |
 | Frontend | `frontend` | Ortak arayüz/kabuk |
-| Big Games | `big-games` | Franchise Roguelike + Kart Düellosu — **BEKLEMEDE** |
+| Big Games | `big-games` (+ `big-games-dev`) | Franchise Roguelike + Kart Düellosu — başladı; planlayıcı Opus, işçi Sonnet |
 | (beyin) | `beyin` | AvenoxBeyin ikinci beyin kurulumu |
 
 ## Yapılanlar (2026-12-06 → 12-08)
@@ -49,12 +49,12 @@ Ayrıntı: `CHANGELOG.md`.
 
 | Alan | İş | Durum |
 | --- | --- | --- |
-| Fantasy | Takas önerileri: karşı tarafın kabul edilebilirliği + serbest takas soruları (tool use: `evaluate_trade`, `find_trades`) | Dağıtıldı |
-| Games | v2.6.3 sonrası canlı WS QA (Race/Duel/Showdown) | Deploy bekliyor |
-| Games | N1: Daily Player token nonce | Sırada |
+| Games | Guess → Predictions içine taşıma | Dağıtıldı |
+| Basketball | G-League günlük sync (Railway) | Dağıtıldı |
+| Basketball | PBP backfill: 50 maçlık deneme (`PBP_BACKFILL=1`, `PBP_BACKFILL_LIMIT=50`) | Kullanıcı Railway değişkeni ekleyecek |
 | Basketball | Oyun olayı + oyuncu maç kaydı veri katmanı (`docs/plans/pbp-veri-katmani.md`): Railway işçisiyle geri doldurma, NBA Miner tarzı istatistiklerin temeli | 2026-12-12 başlıyor |
-| Big Games | Franchise Roguelike + Kart Düellosu (plan: https://claude.ai/artifact/JY6BYUdKErpvKR1mjkNgGy) | **Kullanıcı söyleyene kadar başlanmaz**; bitmeden main'e çıkmaz |
-| Rankit | Yerel APK kartı (0.7.2-alpha build/yayın) | Kullanıcıda |
+| Big Games | Franchise Roguelike + Kart Düellosu (plan: https://claude.ai/artifact/JY6BYUdKErpvKR1mjkNgGy) | **Başladı (2026-12-12)**: Opus planlayıcı + Sonnet işçi (`big-games-dev` → `big-games`); bitmeden main'e çıkmaz |
+| Rankit | APK 0.7.2-alpha / 15 derlendi; siteye yükleme | Kullanıcıda |
 | Not panosu | POTM notu | Alp onayı bekleniyor |
 | Fantasy | `FA_TEST_ANTHROPIC_KEY` artık gerekmezse Console'dan silinebilir | Kullanıcıda |
 
