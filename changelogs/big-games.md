@@ -17,5 +17,15 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   persantilden (1–99), nadirlik overall persantilinden (legend/star/starter/rotation/bench; statü tavanı + rozet limiti),
   aktif modifier rozetleri, `salary.js costOf` eğrisinin Python portu (quantile eşlemeli). Tarihsel sezonlar (modern dosyası
   olmayan) `estimated=True`, rozetsiz. API: `GET /api/arcade/cards` ve `/api/arcade/cards/{id}`. Testler: `tests/test_bigg_cards.py`.
-
-- Kart üreticiye `player_id` ve ham `scores` (12 noun + modern sezonda 13 modifier, 0..1) alanları eklendi (maç motoru girdisi).
+- Kart üreticiye `player_id` ve ham `scores` (12 noun + modern sezonda 13 modifier, 0..1) alanları eklendi (maç motoru girdisi). Duman testi: gerçek 2025-26 kartlarıyla `play_bots` (`tests/test_bigg_cards_match.py`).
+- **G0b maç motoru** (`src/arcade/match.py`): tohumlu, sunucu-otoriter 4 çeyreklik kart maçı — gizli beşli + taktik
+  eşzamanlı açılır, sırayla savunma eşleşmesi (Gravity en iyi savunmacıyı kilitler), possession blokları, yorgunluk
+  (üst üste çeyrek −%10), taktik döngüsü (Pace & Space > Zone > Post-up > Switch > Pace & Space), Pressure faul jetonu
+  (2 jeton → bir çeyrek oturur), Heliocentric / Shotmaker / 3-and-D / Playmaking yetenekleri, Sistem aurası, Bitirici
+  bonusu, uzatma. Beşli gücü `_lineup_role_score` (5 pillar) + uyum öneli; oyuncuya özel `view()` rakibin gizli
+  beşlisini/oynanmamış kartlarını göstermez, tohum maç sonunda açılır; `replay()` hamle kaydından yeniden kurar.
+- **G0b AI** (`src/arcade/match_ai.py`): kolay (rastgele), orta (açgözlü, yorgunluk-farkında, karşı-taktik),
+  zor (Monte Carlo 200 simülasyon, yalnız açılmış rakip kartlarıyla; eşleşmede tam arama). `bot_move()` süre
+  dolumu/kopmada sürücülerce kullanılır.
+- Test: `tests/test_bigg_match.py` (determinizm, replay, gizlilik, sıra/kurallar, taktik döngüsü, yorgunluk,
+  Gravity, Pressure, AI seviyeleri). `balance` pytest işareti (`-m balance` ya da `BIGG_BALANCE=1` olmadan atlanır).
