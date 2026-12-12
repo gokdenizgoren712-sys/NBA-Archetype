@@ -29,11 +29,11 @@ const ENTRIES = [
     blurb: "Spin a team and an era, draft a lineup, or run your fantasy league.",
     features: [
       ["Lineup Builder", "Spin, draft nine, simulate a season. Solo, same screen or online."],
-      ["Guess", "Name the player from the archetype read."],
+      ["Season picks", "Pre-season win totals, conference order and the champion, with friends."],
       ["Fantasy Basketball", "Rankings, draft plans, mock drafts and a season simulator."],
     ],
     chipsLabel: "Modes",
-    chips: ["Lineup Builder", "Guess", "Fantasy", "Leaderboard"],
+    chips: ["Lineup Builder", "Predictions", "Fantasy", "Leaderboard"],
     art: "play",
   },
   {

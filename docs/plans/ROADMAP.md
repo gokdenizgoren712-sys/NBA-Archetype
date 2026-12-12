@@ -49,9 +49,7 @@ Ayrıntı: `CHANGELOG.md`.
 
 | Alan | İş | Durum |
 | --- | --- | --- |
-| Games | Guess → Predictions içine taşıma | Dağıtıldı |
-| Basketball | G-League günlük sync (Railway) | Dağıtıldı |
-| Basketball | PBP backfill: 50 maçlık deneme (`PBP_BACKFILL=1`, `PBP_BACKFILL_LIMIT=50`) | Kullanıcı Railway değişkeni ekleyecek |
+| Basketball | PBP backfill: 50 maçlık deneme yapıldı (rotation 50/50 ok, pbp 50/50 mutabakat uyuşmazlığı; ~12.5 KB/maç, 720 birim/saat) | Mismatch teşhisi + disk sıkıştırma dağıtıldı; LIMIT=50 kalır. Tam backfill ~0.5 GB → volume büyütülmeli |
 | Basketball | Oyun olayı + oyuncu maç kaydı veri katmanı (`docs/plans/pbp-veri-katmani.md`): Railway işçisiyle geri doldurma, NBA Miner tarzı istatistiklerin temeli | 2026-12-12 başlıyor |
 | Big Games | Franchise Roguelike + Kart Düellosu (plan: https://claude.ai/artifact/JY6BYUdKErpvKR1mjkNgGy) | **Başladı (2026-12-12)**: Opus planlayıcı + Sonnet işçi (`big-games-dev` → `big-games`); bitmeden main'e çıkmaz |
 | Rankit | APK 0.7.2-alpha / 15 derlendi; siteye yükleme | Kullanıcıda |

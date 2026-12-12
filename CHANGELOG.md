@@ -9,6 +9,27 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.1 — 2026-12-12
+
+Birleşen branch'ler: `games`, `basketball`.
+
+### Eklendi
+- **G-League günlük sync** (basketball): Railway her gün G-League sezonunu çeker → skor tablosu → volume
+  (`api/gleague_season_sync.py`, `src/build_gleague.py`; NBA sync'iyle ortak kilit). Okuma yolu önce volume, sonra repo.
+  `sync-health` → `providers.gleague_season`; yönetici `POST /api/admin/trigger-gleague-refresh`. Normal sezon başlamadan
+  "no games yet" ile başarılı biter, dosya yazmaz.
+
+### Değişti
+- **Guess → Predictions "Season picks"** (games): `/basketball/game/predictions/guess[/:roomId]`; eski `/basketball/guess`
+  linkleri yönlenir, localStorage ve `api/guess.py` değişmedi. Sol menüde Play altındaki Guess kalktı.
+
+### Düzeltildi
+- **Predictions kendi listen slotları** (games): kartlar slottan taşıyor/çakışıyordu (129px kart, 92px slot), yerleşince
+  slot zıplıyordu, × düğmesi rozeti kapatıyordu → kart slot genişliğine uyar, boş/dolu aynı boyut, numara ve × yerinde.
+- Açılıştaki "EKSİK kritik data: gleague__2026-27" uyarısı (dosya artık sunucuda üretiliyor).
+
+Ayrıntılar: `changelogs/{games,basketball}.md`.
+
 ## v2.7.0 — 2026-12-12
 
 Birleşen branch'ler: `games`, `basketball`, `rankit`, `fantasy`.

@@ -13,6 +13,15 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.1", date: "December 2026",
+    label: "Season picks and tidier prediction lists",
+    items: [
+      "Guess is now Season picks, inside Predictions; old links still work",
+      "Your MVP, All-Star and All-NBA lists: cards fit their slots and no longer overlap or jump",
+      "G-League data now updates every day once the regular season starts",
+    ],
+  },
+  {
     version: "v2.7.0", date: "December 2026",
     label: "Online rooms survive updates",
     items: [
@@ -136,7 +145,7 @@ const CHANGELOG = [
     label: "Basketball only, three ways in, and ADP vs actual",
     items: [
       "Primary Arch is now basketball only. The football section is gone, and old football links open the home page",
-      "The home page has three entries: Basketball Analysis (scouting across four leagues, Explore, Lineups), Games (Lineup Builder, Guess, Leaderboard, Fantasy Basketball) and RankIt",
+      "The home page has three entries: Basketball Analysis (scouting across four leagues, Explore, Lineups), Games (Lineup Builder, Predictions with Season picks, Leaderboard, Fantasy Basketball) and RankIt",
       "The sidebar switch now moves between Analysis and Games instead of between sports",
       "Current-season archetypes fixed: every player can carry all twelve roles again, and early in the season far more players are ranked",
       "Fantasy rankings and player pages now show the same archetype",

@@ -41,6 +41,7 @@ LEASE_MINUTES = 10
 STARTUP_DELAY_SECONDS = 5 * 60
 POLL_SECONDS = 60 * 60
 NBA_SEASON_JOB = "nba_season_build"
+GLEAGUE_SEASON_JOB = "gleague_season_build"      # api/gleague_season_sync.py: aynı kilit, aynı yol verme
 NBA_SEASON_TIMEOUT_MINUTES = 45
 
 _lock = threading.Lock()
@@ -96,7 +97,7 @@ def release_lease(note: str = "") -> None:
 
 
 def nba_season_busy() -> bool:
-    """Günlük sezon üretimi koşuyor mu? (Geri doldurma o sürede maçlar arasında bekler.)"""
+    """Günlük NBA / G-League sezon üretimi koşuyor mu? (Geri doldurma o sürede maçlar arasında bekler.)"""
     try:
         from . import nba_season_sync
         if nba_season_sync.is_running():
@@ -105,10 +106,11 @@ def nba_season_busy() -> bool:
         pass
     with get_conn() as conn:
         row = conn.execute(
-            f"""SELECT 1 FROM rankit_sync_state WHERE job_name=?
+            f"""SELECT 1 FROM rankit_sync_state WHERE job_name IN (?,?)
                 AND last_attempt IS NOT NULL
                 AND last_attempt > datetime('now','-{NBA_SEASON_TIMEOUT_MINUTES} minutes')
-                AND (last_success IS NULL OR last_success < last_attempt)""", (NBA_SEASON_JOB,)).fetchone()
+                AND (last_success IS NULL OR last_success < last_attempt)""",
+            (NBA_SEASON_JOB, GLEAGUE_SEASON_JOB)).fetchone()
     return row is not None
 
 
