@@ -36,7 +36,7 @@ Akış: işçi `big-games-dev`'e push + rapor → planlayıcı inceler → `git 
 |---|---|---|---|
 | **G0a** | `src/arcade/cards.py` kart üretici + `/api/arcade/cards` + testler | İşçi (İŞ-01) | Başladı |
 | **G0b** | `src/arcade/match.py` tohumlu maç motoru (çeyrek/eşleşme/taktik/yorgunluk/yetenek) + AI (kolay/orta/zor) | Planlayıcı | Bitti (12-12); denge kalibrasyonu G0c'de gerçek kartlarla |
-| **G0c** | Denge botu `tests/test_bigg_balance.py` (`-m balance`), sınıf %45–55, Efsane-ağırlıklı ≤%65 | Planlayıcı tanımlar, işçi yazar | — |
+| **G0c** | Denge botu `tests/test_bigg_balance.py` (`-m balance`), sınıf %45–55, Efsane-ağırlıklı ≤%65 | Planlayıcı kalibre etti (ön), işçi test + ızgara taraması | Sürüyor |
 | **D1** | Düello single: deste kurucu (serbest havuz + maaş tavanı), AI 3 zorluk, maç sahası (masaüstü DnD + mobil dokun-seç), uydurma takım adları/rozetleri | İşçi | — |
 | **D2** | `DuelDriver` (M0 odası, 1v1 özel oda, 30 sn hamle → AI, 60 sn kopma → AI, gizli beşli eşzamanlı açılış) | İşçi | — |
 | **D3** | `duel_ratings` Elo + 3–4 kişi turnuva + günlük meydan okuma (hamle kaydından yeniden hesap) + Tarih modu ("Chicago '96") | İşçi | — |
@@ -75,6 +75,10 @@ Kapsam dışı (karar): 2v2 Düello (sonraki sürüm); paketler yalnız koleksiy
 | G0b maç motoru + AI | G0b | big-games (planlayıcı) | Bitti 12-12 — prototip kartlarla, maaşı eşit destelerde sınıf oranı 0.46–0.56, maç ~24 ms |
 
 ## Açık riskler
+
+- **Tarihsel kartlarda rozet yok** → tarihsel sezonda Efsane destesi uyumlu Rotasyon'a karşı %3–27 (modern %32–51);
+  karışık havuzda tarihsel kartlar zayıf kalır. Çözüm planı: modifier skorlarını kutu istatistiğinden modern
+  sezonlarda öğrenilen modelle tahmin (İŞ-04).
 
 - Tarihsel (1983–2013) kartlarda OBPM/DBPM ve modifier yok → BPM bölünmesi tahmini; rozet yok. Denge testinde dönem farkı ölçülecek.
 - Oda durumu bellekte (tek Railway instance); uzun roguelike koşusu odada değil, `arcade_runs` benzeri tabloda tutulmalı.

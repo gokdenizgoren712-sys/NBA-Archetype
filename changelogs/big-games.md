@@ -29,3 +29,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   aktif modifier rozetleri, `salary.js costOf` eğrisinin Python portu (quantile eşlemeli). Tarihsel sezonlar (modern dosyası
   olmayan) `estimated=True`, rozetsiz. API: `GET /api/arcade/cards` ve `/api/arcade/cards/{id}`. Testler: `tests/test_bigg_cards.py`.
 - Kart üreticiye `player_id` ve ham `scores` (12 noun + modern sezonda 13 modifier, 0..1) alanları eklendi (maç motoru girdisi).
+
+### Değişti
+- **G0c denge kalibrasyonu (ön):** beşli çarpanı artık mutlak `lineup_score` değil ROL UYUMU (`fit` = beşli gücü −
+  kartların tek başına güç ortalaması) + KİM + arketip uyumu; bireysel kalite yalnız HÜC/SAV'da sayılır. Maaş
+  `SALARY_ANCHORS` (overall persantil çapaları 4/6/11/19/27/30) ve overall ⊕ oyun-içi değer harmanından
+  (`SALARY_OVR_W=0.5`); deste tavanı 110. Tarihsel kartlarda OBPM/DBPM modern sezonlardan öğrenilen doğrusal modelle
+  BPM'den ayrılıyor (R²≈0.94; HÜC–SAV korelasyonu 0.85 → ~0.57). 2025-26 ölçümü (600 maç/grup): sınıf ağırlıklı
+  desteler 0.47/0.51/0.48/0.56, sinerji-kör Efsane destesi vs uyumlu Rotasyon 0.32 (hedef ≤0.65).
+

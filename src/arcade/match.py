@@ -30,7 +30,7 @@ from src.score_compat import _lineup_role_score
 DECK_SIZE = 12
 LINEUP_SIZE = 5
 QUARTERS = 4
-SALARY_CAP = 120            # 12 kart; kart maaşı 4–30 (cards.salary). Denge testinde ölçülür.
+SALARY_CAP = 110            # 12 kart; kart maaşı 4–30 (cards.SALARY_ANCHORS). G0c kalibrasyonu (bkz. plan)
 POSS_PER_Q = 22             # taraf başına çeyrek possession'ı
 OT_POSS = 8                 # uzatma possession'ı (karar yok, son beşliler)
 MAX_OT = 3
@@ -43,13 +43,16 @@ FOUL_LIMIT = 2              # Pressure jetonu: 2 jeton → savunmacı bir sonrak
 
 # Possession olasılığı: p = BASE + SLOPE·(saldırı − savunma), [P_MIN, P_MAX]
 P_BASE, P_SLOPE, P_MIN, P_MAX = 0.47, 0.0045, 0.18, 0.80
-LINEUP_W = 0.60             # beşli gücü (lineup_score) çarpan ağırlığı
+LINEUP_W = 1.00             # beşli UYUMU (fit) çarpan ağırlığı — bkz. lineup_strength
+FIT_CENTER = 0.19           # fit/uyum merkezleri: 2025-26 rastgele beşli medyanı (iki tarafa eşit kayar,
+MULT_MIN, MULT_MAX = 0.65, 1.35  # beşli çarpanı sınırları
+AFF_CENTER = 0.70           #  dengeyi değil yalnız mutlak skoru etkiler)
 CHEM_W = 0.10               # ortalama KİM etkisi
-DEF_W = 0.85                # savunma statüsünün eşleşmedeki ağırlığı (50 etrafında sıkıştırılır)
+DEF_W = 1.20                # savunma statüsünün eşleşmedeki ağırlığı (50 etrafında; >1 savunmayı güçlendirir)
 AFF_W = 0.60                # beşli içi arketip uyumu etkisi (öncül matris)
 
-CLASS_USAGE = {"carrier": 1.45, "system": 1.20, "finisher": 1.10, "defense": 0.70}
-SYSTEM_AURA = 0.04          # Sistem sınıfı: takım arkadaşlarına HÜC ×(1 + aura·Ecosystem skoru)
+CLASS_USAGE = {"carrier": 1.45, "system": 1.00, "finisher": 1.10, "defense": 0.70}
+SYSTEM_AURA = 0.00          # Sistem sınıfı: takım arkadaşlarına HÜC ×(1 + aura·Ecosystem skoru)
 FINISH_BONUS = 0.03         # Bitirici sınıfı: ikilik isabet +bonus·max(Finisher, Rim Runner, Force) skoru
 SHOOT_KEYS = ("Spacer", "Three-Level", "Gravity", "3-and-D", "Stretch")
 
@@ -135,13 +138,24 @@ def _power(cards: list) -> tuple:
     return hit
 
 
+def _solo_power(card: dict) -> float:
+    """Kartın tek başına beşli gücü (5 kopyası) — bireysel kalitenin 5-pillar karşılığı."""
+    return _power([card] * LINEUP_SIZE)[0]
+
+
 def lineup_strength(cards: list) -> dict:
-    """Beşli bağlamı: 5-pillar gücü, ortalama KİM, arketip uyumu → hücum/savunma çarpanı."""
+    """Beşli bağlamı → hücum/savunma çarpanı.
+
+    fit = beşlinin 5-pillar gücü − kartların tek başına güçlerinin ortalaması. Bireysel kalite zaten HÜC/SAV
+    statüsünde; çarpan yalnız ROL TAMAMLAMAYI ödüllendirir (yoksa mutlak lineup_score yıldızları iki kez sayar ve
+    uyumlu Rotasyon destesi Efsane destesine şans bulamaz — denge hedefi ≤%65). + KİM + arketip uyumu (öncül matris).
+    """
     power, aff, pillars = _power(cards)
+    fit = power - sum(_solo_power(c) for c in cards) / max(1, len(cards))
     chem = _lineup_chem(cards)
-    mult = 1.0 + LINEUP_W * (power - 0.55) + CHEM_W * (chem - 50) / 50 + AFF_W * (aff - 0.65)
-    return {"power": round(power, 3), "affinity": round(aff, 3), "chem": round(chem, 1),
-            "mult": round(max(0.75, min(1.30, mult)), 4),
+    mult = 1.0 + LINEUP_W * (fit - FIT_CENTER) + CHEM_W * (chem - 50) / 50 + AFF_W * (aff - AFF_CENTER)
+    return {"power": round(power, 3), "fit": round(fit, 3), "affinity": round(aff, 3), "chem": round(chem, 1),
+            "mult": round(max(MULT_MIN, min(MULT_MAX, mult)), 4),
             "pillars": pillars}
 
 
