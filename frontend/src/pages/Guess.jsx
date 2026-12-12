@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { SEO } from "../hooks/useSEO";
 import { apiUrl } from "../lib/apiOrigin";
 import { Button, Tabs } from "../components/ui";
 import "./guess.css";
 
-// /basketball/guess[/:roomId] — sezon öncesi tahmin oyunları: galibiyet çizgisine over/under,
+// /basketball/game/predictions/guess[/:roomId] (eski /basketball/game/predictions/guess yönlendirilir) — sezon öncesi tahmin oyunları: galibiyet çizgisine over/under,
 // konferans bitiş sırası, şampiyon. İki mod: yerel (localStorage, aynı cihazdaki kişiler) ve
 // oda (link ile paylaşılan; api/guess.py). Odada herkes yalnız kendi sütununu düzenler: sunucu,
 // katılırken verilen anahtarı (bu tarayıcıda saklı) ister.
@@ -512,14 +512,14 @@ export default function Guess() {
     try {
       const id = await share();
       clearLocal();
-      navigate(`/basketball/guess/${id}`);
+      navigate(`/basketball/game/predictions/guess/${id}`);
     } catch (e) { setShareErr(e.message); }
     setBusy(false);
   };
 
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/basketball/guess/${roomId}`);
+      await navigator.clipboard.writeText(`${window.location.origin}/basketball/game/predictions/guess/${roomId}`);
       setCopied("link"); setTimeout(() => setCopied(""), 1800);
     } catch { /* pano yok */ }
   };
@@ -544,11 +544,11 @@ export default function Guess() {
   if (roomId && roomErr === "notfound") {
     return (
       <div className="gs-page">
-        <SEO title="Guess" description="Pre-season predictions with friends." path="/basketball/guess" />
+        <SEO title="Season picks" description="Pre-season predictions with friends." path="/basketball/game/predictions/guess" />
         <header className="gs-head"><div><p className="pa-eyebrow">Play · Guess</p><h1 className="pa-h1">Guess</h1></div></header>
         <section className="pa-panel gs-people">
           <p className="gs-empty">This board doesn&apos;t exist. Check the link, or start a new one.</p>
-          <div><Button onClick={() => navigate("/basketball/guess")}>Start a board</Button></div>
+          <div><Button onClick={() => navigate("/basketball/game/predictions/guess")}>Start a board</Button></div>
         </section>
       </div>
     );
@@ -559,11 +559,11 @@ export default function Guess() {
 
   return (
     <div className="gs-page">
-      <SEO title="Guess" description="Predict every NBA team's 2026-27 win total, conference order and champion, and compare with friends." path="/basketball/guess" />
+      <SEO title="Season picks — pre-season predictions" description="Predict every NBA team's 2026-27 win total, conference order and champion, and compare with friends." path="/basketball/game/predictions/guess" />
       <header className="gs-head">
         <div>
-          <p className="pa-eyebrow">Play · Guess</p>
-          <h1 className="pa-h1">Guess</h1>
+          <p className="pa-eyebrow"><Link to="/basketball/game/predictions">Predictions</Link> · Season picks</p>
+          <h1 className="pa-h1">Season picks</h1>
           <p className="gs-sub">Call the 2026-27 season before it starts: win totals, conference order and the champion. Add your name, make your picks, see where the group splits.</p>
         </div>
         <div className="gs-head-actions">

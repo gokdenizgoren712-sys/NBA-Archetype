@@ -21,7 +21,7 @@ test("nav: iki bölüm (analysis, games), futbol yok", () => {
 });
 
 test("sectionOf: oyun + fantezi + liderlik Games, geri kalan basketbol Analysis", () => {
-  for (const p of ["/basketball/game", "/basketball/game/online", "/basketball/guess/abc", "/basketball/fantasy/mock", "/leaderboard"])
+  for (const p of ["/basketball/game", "/basketball/game/online", "/basketball/guess/abc", "/basketball/game/predictions/guess/abc", "/basketball/fantasy/mock", "/leaderboard"])
     assert.equal(sectionOf(p), "games", p);
   for (const p of ["/basketball/players", "/basketball/players/LeBron%20James", "/basketball/lineups", "/basketball/explore", "/basketball/ncaa"])
     assert.equal(sectionOf(p), "analysis", p);

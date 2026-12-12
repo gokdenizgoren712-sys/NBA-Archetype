@@ -10,6 +10,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Değişti
+- **Guess, Predictions'ın içine taşındı ("Season picks").** Yeni adres `/basketball/game/predictions/guess` ve `/predictions/guess/:roomId`; sol menüde "Play" altındaki ayrı Guess öğesi kalktı, Predictions grubunda "Season picks" olarak görünür (tek-aktif-öğe kuralı `exclude` ile korunur, breadcrumb "Games › Predictions › Season picks"). Predictions sayfasına Season picks bağlantısı eklendi; Home ve About metinleri güncellendi.
+- Eski `/basketball/guess` ve `/basketball/guess/:roomId` yeni yere yönlendirir (oda kimliği, query ve hash korunur); paylaşılmış oda linkleri ve `pa-guess-2026-27-v2` / `pa-guess-keys-v1` localStorage verisi bozulmaz. `api/guess.py` değişmedi.
+- Testler: `frontend/tests/guess-move.test.mjs` (menü, tek aktif öğe, breadcrumb, yönlendirme, localStorage anahtarları).
+
 - **Test düzeltmesi (WS aralıklı takılma kök nedeni):** bağlamsız `TestClient` her WebSocket/istek için AYRI olay döngüsü açar; iki WS arasındaki yayın döngüler-arası kalır ve alıcı uyanmayabilir → `test_ws_lobby_to_reveal_without_early_leak` tam suitte aralıklı asılıyordu (watchdog `TimeoutError` ile yakaladı). WS testleri artık tek paylaşımlı döngüde (`with TestClient(app)`), üretimdeki gibi. Ürün kodunda hata yok. Tam suite: 944 passed, 19 skipped.
 
 - **Daily Player veri kapsamı:** boy ipucu yalnız 2013-14+ sezonlarda vardı (havuzun ~yarısı "no data"). `src/fetch_bref_heights.py` B-Ref oyuncu dizininden (`/players/{harf}/`, 3 sn crawl-delay, 25 sayfa, tek seferlik) boy/kariyer yıllarını çeker → `data/bref_player_heights.parquet` (depoya girer, `.gitignore` istisnası). `build_records(frames, heights)` sezon dosyasında boy yoksa oyuncuyu aksansız ad + peak sezonun B-Ref yılının kariyer aralığına düşmesiyle eşler; aynı adlı iki farklı boy varsa uydurmaz (boş). Gerçek veride boşsuz boy: 1625 kayıttan 853 → 33 boş; tanınır (cevap havuzu) 214 oyuncunun 100'ü → 0. Sezon dosyasındaki boy her zaman önceliklidir. Modifier hâlâ yalnız 2013+ (tarihsel veride izleme/hustle yok; kasıtlı, "no data" gösterilir).
