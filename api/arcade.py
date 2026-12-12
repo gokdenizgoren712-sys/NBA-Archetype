@@ -19,6 +19,7 @@ import hmac
 import json
 import secrets
 import sys
+import time
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -341,7 +342,8 @@ def _records_for(sig: tuple) -> dict:
         frames.append(pd.read_parquet(hist_p))
     if not frames:
         raise HTTPException(503, "Player data is not available right now.")
-    return dpl.build_records(frames)
+    hp = ROOT / "data" / "bref_player_heights.parquet"          # tarihsel boylar (src/fetch_bref_heights.py); yoksa eski davranış
+    return dpl.build_records(frames, pd.read_parquet(hp) if hp.exists() else None)
 
 
 def records() -> dict:
@@ -653,3 +655,17 @@ def deal_state(session: str = Query(..., max_length=64), user=Depends(get_option
     with get_conn() as conn:
         row = _deal_load(conn, session, uid)
     return _deal_out(deal_pool(), row, json.loads(row["state_json"]))
+
+
+def warm() -> dict:
+    """Soğuk önbellekte ilk oyuncu isteği ~4 sn sürüyordu: sunucu açılışında arka planda önhesapla (best-effort, sessiz).
+    Sezon dosyası değişirse `_signature()` önbelleği zaten yeniler."""
+    done: dict = {}
+    for name, fn in (("daily-player", records), ("higher-lower", pool), ("deal", deal_pool)):
+        try:
+            t0 = time.perf_counter()
+            fn()
+            done[name] = round(time.perf_counter() - t0, 2)
+        except Exception as e:                       # veri yoksa (test/yerel) sessizce geç
+            done[name] = f"skipped: {type(e).__name__}"
+    return done

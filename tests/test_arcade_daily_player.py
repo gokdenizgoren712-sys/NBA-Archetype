@@ -290,3 +290,46 @@ def test_api_expired_nonces_are_cleaned_up(api):
     start(c)
     with DB.get_conn() as conn:
         assert conn.execute("SELECT COUNT(*) FROM dp_nonces WHERE nonce='old'").fetchone()[0] == 0
+
+
+# ── Tarihsel boy (B-Ref oyuncu dizini) ──────────────────────────────────────
+
+def _heights(rows):
+    return pd.DataFrame([{"name": n, "fold": dp.fold(n), "from_year": a, "to_year": b, "height_in": h} for n, a, b, h in rows])
+
+
+def test_height_filled_from_bref_index_by_career_years_and_never_overrides_sezon_dosyasi():
+    f = frame(3).drop(columns=["PLAYER_HEIGHT_INCHES"], errors="ignore")
+    peak = {n: g.sort_values("overall_score", ascending=False).iloc[0]["SEASON"] for n, g in f.groupby("PLAYER_NAME")}
+    y = {n: int(s[:4]) + 1 for n, s in peak.items()}
+    idx = _heights([("Test Player 0", y["Test Player 0"] - 3, y["Test Player 0"] + 3, 79.0),
+                    ("Test Player 1", 1950, 1960, 70.0)])                               # kariyer aralığı dışında → bağlanmaz
+    r = dp.build_records([f], idx)
+    assert r["Test Player 0"]["height"] == 79.0 and r["Test Player 1"]["height"] is None and r["Test Player 2"]["height"] is None
+    rich = f.assign(PLAYER_HEIGHT_INCHES=[70.0] * len(f))
+    assert dp.build_records([rich], idx)["Test Player 0"]["height"] == 70.0              # sezon dosyasındaki boy öncelikli
+
+
+def test_height_ambiguous_same_name_is_left_empty():
+    f = frame(2)
+    f = f.drop(columns=["PLAYER_HEIGHT_INCHES"], errors="ignore")
+    idx = _heights([("Test Player 0", 1980, 2030, 75.0), ("Test Player 0", 1980, 2030, 80.0)])   # aynı ad, iki farklı boy, ikisi de uyuyor
+    assert dp.build_records([f], idx)["Test Player 0"]["height"] is None
+
+
+def test_height_lookup_is_accent_insensitive():
+    f = frame(2).drop(columns=["PLAYER_HEIGHT_INCHES"], errors="ignore")
+    f["PLAYER_NAME"] = f["PLAYER_NAME"].replace({"Test Player 0": "Nikola Jokić"})
+    idx = _heights([("Nikola Jokic", 1980, 2030, 83.0)])
+    assert dp.build_records([f], idx)["Nikola Jokić"]["height"] == 83.0
+
+
+def test_parse_bref_index_rows():
+    from src import fetch_bref_heights as fb
+    html = """<table id="players"><tbody>
+      <tr><th>Kareem Abdul-Jabbar*</th><td>1970</td><td>1989</td><td>C</td><td>7-2</td><td>225</td><td>April 16, 1947</td><td>UCLA</td></tr>
+      <tr><th>No Height</th><td>1990</td><td>1991</td><td>G</td><td></td><td></td><td></td><td></td></tr></tbody></table>"""
+    rows = fb.parse_index(html)
+    assert rows[0]["name"] == "Kareem Abdul-Jabbar" and rows[0]["height_in"] == 86.0 and rows[0]["to_year"] == 1989
+    assert rows[1]["height_in"] is None
+    assert fb.parse_height("6-10") == 82.0 and fb.parse_height("x") is None
