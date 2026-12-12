@@ -220,7 +220,7 @@ def test_api_token_integrity_and_validation(api):
     assert guess(c, t1, wrong_names(rs, answer)[0]).status_code == 422     # aynı oyuncu iki kez
     p = start(c, mode="practice", seed="abcdef12")
     assert guess(c, p["token"], "José Álvarez").status_code == 409         # farklı oyun anahtarı (daily mode, practice token)
-    assert guess(c, tok, "jose alvarez").status_code == 200                # aksansız eşleşme
+    assert guess(c, start(c)["token"], "jose alvarez").status_code == 200  # aksansız eşleşme (yeni token; eskisi yanmış olurdu)
 
 
 def test_api_daily_saves_once_and_status_replays(api):
@@ -254,3 +254,39 @@ def test_api_practice_and_leaderboard(api):
     lb = c.get("/api/arcade/leaderboard", params={"game": "daily-player"}).json()
     assert lb["mode"] == "practice" and lb["entries"] == [{"rank": 1, "username": "deniz", "score": 8}]
     assert c.get("/api/arcade/leaderboard", params={"game": "daily-player", "mode": "endless"}).status_code == 422
+
+
+def test_api_token_is_single_use_replay_is_rejected(api):
+    """N1: eski token tekrar gönderilip fazladan tahmin alınamaz; başarısız (geçersiz) tahmin token'ı yakmaz."""
+    c, _, rs = api
+    answer = dp.pick_answer(rs, common.day_key())
+    wrong = wrong_names(rs, answer)
+    t0 = start(c)["token"]
+    assert guess(c, t0, "Nobody Here").status_code == 422                 # bilinmeyen oyuncu: token yanmaz
+    r1 = guess(c, t0, wrong[0])
+    assert r1.status_code == 200
+    assert guess(c, t0, wrong[1]).status_code == 409                      # aynı token ikinci kez → 4xx
+    assert guess(c, t0, wrong[0]).status_code in (409, 422)
+    t1 = r1.json()["token"]
+    assert t1 != t0 and guess(c, t1, wrong[1]).status_code == 200         # yeni token çalışır
+    assert guess(c, t1, wrong[2]).status_code == 409
+
+
+def test_api_legacy_token_without_nonce_is_accepted_once_then_upgraded(api):
+    c, _, rs = api
+    answer = dp.pick_answer(rs, common.day_key())
+    legacy = AR._sign({"k": common.day_key(), "g": []})
+    r = guess(c, legacy, wrong_names(rs, answer)[0])
+    assert r.status_code == 200
+    nxt = r.json()["token"]
+    assert guess(c, nxt, wrong_names(rs, answer)[1]).status_code == 200
+    assert guess(c, nxt, wrong_names(rs, answer)[2]).status_code == 409
+
+
+def test_api_expired_nonces_are_cleaned_up(api):
+    c, _, rs = api
+    with DB.get_conn() as conn:
+        conn.execute("INSERT INTO dp_nonces(nonce, created_at) VALUES('old', datetime('now','-3 days'))")
+    start(c)
+    with DB.get_conn() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM dp_nonces WHERE nonce='old'").fetchone()[0] == 0

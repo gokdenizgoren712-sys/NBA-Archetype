@@ -170,6 +170,14 @@ def init_db():
             PRIMARY KEY (kind, season, day)
         );
 
+        -- Daily Player tahmin token'ı için tek kullanımlık nonce (api/arcade.py): eski token tekrar gönderilip
+        -- fazladan tahmin alınmasın. Tüketilince silinir; kullanılmayanlar 2 gün sonra temizlenir.
+        CREATE TABLE IF NOT EXISTS dp_nonces (
+            nonce       TEXT PRIMARY KEY,
+            created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS ix_dp_nonces_age ON dp_nonces(created_at);
+
         -- Deal or Dunk oturumları (api/arcade.py): kutu içerikleri ve durum SUNUCUDA. Misafir = user_id NULL, id rastgele
         -- bir sır (istemci yalnızca bunu tutar). Girişli günlük oyun için (user_id, game, key) tek oturum.
         CREATE TABLE IF NOT EXISTS deal_sessions (

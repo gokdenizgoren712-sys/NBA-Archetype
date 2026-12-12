@@ -10,6 +10,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+- **N1 — Daily Player token nonce'u:** tahmin token'ı artık tek kullanımlık nonce taşıyor (`dp_nonces` tablosu, atomik DELETE ile tüketilir, kullanılmayanlar 2 gün sonra temizlenir). Eski token'ı tekrar göndererek fazladan tahmin almak 409 döner; geçersiz tahmin (bilinmeyen/tekrar oyuncu) token'ı yakmaz. Nonce'suz (deploy öncesi) token bir kez geçer ve nonce'lu token ile değişir. Bilinen sınır: `/daily/start` yeniden çağrılarak taze 8 tahmin alınabilir (misafir kimliği olmadan engellenemez; girişli kullanıcının kaydı değişmez).
+
 - **Test sağlamlaştırma:** `tests/test_arcade_rooms.py` WS testleri artık 30 sn watchdog'u altında (SIGALRM + tekrarlayan zamanlayıcı; Starlette TestClient `receive()` zaman aşımsız bloklar). `test_ws_lobby_to_reveal_without_early_leak` bir ortamda takılırsa asılı kalmaz, `TimeoutError` ile düşer (atlanmaz). Watchdog'un kendisi `test_ws_watchdog_breaks_a_stuck_receive` ile test edilir.
 
 ## v2.6.3 — 2026-12-09 (main'e çıktı)

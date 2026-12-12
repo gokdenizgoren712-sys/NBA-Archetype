@@ -377,6 +377,27 @@ def _unsign(token: str) -> dict:
         raise HTTPException(422, "Invalid game token. Start a new game.")
 
 
+def _dp_token(key: str, guesses: list[str]) -> str:
+    """İmzalı tahmin token'ı + tek kullanımlık nonce (sunucuda saklı); tüketilen/eskiyen token geçersizdir."""
+    nonce = secrets.token_urlsafe(12)
+    with get_conn() as conn:
+        conn.execute("DELETE FROM dp_nonces WHERE created_at < datetime('now','-2 days')")
+        conn.execute("INSERT INTO dp_nonces(nonce) VALUES(?)", (nonce,))
+    return _sign({"k": key, "g": guesses, "n": nonce})
+
+
+def _dp_consume(tok: dict) -> None:
+    """Token'ın nonce'unu atomik olarak tüket; ikinci kullanım 409. Nonce'suz (deploy öncesi) token bir kez geçer,
+    karşılığında nonce'lu token alır (devam eden oyunlar bozulmasın)."""
+    nonce = tok.get("n")
+    if nonce is None:
+        return
+    with get_conn() as conn:
+        used = conn.execute("DELETE FROM dp_nonces WHERE nonce=?", (str(nonce),)).rowcount
+    if used != 1:
+        raise HTTPException(409, "That game state is out of date (a guess was already submitted). Reload to start a fresh game.")
+
+
 @router.get("/daily/players")
 def dp_players(q: str = Query("", max_length=60)):
     """Ad otomatik tamamlama: TÜM oyuncular (sadece cevap havuzu değil), aksansız."""
@@ -386,7 +407,7 @@ def dp_players(q: str = Query("", max_length=60)):
 @router.get("/daily/start")
 def dp_start(mode: str = Query("daily"), seed: Optional[str] = Query(None), day: Optional[str] = Query(None)):
     key, today = _dp_key(mode, day, seed)
-    return {"game": dpl.GAME, "mode": mode, "day": today, "max": dpl.MAX_GUESSES, "token": _sign({"k": key, "g": []})}
+    return {"game": dpl.GAME, "mode": mode, "day": today, "max": dpl.MAX_GUESSES, "token": _dp_token(key, [])}
 
 
 class DpGuess(BaseModel):
@@ -414,12 +435,13 @@ def dp_guess(body: DpGuess, user=Depends(get_optional_user)):
         raise HTTPException(422, "Unknown player. Pick a name from the suggestions.")
     if name in prior:
         raise HTTPException(422, "You already guessed that player.")
+    _dp_consume(tok)                       # doğrulama geçti → token artık yanmış (tekrar gönderilemez)
     answer = dpl.pick_answer(recs, key)
     ev = dpl.evaluate(recs, answer, name)
     guesses = prior + [name]
     done = ev["correct"] or len(guesses) >= dpl.MAX_GUESSES
     out = {"game": dpl.GAME, "mode": body.mode, "day": today, "n": len(guesses), "max": dpl.MAX_GUESSES, **ev,
-           "done": done, "token": _sign({"k": key, "g": guesses}), "saved": False}
+           "done": done, "token": _dp_token(key, guesses), "saved": False}
     if not done:
         return out
     # Biten oyunun tüm satırlarını (paylaşım + kayıt) yeniden hesapla: yalnızca sunucunun bildiği geçmişten.
