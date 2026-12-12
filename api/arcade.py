@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Optional
 
 import pandas as pd
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,6 +33,8 @@ if str(ROOT) not in sys.path:
 
 from src.arcade import cards as bg_cards  # noqa: E402
 from src.arcade import chemistry as ch  # noqa: E402
+from src.arcade import duel as dq  # noqa: E402
+from src.arcade import match as bg_match  # noqa: E402
 from src.arcade import deal as dl  # noqa: E402
 from src.arcade import daily_player as dpl  # noqa: E402
 from src.arcade import higher_lower as hl  # noqa: E402
@@ -214,6 +216,110 @@ def card_get(card_id: str):
     if c is None:
         raise HTTPException(404, "Card not found")
     return c
+
+
+# ── Big Games / Kart Düellosu — tek oyunculu (D1a) ───────────────────────────────
+
+_DUELS = dq.Store()
+
+
+def _duel_err(e: "dq.DuelError"):
+    return HTTPException(e.status, str(e))
+
+
+def _duel_key(request: Request, user) -> str:
+    return f"u{user['sub']}" if user else f"ip{request.client.host if request.client else '?'}"
+
+
+def _duel_pool(season: Optional[str]):
+    season = season or season_data.current_season()
+    pool = bg_cards.build_cards(season)
+    if not pool:
+        raise HTTPException(404, f"No cards for season '{season}'")
+    return season, pool
+
+
+class DuelSingleBody(BaseModel):
+    deck: list[str] = Field(min_length=bg_match.DECK_SIZE, max_length=bg_match.DECK_SIZE)
+    level: str = "medium"
+    season: Optional[str] = Field(None, pattern=r"^\d{4}-\d{2}$")
+
+
+class DuelMoveBody(BaseModel):
+    move: dict
+
+
+@router.get("/duel/presets")
+def duel_presets(season: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}$")):
+    """Stil başına havuzdan üretilmiş hazır desteler (maaş tavanı altında, uydurma takım kimliğiyle)."""
+    season, pool = _duel_pool(season)
+    return {"season": season, "salary_cap": bg_match.SALARY_CAP, "deck_size": bg_match.DECK_SIZE,
+            "presets": dq.preset_decks(pool, season)}
+
+
+def _duel_out(mid: str, rec: dict, new_log=None, saved=None) -> dict:
+    out = {"match_id": mid, "view": bg_match.view(rec["state"], 0), "opponent": rec["opponent"], "level": rec["level"]}
+    if new_log is not None:
+        out["new_log"] = new_log
+    if saved is not None:
+        out["saved"] = saved
+    return out
+
+
+def _duel_save(rec: dict, user) -> bool:
+    """Maç bitince girişli kullanıcı için tek kayıt (arcade_runs, replay ile doğrulanabilir). Girişsiz: kaydedilmez."""
+    if user is None or rec["saved"] or rec["state"]["phase"] != "done":
+        return False
+    fr = dq.final_record(rec)
+    with get_conn() as conn:
+        conn.execute("INSERT INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
+                     (int(user["sub"]), "duel", day_key(), f"single-{rec['level']}", fr["score"], json.dumps(fr["detail"])))
+    rec["saved"] = True
+    return True
+
+
+@router.post("/duel/single")
+def duel_single(body: DuelSingleBody, request: Request, user=Depends(get_optional_user)):
+    if body.level not in dq.LEVELS:
+        raise HTTPException(422, f"Unknown level '{body.level}'")
+    if _DUELS.limited(_duel_key(request, user), "create"):
+        raise HTTPException(429, "Too many matches, slow down")
+    season, pool = _duel_pool(body.season)
+    deck = []
+    for cid in body.deck:   # serbest havuz: farklı sezonlar karışabilir
+        c = bg_cards.card_by_id(cid)
+        if c is None:
+            raise HTTPException(404, f"Unknown card '{cid}'")
+        deck.append(c)
+    try:
+        bg_match.validate_deck(deck)
+        ai = dq.ai_deck(pool, secrets.token_hex(6), body.level)
+        mid, rec = _DUELS.create(deck, ai, body.level, int(user["sub"]) if user else None, season)
+    except bg_match.MatchError as e:
+        raise HTTPException(400, str(e))
+    except dq.DuelError as e:
+        raise _duel_err(e)
+    return _duel_out(mid, rec)
+
+
+@router.get("/duel/single/{match_id}")
+def duel_single_get(match_id: str, user=Depends(get_optional_user)):
+    try:
+        rec = _DUELS.get(match_id, int(user["sub"]) if user else None)
+    except dq.DuelError as e:
+        raise _duel_err(e)
+    return _duel_out(match_id, rec)
+
+
+@router.post("/duel/single/{match_id}/move")
+def duel_single_move(match_id: str, body: DuelMoveBody, request: Request, user=Depends(get_optional_user)):
+    if _DUELS.limited(_duel_key(request, user), "move"):
+        raise HTTPException(429, "Too many moves, slow down")
+    try:
+        rec, new_log = _DUELS.move(match_id, int(user["sub"]) if user else None, body.move)
+    except dq.DuelError as e:
+        raise _duel_err(e)
+    return _duel_out(match_id, rec, new_log, _duel_save(rec, user))
 
 
 @router.get("/status")
