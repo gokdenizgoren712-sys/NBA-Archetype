@@ -789,24 +789,39 @@ def get_comparables(
 
 
 def _league_seasons(league: str) -> list[str]:
-    """Diskte cache'lenmiş {league}__{season}__player_scores.parquet dosyalarından
-    mevcut sezon listesini çıkarır (en yeni önce)."""
+    """{league}__{season}__player_scores.parquet dosyalarından mevcut sezon listesi
+    (en yeni önce). Önce volume (sunucuda üretilen sezonlar, season_data.SEASON_DIR),
+    sonra repo data/'sı: ikisinin birleşimi — volume'daki yeni sezon görünsün."""
     prefix = f"{league}__"
     suffix = "__player_scores.parquet"
-    out = []
-    for p in DATA.glob(f"{prefix}*{suffix}"):
-        season = p.name[len(prefix):-len(suffix)]
-        out.append(season)
+    out = set()
+    for d in season_data.dirs():
+        if not d.is_dir():
+            continue
+        for p in d.glob(f"{prefix}*{suffix}"):
+            out.add(p.name[len(prefix):-len(suffix)])
     return sorted(out, reverse=True)
 
 
-@lru_cache(maxsize=8)
+def _league_scores_path(league: str, season: str) -> Path:
+    """Lig skor dosyasının okunacağı yer: önce volume, sonra repo data/'sı
+    (season_data.path). Hiçbirinde yoksa repo yolu döner (çağıran .exists() bakar)."""
+    return season_data.path(f"{league}__{season}__player_scores.parquet")
+
+
 def _load_gleague_scores(season: str = "2025-26") -> pd.DataFrame:
-    """G-League player scores — gleague__{season}__player_scores.parquet."""
-    p = DATA / f"gleague__{season}__player_scores.parquet"
+    """G-League player scores — gleague__{season}__player_scores.parquet.
+    Önbellek anahtarı (yol, mtime): sunucudaki günlük iş (api/gleague_season_sync.py)
+    dosyayı yenileyince kendiliğinden yeniden okunur; cache_clear gerekmez."""
+    p = _league_scores_path("gleague", season)
     if not p.exists():
         raise FileNotFoundError(f"G-League {season} data not found. Run: python src/fetch_gleague.py --season {season}")
-    df = pd.read_parquet(p)
+    return _load_gleague_scores_cached(season, str(p), p.stat().st_mtime)
+
+
+@lru_cache(maxsize=8)
+def _load_gleague_scores_cached(season: str, path: str, _mtime: float) -> pd.DataFrame:
+    df = pd.read_parquet(path)
     score_cols = [c for c in df.columns if c.startswith("score_")]
     df[score_cols] = df[score_cols].fillna(0)
     df["POS5"] = _assign_pos5(df)
@@ -821,6 +836,9 @@ def _load_gleague_scores(season: str = "2025-26") -> pd.DataFrame:
         df["overall_tier"] = df["overall_pct"].apply(_tier)
     df = _apply_prospect(df)   # P3: floor/ceiling/grade/tier + güçlü/zayıf
     return df
+
+
+_load_gleague_scores.cache_clear = _load_gleague_scores_cached.cache_clear   # clear-cache ucu ve eski çağıranlar
 
 
 @lru_cache(maxsize=8)
@@ -3227,6 +3245,12 @@ except Exception as _e:
     print(f"[startup] NBA season sync failed to start: {_e}", flush=True)
 
 try:
+    from .gleague_season_sync import start_gleague_season_sync as _start_gleague_season_sync
+    _start_gleague_season_sync()
+except Exception as _e:
+    print(f"[startup] G-League season sync failed to start: {_e}", flush=True)
+
+try:
     from .pbp_sync import start_pbp_sync as _start_pbp_sync       # PBP_BACKFILL=1 yoksa hiçbir şey yapmaz
     _start_pbp_sync()
 except Exception as _e:
@@ -3284,7 +3308,8 @@ _CRITICAL_DATA_FILES = [
     "gleague__2025-26__player_scores.parquet",
     "euroleague__2025-26__player_scores.parquet",
     "ncaa__2025-26__player_scores.parquet",
-    "gleague__2026-27__player_scores.parquet",
+    # gleague__2026-27__player_scores.parquet burada YOK: repoda değil, sunucuda günlük
+    # üretilir (api/gleague_season_sync.py → volume); G-League normal sezonu geç başlar.
     "euroleague__2026-27__player_scores.parquet",
     "ncaa__2026-27__player_scores.parquet",
 ]
@@ -4641,6 +4666,22 @@ def trigger_refresh(user=Depends(require_admin)):
     logging.warning("ADMIN AUDIT: user %s started an NBA season build (%s)", user["sub"], season)
     return {"ok": True, "season": season, "started_at": _dt.now(_tz.utc).isoformat()}
 
+
+@app.post("/api/admin/trigger-gleague-refresh")
+def trigger_gleague_refresh(user=Depends(require_admin)):
+    """Güncel G-League sezonunu hemen yeniden üret (api/gleague_season_sync.py).
+    NBA turuyla aynı kilidi paylaşır. Sonuç /api/rankit/sync-health'te
+    'gleague_season' satırında görünür (~1-3 dk)."""
+    from .gleague_season_sync import start_now, season_for
+    from datetime import datetime as _dt, timezone as _tz
+    season = season_for(_dt.now(_tz.utc))
+    if season is None:
+        return {"ok": False, "reason": "off-season (July-September)"}
+    if not start_now():
+        return {"ok": False, "reason": "already running"}
+    logging.warning("ADMIN AUDIT: user %s started a G-League season build (%s)", user["sub"], season)
+    return {"ok": True, "season": season, "started_at": _dt.now(_tz.utc).isoformat()}
+
 @app.get("/api/admin/data-sources")
 def get_data_sources(user=Depends(require_admin)):
     """Admin › Data (handoff 15a) için kaynak listesi. Kaynak başına ayrı bir
@@ -4654,7 +4695,7 @@ def get_data_sources(user=Depends(require_admin)):
         ("nba_raw", "NBA · B-Ref positions + real BPM", f"{season_data.current_season()}__merged_bref.parquet", "stats.nba.com via nba_api + Basketball-Reference", "trigger-refresh"),
         ("history", "NBA · historical seasons", "*__hist_merged.parquet", "Every season since 1983-84", "src/fetch_historical.py"),
         ("bref", "Basketball-Reference BPM", "*__bref_advanced.parquet", "Real BPM for NBA seasons", "src/fetch_bref.py"),
-        ("gleague", "G League", "gleague__*__player_scores.parquet", "Scores + prospect grades", "src/fetch_gleague.py"),
+        ("gleague", "G League", "gleague__*__player_scores.parquet", "Scores + prospect grades", "trigger-gleague-refresh"),
         ("ncaa", "NCAA Division I", "ncaa__*__player_scores.parquet", "Torvik, with strength of schedule", "src/fetch_ncaa.py"),
         ("euroleague", "EuroLeague", "euroleague__*__player_scores.parquet", "euroleague-api", "src/fetch_euroleague.py"),
     ]

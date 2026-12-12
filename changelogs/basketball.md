@@ -12,6 +12,18 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## [Yayınlanmamış]
 
 ### Eklendi
+- **G-League günlük sezon senkronu (sunucuda).** stats.nba.com bulut geliştirme ortamından zaman aşımı veriyor, Railway
+  erişiyor; bu yüzden `gleague__2026-27__player_scores.parquet` hiç üretilemedi. Yeni `api/gleague_season_sync.py`
+  (kalıp: `nba_season_sync.py`, günde bir, hata → 6 saat sonra tekrar) ayrı süreçte `src/build_gleague.py` çalıştırır:
+  G-League çek → birleştir → BPM proxy → `build_score_table(league="gleague")` → volume'a atomik yazım. NBA sezon işiyle
+  AYNI kilidi paylaşır (`nba_season_sync.is_running()` bu turu da gösterir); PBP işçisi (`api/pbp_sync.py`) ikisinde de
+  maçlar arasında bekler.
+- Sezon başı davranışı: normal sezon geç başlar, Base tablosu boşken tur "no games yet" notuyla BAŞARILI kaydedilir, dosya
+  yazılmaz. Havuz koruması SEZON-GÖRELİ (sabit oyuncu/maç eşiği yok): yayındaki dosyanın yarısının altına düşen tur
+  (kısmi çekim) dosyayı değiştirmez; Base/Advanced/Usage tablolarından biri hiç gelmediyse tur hata verir.
+- `GET /api/rankit/sync-health` → `providers.gleague_season` (son çalışma, satır sayısı, hata). Yönetici:
+  `POST /api/admin/trigger-gleague-refresh`.
+- `tests/test_gleague_season_sync.py`: 18 test (sunucu işi, ortak kilit, build orkestrasyonu, okuma yolu; ağ yok).
 - **PBP / maç kaydı veri katmanı (bayrak KAPALI)** — plan `docs/plans/pbp-veri-katmani.md`. Yeni paket `src/pbp/`
   (`store`, `fetch`, `backfill`, `validate`, `derive`) ve Railway işçisi `api/pbp_sync.py`. Önce oyuncu/takım maç kaydı
   (1946+), sonra oyun olayı + rotasyon (1996-97+) güncel sezondan geriye; kaldığı yerden devam eder, çıktı volume'da
@@ -25,6 +37,17 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - 32 test (`tests/test_pbp_{validate,backfill,sync}.py`, sahte endpoint yanıtları; canlıya bağlı test yok).
 - `docs/plans/pbp-veri-katmani.md` §9: uygulama durumu, ortam değişkenleri, ilk 50 maçlık deneme sırası, doğrulanmamış varsayımlar.
 - `docs/plans/pbp-veri-katmani.md`: oyun olayı (1996+) + oyuncu/takım maç kaydı (1946+) veri katmanı planı. stats.nba.com bulut ortamından erişilemiyor (ölçüldü), geri doldurma Railway işçisinde.
+
+
+### Değişti
+- G-League okuma yolu (`api/main.py` `_load_gleague_scores`, `_league_seasons`): önce volume (`season_data.SEASON_DIR`), sonra
+  repo `data/` (`season_data.path`/`dirs`). Önbellek anahtarı (yol, mtime): sunucudaki iş dosyayı yenileyince kendiliğinden
+  yeniden okunur, `cache_clear` gerekmez (`/api/admin/clear-cache` yine çalışır). Sezon listesi iki yerin birleşimi.
+- `src/fetch_gleague.py`: veri klasörü `NBA_DATA_DIR` ile değiştirilebilir (tanımsızsa eskisi gibi repo `data/`).
+
+### Düzeltildi
+- Her açılışta basılan "EKSİK kritik data: gleague__2026-27__player_scores.parquet" uyarısı: dosya repoda değil sunucuda
+  üretilir, kritik dosya listesinden çıkarıldı (2025-26 olan kaldı).
 
 ## v2.6.3 — 2026-12-09 (main'e çıktı)
 

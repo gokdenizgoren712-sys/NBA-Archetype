@@ -157,6 +157,11 @@ cd frontend && npm run dev        # frontend
 - api/nba_season_sync.py + src/build_season.py : güncel NBA sezonunu SUNUCUDA günde bir üretir
                          (stats.nba.com -> B-Ref -> build_score_table -> versatility, ayrı süreç,
                          çıktı volume'a). sync-health'te "nba_season"; admin: /api/admin/trigger-refresh.
+- api/gleague_season_sync.py + src/build_gleague.py : G-League güncel sezonunu SUNUCUDA günde bir üretir
+                         (stats.nba.com Railway'den erişilebilir, bulut geliştirme ortamından değil). nba_season
+                         ile aynı kilidi paylaşır; çıktı volume'daki gleague__{sezon}__player_scores.parquet;
+                         API önce volume'dan okur (mtime anahtarlı). sync-health: "gleague_season".
+                         Admin: POST /api/admin/trigger-gleague-refresh. Sezon başında Base boşsa "no games yet".
 - src/pbp/ + api/pbp_sync.py : oyun olayı (playbyplayv3) + maç kaydı (leaguegamelog) + rotasyon geri doldurması;
                          Railway'de PBP_BACKFILL=1 ile açılan arka plan işçisi, çıktı volume'daki season_data/pbp/.
                          Plan: docs/plans/pbp-veri-katmani.md. CLI: python -m src.pbp.backfill --dry-run
