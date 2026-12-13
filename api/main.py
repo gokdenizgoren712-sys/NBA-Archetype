@@ -152,10 +152,14 @@ app.include_router(_fantasy_router)
 # PBP / maç kaydı geri doldurma — yönetici start/pause uçları (api/pbp_sync.py; PBP_BACKFILL=1 ile açılır)
 from .pbp_sync import router as _pbp_router
 app.include_router(_pbp_router)
+from .content_studio import router as _content_router      # admin Content Studio (/api/admin/content/*)
+app.include_router(_content_router)
 
 # Fantasy Assistant — kullanıcının gerçek ligi için chatbot (ANTHROPIC_API_KEY yoksa 503, site etkilenmez)
 from .fantasy_assistant import router as _fantasy_assistant_router
 app.include_router(_fantasy_assistant_router)
+from .fantasy_week import router as _fantasy_week_router
+app.include_router(_fantasy_week_router)
 
 # Games — günlük / sınırsız mini oyunlar (Higher/Lower, ...) — api/arcade.py, mantık src/arcade/
 from .arcade import router as _arcade_router
@@ -3238,6 +3242,12 @@ except Exception as _e:
     print(f"[startup] Fantasy live update failed to start: {_e}", flush=True)
 
 try:
+    from .fantasy_week import start_fantasy_week_snapshots as _start_fantasy_week
+    _start_fantasy_week()
+except Exception as _e:
+    print(f"[startup] Fantasy week snapshots failed to start: {_e}", flush=True)
+
+try:
     from .rankit_catalog_sync import start_rankit_catalog_sync as _start_rankit_catalog_sync
     _start_rankit_catalog_sync()
 except Exception as _e:
@@ -3260,6 +3270,12 @@ try:
     _start_gleague_season_sync()
 except Exception as _e:
     print(f"[startup] G-League season sync failed to start: {_e}", flush=True)
+
+try:
+    from .content_sync import start_content_sync as _start_content_sync   # Content Studio günlük maç kaydı
+    _start_content_sync()
+except Exception as _e:
+    print(f"[startup] Content Studio sync failed to start: {_e}", flush=True)
 
 try:
     from .pbp_sync import start_pbp_sync as _start_pbp_sync       # PBP_BACKFILL=1 yoksa hiçbir şey yapmaz

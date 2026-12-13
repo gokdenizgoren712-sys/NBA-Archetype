@@ -186,3 +186,13 @@ boş mismatch'leri kendiliğinden yeniden doğrular.
 
 **Sıradaki:** release → `PBP_BACKFILL_LIMIT=50` ile yeniden çalıştırma gerekmez (50 maç diskte); doğrudan `sync-health.pbp.mismatch_samples`
 okunur, kural düzeltilir, `POST /api/admin/pbp/revalidate` ile 50 maç `done`a döner. Sonra limit artırılır.
+
+
+## 11. PTS kuralı kök nedeni (2026-12-13)
+
+İlk 50 maçta yalnız PTS kuralı kırıktı (`mismatch_rules {pbp:{PTS:50}}`); FGA/REB birebir tuttu. Neden: **§9'daki varsayım yanlıştı** —
+`pointsTotal` oyuncunun koşan puanı değil, olay anındaki maç toplam skorudur (scoreHome+scoreAway). Ham şema: skorlar string,
+puan olmayan satırlarda boş; Free Throw satırında `shotValue`=0 ve `shotResult` boş (kaçan atış yalnız `description`'da 'MISS ...').
+Düzeltme (`validate.event_points`, `RULES_VERSION="2"`): Made Shot → `shotValue`; Free Throw → description 'MISS' ile başlamıyorsa 1;
+`shotValue` sütunu yoksa skor farkı (ileri doldurulmuş toplam skorun farkı, puanı yapan satırın personId'sine). Açık: and-one/teknik
+serbest atış/goaltending kenar durumları canlı veride görülmedi; yeniden doğrulamada `mismatch_samples` izlenmeli.
