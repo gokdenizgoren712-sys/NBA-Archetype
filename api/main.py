@@ -158,6 +158,8 @@ app.include_router(_content_router)
 # Fantasy Assistant — kullanıcının gerçek ligi için chatbot (ANTHROPIC_API_KEY yoksa 503, site etkilenmez)
 from .fantasy_assistant import router as _fantasy_assistant_router
 app.include_router(_fantasy_assistant_router)
+from .fantasy_week import router as _fantasy_week_router
+app.include_router(_fantasy_week_router)
 
 # Games — günlük / sınırsız mini oyunlar (Higher/Lower, ...) — api/arcade.py, mantık src/arcade/
 from .arcade import router as _arcade_router
@@ -3238,6 +3240,12 @@ try:
     _start_fantasy_live()
 except Exception as _e:
     print(f"[startup] Fantasy live update failed to start: {_e}", flush=True)
+
+try:
+    from .fantasy_week import start_fantasy_week_snapshots as _start_fantasy_week
+    _start_fantasy_week()
+except Exception as _e:
+    print(f"[startup] Fantasy week snapshots failed to start: {_e}", flush=True)
 
 try:
     from .rankit_catalog_sync import start_rankit_catalog_sync as _start_rankit_catalog_sync
