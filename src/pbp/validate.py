@@ -29,7 +29,7 @@ from .derive import lineup_stints, player_minutes, ON_COURT
 
 # Mutabakat kurallarının sürümü: kurallar değişince artırılır → sunucudaki otomatik revalidate/requeue
 # işaretleri (store._auto.json) bu değerle eşleşmezse yeniden çalışır (her deploy'da değil, kural değişince).
-RULES_VERSION = "3"
+RULES_VERSION = "4"
 MINUTES_TOLERANCE = 1.0
 MAX_EXAMPLES = 5                  # kural başına gösterilen oyuncu sayısı
 HEAD_ROWS = 4                     # ham olaydan gösterilen ilk satır sayısı
@@ -71,12 +71,14 @@ def event_points(pbp: pd.DataFrame) -> pd.Series:
     bu yüzden yalnız olayın kendisinden türetilir:
       * Atış (Made Shot ya da isFieldGoal=1 + shotResult 'Made', ör. Heave): shotValue varsa o; yoksa
         description'da '3PT' → 3, değilse 2 (Heave: değer yoksa 3);
-      * Free Throw: description 'MISS' ile başlamıyorsa 1 (shotResult serbest atışta boş geliyor).
+      * Free Throw: description 'MISS ' (büyük harf + boşluk) ile başlamıyorsa 1 (shotResult serbest atışta boş geliyor).
     """
     at = pbp["actionType"].astype(str)
     idx = pbp.index
     desc = pbp["description"].fillna("").astype(str) if "description" in pbp.columns else pd.Series("", index=idx)
-    missed = desc.str.strip().str.upper().str.startswith("MISS")
+    # Kaçan atış açıklaması "MISS Ad ..." (büyük harf + boşluk). .upper() KULLANMA: "Missi ..." (Yves Missi) gibi
+    # soyadlar 'MISS' ile başlar → o oyuncunun tüm puanları 0 sayılırdı (canlı mismatch kök nedeni, 2026-12-13).
+    missed = desc.str.lstrip().str.startswith("MISS ")
     res = pbp["shotResult"].fillna("").astype(str).str.lower() if "shotResult" in pbp.columns else pd.Series("", index=idx)
     isfg = (pd.to_numeric(pbp["isFieldGoal"], errors="coerce").fillna(0) == 1) if "isFieldGoal" in pbp.columns else pd.Series(False, index=idx)
     made_fg = ((at == "Made Shot") | (isfg & (res == "made"))) & ~missed

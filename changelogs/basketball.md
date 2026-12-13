@@ -11,6 +11,15 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.9 — 2026-12-13 (main'e çıktı)
+
+### Düzeltildi
+- **PBP PTS: soyadı "Miss…" ile başlayan oyuncular (Yves Missi) 0 puan sayılıyordu.** Kaçan atış tespiti açıklamayı `.upper()` yapıp
+  "MISS" önekine bakıyordu; "Missi 5' Layup" de eşleşiyordu. Canlıda 143 maçta (%3.7) tek oyuncu (box 6/5, olaylar 0) mismatch'in kök nedeni.
+  Artık yalnız büyük harfli "MISS " öneki (kaçan atış biçimi) sayılır. `RULES_VERSION` "4": açılışta ağsız yeniden doğrulama.
+- **`mismatch_samples` çeşitli:** her (tablo, kural) grubundan en yeni örnek önce gelir (tek kural havuzu kaplamıyor, rotation not5/min örneği de görünür);
+  sync-health 2 yerine 6 örnek gösterir. Canlıya karşı çalıştırılmadı.
+
 ## v2.7.4 — 2026-12-13 (main'e çıktı)
 
 ### Düzeltildi
