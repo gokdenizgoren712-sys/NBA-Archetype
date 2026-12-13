@@ -103,7 +103,7 @@ def test_mismatch_pct_is_per_game_and_excludes_empty_and_unverified(tmp_path, mo
     assert h["mismatch_games"] == 7 and h["verified_games"] == 8          # rotation ilk maçı doğruladı
     assert h["mismatch_pct"] == round(100 * 7 / 8, 2)
     assert h["mismatch"] == 7                                             # birim sayısı (geri uyumluluk)
-    assert len(h["mismatch_samples"]) == 2                                # sync-health'te örnekler
+    assert 2 <= len(h["mismatch_samples"]) <= 6                                # sync-health'te örnekler
     assert h["mismatch_rules"] == {"pbp": {"REB": 7}}                     # hangi kural, kaç maçta
 
 
@@ -525,3 +525,26 @@ def test_revalidate_detay_butcesi_dolu_olsa_da_mevcut_ayrintilar_yenilenir(tmp_p
     with store._conn() as c:
         rows = c.execute("SELECT detail FROM pbp_backfill WHERE tbl='pbp' AND status='mismatch'").fetchall()
     assert all(r["detail"] and "old" not in r["detail"] for r in rows)
+
+
+def test_event_points_soyadi_miss_ile_baslayan_oyuncu_puan_alir():
+    """Yves Missi: 'Missi 5' Layup' açıklaması 'MISS' ile başlar ama kaçan atış değildir (canlı mismatch kök nedeni)."""
+    nan = float("nan")
+    rows = [("Made Shot", 7, 10, 1, "Made", "Missi 5' Driving Layup (2 PTS)", 2),
+            ("Free Throw", 7, 10, 0, "", "Missi Free Throw 1 of 2 (3 PTS)", 0),
+            ("Free Throw", 7, 10, 0, "", "MISS Missi Free Throw 2 of 2", 0),
+            ("Missed Shot", 7, 10, 1, "Missed", "MISS Missi 3PT Jump Shot", 3)]
+    df = pd.DataFrame([dict(gameId="g", actionNumber=i, personId=p, teamId=t, actionType=a, isFieldGoal=fg, shotResult=sr,
+                            description=d, shotValue=sv, scoreHome=nan, scoreAway=nan, pointsTotal=nan)
+                       for i, (a, p, t, fg, sr, d, sv) in enumerate(rows)])
+    assert list(va.event_points(df)) == [2, 1, 0, 0]
+
+
+def test_mismatch_samples_her_kuraldan_ornek_koyar(tmp_path):
+    store = st.Store(str(tmp_path))
+    items = [{"game_id": f"00{i}", "status": "mismatch", "note": "PTS: x", "detail": '{"a":1}'} for i in range(5)]
+    items.append({"game_id": "009", "status": "mismatch", "note": "not5: y", "detail": '{"a":2}'})
+    store.mark_many(NEWEST, "pbp", items[:5])
+    store.mark_many(NEWEST, "rotation", items[5:])
+    got = store.mismatch_samples(limit=2)
+    assert {g["table"] for g in got} == {"pbp", "rotation"}
