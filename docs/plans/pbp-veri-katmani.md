@@ -196,3 +196,8 @@ puan olmayan satırlarda boş; Free Throw satırında `shotValue`=0 ve `shotResu
 Düzeltme (`validate.event_points`, `RULES_VERSION="2"`): Made Shot → `shotValue`; Free Throw → description 'MISS' ile başlamıyorsa 1;
 `shotValue` sütunu yoksa skor farkı (ileri doldurulmuş toplam skorun farkı, puanı yapan satırın personId'sine). Açık: and-one/teknik
 serbest atış/goaltending kenar durumları canlı veride görülmedi; yeniden doğrulamada `mismatch_samples` izlenmeli.
+
+**Ek (2026-12-13, RULES_VERSION=3):** İlk düzeltmeden sonra canlıda 21 maç done, 29 maç PTS mismatch kaldı: bunlarda `shotValue` yok ve
+skor-farkı yedeği tutmadı (scoreHome/Away float, yalnız skor satırlarında dolu, ev/deplasman eşlemesi gerekir). Yedek kaldırıldı;
+PTS yalnız olaydan türetilir (atış: shotValue ya da description '3PT'; Heave 3; FT: 'MISS' değilse 1). Revalidate, durumu değişmeyen
+mismatch maçların ayrıntısını da yeniler (ayrıntısı dolu maçlar bütçeden sayılmaz). Hâlâ mismatch kalırsa `mismatch_samples`'taki yeni örneklere bakılır.
