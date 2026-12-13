@@ -97,7 +97,7 @@ def _require() -> None:
 
 def _http() -> httpx.Client:
     """Testlerde değiştirilir (sahte taşıma)."""
-    return httpx.Client(timeout=httpx.Timeout(15.0, connect=5.0), headers={"Accept": "application/json"})
+    return httpx.Client(timeout=httpx.Timeout(15.0, connect=5.0), headers={"User-Agent": "PrimaryArch/1.0 (+https://primaryarch.net)"})
 
 
 def _now() -> int:
@@ -173,7 +173,10 @@ def _get(conn, uid: int, path: str) -> dict:
         if r.status_code in (429, 999):
             raise Y.YahooError("Yahoo is limiting requests right now. Try again in a few minutes.", r.status_code)
         if r.status_code != 200:
-            log.warning("yahoo api status=%s path=%s", r.status_code, path.split(";")[0].split("/")[0])
+            # Yahoo'nun hata gövdesi (genel açıklama; token/kod içermez) — canlıda 403/400 nedenini görmek için ilk 300 karakter
+            log.warning("yahoo api status=%s path=%s body=%s", r.status_code, stem, " ".join(r.text.split())[:300])
+            if r.status_code == 403:
+                raise Y.YahooError("Yahoo refused access (403). In the Yahoo Developer app, make sure Fantasy Sports → Read is enabled, then disconnect and reconnect.", 403)
             raise Y.YahooError(f"Yahoo returned an error ({r.status_code}).", r.status_code)
         try:
             return r.json()
@@ -187,13 +190,14 @@ def _wrap(fn, raw=None):
     try:
         return fn()
     except Y.YahooError as e:
-        # 401 ASLA aynen dönmez: istemci 401'de siteden çıkış yapar; Yahoo oturumu bozuksa 409 ("yeniden bağlan")
-        raise HTTPException(409 if e.status == 401 else 429 if e.status == 429 else 502, str(e))
+        # 401 ASLA aynen dönmez (istemci 401'de siteden çıkış yapar) → 409. 502/503/504 de DÖNMEZ: Railway ağ geçidi uygulamanın 502'sini kendi sayfasıyla
+        # değiştiriyor (JSON mesaj kayboluyor, istemci "Request failed (502)" görüyor) → yukarı akış hataları 424
+        raise HTTPException(409 if e.status == 401 else 429 if e.status == 429 else 424, str(e))
     except HTTPException:
         raise
     except Exception as e:  # noqa: BLE001
         log.error("yahoo response not understood: %s: %s shape=%s", type(e).__name__, e, json.dumps(Y.shape_hint(raw), default=str)[:1500] if raw is not None else "-")
-        raise HTTPException(502, "Yahoo sent data we couldn't read yet. We've logged it — please try again later.")
+        raise HTTPException(424, "Yahoo sent data we couldn't read yet. We've logged it — please try again later.")
 
 
 # ── OAuth ───────────────────────────────────────────────────────────────────

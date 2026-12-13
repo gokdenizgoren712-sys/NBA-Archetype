@@ -138,7 +138,7 @@ def _call_llm(fn, *a):
         raise
     except Exception as e:                      # noqa: BLE001 — SDK/ağ hatası; anahtar/ayrıntı sızdırma
         log.warning("llm call failed: %s", llm.describe_error(e))
-        raise HTTPException(502, "The assistant is temporarily unavailable. Please try again shortly.")
+        raise HTTPException(424, "The assistant is temporarily unavailable. Please try again shortly.")  # 502 DEĞİL: ağ geçidi 502 gövdesini değiştirir
 
 
 def _bill(conn, uid: int, kind: str, model: str, resp, counts: bool = True) -> float:

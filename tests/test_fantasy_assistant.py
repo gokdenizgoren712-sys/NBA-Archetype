@@ -417,7 +417,7 @@ def test_llm_failure_is_502_without_leaking_and_bills_nothing(client, monkeypatc
     use(monkeypatch, Boom())
     lid = seeded_league(client)
     r = client.post("/api/fantasy-assistant/chat", json={"league_id": lid, "message": "hi"})
-    assert r.status_code == 502 and "sk-test" not in r.text
+    assert r.status_code == 424 and "sk-test" not in r.text
     with DB.get_conn() as c:
         assert c.execute("SELECT COUNT(*) FROM llm_usage").fetchone()[0] == 0
 
@@ -438,7 +438,7 @@ def test_llm_failure_log_carries_status_without_key(client, monkeypatch, caplog)
     use(monkeypatch, SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: (_ for _ in ()).throw(Err("x")))))
     lid = seeded_league(client)
     with caplog.at_level("WARNING", logger="fantasy_assistant"):
-        assert client.post("/api/fantasy-assistant/chat", json={"league_id": lid, "message": "hi"}).status_code == 502
+        assert client.post("/api/fantasy-assistant/chat", json={"league_id": lid, "message": "hi"}).status_code == 424
     assert "status=529" in caplog.text and "overloaded_error" in caplog.text and "sk-test-secret-123" not in caplog.text
 
 
