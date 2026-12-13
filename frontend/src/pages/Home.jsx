@@ -7,7 +7,8 @@ import "./home.css";
 // Üç giriş: Basketball Analysis, Games, RankIt. Futbol 2026-12'de kaldırıldı;
 // Games (oyunlar + Fantasy Basketball) eskiden futbolun durduğu ikinci kartta,
 // RankIt alttaki şeritten üçüncü karta çıktı. Kart yapısı eski spor seçimiyle
-// aynı (çizgi sanatı, üç özellik satırı, çipler, giriş düğmesi). Kartlar subgrid:
+// aynı (üç özellik satırı, çipler, giriş düğmesi). 2026-12: çizgi sanatı kaldırıldı
+// (sayfa kaydırmadan sığsın), kartın tamamı tıklanır. Kartlar subgrid:
 // başlık iki satıra kaysa da özellik satırları ve düğmeler hizada kalır. Kabuk yok
 // (App `bare`), logo + hesap PageBar'da.
 
@@ -22,7 +23,6 @@ const ENTRIES = [
     ],
     chipsLabel: "Leagues",
     chips: ["NBA", "G League", "NCAA", "EuroLeague"],
-    art: "court",
   },
   {
     key: "games", title: "Games", short: "Games", path: "/basketball/game", accent: "#FFB11B",
@@ -34,7 +34,6 @@ const ENTRIES = [
     ],
     chipsLabel: "Modes",
     chips: ["Lineup Builder", "Predictions", "Fantasy", "Leaderboard"],
-    art: "play",
   },
   {
     key: "rankit", title: "RankIt", short: "RankIt", path: "/rankit", accent: "#FFB11B",
@@ -46,50 +45,8 @@ const ENTRIES = [
     ],
     chipsLabel: "Features",
     chips: ["Diary", "Reviews", "Lists", "People"],
-    art: "card",
   },
 ];
-
-// Çizgi sanatı: yalnız çizgiler; vurgu (.ball) kart aksanında.
-function Art({ kind }) {
-  if (kind === "court") {
-    return (
-      <svg viewBox="0 0 260 150" className="ss-art" aria-hidden="true">
-        <rect x="14" y="14" width="232" height="122" />
-        <path d="M130 14v122" />
-        <circle cx="130" cy="75" r="18" />
-        <rect x="14" y="48" width="44" height="54" /><rect x="202" y="48" width="44" height="54" />
-        <path d="M14 30h20a45 45 0 0 1 0 90H14M246 30h-20a45 45 0 0 0 0 90h20" />
-        <circle className="ball" cx="96" cy="52" r="5" />
-      </svg>
-    );
-  }
-  if (kind === "play") {
-    // Taktik tahtası: X/O ve hareket okları.
-    return (
-      <svg viewBox="0 0 260 150" className="ss-art" aria-hidden="true">
-        <rect x="14" y="14" width="232" height="122" />
-        <rect x="88" y="14" width="84" height="56" />
-        <path d="M108 70a22 22 0 0 0 44 0" />
-        <path d="M40 14v34a90 90 0 0 0 180 0V14" />
-        <circle cx="70" cy="108" r="7" /><circle cx="190" cy="108" r="7" /><circle cx="130" cy="122" r="7" />
-        <path d="M62 34l10 10M72 34L62 44M188 34l10 10M198 34l-10 10" />
-        <path className="ball" d="M70 100C80 80 100 70 118 64" />
-        <path className="ball" d="M112 60l7 4-4 7" />
-        <path d="M190 100c-8-18-24-30-40-34" strokeDasharray="4 4" />
-      </svg>
-    );
-  }
-  // RankIt: maç kartı + puan yıldızları.
-  return (
-    <svg viewBox="0 0 260 150" className="ss-art" aria-hidden="true">
-      <path d="M50 22h132l28 26v80H78l-28-26z" />
-      <path d="M72 58h50M72 72h80" />
-      <circle cx="176" cy="64" r="10" />
-      <path className="ball" d="M88 102l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1zM124 102l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1zM160 102l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" />
-    </svg>
-  );
-}
 
 export default function Home() {
   const navigate = useNavigate();
@@ -111,12 +68,11 @@ export default function Home() {
 
       <div className="ss-sports">
         {ENTRIES.map((e, i) => (
-          <section key={e.key} className="pa-panel ss-card" style={{ "--m": e.accent }} aria-labelledby={`ss-${e.key}`}>
+          <section key={e.key} className="pa-panel ss-card" onClick={() => navigate(e.path)} style={{ "--m": e.accent }} aria-labelledby={`ss-${e.key}`}>
             <div className="ss-card-top">
               <span className="pa-eyebrow">0{i + 1} / {e.short}</span>
               <span className="pa-eyebrow">{e.chips.length} {e.chipsLabel.toLowerCase()}</span>
             </div>
-            <div className="ss-art-wrap"><Art kind={e.art} /></div>
             <h2 id={`ss-${e.key}`} className="ss-title">{e.title}<b>.</b></h2>
             <p className="ss-blurb">{e.blurb}</p>
             <ul className="ss-feats">
@@ -126,7 +82,7 @@ export default function Home() {
             </ul>
             <div className="ss-card-foot">
               <ul className="ss-leagues" aria-label={e.chipsLabel}>{e.chips.map((c) => <li key={c} className="pa-chip">{c}</li>)}</ul>
-              <Button variant="outline" size={48} className="ss-enter" onClick={() => navigate(e.path)}>Enter {e.short} →</Button>
+              <Button variant="outline" size={48} className="ss-enter" onClick={(ev) => { ev.stopPropagation(); navigate(e.path); }}>Enter {e.short} →</Button>
             </div>
           </section>
         ))}
