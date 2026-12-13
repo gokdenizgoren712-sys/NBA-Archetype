@@ -27,6 +27,23 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   **projeksiyon** (`projection.additional_bytes_needed`, `fits_in_free_space`, `suggested_volume_bytes`).
 - `playbyplayv3` `shotValue` sütunu da saklanır (pointsTotal şüpheli çıkarsa yedek puan türetmesi için).
 - 19 test (`tests/test_pbp_mismatch_tools.py`).
+
+### Değişti
+- **PBP disk kullanımı** (`src/pbp/store.py`): olay tablosunda başka sütunlardan birebir türetilebilen `teamTricode`,
+  `playerName`, `playerNameI` artık diske yazılmaz (teamId/personId + gamelog'dan gelir); sayılar küçük tiplere
+  (`int8/int16/int32`, boş olabilenler `Int16`) indirilir, düşük çeşitlilikli metin kategori, zstd seviye 3→9.
+  Bilgi kaybı yok: değer sığmıyorsa/kesirliyse sütuna dokunulmaz (test), `description` (asist/blok/çalma yalnız orada)
+  KALIR. Gerçekçi sentetik maçta ölçülen kazanç ≈ %13; eski biçimli parçalar yeni biçimle aynı dosyada birleşir.
+  Bu tek başına tam geri doldurmayı küçük volume'a SIĞDIRMAZ; gereken boyut `sync-health.pbp.disk.projection`'da.
+
+### Düzeltildi
+- `pbp.mismatch_pct` yanlış gösteriyordu: payda pbp+rotation birimleri ve `empty` maçlardı (pbp 50/50 mismatch iken %50).
+  Artık MAÇ bazlı (herhangi bir tablosu tutmayan / kutu skoruyla gerçekten doğrulanmış maç), tablo bazlısı
+  `mismatch_pct_by_table`. Doğrulanamayan (`unverified`) ve boş maçlar paydaya girmez; `verification` sayıları ayrı.
+
+## v2.7.1 — 2026-12-12 (main'e çıktı)
+
+### Eklendi
 - **G-League günlük sezon senkronu (sunucuda).** stats.nba.com bulut geliştirme ortamından zaman aşımı veriyor, Railway
   erişiyor; bu yüzden `gleague__2026-27__player_scores.parquet` hiç üretilemedi. Yeni `api/gleague_season_sync.py`
   (kalıp: `nba_season_sync.py`, günde bir, hata → 6 saat sonra tekrar) ayrı süreçte `src/build_gleague.py` çalıştırır:
@@ -39,6 +56,20 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - `GET /api/rankit/sync-health` → `providers.gleague_season` (son çalışma, satır sayısı, hata). Yönetici:
   `POST /api/admin/trigger-gleague-refresh`.
 - `tests/test_gleague_season_sync.py`: 18 test (sunucu işi, ortak kilit, build orkestrasyonu, okuma yolu; ağ yok).
+
+### Değişti
+- G-League okuma yolu (`api/main.py` `_load_gleague_scores`, `_league_seasons`): önce volume (`season_data.SEASON_DIR`), sonra
+  repo `data/` (`season_data.path`/`dirs`). Önbellek anahtarı (yol, mtime): sunucudaki iş dosyayı yenileyince kendiliğinden
+  yeniden okunur, `cache_clear` gerekmez (`/api/admin/clear-cache` yine çalışır). Sezon listesi iki yerin birleşimi.
+- `src/fetch_gleague.py`: veri klasörü `NBA_DATA_DIR` ile değiştirilebilir (tanımsızsa eskisi gibi repo `data/`).
+
+### Düzeltildi
+- Her açılışta basılan "EKSİK kritik data: gleague__2026-27__player_scores.parquet" uyarısı: dosya repoda değil sunucuda
+  üretilir, kritik dosya listesinden çıkarıldı (2025-26 olan kaldı).
+
+## v2.7.0 — 2026-12-12 (main'e çıktı)
+
+### Eklendi
 - **PBP / maç kaydı veri katmanı (bayrak KAPALI)** — plan `docs/plans/pbp-veri-katmani.md`. Yeni paket `src/pbp/`
   (`store`, `fetch`, `backfill`, `validate`, `derive`) ve Railway işçisi `api/pbp_sync.py`. Önce oyuncu/takım maç kaydı
   (1946+), sonra oyun olayı + rotasyon (1996-97+) güncel sezondan geriye; kaldığı yerden devam eder, çıktı volume'da
@@ -52,26 +83,6 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - 32 test (`tests/test_pbp_{validate,backfill,sync}.py`, sahte endpoint yanıtları; canlıya bağlı test yok).
 - `docs/plans/pbp-veri-katmani.md` §9: uygulama durumu, ortam değişkenleri, ilk 50 maçlık deneme sırası, doğrulanmamış varsayımlar.
 - `docs/plans/pbp-veri-katmani.md`: oyun olayı (1996+) + oyuncu/takım maç kaydı (1946+) veri katmanı planı. stats.nba.com bulut ortamından erişilemiyor (ölçüldü), geri doldurma Railway işçisinde.
-
-
-### Değişti
-- **PBP disk kullanımı** (`src/pbp/store.py`): olay tablosunda başka sütunlardan birebir türetilebilen `teamTricode`,
-  `playerName`, `playerNameI` artık diske yazılmaz (teamId/personId + gamelog'dan gelir); sayılar küçük tiplere
-  (`int8/int16/int32`, boş olabilenler `Int16`) indirilir, düşük çeşitlilikli metin kategori, zstd seviye 3→9.
-  Bilgi kaybı yok: değer sığmıyorsa/kesirliyse sütuna dokunulmaz (test), `description` (asist/blok/çalma yalnız orada)
-  KALIR. Gerçekçi sentetik maçta ölçülen kazanç ≈ %13; eski biçimli parçalar yeni biçimle aynı dosyada birleşir.
-  Bu tek başına tam geri doldurmayı küçük volume'a SIĞDIRMAZ; gereken boyut `sync-health.pbp.disk.projection`'da.
-- G-League okuma yolu (`api/main.py` `_load_gleague_scores`, `_league_seasons`): önce volume (`season_data.SEASON_DIR`), sonra
-  repo `data/` (`season_data.path`/`dirs`). Önbellek anahtarı (yol, mtime): sunucudaki iş dosyayı yenileyince kendiliğinden
-  yeniden okunur, `cache_clear` gerekmez (`/api/admin/clear-cache` yine çalışır). Sezon listesi iki yerin birleşimi.
-- `src/fetch_gleague.py`: veri klasörü `NBA_DATA_DIR` ile değiştirilebilir (tanımsızsa eskisi gibi repo `data/`).
-
-### Düzeltildi
-- `pbp.mismatch_pct` yanlış gösteriyordu: payda pbp+rotation birimleri ve `empty` maçlardı (pbp 50/50 mismatch iken %50).
-  Artık MAÇ bazlı (herhangi bir tablosu tutmayan / kutu skoruyla gerçekten doğrulanmış maç), tablo bazlısı
-  `mismatch_pct_by_table`. Doğrulanamayan (`unverified`) ve boş maçlar paydaya girmez; `verification` sayıları ayrı.
-- Her açılışta basılan "EKSİK kritik data: gleague__2026-27__player_scores.parquet" uyarısı: dosya repoda değil sunucuda
-  üretilir, kritik dosya listesinden çıkarıldı (2025-26 olan kaldı).
 
 ## v2.6.3 — 2026-12-09 (main'e çıktı)
 

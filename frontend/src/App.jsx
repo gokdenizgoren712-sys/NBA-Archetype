@@ -100,6 +100,11 @@ function Legacy({ to }) {
   const { search, hash } = useLocation();
   return <Navigate to={`${to}${search}${hash}`} replace />;
 }
+function GuessRoomRedirect() {
+  const { roomId } = useParams();
+  const { search, hash } = useLocation();
+  return <Navigate to={`/basketball/game/predictions/guess/${encodeURIComponent(roomId)}${search}${hash}`} replace />;
+}
 function LegacyPlayer() {
   const { name } = useParams();
   return <Navigate to={`/basketball/players/${encodeURIComponent(name)}`} replace />;
@@ -179,8 +184,10 @@ function AppInner() {
 
               {/* ── Basketbol (mevcut ürünün tamamı) ── */}
               <Route path="/basketball"                     element={<Navigate to="/basketball/game" replace />} />
-              <Route path="/basketball/guess"               element={<Guess />} />
-              <Route path="/basketball/guess/:roomId"       element={<Guess />} />
+              <Route path="/basketball/guess"               element={<Legacy to="/basketball/game/predictions/guess" />} />
+              <Route path="/basketball/game/predictions/guess"         element={<Guess />} />
+              <Route path="/basketball/game/predictions/guess/:roomId" element={<Guess />} />
+              <Route path="/basketball/guess/:roomId"       element={<GuessRoomRedirect />} />
               <Route path="/basketball/game"                element={<GameModeSelect />} />
               <Route path="/basketball/fantasy"             element={<FantasyLayout />}>
                 <Route index                                element={<FantasyHome />} />

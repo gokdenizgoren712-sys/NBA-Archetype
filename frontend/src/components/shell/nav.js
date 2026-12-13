@@ -30,7 +30,6 @@ export const NAV = {
     { title: "Play", items: [
       { to: "/basketball/game",    icon: "game",    label: "Lineup Builder",
         exclude: ["/basketball/game/higher-lower", "/basketball/game/chemistry", "/basketball/game/daily-player", "/basketball/game/deal", "/basketball/game/predictions", "/basketball/game/predictions/mine", "/basketball/game/predictions/community"] },
-      { to: "/basketball/guess",   icon: "guess",   label: "Guess" },
       { to: "/leaderboard",        icon: "trophy",  label: "Leaderboard" },
     ] },
     { title: "Daily games", items: [
@@ -40,7 +39,9 @@ export const NAV = {
       { to: "/basketball/game/deal", icon: "deal", label: "Deal or Dunk" },
     ] },
     { title: "Predictions", items: [
-      { to: "/basketball/game/predictions", icon: "podium", label: "Predictions" },
+      { to: "/basketball/game/predictions", icon: "podium", label: "Predictions",
+        exclude: ["/basketball/game/predictions/guess"] },
+      { to: "/basketball/game/predictions/guess", icon: "guess", label: "Season picks" },
     ] },
     { title: "Fantasy", items: [
       // Fantezi: etkinken alt sayfaları açılır (tasarım L1-1).
@@ -124,7 +125,8 @@ export function isActive(item, pathname) {
 /* ── Breadcrumb ─────────────────────────────────────────────────────
    Masaüstünde sayfanın ilk satırı, mobilde üst barın başlığı (son parça). */
 const CRUMBS = [
-  [/^\/basketball\/guess(\/.+)?$/,      ["Guess"]],
+  [/^\/basketball\/guess(\/.+)?$/,      ["Predictions", "Season picks"]],
+  [/^\/basketball\/game\/predictions\/guess(\/.+)?$/, ["Predictions", "Season picks"]],
   [/^\/basketball\/game$/,            ["Lineup Builder"]],
   [/^\/basketball\/game\/higher-lower$/, ["Daily games", "Higher / Lower"]],
   [/^\/basketball\/game\/chemistry$/, ["Daily games", "Chemistry Puzzle"]],

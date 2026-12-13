@@ -3204,6 +3204,17 @@ def _rankit_logo_backfill_worker():
         print(f"[startup] RankIt logo backfill failed: {_e}", flush=True)
 
 import threading as _threading
+
+
+def _arcade_warm_worker():
+    try:
+        from .arcade import warm as _arcade_warm
+        print(f"[startup] Games cache warm-up: {_arcade_warm()}", flush=True)
+    except Exception as _e:
+        print(f"[startup] Games cache warm-up failed: {_e}", flush=True)
+
+
+_threading.Thread(target=_arcade_warm_worker, daemon=True).start()
 from .rankit_live_sync import background_jobs_enabled as _rankit_jobs_on
 if _rankit_jobs_on():
     _threading.Thread(target=_rankit_logo_backfill_worker, daemon=True).start()

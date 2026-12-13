@@ -35,7 +35,57 @@ CODE_LEN = 5
 NICK_RE = re.compile(r"[^0-9A-Za-zÀ-ɏ _.\-]")
 
 # M1+ burada kayıtlı sürücülerle gelir; oda oluşturma bilinen oyun adlarını kabul eder, başlatma sürücü ister.
+STALE_SECONDS = 15.0         # kalp atışı (ping) atan istemci bu kadar sessiz kalırsa "bağlantısız" görünür (TCP kopmasını beklemeden)
+RESTORE_GRACE = 240          # yeniden başlatma sonrası: istemcilerin dönmesi için boşta-temizlik payı (sn)
+RESTORE_MIN_LEFT = 20.0      # geri yüklenen oyunda süreli turun en az kalan süresi (kesinti oyuncuya yazılmasın)
+RESTORE_MAX_AGE = 30 * 60    # bundan eski kayıt geri yüklenmez (sn, duvar saati)
 ROOM_GAMES = ("chemistry-draft", "hl-race", "daily-duel", "deal-showdown")
+
+
+def _np_scalar(o):
+    """numpy/pandas skaleri → Python; değilse None."""
+    item = getattr(o, "item", None)
+    if callable(item) and type(o).__module__.startswith(("numpy", "pandas")):
+        try:
+            return True, item()
+        except Exception:
+            return False, None
+    return False, None
+
+
+def enc(o):
+    """Oda verisini JSON'a çevir: tuple/set/int-anahtarlı dict ve numpy skalerleri bilgi kaybetmeden etiketlenir."""
+    if o is None or isinstance(o, (bool, int, float, str)):
+        return o
+    ok, v = _np_scalar(o)
+    if ok:
+        return enc(v)
+    if isinstance(o, dict):
+        if all(isinstance(k, str) for k in o) and "$" not in o:
+            return {k: enc(v) for k, v in o.items()}
+        return {"$": "d", "v": [[enc(k), enc(v)] for k, v in o.items()]}
+    if isinstance(o, tuple):
+        return {"$": "t", "v": [enc(x) for x in o]}
+    if isinstance(o, (set, frozenset)):
+        return {"$": "s", "v": [enc(x) for x in sorted(o, key=repr)]}
+    if isinstance(o, list):
+        return [enc(x) for x in o]
+    raise TypeError(f"Oda verisi serileştirilemez: {type(o).__name__}")
+
+
+def dec(o):
+    if isinstance(o, list):
+        return [dec(x) for x in o]
+    if isinstance(o, dict):
+        tag = o.get("$")
+        if tag == "d":
+            return {dec(k): dec(v) for k, v in o["v"]}
+        if tag == "t":
+            return tuple(dec(x) for x in o["v"])
+        if tag == "s":
+            return {dec(x) for x in o["v"]}
+        return {k: dec(v) for k, v in o.items()}
+    return o
 
 
 class RoomError(Exception):
@@ -57,6 +107,8 @@ class Player:
     disconnected_at: Optional[float] = None
     score: float = 0
     stamps: list = field(default_factory=list)      # hız sınırı için son mesaj zamanları
+    last_seen: float = 0.0                          # son mesaj/bağlanma zamanı (clock)
+    hb: bool = False                                # istemci kalp atışı (ping) gönderiyor mu — yalnız o zaman bayatlama sayılır
 
 
 @dataclass
@@ -102,6 +154,14 @@ class Driver:
     def on_leave(self, room: Room, player: Player, now: float) -> None:
         pass
 
+    # Kalıcılık: sunucu yeniden başlayınca oda geri gelsin. Varsayılan `room.data` olduğu gibi (enc/dec ile) saklanır;
+    # mutlak saat değeri tutan ya da yeniden üretilebilen büyük/serileştirilemeyen alanı olan sürücü ezer.
+    def dump(self, room: Room, now: float) -> dict:
+        return room.data
+
+    def load(self, room: Room, data: dict, t0: float) -> None:    # t0 = "dump anı"nın şimdiki saatteki karşılığı
+        room.data = data
+
 
 DRIVERS: dict[str, Driver] = {}
 
@@ -117,6 +177,7 @@ class Manager:
         self.clock = clock
         self.rooms: dict[str, Room] = {}
         self.drivers = DRIVERS if drivers is None else drivers
+        self.removed: set[str] = set()        # kalıcı kaydı silinecek oda kodları (api katmanı okuyup boşaltır)
 
     # ── Oda yaşam döngüsü ──────────────────────────────────────────────────
 
@@ -193,6 +254,8 @@ class Manager:
         now = self.clock()
         player.connected = connected
         player.disconnected_at = None if connected else now
+        if connected:
+            player.last_seen = now
         self._touch(room)
         room.rev += 1
         if connected and not (room.host() and room.host().connected):
@@ -225,6 +288,7 @@ class Manager:
         self._touch(room)
         if not room.players:
             self.rooms.pop(room.code, None)
+            self.removed.add(room.code)
 
     # ── Mesajlar ───────────────────────────────────────────────────────────
 
@@ -245,7 +309,9 @@ class Manager:
         t = msg["t"]
         now = self.clock()
         self._touch(room)
+        player.last_seen = now
         if t == "ping":
+            player.hb = True
             return
         if t == "ready":
             if room.state != "lobby":
@@ -308,6 +374,10 @@ class Manager:
                     self._after_state_change(room, now)
                 if before != (room.state, room.round_no, room.rev):
                     changed.add(code)
+            for p in room.players:                    # sessiz kalan (kalp atışı kesilen) oyuncu: kopmayı beklemeden bağlantısız
+                if p.connected and p.hb and now - p.last_seen > STALE_SECONDS:
+                    self.set_connected(room, p, False)
+                    changed.add(code)
             host = room.host()
             if host and not host.connected and host.disconnected_at is not None and now - host.disconnected_at >= 3:
                 before_host = room.host_token
@@ -336,6 +406,7 @@ class Manager:
                     or (not any(p.connected for p in room.players) and idle >= RECONNECT_SECONDS * 2)):
                 dead.append(code)
                 self.rooms.pop(code, None)
+                self.removed.add(code)
         return dead
 
     # ── Görünüm / kalıcılık ────────────────────────────────────────────────
@@ -360,3 +431,53 @@ class Manager:
         return {"code": room.code, "game": room.game, "state": room.state, "players": len(room.players),
                 "round": room.round_no, "data": json.dumps({"names": [p.name for p in room.players],
                                                             "scores": [p.score for p in room.players]})}
+
+
+    # ── Yeniden başlatma kurtarma ──────────────────────────────────────────
+
+    def dump_room(self, room: Room) -> dict:
+        """Odanın TAM durumu (token'lar ve gizli sürücü verisi DAHİL) — yalnız sunucu içi depo için, istemciye ASLA gitmez.
+        Süreler monotonic saate bağlı olmasın diye göreli yazılır."""
+        now = self.clock()
+        driver = self.drivers.get(room.game)
+        data = driver.dump(room, now) if driver else room.data
+        return {"v": 1, "code": room.code, "game": room.game, "state": room.state, "rev": room.rev, "round_no": room.round_no,
+                "host_token": room.host_token,
+                "deadline_in": None if room.deadline is None else room.deadline - now,
+                "players": [{"token": p.token, "pid": p.pid, "name": p.name, "user_id": p.user_id,
+                             "ready": p.ready, "score": p.score} for p in room.players],
+                "data": enc(data)}
+
+    def restore_room(self, blob: dict, elapsed: float = 0.0) -> Optional[Room]:
+        """Kayıttan oda kur. `elapsed` = kayıttan bu yana geçen duvar saati (sn). Oyuncular bağlantısız başlar; aynı token ile
+        WebSocket'e dönünce tahta geri gelir. Geri yüklenemeyen oda (bozuk/uyumsuz kayıt) None döner."""
+        try:
+            if blob.get("v") != 1 or blob["game"] not in ROOM_GAMES or blob["state"] not in STATES:
+                return None
+            if elapsed > RESTORE_MAX_AGE or blob["code"] in self.rooms:
+                return None
+            now = self.clock()
+            t0 = now - max(0.0, elapsed)
+            room = Room(code=blob["code"], game=blob["game"], created=now, state=blob["state"], rev=int(blob["rev"]) + 1,
+                        round_no=int(blob["round_no"]), host_token=blob["host_token"], last_activity=now + RESTORE_GRACE)
+            for pd_ in blob["players"]:
+                room.players.append(Player(token=pd_["token"], pid=pd_["pid"], name=pd_["name"], user_id=pd_["user_id"],
+                                           ready=bool(pd_["ready"]), connected=False, disconnected_at=now, score=pd_["score"]))
+            if blob.get("deadline_in") is not None:
+                room.deadline = t0 + float(blob["deadline_in"])
+                if room.state in ("playing", "round_reveal"):
+                    room.deadline = max(room.deadline, now + RESTORE_MIN_LEFT)
+            if room.state == "finished":
+                room.finished_at = now
+            driver = self.drivers.get(room.game)
+            data = dec(blob.get("data") or {})
+            if driver:
+                driver.load(room, data, t0)
+            else:
+                room.data = data
+            if room.state in ("playing", "round_reveal") and not driver:
+                return None
+            self.rooms[room.code] = room
+            return room
+        except Exception:
+            return None

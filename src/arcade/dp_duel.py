@@ -39,6 +39,13 @@ class DPDuel(Driver):
             p.score = 0
         room.state, room.round_no, room.deadline = "playing", 1, now + self.total_seconds
 
+    def dump(self, room: Room, now: float) -> dict:
+        d = room.data       # solved_at mutlak (monotonic) saat → yaşa çevir
+        return {**d, "solved_at": {pid: now - t for pid, t in d["solved_at"].items()}}
+
+    def load(self, room: Room, data: dict, t0: float) -> None:
+        room.data = {**data, "solved_at": {pid: t0 - age for pid, age in data["solved_at"].items()}}
+
     def _done(self, room: Room, pid: str) -> bool:
         d = room.data
         return pid in d["solved_at"] or len(d["guesses"][pid]) >= MAX_GUESSES

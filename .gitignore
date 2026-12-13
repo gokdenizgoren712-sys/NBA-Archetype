@@ -36,6 +36,8 @@ data/*
 # ── Kritik runtime dosyaları (API için zorunlu) ──────────────────────────────
 !data/2025-26__player_scores.parquet
 !data/historical__labeled.parquet
+# Daily Player tarihsel boy kaynağı (B-Ref oyuncu dizini, src/fetch_bref_heights.py)
+!data/bref_player_heights.parquet
 # RankIt tarihsel NBA maç kataloğu (1983-84 → 2024-25 normal sezon, ev sahibi satırları)
 !data/nba_hist_games.parquet
 !data/nba_hist_playoffs.parquet

@@ -357,3 +357,69 @@ def test_api_lineup_daily_is_locked_until_classic_is_finished_for_logged_in(api)
     ok = c.post("/api/arcade/deal/start", json={"variant": "lineup", "mode": "daily"})
     assert ok.status_code == 200 and ok.json()["variant"] == "lineup"
     assert c.post("/api/arcade/deal/start", json={"variant": "lineup", "mode": "daily"}).json()["session"] == ok.json()["session"]
+
+
+# ── Misafir günlük tek oturum (localStorage silinse de) ─────────────────────
+
+def _fresh_client(api):
+    """Aynı uygulama, çerezsiz yeni tarayıcı."""
+    c, st, _ = api
+    return TestClient(c.app)
+
+
+def test_guest_daily_clearing_local_storage_resumes_same_session(api):
+    c, _, _ = api
+    s1 = start(c)
+    sid = s1["session"]
+    assert "pa_gid" in c.cookies
+    r = _fresh_client(api).post("/api/arcade/deal/start", json={"mode": "daily"})
+    sc = r.headers["set-cookie"].lower()
+    assert "pa_gid=" in sc and "httponly" in sc and "samesite=lax" in sc    # imzalı, JS'ten okunamaz
+    s2 = start(c)                                                       # session göndermiyor = localStorage temizlendi
+    assert s2["session"] == sid and s2["phase"] == "pick"
+    v = act(c, sid, "pick", 3).json()
+    s3 = start(c)
+    assert s3["session"] == sid and s3["resumed"] is True               # ilerleme korunur
+
+
+def test_guest_daily_cannot_replay_a_finished_game_after_clearing_storage(api):
+    c, _, _ = api
+    sid = start(c)["session"]
+    run_to_offer(c, sid)
+    done = act(c, sid, "deal").json()
+    again = start(c)                                                    # localStorage yok, çerez var
+    assert again["session"] == sid and again["phase"] == "done" and again["played"] is True
+    assert again["result"]["score"] == done["result"]["score"]          # tekrar oynanmaz, aynı sonuç
+    with DB.get_conn() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM deal_sessions WHERE mode='daily'").fetchone()[0] == 1
+
+
+def test_guest_cookie_is_signed_and_tampering_gets_a_new_identity(api):
+    c, _, _ = api
+    sid = start(c)["session"]
+    c2 = _fresh_client(api)
+    r = c2.post("/api/arcade/deal/start", json={"mode": "daily"}, headers={"cookie": "pa_gid=forged.deadbeef"})
+    assert r.json()["session"] != sid
+    assert "pa_gid=" in r.headers["set-cookie"] and "forged" not in r.headers["set-cookie"]   # sahte çerez yenisiyle değişti
+    again = c2.post("/api/arcade/deal/start", json={"mode": "daily"}, headers={"cookie": "pa_gid=forged.deadbeef"})
+    assert again.json()["session"] != r.json()["session"]                       # sahte çerez her seferinde yeni kimlik; kimlik kazandırmaz
+
+
+def test_guest_daily_ip_cap_stops_cookie_clearing_replays(api):
+    sids = set()
+    for _ in range(AR.GUEST_DAILY_IP_CAP):
+        sids.add(start(_fresh_client(api))["session"])                  # her seferinde çerezsiz = "tarayıcı verisi silindi"
+    assert len(sids) == AR.GUEST_DAILY_IP_CAP
+    r = _fresh_client(api).post("/api/arcade/deal/start", json={"mode": "daily"})
+    assert r.status_code == 429
+    c = _fresh_client(api)
+    assert c.post("/api/arcade/deal/start", json={"mode": "practice", "seed": "abcdef12"}).status_code == 200   # pratik etkilenmez
+
+
+def test_logged_in_daily_flow_is_unchanged_by_guest_rules(api):
+    c, st, _ = api
+    st["uid"] = 1
+    s1 = start(c)
+    s2 = start(c)
+    assert s1["session"] == s2["session"]
+    assert "pa_gid" not in c.cookies                                    # girişliye misafir çerezi verilmez

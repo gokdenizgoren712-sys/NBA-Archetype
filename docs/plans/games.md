@@ -1,7 +1,7 @@
 # Games — durum ve plan
 
 Dal: `games` (ana yol haritası: `docs/plans/ROADMAP.md`, bu dosya yalnız Games payı).
-Son güncelleme: 2026-12-08.
+Son güncelleme: 2026-12-12.
 
 ## Yapılanlar
 
@@ -29,13 +29,23 @@ M2–M4 + QA turu v2.6.2'de çıkacak (dispatcher).
 
 | İş | Not |
 |---|---|
-| Canlı WS QA: Race / Duel / Showdown | Canlı v2.6.2 sonrası iki tarayıcıyla; yerelde doğrulandı. Chemistry Draft canlıda doğrulandı |
-| Kaydırma sonrası canlı QA (v2.6.1+) | Tüm Games sayfaları 1280 + 390 |
-| N1: Daily Player tahmin token'ına nonce | Yapılmadı |
-| `2026-27__team_standings.parquet` | Günlük sync üretecek; yoksa sync özetinde `standings_error` |
-| Oda durumu bellekte | Süreç yeniden başlarsa odalar kaybolur; çok örnekli çalışmaz (kalıcı depo/Redis yok) |
+| Canlı doğrulama (v2.6.3 sonrası yeni deploy) | Oda kalıcılığı: deploy sırasında açık odada bağlantı kopup geri gelmeli; misafir tek günlük oturum çerezi; Daily boy ipucu eski sezonlarda dolu mu |
+| Modifier verisi 2013 öncesi yok | Tarihsel veride izleme/hustle yok → Daily "Modifier" ipucu eski oyuncularda "no data"; çözüm için box-score tabanlı proxy modifier gerekir |
+| Misafir günlük tekrar oynama | Çerez + IP değiştiren (VPN) kararlı kişi hâlâ yeniden oynayabilir; kalıcı çözüm girişli oynatma |
+| `/daily/start` ile taze 8 tahmin | Daily Player'da yeni oyun başlatma kısıtlanmadı (misafir kimliği Daily'ye uygulanmadı) |
+| Çok-instance | Oda kalıcılığı tek süreç varsayar; yatay ölçekte oda durumu paylaşımlı olmaz |
 | Predictions mine sürükle-bırak | Canlıda yeniden QA edilmedi |
-| Yan panellerin ≤980px davranışı | Alta iner; gerçek cihazda bakılmadı |
+| `2026-27__team_standings.parquet` | Günlük sync üretecek; yoksa sync özetinde `standings_error` |
+
+## Son yapılanlar (v2.6.3 sonrası)
+
+| Commit | İş |
+|---|---|
+| 4a5a437 | N1: Daily Player token tek kullanımlık nonce (`dp_nonces`) |
+| 50efc03 | Oda kalıcılığı (`arcade_room_state`, açılışta geri yükleme) |
+| be00dca | Online modlarda offline/reconnecting rozeti + 5 sn kalp atışı, pencere 180 sn |
+| bc94be2 | Deal or Dunk misafir günlük tek oturum (imzalı çerez + IP tavanı) |
+| (bu commit) | Daily boy verisi (B-Ref dizini) + önbellek ısıtma |
 
 ## Kararlar / kurallar
 

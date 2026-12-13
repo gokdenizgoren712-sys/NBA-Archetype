@@ -70,7 +70,7 @@ COMPETITIONS: tuple[Competition, ...] = (
     C("community-shield", "FA Community Shield", "Football", "England", "fotmob", "supercup", 247, ("community shield",)),
     C("supercopa", "Supercopa de España", "Football", "Spain", "fotmob", "supercup", 139, ("supercopa",)),
     C("supercoppa", "Supercoppa Italiana", "Football", "Italy", "fotmob", "supercup", 222, ("supercoppa",)),
-    C("dfl-supercup", "DFL-Supercup", "Football", "Germany", "fotmob", "supercup", 8924, ("supercup",)),
+    C("dfl-supercup", "DFL-Supercup", "Football", "Germany", "fotmob", "supercup", 8924, ("supercup", "super cup")),   # FotMob adı "Super Cup" (GER, Dortmund-Bayern 2026-08-22)
     C("trophee-des-champions", "Trophée des Champions", "Football", "France", "fotmob", "supercup", 207, ("trophee des champions",)),
     C("champions-league", "UEFA Champions League", "Football", "Europe", "fotmob", "uefa", 42,
       ("champions league",), extra_sources=((10611, "qualifying"),)),

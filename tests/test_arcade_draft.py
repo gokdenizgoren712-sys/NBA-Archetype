@@ -127,11 +127,13 @@ def test_full_draft_results_normalized_and_winner(env, n):
     assert room.state == "finished" and "results" in mgr.view(room, ps[0])["game_view"]
 
 
-def test_ws_draft_end_to_end_no_early_results(env):
+def test_ws_draft_end_to_end_no_early_results(env, request):
     mgr, clock = env
     app = FastAPI()
     app.include_router(AR.router)
     c = TestClient(app)
+    c.__enter__()                                   # tek paylaşımlı olay döngüsü (bağlamsızda WS'ler ayrı döngüde, yayın takılabilir)
+    request.addfinalizer(lambda: c.__exit__(None, None, None))
     r = c.post("/api/arcade/rooms", json={"game": "chemistry-draft", "nickname": "Host"}).json()
     g = c.post(f"/api/arcade/rooms/{r['code']}/join", json={"nickname": "Guest"}).json()
 

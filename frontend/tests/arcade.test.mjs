@@ -166,3 +166,19 @@ test("Daily Player / Duel: öneri listesi alana bağlı (dp-combo) ve tek harfte
     assert.doesNotMatch(src, /q\.trim\(\)\.length [<>]=? 2/);
   }
 });
+
+test("Online modlar: kalp atışı + bağlantı rozetleri (offline/reconnecting) tüm oyun tahtalarında", () => {
+  const read = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  assert.match(read("hooks/useRoom.js"), /HEARTBEAT_MS/);
+  assert.match(read("hooks/useRoom.js"), /"t":"ping"/);
+  assert.match(read("lib/rooms.js"), /RECONNECT_WINDOW_MS = 180000/);
+  for (const f of ["HLRace", "DPDuel", "DealShowdown", "ChemistryDraft"]) {
+    const src = read(`pages/daily/${f}.jsx`);
+    assert.match(src, /import ConnPill/, f);
+    assert.match(src, /<ConnPill player=/, f);
+    assert.doesNotMatch(src, /" · offline"/, f);
+  }
+  const lobby = read("pages/daily/RoomLobby.jsx");
+  assert.equal((lobby.match(/rl-banner/g) || []).length, 2);   // lobide ve oyun sırasında
+  assert.match(read("pages/daily/arcade.css"), /\.rl-banner/);
+});
