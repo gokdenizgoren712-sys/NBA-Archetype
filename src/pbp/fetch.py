@@ -30,7 +30,7 @@ REQUIRED_PBP = {"gameId", "actionNumber", "clock", "period", "teamId", "personId
 KEEP_PBP = ["gameId", "actionNumber", "clock", "period", "teamId", "teamTricode", "personId",
             "playerName", "playerNameI", "xLegacy", "yLegacy", "shotDistance", "shotResult",
             "isFieldGoal", "scoreHome", "scoreAway", "pointsTotal", "location", "description",
-            "actionType", "subType", "actionId"]
+            "actionType", "subType", "actionId", "shotValue"]
 REQUIRED_ROTATION = {"GAME_ID", "TEAM_ID", "PERSON_ID", "IN_TIME_REAL", "OUT_TIME_REAL"}
 
 
@@ -95,9 +95,14 @@ def fetch_pbp(client, game_id: str) -> pd.DataFrame:
     if raw.empty:
         return raw
     df = raw[[c for c in KEEP_PBP if c in raw.columns]].copy()
+    # Süzmeden önceki gerçek şema (mismatch teşhisi: endpoint ne döndürüyor?). attrs diske yazılmaz.
+    df.attrs["raw_columns"] = [str(c) for c in raw.columns]
+    df.attrs["raw_dtypes"] = {str(c): str(t) for c, t in raw.dtypes.items()}
     df["gameId"] = df["gameId"].astype(str).str.zfill(10)
     for c in ("actionNumber", "period", "teamId", "personId", "isFieldGoal"):
         df[c] = pd.to_numeric(df[c], errors="coerce").fillna(0).astype("int64")
+    if "shotValue" in df.columns:                       # 2/3 (2026-12-12 eklendi: pointsTotal şüpheli çıkarsa yedek türetme)
+        df["shotValue"] = pd.to_numeric(df["shotValue"], errors="coerce").fillna(0).astype("int64")
     for c in ("scoreHome", "scoreAway", "pointsTotal"):
         df[c] = pd.to_numeric(df[c], errors="coerce")
     return df.reset_index(drop=True)
