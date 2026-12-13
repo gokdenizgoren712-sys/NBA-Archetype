@@ -12,6 +12,19 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Düzeltildi — Yahoo canlı log: 403 + "502'yi ağ geçidi yutuyor"
+- **Canlı log**: Yahoo'ya OAuth/token değişimi başarılı, ama `users;use_login=1/games;game_codes=nba;seasons=2026/leagues` çağrısı **403 Forbidden** döndü (`yahoo api status=403 path=users`) → bu bir izin/erişim sorunu,
+  ayrıştırma değil. Önlem: 403'te kullanıcıya eyleme dönük mesaj ("Yahoo refused access (403). … Fantasy Sports → Read … disconnect and reconnect."), Yahoo'nun hata gövdesinin ilk 300 karakteri loglanır
+  (`body=…`), istek başlığından `Accept: application/json` kaldırıldı (yalnız `format=json`), açık `User-Agent` eklendi.
+- **Neden "Request failed (502)" görünüyordu**: uygulamanın 502 yanıtları Railway ağ geçidince kendi sayfasıyla değiştiriliyor (JSON mesaj kayboluyor). Yukarı akış (Yahoo / LLM) hataları artık **424** döner
+  (mesaj istemciye ulaşır); 401 yine 409'a, 429 429'a eşlenir. Asistanın LLM hatası da 502 → 424. Testler güncellendi (+1: 403 mesajı + gövde logu).
+
+### Düzeltildi/Eklendi — Yahoo canlı ilk deneme: 502 teşhisi
+- Canlıda "Yahoo is connected" + lig listesi "Request failed (502)" (gövdesiz 502 = ağ geçidinden; uygulamamızın kendi hataları JSON `detail` taşır). Kök neden LOGSUZ doğrulanamadı; olası: deploy/yeniden başlatma
+  penceresi ya da Yahoo yanıt şeklinin belgeden farklı olması. Önlem: (1) her Yahoo çağrısı `yahoo api status=… path=… ms=…` loglanır (token/kod yok); (2) ayrıştırma hatası artık JSON 502
+  ("Yahoo sent data we couldn't read yet…") döner ve loga yanıtın YALNIZ anahtar yapısı yazılır (`yahoo … not understood: … shape={…}` — değer yok) → canlıda şekil farkı tek bakışta görülür; (3) httpx zaman aşımı 15 sn
+  (bağlanma 5 sn); (4) istemci gövdesiz 502/503/504'te "The server didn't answer … try again in a minute" der; League Assistant'ta "Try loading leagues again" düğmesi. Testler: pytest +2, node güncel.
+
 ## v2.7.6 — 2026-12-13 (main'e çıktı)
 
 ### Eklendi — Yahoo kapsam eki (ana ekran kartı, dördüncü roster kaynağı, return-to, Ayarlar)

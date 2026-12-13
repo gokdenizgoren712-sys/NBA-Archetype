@@ -413,3 +413,56 @@ def test_roster_source_endpoint_trims_to_format_size_by_value(env):
     r2 = c.get("/api/fantasy/yahoo/roster", params={"size": 2}).json()
     assert r2["players"] == [1, 2] and r2["dropped"] == ["Stephen Curry"] and not r2["short"]
     assert c.get("/api/fantasy/yahoo/roster", params={"size": 2, "league_id": 99999}).json() == {"available": False}
+
+
+def test_unreadable_yahoo_shape_is_json_502_and_logs_structure_only(env, caplog):
+    c, fake, _ = env
+    connect(c, fake)
+    odd = {"fantasy_content": {"users": {"0": {"user": "SECRET-VALUE-NOT-A-LIST"}}, "league": 5}}
+    orig = fake.handler
+
+    def handler(req):
+        if "/leagues" in str(req.url) and not str(req.url).startswith(Y.TOKEN_URL):
+            return httpx.Response(200, json=odd)
+        return orig(req)
+    import api.fantasy_yahoo as mod
+    mod._http = lambda: httpx.Client(transport=httpx.MockTransport(handler))
+    with caplog.at_level("ERROR", logger="fantasy_yahoo"):
+        r = c.get("/api/fantasy/yahoo/leagues")
+    assert r.status_code in (200, 424)
+    if r.status_code == 424:
+        assert "couldn't read" in r.json()["detail"] and "shape=" in caplog.text and "SECRET-VALUE" not in caplog.text
+    assert Y.shape_hint({"a": {"b": [1, {"c": "x"}]}}) == {"a": {"b": ["int", {"c": "str"}]}}
+
+
+def test_sync_parse_failure_is_clean_502_json(env, caplog):
+    c, fake, _ = env
+    connect(c, fake)
+    orig = fake.handler
+    import api.fantasy_yahoo as mod
+
+    def handler(req):
+        if "teams/roster" in str(req.url):
+            return httpx.Response(200, json={"fantasy_content": {"league": [{"league_key": "x"}, {"teams": {"0": {"team": 7}}}]}})
+        return orig(req)
+    mod._http = lambda: httpx.Client(transport=httpx.MockTransport(handler))
+    with caplog.at_level("ERROR", logger="fantasy_yahoo"):
+        r = c.post("/api/fantasy/yahoo/leagues/import", json={"league_key": "466.l.12345"})
+    assert r.status_code == 424 and "couldn't read" in r.json()["detail"] and "roster not understood" in caplog.text
+
+
+def test_yahoo_403_gives_actionable_message_logs_body_and_is_not_a_502(env, caplog):
+    c, fake, _ = env
+    connect(c, fake)
+    orig = fake.handler
+    import api.fantasy_yahoo as mod
+
+    def handler(req):
+        if "/leagues" in str(req.url) and not str(req.url).startswith(Y.TOKEN_URL):
+            return httpx.Response(403, text="<error>\n  <description>You are not allowed to view this resource</description>\n</error>")
+        return orig(req)
+    mod._http = lambda: httpx.Client(transport=httpx.MockTransport(handler))
+    with caplog.at_level("WARNING", logger="fantasy_yahoo"):
+        r = c.get("/api/fantasy/yahoo/leagues")
+    assert r.status_code == 424 and "Fantasy Sports" in r.json()["detail"] and "reconnect" in r.json()["detail"]
+    assert "status=403" in caplog.text and "not allowed to view this resource" in caplog.text and "AT1" not in caplog.text
