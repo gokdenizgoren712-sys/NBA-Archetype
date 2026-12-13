@@ -9,6 +9,17 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.6 — 2026-12-13
+
+Birleşen branch: `fantasy`.
+
+### Eklendi
+- **Yahoo her yerde**: Fantasy ana ekranında Yahoo kartı (bağlan / bağlı lig + son senkron + League Assistant), Simülatör / Takas /
+  Bu hafta'da dördüncü kadro kaynağı "Yahoo roster" (`GET /api/fantasy/yahoo/roster`), girişsiz basılırsa giriş → otomatik Yahoo
+  onayı, Ayarlar → Connections'ta "Yahoo Fantasy — Disconnect". Bir Yahoo hesabı tek Primary Arch hesabına bağlanır.
+
+Ayrıntılar: `changelogs/fantasy.md`.
+
 ## v2.7.5 — 2026-12-13
 
 Birleşen branch: `fantasy`.

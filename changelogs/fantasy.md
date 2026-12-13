@@ -12,6 +12,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.6 — 2026-12-13 (main'e çıktı)
+
 ### Eklendi — Yahoo kapsam eki (ana ekran kartı, dördüncü roster kaynağı, return-to, Ayarlar)
 - **Fantasy ana ekranı** (`/basketball/fantasy`): belirgin `YahooCard` — bağlı değilse "Connect your Yahoo league"; bağlıysa lig adı + son senkron + "Open League Assistant". Anahtarlar yoksa kart hiç görünmez.
 - **"Yahoo roster" kaynağı** (`useRosterSource` / `RosterSourceBar`): Simülatör, Takas ve Bu hafta'da dördüncü kaynak. `GET /api/fantasy/yahoo/roster?size=N` kullanıcının içe aktarılmış takımının eşleşen
