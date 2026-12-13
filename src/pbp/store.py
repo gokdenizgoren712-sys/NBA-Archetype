@@ -368,12 +368,23 @@ class Store:
         with self._conn() as c:
             return [(r["season"], r["game_id"]) for r in c.execute(q, args)]
 
+    def source_missing_count(self) -> dict:
+        """{tbl: maç} — kaynağın eksik döndürdüğü ('empty' + not 'source_missing:…') maçlar."""
+        with self._conn() as c:
+            return {r["tbl"]: r["n"] for r in c.execute(
+                "SELECT tbl, COUNT(*) n FROM pbp_backfill WHERE status='empty' AND note LIKE 'source_missing%' GROUP BY tbl")}
+
     def requeue(self, tbl: str, status: str = "mismatch", season: str | None = None,
-                limit: int | None = None) -> int:
+                limit: int | None = None, note_prefix: str | None = None) -> int:
         """Durumdaki maçları 'error'a (deneme 0) çevirir → işçi yeniden çeker. Dönüş: kuyruğa alınan sayı.
         fetched_games() terminal durumları sayar, bu yüzden requeue edilen maçlar PBP_BACKFILL_LIMIT'e
         yer açar (yeniden çekim limiti de tüketir — sayaç 'çekilmiş maç'tır)."""
-        rows = self.games_with_status(status, tbl, season, limit)
+        rows = self.games_with_status(status, tbl, season, None if note_prefix else limit)
+        if note_prefix:
+            with self._conn() as c:
+                ok = {r["game_id"] for r in c.execute("SELECT game_id FROM pbp_backfill WHERE tbl=? AND note LIKE ?",
+                                                      (tbl, note_prefix + "%"))}
+            rows = [r for r in rows if r[1] in ok][: limit if limit else None]
         now = _now_iso()
         with self._conn() as c:
             for _season, gid in rows:

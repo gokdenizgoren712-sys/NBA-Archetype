@@ -25,11 +25,11 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
-from .derive import lineup_stints, player_minutes, ON_COURT
+from .derive import lineup_stints, merge_overlaps, player_minutes, ON_COURT
 
 # Mutabakat kurallarının sürümü: kurallar değişince artırılır → sunucudaki otomatik revalidate/requeue
 # işaretleri (store._auto.json) bu değerle eşleşmezse yeniden çalışır (her deploy'da değil, kural değişince).
-RULES_VERSION = "5"
+RULES_VERSION = "6"
 MINUTES_TOLERANCE = 1.0
 MAX_EXAMPLES = 5                  # kural başına gösterilen oyuncu sayısı
 HEAD_ROWS = 4                     # ham olaydan gösterilen ilk satır sayısı
@@ -42,6 +42,7 @@ class Check:
     checked: bool = False
     problems: list[str] = field(default_factory=list)
     detail: dict = field(default_factory=dict)
+    source_missing: bool = False     # kaynak (stats.nba.com) veriyi eksik döndürdü → mismatch değil, 'empty' + not
 
     def note(self) -> str:
         if not self.checked:
@@ -89,6 +90,13 @@ def event_points(pbp: pd.DataFrame) -> pd.Series:
         val = val.where(sv <= 0, sv)
     ft_made = (at == "Free Throw") & ~missed
     return (val.where(made_fg, 0) + ft_made.astype(int)).astype(int)
+
+
+def status_of(check: Check) -> str:
+    """Mutabakat sonucu → durum: done | empty (kaynak verisi eksik; mismatch_pct dışı, not 'source_missing:…') | mismatch."""
+    if check.ok:
+        return "done"
+    return "empty" if check.source_missing else "mismatch"
 
 
 def event_totals(pbp: pd.DataFrame) -> pd.DataFrame:
@@ -206,14 +214,33 @@ def reconcile_pbp(pbp: pd.DataFrame, box: pd.DataFrame | None) -> Check:
 
 
 def check_rotation(rotation: pd.DataFrame, box: pd.DataFrame | None = None) -> Check:
-    """Her an takım başına 5 oyuncu + (kutu skoru varsa) dakika ±1."""
+    """Her an takım başına 5 oyuncu + (kutu skoru varsa) dakika ±1.
+
+    Önce çakışan aralıklar birleştirilir (kaynak çift satır verebiliyor). Kutuda dakikası olup rotasyonda ~hiç
+    karşılığı olmayan takım 'kaynak verisi eksik' sayılır (source_missing): mismatch değil, ayrı sınıf."""
     res = Check()
     if rotation.empty:
         return res
     res.checked = True
+    raw_rows = len(rotation)
+    rotation = merge_overlaps(rotation)
+    missing: list[int] = []
+    box_min = None
+    if box is not None and not box.empty and "MIN" in box.columns:
+        box_min = pd.to_numeric(box["MIN"], errors="coerce")
+        if "TEAM_ID" in box.columns:
+            bt = box.assign(_m=box_min).groupby("TEAM_ID")["_m"].sum()
+            dur = ((rotation["OUT_TIME_REAL"] - rotation["IN_TIME_REAL"]).clip(lower=0) / 600.0)
+            rt = dur.groupby(rotation["TEAM_ID"]).sum()
+            missing = [int(t) for t, v in bt.items() if v > 0 and float(rt.get(t, 0.0)) < 0.1 * v]
+    if missing:
+        rotation = rotation[~rotation["TEAM_ID"].isin(missing)]
+        box = box[~box["TEAM_ID"].isin(missing)]
     stints = lineup_stints(rotation)
     bad = stints[stints["N_ON_COURT"] != ON_COURT]
-    detail: dict = {"table": "rotation", "rows": int(len(rotation)), "stints": int(len(stints))}
+    detail: dict = {"table": "rotation", "rows": int(raw_rows), "rows_after_merge": int(len(rotation)), "stints": int(len(stints))}
+    if missing:
+        detail["source_missing_teams"] = missing
     if "SIDE" in rotation.columns:
         detail["rows_by_side"] = {str(k): int(v) for k, v in rotation["SIDE"].value_counts().items()}
     detail["null_time_rows"] = int(rotation[["IN_TIME_REAL", "OUT_TIME_REAL"]].isna().any(axis=1).sum())
@@ -239,6 +266,12 @@ def check_rotation(rotation: pd.DataFrame, box: pd.DataFrame | None = None) -> C
             detail["players_in_box_not_in_rotation"] = int((~b.index.isin(mins.index)).sum())
             detail["min_examples"] = [{"player_id": int(pid), "box": round(float(b[pid]), 2),
                                        "rotation": round(float(both[pid]), 2)} for pid in worst.index]
+    if missing and res.ok:                              # yalnız eksik takım(lar) sorunlu → kaynak verisi eksik
+        res.ok = False
+        res.source_missing = True
+        res.problems.append("source_missing:" + ",".join(str(t) for t in missing))
+    elif missing:
+        res.problems.append("source_missing:" + ",".join(str(t) for t in missing))
     if not res.ok:
         res.detail = detail
     return res
