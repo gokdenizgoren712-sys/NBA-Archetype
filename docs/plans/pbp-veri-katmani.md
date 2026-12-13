@@ -206,3 +206,7 @@ mismatch maçların ayrıntısını da yeniler (ayrıntısı dolu maçlar bütç
 id eşleşmesi DEĞİL, kaçan-atış tespitiydi: açıklama `.upper()` + 'MISS' önekiyle kontrol edildiği için "Missi …" kaçan atış sayıldı.
 Kural artık büyük harfli "MISS " önekidir. Rotation `not5`/`min` mismatch'leri (19 maç) henüz incelenmedi: `mismatch_samples` artık her kuraldan
 örnek taşıyor, yeniden doğrulamadan sonra o örneğe bakılacak.
+
+**Ek 3 (2026-12-13, RULES_VERSION=5):** v4 sonrası kalan: pbp 1 maç (0022600265, olaylar kutudan 13 puan fazla; FGA/REB tutuyor → tekrar satırı ya da
+sonradan düzeltilen kutu skoru şüphesi) ve rotation 19 maç (2023-24, ID 0022300324–0022300503, Kasım–Aralık 2023 / In-Season Tournament dönemi).
+Kök neden henüz doğrulanmadı; kural DEĞİŞMEDİ, yalnız teşhis eklendi (bkz. changelog). Revalidate sonrası `mismatch_samples`'taki yeni alanlara bakılır.
