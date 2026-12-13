@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.9 — 2026-12-13 (main'e çıktı)
+
 ### Düzeltildi
 - **PBP PTS: soyadı "Miss…" ile başlayan oyuncular (Yves Missi) 0 puan sayılıyordu.** Kaçan atış tespiti açıklamayı `.upper()` yapıp
   "MISS" önekine bakıyordu; "Missi 5' Layup" de eşleşiyordu. Canlıda 143 maçta (%3.7) tek oyuncu (box 6/5, olaylar 0) mismatch'in kök nedeni.

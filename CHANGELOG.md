@@ -9,6 +9,17 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.9 — 2026-12-13
+
+Birleşen branch: `basketball`.
+
+### Düzeltildi
+- **PBP PTS v4**: kaçan atış/FT tespiti açıklamayı büyük harfe çevirip "MISS" önekine bakıyordu; "Missi 5' Driving Layup" gibi
+  'Miss…' soyadlı oyuncuların tüm puanları 0 sayılıyordu (tam geri doldurmada 143 maç). Artık yalnız büyük harfli "MISS " öneki.
+  `RULES_VERSION=4` → saklı maçlar ağsız yeniden doğrulanır. `mismatch_samples` her kural grubundan örnek gösterir (6 örnek).
+
+Ayrıntılar: `changelogs/basketball.md`.
+
 ## v2.7.8 — 2026-12-13
 
 Birleşen branch: `fantasy`.
