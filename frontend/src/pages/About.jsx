@@ -13,6 +13,14 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.5", date: "December 2026",
+    label: "Connect your Yahoo league",
+    items: [
+      "League Assistant: connect your Yahoo Fantasy league and import every team, roster and scoring setting, no screenshots needed",
+      "Your league refreshes daily, or tap Sync now",
+    ],
+  },
+  {
     version: "v2.7.4", date: "December 2026",
     label: "Play-by-play checks",
     items: [

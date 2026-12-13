@@ -4242,6 +4242,9 @@ def _delete_account(conn, uid: int) -> None:
         conn.execute(f"UPDATE game_rooms SET {col}=NULL WHERE {col}=?", (uid,))
     conn.execute("UPDATE game_room_picks SET user_id=NULL WHERE user_id=?", (uid,))
     conn.execute("UPDATE rankit_review_comments SET reply_to_user_id=NULL WHERE reply_to_user_id=?", (uid,))
+    # Yahoo bağı sonradan eklenen sütun (FK yok): başka üyenin ligindeki bağ boşa düşer, otomatik yenileme durur.
+    conn.execute("UPDATE fa_leagues SET yahoo_user_id=NULL WHERE yahoo_user_id=?", (uid,))
+    conn.execute("DELETE FROM yahoo_oauth_pending WHERE user_id=?", (uid,))   # yarım kalmış Yahoo onayı (PKCE verifier)
     for table in ("rankit_follows", "rankit_favorites"):
         conn.execute(f"DELETE FROM {table} WHERE target_type='user' AND target_id=?", (uid,))
     conn.execute("DELETE FROM users WHERE id=?", (uid,))

@@ -21,6 +21,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - **Tek Yahoo hesabı ↔ tek Primary Arch hesabı**: `yahoo_connections.guid` benzersiz; başka hesapta bağlı bir Yahoo hesabı bağlanmaya çalışılırsa callback `?yahoo=error&reason=in_use` ("That Yahoo account is already connected to another Primary Arch account."), mevcut bağlantı korunur.
 - **Ayarlar → Connections**: "Connected accounts: Yahoo Fantasy — Disconnect" satırı (bağlı değilse "Connect" → Fantasy ana ekranı). Testler: pytest +2 (guid kuralı, roster ucu), node +1.
 
+## v2.7.5 — 2026-12-13 (main'e çıktı)
+
+### Düzeltildi (sürümde)
+- Hesap silinince `fa_leagues.yahoo_user_id` boşaltılır ve `yahoo_oauth_pending` satırları silinir (`_delete_account`); şema bekçisi testi bunu yakaladı.
+
 ### Eklendi — League Assistant: "Connect Yahoo league" (Yahoo Fantasy Sports API, OAuth 2.0, `fspt-r`)
 - Sitenin giriş yöntemi DEĞİL: mevcut hesaba bağlanan bir lig kaynağı; ekran görüntüsü yolu yedek olarak durur. **YAHOO_CLIENT_ID / YAHOO_CLIENT_SECRET yoksa özellik
   kapalı** (status.configured=false, uçlar 503, düğme gizli, test/CI etkilenmez). Redirect URI varsayılan `https://primaryarch.net/api/fantasy/yahoo/callback`
