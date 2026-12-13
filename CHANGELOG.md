@@ -9,6 +9,16 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.4 — 2026-12-13
+
+Birleşen branch: `basketball`.
+
+### Düzeltildi
+- **PBP PTS v3**: puan yalnız olaydan türetilir (shotValue yoksa description '3PT' → 3, değilse 2; Heave 3; FT 'MISS' değilse 1),
+  skor farkı yedeği kaldırıldı. Revalidate durumu değişmeyen mismatch maçların ayrıntısını da yeniler. `RULES_VERSION=3`.
+
+Ayrıntılar: `changelogs/basketball.md`.
+
 ## v2.7.3 — 2026-12-13
 
 Birleşen branch'ler: `basketball` (içinde `fantasy` ve `social`), `frontend`.

@@ -29,7 +29,7 @@ from .derive import lineup_stints, player_minutes, ON_COURT
 
 # Mutabakat kurallarının sürümü: kurallar değişince artırılır → sunucudaki otomatik revalidate/requeue
 # işaretleri (store._auto.json) bu değerle eşleşmezse yeniden çalışır (her deploy'da değil, kural değişince).
-RULES_VERSION = "2"
+RULES_VERSION = "3"
 MINUTES_TOLERANCE = 1.0
 MAX_EXAMPLES = 5                  # kural başına gösterilen oyuncu sayısı
 HEAD_ROWS = 4                     # ham olaydan gösterilen ilk satır sayısı
@@ -66,26 +66,27 @@ class Check:
 def event_points(pbp: pd.DataFrame) -> pd.Series:
     """Olay başına oyuncu puanı (pbp ile aynı indeks; personId<=0 satırlar dahil, çağıran süzer).
 
-    NOT: pointsTotal oyuncu puanı DEĞİL, o andaki maç toplam skorudur (scoreHome+scoreAway)
-    (canlı veriyle doğrulandı, 2026-12-13). Bu yüzden:
-      * shotValue sütunu varsa: Made Shot → shotValue; Free Throw → 1 ('MISS' ile başlamıyorsa);
-      * yoksa (eski çekimler): skor farkı (scoreHome+scoreAway ileri doldurulup fark alınır),
-        puanı yapan satırın personId'sine yazılır.
+    NOT: pointsTotal oyuncu puanı DEĞİL, o andaki maç toplam skorudur (canlı veriyle doğrulandı, 2026-12-13).
+    Skor farkına GÜVENİLMEZ (scoreHome/Away float, yalnız skor satırlarında dolu; ev/deplasman eşlemesi gerekir),
+    bu yüzden yalnız olayın kendisinden türetilir:
+      * Atış (Made Shot ya da isFieldGoal=1 + shotResult 'Made', ör. Heave): shotValue varsa o; yoksa
+        description'da '3PT' → 3, değilse 2 (Heave: değer yoksa 3);
+      * Free Throw: description 'MISS' ile başlamıyorsa 1 (shotResult serbest atışta boş geliyor).
     """
     at = pbp["actionType"].astype(str)
-    desc = pbp["description"].astype(str) if "description" in pbp.columns else pd.Series("", index=pbp.index)
-    ft_made = (at == "Free Throw") & ~desc.str.upper().str.startswith("MISS")
-    if "shotValue" in pbp.columns and (pd.to_numeric(pbp["shotValue"], errors="coerce").fillna(0) > 0).any():
-        sv = pd.to_numeric(pbp["shotValue"], errors="coerce").fillna(0)
-        return (sv.where(at == "Made Shot", 0) + ft_made.astype(int)).astype(int)
-    if "scoreHome" in pbp.columns and "scoreAway" in pbp.columns:
-        order = pbp["actionNumber"].argsort(kind="stable") if "actionNumber" in pbp.columns else range(len(pbp))
-        q = pbp.iloc[list(order)] if not isinstance(order, range) else pbp
-        h = pd.to_numeric(q["scoreHome"], errors="coerce").ffill().fillna(0)
-        a = pd.to_numeric(q["scoreAway"], errors="coerce").ffill().fillna(0)
-        d = (h + a).diff().fillna(h + a).clip(lower=0).astype(int)
-        return d.reindex(pbp.index).fillna(0).astype(int)
-    return pd.Series(0, index=pbp.index, dtype=int)
+    idx = pbp.index
+    desc = pbp["description"].fillna("").astype(str) if "description" in pbp.columns else pd.Series("", index=idx)
+    missed = desc.str.strip().str.upper().str.startswith("MISS")
+    res = pbp["shotResult"].fillna("").astype(str).str.lower() if "shotResult" in pbp.columns else pd.Series("", index=idx)
+    isfg = (pd.to_numeric(pbp["isFieldGoal"], errors="coerce").fillna(0) == 1) if "isFieldGoal" in pbp.columns else pd.Series(False, index=idx)
+    made_fg = ((at == "Made Shot") | (isfg & (res == "made"))) & ~missed
+    three = desc.str.contains("3PT", case=False, regex=False) | (at == "Heave")
+    val = pd.Series(2, index=idx).where(~three, 3)
+    if "shotValue" in pbp.columns:
+        sv = pd.to_numeric(pbp["shotValue"], errors="coerce").fillna(0).astype(int)
+        val = val.where(sv <= 0, sv)
+    ft_made = (at == "Free Throw") & ~missed
+    return (val.where(made_fg, 0) + ft_made.astype(int)).astype(int)
 
 
 def event_totals(pbp: pd.DataFrame) -> pd.DataFrame:

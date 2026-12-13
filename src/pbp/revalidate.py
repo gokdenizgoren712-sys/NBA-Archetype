@@ -57,6 +57,7 @@ def revalidate(store: st.Store, *, season: str | None = None, tables=st.GAME_TAB
             by_game = {g: d for g, d in df[df[col].isin(wanted)].groupby(col, observed=True)}
             status_now = store.status_map(sn, tbl)
             marks, pending = [], 0
+            had_detail = store.games_with_detail(tbl)
             stats = out["by_table"].setdefault(tbl, {"checked": 0, "to_done": 0, "to_mismatch": 0, "unchanged": 0})
             for gid in sorted(wanted):
                 if budget_left is not None and budget_left <= 0:
@@ -69,9 +70,10 @@ def revalidate(store: st.Store, *, season: str | None = None, tables=st.GAME_TAB
                 check = (validate.reconcile_pbp(g, box_g) if tbl == "pbp" else validate.check_rotation(g, box_g))
                 new = "done" if check.ok else "mismatch"
                 detail = ""
-                if not check.ok and store.detail_budget() - pending > 0:
+                # Ayrıntısı zaten dolu mismatch maçlar yeni kuralla YENİLENİR (bütçeden sayılmaz); yeni ayrıntı bütçeyle sınırlı
+                if not check.ok and (gid in had_detail or store.detail_budget() - pending > 0):
                     detail = check.detail_json()
-                    pending += 1 if detail else 0
+                    pending += 1 if (detail and gid not in had_detail) else 0
                 old = status_now[gid]["status"] if gid in status_now else None
                 out["checked"] += 1
                 stats["checked"] += 1

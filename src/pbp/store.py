@@ -215,6 +215,12 @@ class Store:
         with self._conn() as c:
             return c.execute("SELECT COUNT(*) FROM pbp_backfill WHERE detail != ''").fetchone()[0]
 
+    def games_with_detail(self, table: str) -> set[str]:
+        """Ayrıntısı dolu maçlar (revalidate bunların ayrıntısını yeni kuralla yeniler, bütçeye saymaz)."""
+        with self._conn() as c:
+            return {r["game_id"] for r in c.execute(
+                "SELECT game_id FROM pbp_backfill WHERE tbl=? AND detail != ''", (table,)).fetchall()}
+
     def detail_budget(self) -> int:
         """Yazılabilecek yeni mismatch ayrıntısı sayısı (MAX_DETAILS − dolu olanlar)."""
         return max(MAX_DETAILS - self.detail_count(), 0)
