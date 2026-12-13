@@ -60,4 +60,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - **G0c denge testi yeşil:** ana sınıf metriği "sınıfa yaslanma" (`balance.class_lean_rates`: rakibinden o sınıftan daha çok
   kart-çeyrek süren tarafın kazanma oranı) — 2000 maçta 0.49/0.54/0.50/0.53. Sınıf-ağır deste ölçüsü rol tekrarı cezasını
   içerdiği için 0.30–0.70 bozulma bandına alındı. Motor/fiyat sabitleri değişmedi.
+- Denge testi istatistik olarak sağlamlaştırıldı: sınıfa yaslanma oranının %95 güven aralığı 0.45–0.55 ile örtüşmeli (system
+  örneklemi küçük; 10k koşusunda bir tohumda 0.552, bağımsız koşu ortalaması 0.526). 10k sonucu: yaslanma 0.48/0.52/0.50/0.55,
+  sınıf-ağır 0.38/0.49/0.41/0.53, Efsane 0.20, dönem farkı 0.24; süre ~6 dk.
 
