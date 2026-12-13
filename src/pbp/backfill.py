@@ -358,7 +358,7 @@ class Runner:
                 self._queue(season, tbl, gid, None, "empty", "no rows")
             else:
                 check = (validate.reconcile_pbp(df, box) if tbl == "pbp" else validate.check_rotation(df, box))
-                self._queue(season, tbl, gid, df, "done" if check.ok else "mismatch", check.note(),
+                self._queue(season, tbl, gid, df, validate.status_of(check), check.note(),
                             self._detail_for(check))
             self.units += 1
             got = True

@@ -17,6 +17,32 @@ TENTHS_PER_MIN = 600.0
 ON_COURT = 5
 
 
+def merge_overlaps(rotation: pd.DataFrame) -> pd.DataFrame:
+    """Aynı oyuncunun çakışan/bitişik giriş-çıkış aralıklarını tek aralığa birleştirir.
+
+    Kaynak bazı maçlarda (2023-24 Kasım–Aralık) bir takımın satırlarını çift/örtüşen verir: aynı anda 6-7 kişi sahada,
+    rotasyon dakikası kutunun ~2 katı. Birleştirme meşru veride hiçbir şeyi değiştirmez (gerçek aralıklar çakışmaz)."""
+    if rotation is None or rotation.empty:
+        return rotation
+    keep = [c for c in rotation.columns if c not in ("IN_TIME_REAL", "OUT_TIME_REAL")]
+    ok = rotation.dropna(subset=["IN_TIME_REAL", "OUT_TIME_REAL"])
+    rows = []
+    for key, g in ok.groupby(["GAME_ID", "TEAM_ID", "PERSON_ID"], sort=False):
+        base = g.iloc[0][keep].to_dict()
+        cur_in = cur_out = None
+        for i, o in sorted(zip(g["IN_TIME_REAL"], g["OUT_TIME_REAL"])):
+            if cur_in is None:
+                cur_in, cur_out = i, o
+            elif i <= cur_out:
+                cur_out = max(cur_out, o)
+            else:
+                rows.append({**base, "IN_TIME_REAL": cur_in, "OUT_TIME_REAL": cur_out})
+                cur_in, cur_out = i, o
+        rows.append({**base, "IN_TIME_REAL": cur_in, "OUT_TIME_REAL": cur_out})
+    out = pd.DataFrame(rows, columns=list(rotation.columns))
+    return out.astype({c: rotation[c].dtype for c in ("TEAM_ID", "PERSON_ID") if c in out.columns})
+
+
 def lineup_stints(rotation: pd.DataFrame) -> pd.DataFrame:
     """Rotasyon giriş/çıkışlarından takım başına beşli dönemleri.
 
@@ -28,6 +54,7 @@ def lineup_stints(rotation: pd.DataFrame) -> pd.DataFrame:
     cols = ["GAME_ID", "TEAM_ID", "START", "END", "PLAYERS", "N_ON_COURT"]
     if rotation is None or rotation.empty:
         return pd.DataFrame(columns=cols)
+    rotation = merge_overlaps(rotation)
     rows = []
     for (gid, tid), g in rotation.dropna(subset=["IN_TIME_REAL", "OUT_TIME_REAL"]).groupby(["GAME_ID", "TEAM_ID"]):
         ins = g["IN_TIME_REAL"].to_numpy(dtype=float)
@@ -52,6 +79,6 @@ def player_minutes(rotation: pd.DataFrame) -> pd.DataFrame:
     """Rotasyondan oyuncu başına dakika (GAME_ID, PERSON_ID, MIN). Kutu skoruyla kıyas için."""
     if rotation is None or rotation.empty:
         return pd.DataFrame(columns=["GAME_ID", "PERSON_ID", "MIN"])
-    r = rotation.dropna(subset=["IN_TIME_REAL", "OUT_TIME_REAL"]).copy()
+    r = merge_overlaps(rotation).dropna(subset=["IN_TIME_REAL", "OUT_TIME_REAL"]).copy()
     r["MIN"] = (r["OUT_TIME_REAL"] - r["IN_TIME_REAL"]).clip(lower=0) / TENTHS_PER_MIN
     return r.groupby(["GAME_ID", "PERSON_ID"], as_index=False)["MIN"].sum()
