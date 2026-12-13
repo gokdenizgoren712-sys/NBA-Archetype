@@ -172,3 +172,10 @@ def test_scores_plausible():
     st = AI.play_bots(deck(0), deck(100), "pl")
     for s in st["score"]:
         assert 60 <= s <= 170
+
+
+def test_fatigue_not_cumulative():
+    # G0c (12-13): üst üste 3. çeyrek de −%10 (birikimsiz)
+    st = M.new_match(deck(0), deck(100), "s")
+    st["sides"][0]["streak"]["c0"] = 3
+    assert M.fatigue_mult(st, 0, "c0") == pytest.approx(0.9)

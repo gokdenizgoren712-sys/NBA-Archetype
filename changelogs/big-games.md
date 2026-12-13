@@ -82,3 +82,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   1280×850'de kaydırmasız (başlık gizli, solda sinerji + sağda log yan sütunları, ortada saha, altta yatay el şeridi; ≥1440'ta ortalı); mobilde rakip beşli ilk ekranda.
   Bağ çizgileri sunucu `pair_fit`'inden (≤3 ikili, "Fit NN"), sinerji paneline "Best pairs" listesi, yorgunluk pill'i aktif çeyrekte `fatigue_now`'dan
   (lineup fazında "sonraki çeyrek" uyarısı `fatigue`'den). AI destesi insanın oyuncularını seçmez; `/duel/strength` yanıtına `pair_fit`.
+- **Değişti — yorgunluk birikimsiz:** üst üste 2.+ çeyrek oynayan kart −%10 (plan metni; önce Q4'te ×0.73'e birikiyordu ve
+  yıldız/Efsane destelerini aşırı cezalandırıyordu). Ölçüm (4000 maç): yaslanma 0.48/0.52/0.50/0.57, sınıf-ağır
+  0.35/0.50/0.41/0.54, Efsane vs uyumlu Rotasyon 0.20 → 0.36. Tarihsel rozetlerle birlikte tarihsel sezonlarda Efsane 0.02 → 0.17–0.29.
+

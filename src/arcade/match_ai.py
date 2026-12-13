@@ -31,7 +31,7 @@ def _value(state, side, cid) -> float:
     c = M._card(state, side, cid)
     s = state["sides"][side]
     streak = (s["streak"].get(cid, 0) + 1) if cid in s["lineup"] else 1
-    fat = (1.0 - M.FATIGUE_STEP) ** max(0, streak - 1)
+    fat = 1.0 - M.FATIGUE_STEP if streak >= 2 else 1.0
     return (0.55 * c["off"] + 0.45 * c["dfn"]) * fat
 
 
