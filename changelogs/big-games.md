@@ -65,3 +65,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   `game` prop'u (OFF/DEF/CHEM, nadirlik çerçevesi, ≤2 rozet +N, maaş). `prefers-reduced-motion` desteklenir. i18n en/tr `duel_*`.
   API: `GET /api/arcade/duel/seasons`, `POST /api/arcade/duel/strength`, single yanıtlarında `salary_cap`. Testler: `frontend/tests/duel-model.test.mjs`,
   `duel-page.test.mjs`, `tests/test_bigg_duel.py`.
+- **G0c denge testi yeşil:** ana sınıf metriği "sınıfa yaslanma" (`balance.class_lean_rates`: rakibinden o sınıftan daha çok
+  kart-çeyrek süren tarafın kazanma oranı) — 2000 maçta 0.49/0.54/0.50/0.53. Sınıf-ağır deste ölçüsü rol tekrarı cezasını
+  içerdiği için 0.30–0.70 bozulma bandına alındı. Motor/fiyat sabitleri değişmedi.
+

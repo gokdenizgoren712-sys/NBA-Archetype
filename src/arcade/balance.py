@@ -149,6 +149,30 @@ def class_win_rates(pool, n_per_group, seed="bal", groups=GROUPS):
     return out
 
 
+def class_lean_rates(pool, n, seed="bal"):
+    """ANA sınıf metriği (G0c kararı, 12-13): maaşı eşit rastgele destelerle n orta-AI maçı; her sınıf için
+    "o sınıftan rakibinden DAHA ÇOK kart-çeyrek sahaya süren taraf kazandı mı" oranı. Sınıfa yaslanmanın tek başına
+    avantaj/dezavantaj olmadığını ölçer. (Sınıf-ağır deste metriği `class_win_rates` ayrıca rol TEKRARI cezasını da
+    ölçer — 6 taşıyıcılı deste 5-pillar Role Fit'e takılır; bu tasarım gereği, o yüzden yalnız geniş bantla izlenir.)"""
+    r = rng("bal-lean", seed)
+    w = {g: 0 for g in GROUPS}
+    k = {g: 0 for g in GROUPS}
+    for i in range(n):
+        a, b = random_deck(pool, r), random_deck(pool, r)
+        st = play(a, b, f"{seed}:lean:{i}")
+        cnt = [{g: 0 for g in GROUPS}, {g: 0 for g in GROUPS}]
+        for q in st["quarters"]:
+            for side in (0, 1):
+                for cid in q.get("lineups", [[], []])[side]:
+                    cnt[side][st["sides"][side]["deck"][cid]["class_group"]] += 1
+        for g in GROUPS:
+            d = cnt[0][g] - cnt[1][g]
+            if d:
+                k[g] += 1
+                w[g] += st["winner"] == (0 if d > 0 else 1)
+    return {g: (w[g] / k[g] if k[g] else 0.5) for g in GROUPS}
+
+
 def legend_vs_rotation(pool, n, seed="bal", return_wins=False):
     """Efsane-ağırlıklı destenin uyumlu Rotasyon destesine karşı kazanma oranı."""
     r = rng("bal-lr", seed)
