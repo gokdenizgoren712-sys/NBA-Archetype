@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.4 — 2026-12-13 (main'e çıktı)
+
 ### Düzeltildi
 - **PBP PTS: skor farkı yedeği kaldırıldı (canlıda 29 maç hâlâ mismatch).** Depolanmış maçlarda `shotValue` yok ve skor sütunları
   float/seyrek; skor farkına güvenilmez. Yeni kural yalnız olaydan türetir: atış (Made Shot ya da isFieldGoal=1 + shotResult 'Made',
