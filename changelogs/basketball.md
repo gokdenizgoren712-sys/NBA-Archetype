@@ -11,6 +11,15 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Düzeltildi
+- **PBP PTS: skor farkı yedeği kaldırıldı (canlıda 29 maç hâlâ mismatch).** Depolanmış maçlarda `shotValue` yok ve skor sütunları
+  float/seyrek; skor farkına güvenilmez. Yeni kural yalnız olaydan türetir: atış (Made Shot ya da isFieldGoal=1 + shotResult 'Made',
+  Heave dahil) → shotValue varsa o, yoksa description'da '3PT' → 3 değilse 2 (Heave 3); Free Throw → 'MISS' ile başlamıyorsa 1.
+  Test, canlı sütun listesiyle (shotValue yok, float skorlar, teknik FT, Heave) kuruldu. `RULES_VERSION` "3": açılışta ağsız yeniden doğrulama.
+- **Revalidate, durumu değişmeyen mismatch maçların ayrıntısını/notunu artık yeniliyor.** Ayrıntı bütçesi (20) dolu olduğundan eski
+  kuralın değerleri (ör. Pritchard box 4 / events 210) sync-health'te kalıyordu; ayrıntısı zaten dolu maçlar bütçeden sayılmadan yenilenir.
+  Canlıya karşı çalıştırılmadı.
+
 ## v2.7.3 — 2026-12-13 (main'e çıktı)
 
 ### Eklendi
