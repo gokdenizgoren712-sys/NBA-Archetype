@@ -11,6 +11,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Düzeltildi
+- **Açılışta otomatik revalidate kural sürümü değişince koşmuyordu (v5/v6 hiç koşmadı).** Koşul "ayrıntısız mismatch var mı" idi; ayrıntılar bir kez
+  dolunca kural değişse bile atlanıyordu. Artık sürüm değişince mismatch varsa HER ZAMAN yeniden doğrulanır; mismatch yoksa sürüm işlenir.
+- Açılış görevi hata verirse `sync-health.pbp.startup_error`'da görünür (log'a erişim olmadan teşhis). Regresyon testi eklendi. Canlıya karşı çalıştırılmadı.
+
 ## v2.7.11 — 2026-12-13 (main'e çıktı)
 
 ### Düzeltildi
