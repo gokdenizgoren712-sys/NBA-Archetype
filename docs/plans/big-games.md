@@ -82,8 +82,8 @@ Kapsam dışı (karar): 2v2 Düello (sonraki sürüm); paketler yalnız koleksiy
 
 - **"$20 Challenge" (öneri: Alp, 12-13).** Kısıtlı bütçe meydan okuması; maç motoru ve maaşlar değişmez, yalnız tavan
   ve havuz kuralı değişir (kural değişkeni, kart değeri değil).
-  - Düello: normal tavan (110) yerine 20 birimlik "bütçe" → kart maaşı 4–30 olduğundan pratikte yalnız bench/rotation
-    kartlarıyla 5'lik mini deste (ör. 5 kart ≤ 20 + ücretsiz 7 "min" kart yerine 5 kartla 4 çeyrek, yorgunluk sert).
+  - Düello: 12 kartlık normal deste yerine 5 kartlık mini deste, bütçe 20 (kart maaşı 4–6 aralığındaki bench/alt
+    rotasyon kartları); aynı 5 kart 4 çeyrek oynar (yorgunluk hepsine eşit). Kural: `DECK_SIZE=5`, `SALARY_CAP=20`.
     En iyi uyumu (fit + KİM) bulan kazanır; "sinerji Rotasyon'u yıldıza karşı kazandırır" ilkesinin vitrini.
     Uygun faz: **D3** (günlük meydan okuma varyantı: herkese aynı havuz + $20, skor = sayı farkı, hamle kaydından
     yeniden hesap). Sosyal paylaşım kartı: "$20 ile kurduğum beşli + skor".
