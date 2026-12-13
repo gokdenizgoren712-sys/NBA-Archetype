@@ -33,7 +33,7 @@ def _index(df: pd.DataFrame) -> pd.DataFrame:
     return df.drop_duplicates("PLAYER_ID").set_index("PLAYER_ID", drop=False)
 
 
-def waiver_ranking(df: pd.DataFrame, rosters: dict, mine: list[int], limit: int = 8) -> list[dict]:
+def waiver_ranking(df: pd.DataFrame, rosters: dict, mine: list[int], limit: int = 8, owned: dict | None = None) -> list[dict]:
     """Havuz = df − ligdeki tüm kadrolar. Her aday için bırakılacak en zayıf oyuncumuz ve değer farkı."""
     d = _index(df)
     taken = {p for r in rosters.values() for p in r}
@@ -44,6 +44,8 @@ def waiver_ranking(df: pd.DataFrame, rosters: dict, mine: list[int], limit: int 
     for _, r in free.iterrows():
         b = _brief(r)
         b["drop"] = drop
+        if owned and b["player_id"] in owned:                       # Yahoo bağlıysa gerçek sahiplik (yükselen = yöneticiler ekliyor)
+            b["owned_pct"], b["owned_change_7d"] = owned[b["player_id"]]["pct"], owned[b["player_id"]].get("change_7d")
         b["gain"] = round(b["value"] - drop["value"], 2) if drop else None
         out.append(b)
     return out

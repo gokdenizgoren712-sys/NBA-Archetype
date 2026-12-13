@@ -54,10 +54,20 @@ def _inputs():
     return gl, _read("fantasy_projections"), weeks, _read("fantasy_team_weeks")
 
 
+def _owned_change() -> dict | None:
+    """Yahoo bağlı ligler varsa gerçek percent_owned değişimi (waiver yükselenleri); yoksa/hata → None (üretim proxy'sine düşer)."""
+    try:
+        from .fantasy_yahoo import global_owned_change
+        with get_conn() as conn:
+            return global_owned_change(conn, 7) or None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def compute(label: Optional[str], today: dt.date | None = None) -> dict:
     gl, proj, weeks, tw = _inputs()
     try:
-        return wt.build_week_table(gl, proj, weeks, tw, label, today)
+        return wt.build_week_table(gl, proj, weeks, tw, label, today, owned_change=_owned_change())
     except ValueError as e:
         raise HTTPException(422, str(e))
     except LookupError as e:

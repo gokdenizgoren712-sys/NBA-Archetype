@@ -232,3 +232,13 @@ def test_monday_snapshot_tick(api, monkeypatch):
         conn.execute("DELETE FROM fantasy_week_snapshots"); conn.commit()
     gamelogs().query("GAME_DATE < '2020-11-05'").to_parquet(tmp / f"{fw.SEASON}__player_gamelogs.parquet")
     assert fw.snapshot_tick(monday) is None
+
+
+def test_risers_use_real_yahoo_ownership_when_available():
+    own = {RISER: 12.5, 50: 3.0, 60: -4.0}                                      # 60: düşen → listede olmaz
+    t = wt.build_week_table(gamelogs(), proj_df(), weeks_df(), team_weeks_df(), LABEL3, TODAY, owned_change=own)
+    ris = sec(t, "risers")
+    assert ris["title"].endswith("(Yahoo ownership)") and [r["player"] for r in ris["rows"]] == [f"Player {RISER}", "Player 50"]
+    assert ris["rows"][0]["owned_change"] == 12.5
+    none = wt.build_week_table(gamelogs(), proj_df(), weeks_df(), team_weeks_df(), LABEL3, TODAY, owned_change={999: 5.0})   # eşleşen yok → proxy
+    assert sec(none, "risers")["title"] == "Waiver risers (production jump)"

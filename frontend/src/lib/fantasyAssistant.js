@@ -18,11 +18,11 @@ export function parseDetail(status, detail) {
   return new AssistantError(status, `Request failed (${status})`);
 }
 
-async function req(method, path, { body, form } = {}) {
+async function req(method, path, { body, form, base = "/api/fantasy-assistant" } = {}) {
   const headers = {};
   try { const t = localStorage.getItem(TOKEN_KEY); if (t) headers.Authorization = `Bearer ${t}`; } catch { /* özel mod */ }
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const res = await fetch(apiUrl(`/api/fantasy-assistant${path}`), {
+  const res = await fetch(apiUrl(`${base}${path}`), {
     method, headers, cache: "no-store", body: form || (body !== undefined ? JSON.stringify(body) : undefined),
   });
   if (!res.ok) {
@@ -31,6 +31,8 @@ async function req(method, path, { body, form } = {}) {
   }
   return res.json();
 }
+
+const YAHOO = "/api/fantasy/yahoo";
 
 export const fa = {
   status: () => req("GET", "/status"),
@@ -51,6 +53,13 @@ export const fa = {
   },
   saveTeam: (lid, body) => req("PUT", `/leagues/${lid}/team`, { body }),
   chat: (b) => req("POST", "/chat", { body: b }),
+  // Yahoo Fantasy (OAuth) — giriş yöntemi DEĞİL, lig kaynağı
+  yahooStatus: () => req("GET", "/status", { base: YAHOO }),
+  yahooConnect: () => req("GET", "/connect", { base: YAHOO }),                 // → {url}; istemci oraya gider (başlık taşımayan gezinti yok)
+  yahooLeagues: () => req("GET", "/leagues", { base: YAHOO }),
+  yahooImport: (league_key) => req("POST", "/leagues/import", { body: { league_key }, base: YAHOO }),
+  yahooSync: (id, force = false) => req("POST", `/sync/${id}${force ? "?force=true" : ""}`, { base: YAHOO }),
+  yahooDisconnect: () => req("POST", "/disconnect", { base: YAHOO }),
 };
 
 // ── Saf yardımcılar ─────────────────────────────────────────────────────────
@@ -128,4 +137,43 @@ export function updatedText(team, now = Date.now()) {
 export function assistantNext(code) {
   const base = "/basketball/fantasy/league-assistant";
   return code && /^[A-Za-z0-9_-]{6,64}$/.test(code) ? `${base}?join=${encodeURIComponent(code)}` : base;
+}
+
+// ── Yahoo ───────────────────────────────────────────────────────────────────
+
+/** Callback dönüşü: "?yahoo=connected" / "?yahoo=error&reason=…" → {kind, message} (yoksa null). */
+export function yahooReturn(search) {
+  const q = new URLSearchParams(search || "");
+  const v = q.get("yahoo");
+  if (v === "connected") return { kind: "ok", message: "Yahoo connected. Pick your league below." };
+  if (v === "error") {
+    const why = { denied: "You didn't allow access on Yahoo.", unavailable: "Yahoo connection isn't available yet.", failed: "We couldn't finish the Yahoo sign-in. Please try again." }[q.get("reason")];
+    return { kind: "err", message: why || "We couldn't connect to Yahoo. Please try again." };
+  }
+  return null;
+}
+
+/** Sunucu SQLite zamanı ("YYYY-MM-DD HH:MM:SS", UTC) → ISO. */
+export const sqlUtc = (ts) => (ts ? `${String(ts).replace(" ", "T")}Z` : null);
+
+/** "synced 3 hours ago" (ts: sunucu UTC zamanı). */
+export function syncedText(ts, now = Date.now()) {
+  const iso = sqlUtc(ts);
+  if (!iso) return "never synced";
+  const sec = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
+  if (sec < 90) return "synced just now";
+  if (sec < 5400) return `synced ${Math.round(sec / 60)} min ago`;
+  if (sec < 129600) { const h = Math.round(sec / 3600); return `synced ${h} hour${h === 1 ? "" : "s"} ago`; }
+  const d = Math.round(sec / 86400);
+  return `synced ${d} day${d === 1 ? "" : "s"} ago`;
+}
+
+/** İçe aktarma/senkron sonucu → kullanıcıya özet satırlar (eşleşmeyenler dahil). */
+export function importSummary(r) {
+  if (!r) return [];
+  if (r.skipped) return ["Already up to date — synced a moment ago."];
+  const out = [`${r.teams} teams · ${r.players} players read from Yahoo.`];
+  if (r.unmatched?.length) out.push(`${r.unmatched.length} player${r.unmatched.length === 1 ? "" : "s"} couldn't be matched: ${r.unmatched.slice(0, 8).map((u) => u.name).join(", ")}${r.unmatched.length > 8 ? "…" : ""}`);
+  for (const w of r.warnings || []) out.push(w);
+  return out;
 }

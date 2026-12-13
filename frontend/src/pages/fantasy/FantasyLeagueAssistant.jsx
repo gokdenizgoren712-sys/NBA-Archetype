@@ -5,7 +5,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { SEO } from "../../hooks/useSEO";
 import {
   SUGGESTIONS, assistantNext, draftToPayload, fa, inviteUrl, isComingSoon, joinCodeFromSearch, nearLimit, quotaText, savePendingJoin,
-  takePendingJoin, trimHistory, unmatchedCount, updatedText, validateImage,
+  importSummary, syncedText, takePendingJoin, trimHistory, unmatchedCount, updatedText, validateImage, yahooReturn,
 } from "../../lib/fantasyAssistant";
 import { SignInPrompt } from "./ui";
 
@@ -201,6 +201,81 @@ function SignIn() {
     text={pending ? "Sign in to join the shared league — you'll be added automatically." : "Sign in to add your league and chat with the assistant."} />;
 }
 
+/** Yahoo Fantasy bağlantısı (OAuth, salt okunur): sitenin giriş yöntemi değil, lig kaynağı. Ekran görüntüsü yolu yedek olarak kalır. */
+function YahooPanel({ league, onImported }) {
+  const [st, setSt] = useState(null);                 // {configured, connected, leagues}
+  const [yl, setYl] = useState(null);                 // Yahoo'daki NBA ligleri
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState(() => yahooReturn(window.location.search));
+  const [lines, setLines] = useState([]);
+  useEffect(() => {
+    if (msg) window.history.replaceState(null, "", window.location.pathname);          // ?yahoo=… adreste kalmasın
+    fa.yahooStatus().then(setSt).catch(() => setSt({ configured: false }));
+  }, []);                                                                                // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!st?.connected) return;
+    fa.yahooLeagues().then((r) => { setYl(r.leagues); setKey((k) => k || r.leagues.find((l) => !l.linked_league_id)?.league_key || r.leagues[0]?.league_key || ""); })
+      .catch((x) => setMsg({ kind: "err", message: x.message }));
+  }, [st?.connected]);
+  if (!st?.configured) return null;                // anahtarlar yoksa özellik gizli
+  const run = async (what, fn) => {
+    setBusy(what); setMsg(null); setLines([]);
+    try { await fn(); } catch (x) { setMsg({ kind: "err", message: x.message }); } finally { setBusy(""); }
+  };
+  const connect = () => run("connect", async () => { window.location.href = (await fa.yahooConnect()).url; });
+  const doImport = () => run("import", async () => {
+    const r = await fa.yahooImport(key);
+    setLines(importSummary(r)); setMsg({ kind: "ok", message: "League imported." });
+    setSt(await fa.yahooStatus()); onImported(r.league_id);
+  });
+  const sync = () => run("sync", async () => {
+    const r = await fa.yahooSync(league.id, true);
+    setLines(importSummary(r)); setMsg({ kind: "ok", message: "Synced with Yahoo." });
+    setSt(await fa.yahooStatus()); onImported(league.id);
+  });
+  const disconnect = () => run("disconnect", async () => {
+    if (!window.confirm("Disconnect Yahoo? Your imported rosters stay, but they stop updating.")) return;
+    await fa.yahooDisconnect();
+    setSt(await fa.yahooStatus()); setYl(null); setMsg({ kind: "ok", message: "Yahoo disconnected." });
+  });
+  const linked = league?.yahoo;
+  const mine = linked && st.leagues?.some((l) => l.id === league.id);       // yalnız bağlayan kişi senkronlayabilir
+  return (
+    <div className="fz-card" style={{ display: "grid", gap: 8 }}>
+      <strong>Yahoo Fantasy</strong>
+      {!st.connected ? (
+        <>
+          <span className="fz-sub" style={{ fontSize: 13 }}>Pull your league straight from Yahoo — rosters, scoring, this week's matchup and player ownership. Read-only; you can disconnect any time.</span>
+          <button className="fz-btn light" style={{ justifySelf: "start", minHeight: 44 }} disabled={!!busy} onClick={connect}>{busy === "connect" ? "Opening Yahoo…" : "Connect Yahoo league"}</button>
+        </>
+      ) : (
+        <>
+          <span className="fz-sub" style={{ fontSize: 13 }}>Yahoo is connected.{yl && yl.length === 0 ? " No NBA leagues found for this season." : ""}</span>
+          {yl?.length > 0 && (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <select className="fz-input" aria-label="Yahoo league" value={key} onChange={(e) => setKey(e.target.value)} style={{ minHeight: 44 }}>
+                {yl.map((l) => <option key={l.league_key} value={l.league_key}>{l.name} · {l.num_teams} teams{l.linked_league_id ? " · imported" : ""}</option>)}
+              </select>
+              <button className="fz-btn light" style={{ minHeight: 44 }} disabled={!!busy || !key} onClick={doImport}>{busy === "import" ? "Importing…" : "Import league"}</button>
+            </div>
+          )}
+          {linked && (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <span className="fz-sub" style={{ fontSize: 13 }}>{league.name}: {syncedText(linked.synced_at)}</span>
+              {mine && <button className="fz-btn quiet sm" style={{ minHeight: 44 }} disabled={!!busy} onClick={sync}>{busy === "sync" ? "Syncing…" : "Sync now"}</button>}
+            </div>
+          )}
+          <button className="fz-btn quiet sm danger" style={{ justifySelf: "start", minHeight: 44 }} disabled={!!busy} onClick={disconnect}>Disconnect Yahoo</button>
+        </>
+      )}
+      {msg && <Notice tone={msg.kind === "err" ? "err" : undefined}>{msg.message}</Notice>}
+      {lines.map((l, i) => <span key={i} className="fz-sub" style={{ fontSize: 13 }}>{l}</span>)}
+      <span className="fz-sub" style={{ fontSize: 12 }}>Prefer not to connect? Screenshots below still work.</span>
+    </div>
+  );
+}
+
 function Roster({ team, isOwner, onEdit, onDelete, onClaim }) {
   const info = updatedText(team);
   const taken = team.claimed_by && !team.is_mine;
@@ -296,6 +371,16 @@ export default function FantasyLeagueAssistant() {
   const league = leagues.find((l) => l.id === sel);
   const isOwner = info?.league.role === "owner";
   const ready = teams.some((t) => t.is_mine && t.players.some((p) => p.player_id != null));
+  const refreshAfterYahoo = async (leagueId) => {
+    try {
+      const r = await fa.leagues();
+      setLeagues(r.leagues);
+      if (leagueId === sel) {
+        const x = await fa.league(leagueId);
+        setTeams(x.teams); setInfo({ league: x.league, members: x.members });
+      } else setSel(leagueId);
+    } catch (x) { setErr(x.message); }
+  };
   const claim = async (teamId) => {
     try { setTeams((await fa.setMyTeam(sel, teamId)).teams); } catch (x) { setErr(x.message); }
   };
@@ -345,6 +430,7 @@ export default function FantasyLeagueAssistant() {
             {isOwner && <button className="fz-btn quiet sm danger" onClick={del}>Delete league</button>}
           </div>
         )}
+        <YahooPanel league={league} onImported={refreshAfterYahoo} />
         {leagues.length === 0
           ? <NewLeague onCreated={(l) => { setLeagues((x) => [l, ...x]); setSel(l.id); }} />
           : (
