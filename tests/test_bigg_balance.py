@@ -1,0 +1,55 @@
+# -*- coding: utf-8 -*-
+"""Big Games denge testi (G0c) — `pytest -m balance` ya da BIGG_BALANCE=1. ~10.000 orta-AI bot maçı; data yoksa skip.
+
+Hedefler (docs/plans/big-games.md): sınıf grubu kazanma oranı 0.45–0.55; Efsane-ağırlıklı ≤ 0.65 uyumlu Rotasyon'a karşı;
+dönem başına ortalama statü farkı ≤ 3."""
+
+import os
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, ROOT.as_posix())
+
+from src.arcade import balance as B  # noqa: E402
+from src.arcade import cards as C  # noqa: E402
+
+pytestmark = pytest.mark.balance
+N_TOTAL = int(os.environ.get("BIGG_BALANCE_N", "10000"))
+SEASON = "2025-26"
+ERAS = ("1985-86", "2005-06", "2025-26")
+
+
+@pytest.fixture(scope="module")
+def pool():
+    cs = C.build_cards(SEASON)
+    if len(cs) < 100 or cs[0]["estimated"]:
+        pytest.skip("2025-26 skor dosyası yok")
+    return cs
+
+
+def test_sinif_kazanma_oranlari(pool):
+    t = time.time()
+    rates = B.class_win_rates(pool, N_TOTAL // 4)
+    print(f"\n[balance] sınıf kazanma oranları ({N_TOTAL} maç, {time.time() - t:.0f} sn):", {k: round(v, 3) for k, v in rates.items()})
+    for g, w in rates.items():
+        assert 0.45 <= w <= 0.55, (g, rates)
+
+
+def test_efsane_vs_uyumlu_rotasyon(pool):
+    t = time.time()
+    w = B.legend_vs_rotation(pool, max(500, N_TOTAL // 10))
+    print(f"\n[balance] Efsane-ağırlıklı vs Rotasyon: {w:.3f} ({time.time() - t:.0f} sn)")
+    assert w <= 0.65, w
+
+
+def test_donem_statu_farki():
+    by = {s: C.build_cards(s) for s in ERAS}
+    if any(not v for v in by.values()):
+        pytest.skip("dönem verisi yok")
+    m = B.era_means(by)
+    print("\n[balance] dönem ort. statü:", {k: round(v, 2) for k, v in m.items()})
+    assert max(m.values()) - min(m.values()) <= 3.0, m

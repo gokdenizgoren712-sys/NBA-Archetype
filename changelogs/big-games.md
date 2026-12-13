@@ -49,3 +49,6 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   BPM'den ayrılıyor (R²≈0.94; HÜC–SAV korelasyonu 0.85 → ~0.57). 2025-26 ölçümü (600 maç/grup): sınıf ağırlıklı
   desteler 0.47/0.51/0.48/0.56, sinerji-kör Efsane destesi vs uyumlu Rotasyon 0.32 (hedef ≤0.65).
 - Düello kaydı (`arcade_runs.detail_json`) iki destenin KART ANLIK GÖRÜNTÜSÜNÜ (`deck_cards`, `ai_deck_cards`) taşır; replay kart anlık görüntüsünden çalışır, sezon dosyası güncellense de aynı sonucu verir.
+- **Denge testi + ızgara aracı (G0c, İŞ-03):** `src/arcade/balance.py` (sınıf-ağır / Efsane-ağırlıklı / uyumlu Rotasyon deste üreticileri + orta-AI bot koşucusu),
+  `tests/test_bigg_balance.py` (`-m balance`: sınıf grubu 0.45–0.55, Efsane ≤0.65, dönem statü farkı ≤3; `BIGG_BALANCE_N` ile N ayarlanır),
+  `scripts/bigg_tune.py` (match.py sabitlerini ızgara olarak dener, çok işlemli, tablo çıktısı; sabitleri değiştirmez).
