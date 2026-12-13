@@ -202,20 +202,43 @@ function ProspectPanel({ prospect, ceilingNote }) {
   );
 }
 
+/* Big Games kart alt bölümü: OFF / DEF / CHEM + (≤2 rozet, +N) + maaş. Tüm değerler sunucudan (cards.py). */
+function GameStats({ game }) {
+  const b = game.badges || [];
+  return (
+    <div className="pcard-gstats">
+      <div className="pcard-stat-row">
+        <div><div className="pcard-stat-val hi">{game.off}</div><div className="pcard-stat-lbl">OFF</div></div>
+        <div><div className="pcard-stat-val">{game.dfn}</div><div className="pcard-stat-lbl">DEF</div></div>
+        <div><div className="pcard-stat-val">{game.chem}</div><div className="pcard-stat-lbl">CHEM</div></div>
+      </div>
+      <div className="pcard-gfoot">
+        <span className="pcard-gbadges">
+          {b.slice(0, 2).map((x) => <span key={x.name} className="pcard-gbadge" title={`${x.name} ${x.power}`}>{tl(x.name)}</span>)}
+          {b.length > 2 && <span className="pcard-gbadge more">+{b.length - 2}</span>}
+        </span>
+        {game.salary != null && <span className="pcard-gsalary" title="Salary">${game.salary}</span>}
+      </div>
+    </div>
+  );
+}
+
 const SIZES = ["xs", "sm", "lg"]; // "md" = varsayılan (sınıfsız, bugünkü 280px görünüm)
 const ALL_FIELDS = ["name", "photo", "arch", "rating", "pts", "reb", "ast", "team", "toppct", "season"];
 
 /* size: "xs" | "sm" | "md"(varsayılan) | "lg" — GERÇEK yerleşim ölçeği (--pcs), transform değil.
    interactive={false}: oyun modu — link/expand/tilt yok, tıklama yalnızca onClick(player).
    selected / disabled: oyun görsel durumları.
+   game: {off, dfn, chem, rarity, badges:[{name,power}], salary, glow?} — Big Games kart modu (yalnız interactive={false}):
+   PTS/REB/AST yerine OFF/DEF/CHEM, nadirlik çerçevesi, ≤2 rozet (+N), maaş. Verilmezse kart AYNEN eskisi gibi (Players/Compare/Profil değişmez).
    hidden: true (tüm alanlar) veya alan listesi (name, photo, arch, rating, pts, reb, ast, team, toppct) —
    gizli alanın verisi DOM'a hiç yazılmaz (sızıntı yok); API göndermediyse kart zaten boş görünür. */
 export default function PlayerCard({ player, rank, onClick, discover, season, expandable = false, league = "nba", defaultExpanded = false, compact = false, profileHref,
-  size = "md", interactive = true, selected = false, disabled = false, hidden = false }) {
+  size = "md", interactive = true, selected = false, disabled = false, hidden = false, game = null }) {
   const currentSeason = useCurrentSeason();
   const hid = new Set(hidden === true ? ALL_FIELDS : Array.isArray(hidden) ? hidden : []);
   const H = (f) => hid.has(f);
-  if (!interactive) { expandable = false; defaultExpanded = false; }
+  if (!interactive) { expandable = false; defaultExpanded = false; } else { game = null; }
   const isNBA = !league || league === "nba";
   const leagueCfg = LEAGUE_CONFIG[league];
   const smallSampleThreshold = leagueCfg?.smallSample ?? 20;
@@ -334,7 +357,7 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
     <div className={`pcard-stage${compact ? " compact" : ""}${SIZES.includes(size) ? ` pcs pcs-${size}` : ""}`}>
       <div
         ref={cardRef}
-        className={`pcard${expanded ? " pcard-expanded" : ""}${discover ? " pcard-discover" : ""}${interactive ? "" : " pcard-game"}${selected ? " pcard-selected" : ""}${disabled ? " pcard-disabled" : ""}${hid.size ? " pcard-masked" : ""}`}
+        className={`pcard${expanded ? " pcard-expanded" : ""}${discover ? " pcard-discover" : ""}${interactive ? "" : " pcard-game"}${selected ? " pcard-selected" : ""}${disabled ? " pcard-disabled" : ""}${hid.size ? " pcard-masked" : ""}${game ? ` pcard-rar pcard-rar-${game.rarity}${game.glow ? " pcard-rar-glow" : ""}` : ""}`}
         role={!interactive && onClick ? "button" : undefined}
         tabIndex={!interactive && onClick && !disabled ? 0 : undefined}
         aria-pressed={!interactive && onClick ? selected : undefined}
@@ -352,7 +375,8 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
 
         <div className="pcard-top">
           <span className={`pcard-rank${rank != null && rank <= 3 ? " top" : ""}`}>{rank != null ? `#${rank}` : ""}</span>
-          {hasOverall ? <span className="pcard-rating">{overall}</span>
+          {game ? <span className={`pcard-gamerar r-${game.rarity}`}>{game.rarity}</span>
+            : hasOverall ? <span className="pcard-rating">{overall}</span>
             : H("rating") ? <span className="pcard-gp">?</span>
             : <span className="pcard-gp">{player.GP || 0} gp</span>}
         </div>
@@ -378,6 +402,7 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
           </div>
         </div>
 
+        {game ? <GameStats game={game} /> : (
         <div className={`pcard-stats${expandable ? "" : " flat"}`}>
           <div className="pcard-stat-row">
             <div><div className="pcard-stat-val hi">{pts ?? "—"}</div><div className="pcard-stat-lbl">PTS</div></div>
@@ -385,8 +410,9 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
             <div><div className="pcard-stat-val">{ast ?? "—"}</div><div className="pcard-stat-lbl">AST</div></div>
           </div>
         </div>
+        )}
 
-        {(player.league || (player.GP != null && Number(player.GP) < smallSampleThreshold)) && (
+        {!game && (player.league || (player.GP != null && Number(player.GP) < smallSampleThreshold)) && (
           <div className="pcard-tags">
             {player.league && player.league !== "nba" && <span className="pcard-league-tag">{player.league}</span>}
             {player.GP != null && Number(player.GP) < smallSampleThreshold && <span className="pcard-sample-tag">small sample</span>}
