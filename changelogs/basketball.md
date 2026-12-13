@@ -11,6 +11,16 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.11 — 2026-12-13 (main'e çıktı)
+
+### Düzeltildi
+- **Rotation: kaynak çift/örtüşen satır verdiğinde mutabakat (2023-24 Kas–Ara, ~19 maçın bir kısmı).** Aynı oyuncunun çakışan giriş/çıkış aralıkları
+  birleştirilir (`derive.merge_overlaps`): aynı anda 6-7 kişi görünmesi ve rotasyon dakikasının kutunun ~2 katı çıkması bitmeli. Meşru veride değişiklik yok.
+- **Kaynak verisi eksik sınıfı.** Kutuda dakikası olup rotasyonda neredeyse hiç karşılığı olmayan takım (< %10) "kaynak verisi eksik" sayılır: durum
+  `empty`, not `source_missing:<takım id>`; `mismatch_pct` dışında; `sync-health.pbp.source_missing` ayrı sayar. Başka gerçek sorun da varsa mismatch kalır.
+  `POST /api/admin/pbp/requeue-mismatch?table=rotation&status=source_missing` bu maçları bir kez yeniden çektirir.
+- `RULES_VERSION` "6": açılışta ağsız revalidate. Revalidate çıktısında `to_source_missing`. Canlıya karşı çalıştırılmadı.
+
 ## v2.7.10 — 2026-12-13 (main'e çıktı)
 
 ### Eklendi

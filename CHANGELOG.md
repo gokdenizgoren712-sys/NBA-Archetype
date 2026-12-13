@@ -9,6 +9,12 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.11 — 2026-12-13
+
+### Düzeltildi (basketball)
+- PBP rotation: aynı oyuncunun çakışan/örtüşen giriş-çıkış aralıkları birleştirilir (çift satır veren 2023-24 maçları).
+- "Kaynak verisi eksik" sınıfı: bir takımın rotation verisi kaynakta yoksa mismatch sayılmaz, `sync-health.pbp.source_missing` ayrı sayar. RULES_VERSION=6.
+
 ## v2.7.10 — 2026-12-13
 
 Birleşen branch: `basketball`.

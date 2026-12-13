@@ -140,7 +140,7 @@ def startup_tasks(store, log=lambda m: print(f"[pbp] {m}", flush=True)) -> dict:
     if mark.get("rules_version") != ver and store.mismatches_without_detail() > 0:
         out = revalidate.revalidate(store, log=log)
         auto["auto_revalidate"] = {"rules_version": ver, "done_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                                   **{k: out[k] for k in ("checked", "to_done", "to_mismatch", "unchanged", "missing_data")}}
+                                   **{k: out.get(k, 0) for k in ("checked", "to_done", "to_mismatch", "to_source_missing", "unchanged", "missing_data")}}
         store.write_auto(auto)
         did["auto_revalidate"] = auto["auto_revalidate"]
 
@@ -300,6 +300,7 @@ def health() -> dict:
         t: (round(100.0 * v["mismatch"] / (v["verified"] + v["mismatch"]), 2)
             if (v["verified"] + v["mismatch"]) else None) for t, v in ver.items()}
     out["verification"] = ver
+    out["source_missing"] = store.source_missing_count()      # kaynağın eksik döndürdüğü maçlar (mismatch_pct dışı)
     if out["mismatch"]:
         out["mismatch_rules"] = store.mismatch_rule_counts()      # {tbl: {PTS: maç, FGA: maç, REB: maç, not5…}}
         out["mismatch_samples"] = store.mismatch_samples(limit=6)
@@ -308,6 +309,7 @@ def health() -> dict:
     out["revalidate"] = _reval_last
     auto = store.read_auto()
     out["auto_revalidate"] = auto.get("auto_revalidate")
+    out["source_missing"] = store.source_missing_count()      # kaynak verisi eksik maçlar (mismatch_pct dışı)
     out["requeue"] = auto.get("requeue") or {"n": 0, "env_n": requeue_n() or None, "done_at": None}
     out["failed"] = sum(c.get("failed", 0) for c in counts.values())
     out["last_error"] = store.last_error()
@@ -417,9 +419,11 @@ def admin_revalidate(season: str | None = None, all: bool = False, limit: int | 
 
 @router.post("/requeue-mismatch")
 def admin_requeue(table: str = Query("pbp", pattern="^(pbp|rotation)$"), season: str | None = None,
+                  status: str = Query("mismatch", pattern="^(mismatch|source_missing)$"),
                   limit: int | None = Query(None, ge=1), user=Depends(require_admin)):
     """Mismatch maçları yeniden ÇEKİLMEK üzere kuyruğa alır (veri değiştiyse; kural hatası için revalidate yeter).
     Sayaç 'çekilmiş maç' olduğundan PBP_BACKFILL_LIMIT bunları yeniden çekerken de tüketilir."""
-    n = _store().requeue(table, "mismatch", season, limit)
+    n = (_store().requeue(table, "empty", season, limit, note_prefix="source_missing") if status == "source_missing"
+         else _store().requeue(table, "mismatch", season, limit))
     print(f"ADMIN AUDIT: user {user['sub']} requeued {n} {table} mismatch games", flush=True)
     return {"ok": True, "requeued": n, "next": "POST /api/admin/pbp/start (limit applies)"}
