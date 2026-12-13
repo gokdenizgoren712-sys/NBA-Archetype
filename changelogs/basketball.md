@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.2 — 2026-12-13 (main'e çıktı)
+
 ### Eklendi
 - **Admin Content Studio (`/admin/content`, yalnız admin).** Alp'in tekrarlanan veri ihtiyaçları Claude token'ı harcamadan
   sitedeki admin sayfasından: yalnız mevcut veriyi okur, dış istek ve LLM çağrısı yok. Admin sekmelerinde "Studio".

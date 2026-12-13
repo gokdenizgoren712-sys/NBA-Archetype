@@ -9,6 +9,25 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.2 — 2026-12-13
+
+Birleşen branch: `basketball`.
+
+### Eklendi
+- **PBP mismatch teşhisi**: her uyuşmazlık kural/oyuncu/kutu vs olay değeri/ham şema ayrıntısı taşır;
+  `sync-health.pbp.mismatch_samples` + `mismatch_rules`; yönetici `GET /api/admin/pbp/mismatches`, `/game/{id}`.
+- **Yeniden doğrulama (ağ yok)**: `POST /api/admin/pbp/revalidate`, `requeue-mismatch`; açılışta otomatik revalidate ve
+  `PBP_REQUEUE_MISMATCH=N` ile N maçı bir kez yeniden çekme (admin oturumu gerekmez).
+- `sync-health.pbp.disk.projection`: tam geri doldurma için gereken alan.
+
+### Değişti
+- PBP disk biçimi: türetilebilir sütunlar atıldı, küçük tipler, zstd 9 (≈%13 küçük, bilgi kaybı yok).
+
+### Düzeltildi
+- `pbp.mismatch_pct` maç bazlı (önceki %50 gösterimi yanlıştı).
+
+Ayrıntılar: `changelogs/basketball.md`.
+
 ## v2.7.1 — 2026-12-12
 
 Birleşen branch'ler: `games`, `basketball`.
