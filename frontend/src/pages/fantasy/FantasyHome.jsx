@@ -6,6 +6,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { SEO } from "../../hooks/useSEO";
 import { fz } from "./fantasyApi";
 import { FORMATS, useFantasy } from "./useFantasy";
+import YahooCard from "./YahooCard";
 
 function daysUntil(iso) {
   if (!iso) return null;
@@ -68,6 +69,8 @@ export default function FantasyHome() {
                 </div>
               )}
             </div>
+
+            <YahooCard />
 
             <div className="fz-card" style={{ padding: 24, display: "flex", flexDirection: "column", gap: 22 }}>
               <span className="fz-h2">Set up your league</span>

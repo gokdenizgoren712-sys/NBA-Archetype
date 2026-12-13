@@ -1,6 +1,7 @@
 // "Roster: Latest mock · Assistant · Saved draft" seçici — useRosterSource ile birlikte (simülatör, takas, bu hafta).
 // Sezon içindeyken "Rest of season | Full season" seçimi ve isteğe bağlı mevcut H2H galibiyetleri de burada.
 import { useState } from "react";
+import { syncedText } from "../../lib/fantasyAssistant";
 
 function Records({ rs }) {
   const { records, setRecords, teams, slot } = rs;
@@ -42,7 +43,7 @@ function Records({ rs }) {
 }
 
 export default function RosterSourceBar({ rs, scope = true, records = true }) {
-  const { sources, src, setSrc, saved, savedId, loadSaved, isLoggedIn } = rs;
+  const { sources, src, setSrc, saved, savedId, loadSaved, isLoggedIn, yahoo } = rs;
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -60,6 +61,9 @@ export default function RosterSourceBar({ rs, scope = true, records = true }) {
               {(saved || []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
           ) : <span className="fz-meta">Sign in to use a saved draft.</span>
+        )}
+        {src === "yahoo" && yahoo && (
+          <span className="fz-meta">{yahoo.league_name} · {syncedText(yahoo.synced_at)}{yahoo.dropped?.length ? ` · left out: ${yahoo.dropped.join(", ")}` : ""}</span>
         )}
       </div>
       {scope && rs.inSeason && (

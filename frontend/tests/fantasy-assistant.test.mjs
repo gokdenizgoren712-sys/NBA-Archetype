@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { safeNextPath } from "../src/lib/safeNext.js";
 import {
   AssistantError, HISTORY_LIMIT, draftToPayload, isComingSoon, nearLimit, parseDetail, quotaText, trimHistory,
-  unmatchedCount, validateImage, joinCodeFromSearch, inviteUrl, updatedText, assistantNext, yahooReturn, sqlUtc, syncedText, importSummary,
+  unmatchedCount, validateImage, joinCodeFromSearch, inviteUrl, updatedText, assistantNext, yahooReturn, sqlUtc, syncedText, importSummary, connectFromSearch, yahooLoginPath,
 } from "../src/lib/fantasyAssistant.js";
 
 test("coming soon only when the server says configured=false", () => {
@@ -91,6 +91,8 @@ test("updatedText: relative time and author", () => {
 test("assistantNext carries a valid join code and is always a safe in-site path", () => {
   assert.equal(assistantNext(""), "/basketball/fantasy/league-assistant");
   assert.equal(assistantNext("abc_DEF-123456"), "/basketball/fantasy/league-assistant?join=abc_DEF-123456");
+  assert.equal(assistantNext("", true), "/basketball/fantasy/league-assistant?connect=yahoo");
+  assert.equal(assistantNext("abc_DEF-123456", true), "/basketball/fantasy/league-assistant?join=abc_DEF-123456&connect=yahoo");
   for (const bad of ["//evil.com", "/\\evil", "http://x", "<s>", "a b", "ab"]) {
     const n = assistantNext(bad);
     assert.equal(n, "/basketball/fantasy/league-assistant", bad);
@@ -125,4 +127,14 @@ test("importSummary lists unmatched players and warnings", () => {
   assert.match(out[2], /Custom scoring/);
   assert.deepEqual(importSummary({ skipped: true }), ["Already up to date — synced a moment ago."]);
   assert.deepEqual(importSummary(null), []);
+});
+
+test("yahoo return-to: login path carries a safe next that auto-starts the Yahoo consent", () => {
+  const p = yahooLoginPath();
+  assert.equal(p, "/login?next=%2Fbasketball%2Ffantasy%2Fleague-assistant%3Fconnect%3Dyahoo");
+  assert.equal(safeNextPath(decodeURIComponent(p.split("next=")[1])), "/basketball/fantasy/league-assistant?connect=yahoo");
+  assert.equal(connectFromSearch("?connect=yahoo"), true);
+  assert.equal(connectFromSearch("?connect=other"), false);
+  assert.equal(connectFromSearch(""), false);
+  assert.match(yahooReturn("?yahoo=error&reason=in_use").message, /already connected to another/);
 });

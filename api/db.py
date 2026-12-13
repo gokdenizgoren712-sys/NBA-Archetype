@@ -1071,6 +1071,7 @@ def init_db():
                 conn.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {dfn}")
             except Exception:
                 pass
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_yahoo_guid ON yahoo_connections(guid) WHERE guid IS NOT NULL")
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_fa_yahoo ON fa_leagues(yahoo_user_id, yahoo_league_key) WHERE yahoo_user_id IS NOT NULL AND yahoo_league_key IS NOT NULL")
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_fa_invite ON fa_leagues(invite_code) WHERE invite_code IS NOT NULL")
         # Eski tek-kullanicili ligler: sahibi owner uyeligine, is_mine takimi my_team_id'ye. Yalniz uyeligi OLMAYAN

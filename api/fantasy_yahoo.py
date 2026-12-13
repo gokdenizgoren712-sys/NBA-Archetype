@@ -232,6 +232,9 @@ def callback(code: Optional[str] = None, state: Optional[str] = None, error: Opt
             if not row or row["expires_at"] < _now():
                 raise Y.YahooError("Sign-in expired. Please start again.")
             tok = _token_request({"grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri(), "code_verifier": row["verifier"]})
+            # Bir Yahoo hesabı aynı anda TEK Primary Arch hesabına bağlı (başkasının bağlantısı sessizce devralınmaz)
+            if tok.get("guid") and conn.execute("SELECT 1 FROM yahoo_connections WHERE guid=? AND user_id<>?", (tok["guid"], uid)).fetchone():
+                return RedirectResponse(_front("yahoo=error&reason=in_use"), status_code=302)
             _save_tokens(conn, uid, tok)
     except Y.YahooError as e:
         log.info("yahoo callback rejected: %s", e)
@@ -290,6 +293,28 @@ def sync_now(league_id: int, force: bool = False, user=Depends(get_current_user)
         if row["yahoo_user_id"] != uid:
             raise HTTPException(403, "Only the person who connected Yahoo can sync this league")
         return _wrap(lambda: sync_league(conn, uid, row["yahoo_league_key"], lg["id"], force=force))
+
+
+@router.get("/roster")
+def my_roster(size: int = Query(13, ge=1, le=30), league_id: Optional[int] = None, user=Depends(get_current_user)):
+    """Diğer fantasy araçları (Simülatör / Takas / Bu hafta) için "Yahoo roster" kaynağı: kullanıcının Yahoo'dan içe aktarılmış takımının
+    eşleşen oyuncu id'leri. Format kadro boyutundan (`size`) büyükse değere göre en iyi `size` alınır, bırakılanlar `dropped`ta; küçükse `short`."""
+    with get_conn() as conn:
+        q = ("SELECT l.id FROM fa_leagues l JOIN fa_league_members m ON m.league_id=l.id AND m.user_id=? "
+             "WHERE l.yahoo_league_key IS NOT NULL AND m.my_team_id IS NOT NULL" + (" AND l.id=?" if league_id else "") + " ORDER BY l.id DESC LIMIT 1")
+        row = conn.execute(q, (_uid(user), league_id) if league_id else (_uid(user),)).fetchone()
+        if not row:
+            return {"available": False}
+        lg = fa._league(conn, row["id"], user)
+        rows = conn.execute("SELECT player_id, raw_name FROM fa_roster WHERE team_id=? ORDER BY id", (lg["my_team_id"],)).fetchall()
+        matched = [r for r in rows if r["player_id"] is not None]
+        df = fa._pool_df(lg["scoring"]).drop_duplicates("PLAYER_ID").set_index("PLAYER_ID")
+        matched = [r for r in matched if r["player_id"] in df.index]
+        matched.sort(key=lambda r: -float(df.at[r["player_id"], "VALUE"]))
+        keep, drop = matched[:size], matched[size:]
+        return {"available": True, "league_id": lg["id"], "league_name": lg["name"], "synced_at": lg.get("yahoo_synced_at"),
+                "players": [int(r["player_id"]) for r in keep], "dropped": [r["raw_name"] for r in drop], "size": size,
+                "unmatched": len(rows) - len(matched), "short": len(keep) < size}
 
 
 @router.get("/leagues/{league_id}/summary")

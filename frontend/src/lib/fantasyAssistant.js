@@ -60,6 +60,7 @@ export const fa = {
   yahooImport: (league_key) => req("POST", "/leagues/import", { body: { league_key }, base: YAHOO }),
   yahooSync: (id, force = false) => req("POST", `/sync/${id}${force ? "?force=true" : ""}`, { base: YAHOO }),
   yahooDisconnect: () => req("POST", "/disconnect", { base: YAHOO }),
+  yahooRoster: (size) => req("GET", `/roster?size=${size}`, { base: YAHOO }),
 };
 
 // ── Saf yardımcılar ─────────────────────────────────────────────────────────
@@ -134,10 +135,28 @@ export function updatedText(team, now = Date.now()) {
 }
 
 /** Giriş/kayıt sonrası dönüş yolu (`/login?next=`): asistan sayfası + varsa davet kodu (yeni sekme/e-posta onayında da kaybolmaz). */
-export function assistantNext(code) {
+export function assistantNext(code, connect = false) {
   const base = "/basketball/fantasy/league-assistant";
-  return code && /^[A-Za-z0-9_-]{6,64}$/.test(code) ? `${base}?join=${encodeURIComponent(code)}` : base;
+  const q = [];
+  if (code && /^[A-Za-z0-9_-]{6,64}$/.test(code)) q.push(`join=${encodeURIComponent(code)}`);
+  if (connect) q.push("connect=yahoo");
+  return q.length ? `${base}?${q.join("&")}` : base;
 }
+
+// Giriş sonrası otomatik Yahoo onayı: "?connect=yahoo" (girişsiz basıldıysa giriş/kayıt → next → buraya döner)
+const CONNECT_KEY = "fa_pending_yahoo";
+export const connectFromSearch = (search) => new URLSearchParams(search || "").get("connect") === "yahoo";
+export function savePendingConnect(on) { try { on ? sessionStorage.setItem(CONNECT_KEY, "1") : sessionStorage.removeItem(CONNECT_KEY); } catch { /* özel mod */ } }
+export function takePendingConnect() { try { return sessionStorage.getItem(CONNECT_KEY) === "1"; } catch { return false; } }
+
+/** Yahoo yetkilendirme adresini alıp oraya gider (sunucu {url} döner; tarayıcı gezintisi Authorization başlığı taşıyamaz). */
+export async function startYahooConnect() {
+  const { url } = await fa.yahooConnect();
+  window.location.href = url;
+}
+
+/** Sayfa adresi: giriş yapmamışsa giriş → (next) Yahoo onayı; yapmışsa null (doğrudan bağlanılır). */
+export const yahooLoginPath = () => `/login?next=${encodeURIComponent(assistantNext("", true))}`;
 
 // ── Yahoo ───────────────────────────────────────────────────────────────────
 
@@ -147,7 +166,7 @@ export function yahooReturn(search) {
   const v = q.get("yahoo");
   if (v === "connected") return { kind: "ok", message: "Yahoo connected. Pick your league below." };
   if (v === "error") {
-    const why = { denied: "You didn't allow access on Yahoo.", unavailable: "Yahoo connection isn't available yet.", failed: "We couldn't finish the Yahoo sign-in. Please try again." }[q.get("reason")];
+    const why = { in_use: "That Yahoo account is already connected to another Primary Arch account.", denied: "You didn't allow access on Yahoo.", unavailable: "Yahoo connection isn't available yet.", failed: "We couldn't finish the Yahoo sign-in. Please try again." }[q.get("reason")];
     return { kind: "err", message: why || "We couldn't connect to Yahoo. Please try again." };
   }
   return null;
