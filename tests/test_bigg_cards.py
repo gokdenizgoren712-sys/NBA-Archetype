@@ -74,7 +74,8 @@ def test_overall_olmayan_legend_star_olamaz():
     assert all(cs[n]["rarity"] not in ("legend", "star") for n in unrated if n in cs)
 
 
-def test_tarihsel_estimated_ve_rozetsiz():
+def test_tarihsel_estimated_ve_rozetsiz(monkeypatch):
+    monkeypatch.setattr(C, "mod_models", lambda: {})          # model yok (temiz kurulum) → rozet yok
     cs = C.make_cards(synth(historical=True), "1985-86", True)
     assert cs and all(c["estimated"] is True and c["badges"] == [] and c["age"] is None for c in cs)
     assert all(not c["estimated"] for c in C.make_cards(synth(), "2020-21", False))
@@ -115,10 +116,11 @@ def test_rozet_limiti_ve_guc():
         assert pw == sorted(pw, reverse=True) and all(1 <= x <= 99 for x in pw)
 
 
-def test_scores_ve_player_id():
+def test_scores_ve_player_id(monkeypatch):
     m = C.make_cards(synth(), "2020-21", False)[0]
     assert set(m["scores"]) == set(C.NOUNS) | set(C.MODIFIERS) and isinstance(m["player_id"], int)
     assert all(0 <= v <= 1 for v in m["scores"].values())
+    monkeypatch.setattr(C, "mod_models", lambda: {})
     h = C.make_cards(synth(historical=True), "1985-86", True)[0]
     assert set(h["scores"]) == set(C.NOUNS)
 
@@ -127,3 +129,46 @@ def test_slug_ve_pozisyon():
     assert C.archetype_slug("Rim Runner") == "rim-runner" and C.archetype_slug("x") is None
     df = synth(100, historical=True); df["POSITION"] = ""
     assert all(c["position"] in C._POSITIONS for c in C.make_cards(df, "1985-86", True))
+
+
+def _fake_models():
+    """Sentetik model: Scoring R² kapısını geçer (PTS'ten öğrenmiş), Speed geçmez."""
+    n = len(C.NOUNS) + 9
+    w = np.zeros(n); w[0] = 1.0
+    mk = lambda ok, r2: {"model": {"mu": np.zeros(n), "sd": np.ones(n), "w": w, "b0": 0.0}, "r2": r2, "ok": ok, "n": 999,
+                         "quantiles": np.linspace(0.05, 0.95, 200)}
+    return {"Scoring": mk(True, 0.9), "Speed": mk(False, 0.2)}
+
+
+def test_tarihsel_rozet_yalniz_r2_gecen_modifier(monkeypatch):
+    monkeypatch.setattr(C, "mod_models", _fake_models)
+    df = synth(600, historical=True)
+    df["PTS"] = np.random.default_rng(1).uniform(2, 35, len(df)); df["MIN"] = 30.0
+    cs = C.make_cards(df, "1995-96", True)
+    names = {b["name"] for c in cs for b in c["badges"]}
+    assert names == {"Scoring"}                                  # Speed R² altı → yok
+    limit = {r[0]: r[3] for r in C.RARITIES}
+    assert all(c["estimated"] and len(c["badges"]) <= limit[c["rarity"]] for c in cs)
+    assert all("Scoring" in c["scores"] and "Speed" not in c["scores"] for c in cs)
+    assert all(1 <= b["power"] <= 99 for c in cs for b in c["badges"])
+    assert cs == C.make_cards(df, "1995-96", True)                # deterministik
+    # en yüksek PTS'li oyuncu Scoring rozetini taşır, en düşüğü taşımaz
+    top = max(cs, key=lambda c: c["scores"]["Scoring"]); low = min(cs, key=lambda c: c["scores"]["Scoring"])
+    assert any(b["name"] == "Scoring" for b in top["badges"]) or top["rarity"] == "bench"
+    assert not any(b["name"] == "Scoring" for b in low["badges"])
+
+
+def test_mod_modelleri_gercek_veride_r2_kapisi():
+    C.mod_models.cache_clear()
+    m = C.mod_models()
+    if not m:
+        pytest.skip("modern + tarihsel veri yok")
+    assert all(v["ok"] == (v["r2"] >= C.HIST_BADGE_MIN_R2) for v in m.values())
+    assert sum(v["ok"] for v in m.values()) >= 5 and any(not v["ok"] for v in m.values())
+    cs = C.build_cards("2005-06")
+    if cs and cs[0]["estimated"]:
+        ok = {k for k, v in m.items() if v["ok"]}
+        seen = {b["name"] for c in cs for b in c["badges"]}
+        assert seen and seen <= ok
+        share = sum(1 for c in cs if c["badges"]) / len(cs)
+        assert 0.2 < share < 0.8, share

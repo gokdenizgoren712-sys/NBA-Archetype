@@ -68,4 +68,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - **G0c denge testi yeşil:** ana sınıf metriği "sınıfa yaslanma" (`balance.class_lean_rates`: rakibinden o sınıftan daha çok
   kart-çeyrek süren tarafın kazanma oranı) — 2000 maçta 0.49/0.54/0.50/0.53. Sınıf-ağır deste ölçüsü rol tekrarı cezasını
   içerdiği için 0.30–0.70 bozulma bandına alındı. Motor/fiyat sabitleri değişmedi.
-
+- **Tarihsel rozetler (İŞ-04):** modern sezonlardan (2013-14..2024-25; tarihsel dosya özellikleri ⨝ modern modifier hedefleri) ridge model: 36 dk kutu istatistikleri
+  (PTS, AST, REB, STL, BLK, FGA, FG3A, FTA, FG%) + 12 noun skoru → modifier skoru. Sezon-gruplu çapraz doğrulanmış R² ≥ 0.5 olan modifier'lar
+  (`cards.mod_models()`, `HIST_BADGE_MIN_R2`) tarihsel kartlara tahmini skorla rozet olarak verilir (sezon-içi persantil modern dağılıma eşlenir; aynı
+  `percentile_threshold` kuralı; kartlar `estimated=True` kalır). R² altı modifier rozet vermez. Kart `scores`'una tahmini modifier skorları da eklenir.
+  Düzeltildi: `_obpm_X` eksik kutu sütunlarında `int.fillna` hatası.

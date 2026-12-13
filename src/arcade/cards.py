@@ -145,8 +145,8 @@ _OBPM_FEATS = ("PTS", "AST", "REB", "STL", "BLK", "FGA", "FG3A", "FTA")
 def _obpm_X(df: pd.DataFrame) -> np.ndarray:
     m = pd.to_numeric(df["MIN"], errors="coerce").clip(lower=1).fillna(1)
     cols = [pd.to_numeric(df["BPM"], errors="coerce").fillna(0)]
-    cols += [pd.to_numeric(df.get(c, 0), errors="coerce").fillna(0) / m * 36 for c in _OBPM_FEATS]
-    cols += [pd.to_numeric(df.get("FG_PCT", 0.45), errors="coerce").fillna(0.45), np.ones(len(df))]
+    cols += [pd.to_numeric(df[c] if c in df else pd.Series(0.0, index=df.index), errors="coerce").fillna(0) / m * 36 for c in _OBPM_FEATS]
+    cols += [pd.to_numeric(df["FG_PCT"] if "FG_PCT" in df else pd.Series(0.45, index=df.index), errors="coerce").fillna(0.45), np.ones(len(df))]
     return np.column_stack(cols)
 
 
@@ -180,6 +180,111 @@ def split_bpm(df: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
         return bpm, bpm
     ob = pd.Series(_obpm_X(df) @ coef, index=df.index).where(bpm.notna())
     return ob, bpm - ob
+
+
+# ── Tarihsel rozetler (tahmini modifier skoru) ──────────────────────────────────────
+# Tarihsel dosyada modifier skoru yok (tracking verisi yok). Modern sezonlardan, AYNI tarihsel-dosya özellikleriyle
+# (36 dk kutu istatistikleri + 12 noun skoru) ridge regresyon öğrenilir; hedef = o oyuncunun gerçek modern modifier skoru.
+# Eğitim satırları: 2013-14..2024-25 sezonlarında tarihsel dosya satırı ⨝ modern dosya satırı (aksan-duyarsız ad). Doğruluk
+# sezon-gruplu çapraz doğrulamayla (tüm bir sezon dışarıda) ölçülür; yalnız R² ≥ HIST_BADGE_MIN_R2 olan modifier rozet verir.
+# Tahmin regresyonla ortalamaya çekildiği için sezon-içi persantili, modern skorların birleşik dağılımına eşlenir (quantile)
+# → aynı percentile_threshold mantığı (skor ≥ eşik) ve dönemler-arası taşınabilirlik korunur.
+HIST_BADGE_MIN_R2 = 0.5
+MOD_RIDGE = 5.0
+MOD_CV_FOLDS = 4
+_MOD_FEATS = ("PTS", "AST", "REB", "STL", "BLK", "FGA", "FG3A", "FTA")
+
+
+def _fold_name(x) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", str(x)) if unicodedata.category(c) != "Mn").lower().strip()
+
+
+def _mod_X(df: pd.DataFrame) -> np.ndarray:
+    m = pd.to_numeric(df["MIN"], errors="coerce").clip(lower=1).fillna(1) if "MIN" in df else pd.Series(1.0, index=df.index)
+    cols = [pd.to_numeric(df[c], errors="coerce").fillna(0) / m * 36 if c in df else pd.Series(0.0, index=df.index) for c in _MOD_FEATS]
+    cols.append(pd.to_numeric(df["FG_PCT"], errors="coerce").fillna(0.45) if "FG_PCT" in df else pd.Series(0.45, index=df.index))
+    cols += [pd.to_numeric(df[f"score_{n}"], errors="coerce").fillna(0) if f"score_{n}" in df else pd.Series(0.0, index=df.index) for n in NOUNS]
+    return np.column_stack(cols).astype(float)
+
+
+def _ridge_fit(X, y, alpha=MOD_RIDGE):
+    mu, sd = X.mean(0), X.std(0)
+    sd[sd == 0] = 1.0
+    Z = (X - mu) / sd
+    A = Z.T @ Z + alpha * np.eye(Z.shape[1])
+    b = np.linalg.solve(A, Z.T @ (y - y.mean()))
+    return {"mu": mu, "sd": sd, "w": b, "b0": float(y.mean())}
+
+
+def _ridge_predict(m, X):
+    return ((X - m["mu"]) / m["sd"]) @ m["w"] + m["b0"]
+
+
+def _mod_training() -> pd.DataFrame | None:
+    """Tarihsel dosya özellikleri + modern modifier hedefleri (2013-14.. ortak sezonlar). Veri yoksa None."""
+    from api import season_data
+    hp = season_data.path(HIST_FILE)
+    if not hp.exists():
+        return None
+    hist = pd.read_parquet(hp)
+    frames = []
+    for s in season_data.scored_seasons():
+        mod = _read_modern(s)
+        hs = hist[hist["SEASON"] == s]
+        if mod is None or hs.empty or not any(f"score_{m}" in mod for m in MODIFIERS):
+            continue
+        hs = hs.drop_duplicates("PLAYER_NAME").assign(_k=hs.drop_duplicates("PLAYER_NAME")["PLAYER_NAME"].map(_fold_name))
+        mod = mod.drop_duplicates("PLAYER_NAME").assign(_k=mod.drop_duplicates("PLAYER_NAME")["PLAYER_NAME"].map(_fold_name))
+        tcols = [f"score_{m}" for m in MODIFIERS if f"score_{m}" in mod]
+        j = hs.merge(mod[["_k"] + tcols], on="_k", suffixes=("", "_mod"))
+        j["_season"] = s
+        frames.append(j)
+    return pd.concat(frames, ignore_index=True) if frames else None
+
+
+@lru_cache(maxsize=1)
+def mod_models() -> dict:
+    """{modifier: {model, r2, ok, n, quantiles}} — r2 = sezon-gruplu çapraz doğrulama. Veri/örneklem yoksa {}."""
+    d = _mod_training()
+    if d is None or len(d) < 300:
+        return {}
+    seasons = sorted(d["_season"].unique())
+    fold = d["_season"].map({s: i % MOD_CV_FOLDS for i, s in enumerate(seasons)}).to_numpy()
+    X = _mod_X(d)
+    out = {}
+    for m in MODIFIERS:
+        col = f"score_{m}"
+        if col not in d:
+            continue
+        y = pd.to_numeric(d[col], errors="coerce").to_numpy(dtype=float)
+        ok_row = ~np.isnan(y)
+        if ok_row.sum() < 300:
+            continue
+        pred = np.full(len(y), np.nan)
+        for f in range(MOD_CV_FOLDS):
+            tr, te = ok_row & (fold != f), ok_row & (fold == f)
+            if tr.sum() > 50 and te.any():
+                pred[te] = _ridge_predict(_ridge_fit(X[tr], y[tr]), X[te])
+        e = ok_row & ~np.isnan(pred)
+        r2 = 1 - ((y[e] - pred[e]) ** 2).sum() / max(((y[e] - y[e].mean()) ** 2).sum(), 1e-9)
+        out[m] = {"model": _ridge_fit(X[ok_row], y[ok_row]), "r2": float(r2), "ok": bool(r2 >= HIST_BADGE_MIN_R2),
+                  "n": int(ok_row.sum()), "quantiles": np.sort(y[ok_row])}
+    return out
+
+
+def predict_modifier_scores(df: pd.DataFrame) -> pd.DataFrame:
+    """Tarihsel satırlar için tahmini modifier skorları (yalnız R² kapısını geçenler), sezon-içi persantil → modern dağılım eşlemesi.
+    Dönen sütunlar `score_<modifier>`; model yoksa boş çerçeve."""
+    models = {m: v for m, v in mod_models().items() if v["ok"]}
+    if not models or df.empty:
+        return pd.DataFrame(index=df.index)
+    X = _mod_X(df)
+    out = {}
+    for m, v in models.items():
+        raw = pd.Series(_ridge_predict(v["model"], X), index=df.index)
+        out[f"score_{m}"] = np.interp(pct(raw).to_numpy(), np.linspace(0, 1, len(v["quantiles"])), v["quantiles"])
+    return pd.DataFrame(out, index=df.index)
 
 
 # ── Okuma ────────────────────────────────────────────────────────────────────────
@@ -235,6 +340,10 @@ def make_cards(df: pd.DataFrame, season: str, historical: bool) -> list[dict]:
         return []
     for n in NOUNS:
         df[f"score_{n}"] = pd.to_numeric(df[f"score_{n}"], errors="coerce").fillna(0.0)
+    if historical:
+        pm = predict_modifier_scores(df)           # R² kapısını geçen modifier'lar için tahmini skor (yoksa boş)
+        for c in pm:
+            df[c] = pm[c]
 
     nouns_m = df[[f"score_{n}" for n in NOUNS]]
     off_noun = df[[f"score_{n}" for n in OFF_NOUNS]].apply(lambda r: np.sort(r.to_numpy())[-2:].mean(), axis=1)
@@ -272,7 +381,7 @@ def make_cards(df: pd.DataFrame, season: str, historical: bool) -> list[dict]:
     p_val = pct(SALARY_VAL_OFF_W * p_off.fillna(0) + (1 - SALARY_VAL_OFF_W) * p_def.fillna(0))
     p_sal = SALARY_OVR_W * p_ovr + (1 - SALARY_OVR_W) * p_val
 
-    mod_cols = [m for m in MODIFIERS if f"score_{m}" in df] if not historical else []
+    mod_cols = [m for m in MODIFIERS if f"score_{m}" in df]
     mod_pct = {m: pct(pd.to_numeric(df[f"score_{m}"], errors="coerce")) for m in mod_cols}
 
     cards = []
