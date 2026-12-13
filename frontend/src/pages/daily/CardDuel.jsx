@@ -95,7 +95,7 @@ export default function CardDuel() {
   const previewStrength = useCallback((ids) => arcadeReq("POST", "/duel/strength", { body: { card_ids: ids } }), []);
 
   return (
-    <div className="ax duel">
+    <div className={`ax duel${stage === "play" ? " duel-play" : ""}`}>
       <SEO title="Card Duel — NBA card battle" description="Build a 12-card deck under the salary cap and play a four-quarter tactical duel against an AI coach. Every card value comes from real player data." path={PATH} />
       <div className="ax-head">
         <div>

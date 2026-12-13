@@ -274,3 +274,19 @@ def test_seasons_endpoint(api, monkeypatch):
     monkeypatch.setattr(C, "seasons_available", lambda: ["2020-21", "2019-20"])
     r = c.get("/api/arcade/duel/seasons").json()
     assert r["seasons"] == ["2020-21", "2019-20"] and r["current"] == SEASON and r["salary_cap"] == M.SALARY_CAP
+
+
+def test_ai_destesi_insan_oyuncularini_secmez(api, pool):
+    c, _ = api
+    ids = _human_deck(pool)
+    mine = {int(i.split(":")[0]) for i in ids}
+    for _ in range(6):
+        j = c.post("/api/arcade/duel/single", json={"deck": ids, "level": "hard"}).json()
+        rec = AR._DUELS.m[j["match_id"]]
+        assert not mine & {x["player_id"] for x in rec["decks"][1]}
+
+
+def test_strength_pair_fit(api, pool):
+    c, _ = api
+    r = c.post("/api/arcade/duel/strength", json={"card_ids": _human_deck(pool)}).json()
+    assert 1 <= len(r["pair_fit"]) <= 3 and all({"a", "b", "affinity"} <= set(p) and p["a"] in r["lineup"] for p in r["pair_fit"])

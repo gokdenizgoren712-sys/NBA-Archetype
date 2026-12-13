@@ -175,4 +175,6 @@ export const tr = {
   duel_err_load: "Kartlar yüklenemedi. Tekrar dene.",
   duel_err_start: "Düello başlatılamadı.",
   duel_err_move: "Bu hamle kabul edilmedi.",
+  duel_best_pairs: "En uyumlu ikililer",
+  duel_pair_fit: "Uyum",
 };

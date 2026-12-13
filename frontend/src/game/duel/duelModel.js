@@ -94,6 +94,17 @@ export function fatigueLabel(mult) {
   return `-${Math.round((1 - mult) * 100)}%`;
 }
 
+/** Yorgunluk çarpanı: lineup fazında "sonraki çeyrek de oynarsa" (view.fatigue), aksi halde sahadaki gerçek çarpan (view.fatigue_now). */
+export function fatigueFor(view, id) {
+  return view?.phase === "lineup" ? view?.fatigue?.[id] : view?.fatigue_now?.[id];
+}
+
+/** Bağ çizgileri / sinerji listesi: lineup fazında seçilen beşlinin önizlemesi, aksi halde görünümdeki pair_fit (≤3 ikili). */
+export function pairsFor(view, preview) {
+  const src = view?.phase === "lineup" ? preview?.pair_fit : view?.pair_fit;
+  return (src || []).slice(0, 3);
+}
+
 /* ── Dokun-seç durum makinesi ────────────────────────────────────────────────
    Lineup fazı: kartlara dokun → beşli seç (en çok 5, yalnız `available`), taktik seç → submit.
    Matchup fazı: kendi savunmacına dokun (sel), sonra rakip hücumcuya dokun → {assign} hamlesi.

@@ -175,4 +175,6 @@ export const en = {
   duel_err_load: "Could not load cards. Try again.",
   duel_err_start: "Could not start the duel.",
   duel_err_move: "That move was not accepted.",
+  duel_best_pairs: "Best pairs",
+  duel_pair_fit: "Fit",
 };

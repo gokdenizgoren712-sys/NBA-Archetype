@@ -306,7 +306,7 @@ def duel_strength(body: DuelStrengthBody):
         return {"lineup": [], "strength": None, "salary_cap": bg_match.SALARY_CAP}
     st = bg_match.lineup_strength(five)
     return {"lineup": [c["id"] for c in five], "strength": {k: st[k] for k in ("power", "affinity", "chem", "mult", "pillars")},
-            "salary_cap": bg_match.SALARY_CAP}
+            "pair_fit": bg_match.pair_fit(five), "salary_cap": bg_match.SALARY_CAP}
 
 
 @router.post("/duel/single")
@@ -324,7 +324,8 @@ def duel_single(body: DuelSingleBody, request: Request, user=Depends(get_optiona
         deck.append(c)
     try:
         bg_match.validate_deck(deck)
-        ai = dq.ai_deck(pool, secrets.token_hex(6), body.level)
+        mine = {c["player_id"] for c in deck}      # AI insanın oyuncularını seçmez (aynı oyuncu iki yanda olmaz)
+        ai = dq.ai_deck([c for c in pool if c["player_id"] not in mine], secrets.token_hex(6), body.level)
         mid, rec = _DUELS.create(deck, ai, body.level, int(user["sub"]) if user else None, season)
     except bg_match.MatchError as e:
         raise HTTPException(400, str(e))
