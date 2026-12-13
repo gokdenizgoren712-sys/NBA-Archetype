@@ -159,6 +159,7 @@ class Runner:
             "seasons": seasons,
             "counts": counts,
             "mismatch": sum(c.get("mismatch", 0) for t, c in counts.items() if t in GAME_TABLES),
+            "verification": s.verification_counts(),
             "failed": sum(c.get("failed", 0) for c in counts.values()),
             "errors_this_run": self.errors,
             "limit": self.cfg.limit,
@@ -184,11 +185,20 @@ class Runner:
         for (season, tbl) in list(set(self.buffers) | set(self.marks)):
             self.flush(season, tbl)
 
-    def _queue(self, season: str, tbl: str, game_id: str, df: pd.DataFrame | None, status: str, note: str) -> None:
+    def _detail_for(self, check) -> str:
+        """Mismatch ayrıntısı (kota: store.MAX_DETAILS; henüz yazılmamış tampondakiler de sayılır)."""
+        if check.ok or not check.detail:
+            return ""
+        pending = sum(1 for ms in self.marks.values() for m in ms if m.get("detail"))
+        return check.detail_json() if self.store.detail_budget() - pending > 0 else ""
+
+    def _queue(self, season: str, tbl: str, game_id: str, df: pd.DataFrame | None, status: str, note: str,
+               detail: str = "") -> None:
         key = (season, tbl)
         if df is not None and not df.empty:
             self.buffers.setdefault(key, []).append(df)
-        self.marks.setdefault(key, []).append({"game_id": game_id, "status": status, "note": note})
+        self.marks.setdefault(key, []).append({"game_id": game_id, "status": status, "note": note,
+                                               "detail": detail})
         self.buf_games[key] = self.buf_games.get(key, 0) + 1
         if self.buf_games[key] >= self.cfg.chunk_games:
             self.flush(season, tbl)
@@ -255,9 +265,9 @@ class Runner:
             return []
         games = (team.sort_values(["GAME_DATE", "GAME_ID"]).drop_duplicates("GAME_ID")["GAME_ID"].tolist())
         maps = {t: self.store.status_map(season, t) for t in tables}
-        fresh, retry = [], []
+        requeued, fresh, retry = [], [], []
         for gid in games:
-            need, has_err = [], False
+            need, has_err, is_requeued = [], False, False
             for t in tables:
                 row = maps[t].get(gid)
                 if row is None:
@@ -269,9 +279,10 @@ class Runner:
                 else:
                     need.append(t)
                     has_err = True
+                    is_requeued = is_requeued or row["error"] == "requeued"
             if need:
-                (retry if has_err else fresh).append((gid, need))
-        return fresh + retry
+                (requeued if is_requeued else retry if has_err else fresh).append((gid, need))
+        return requeued + fresh + retry            # yönetici yeniden çekim isteği (requeue) her zaman öne geçer
 
     def games_phase(self, seasons: list[str], tables: list[str]) -> None:
         for season in seasons:
@@ -347,7 +358,8 @@ class Runner:
                 self._queue(season, tbl, gid, None, "empty", "no rows")
             else:
                 check = (validate.reconcile_pbp(df, box) if tbl == "pbp" else validate.check_rotation(df, box))
-                self._queue(season, tbl, gid, df, "done" if check.ok else "mismatch", check.note())
+                self._queue(season, tbl, gid, df, "done" if check.ok else "mismatch", check.note(),
+                            self._detail_for(check))
             self.units += 1
             got = True
         if got:

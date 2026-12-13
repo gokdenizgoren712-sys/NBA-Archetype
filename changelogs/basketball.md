@@ -11,6 +11,43 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.2 — 2026-12-13 (main'e çıktı)
+
+### Eklendi
+- **PBP mismatch teşhisi + yeniden doğrulama.** İlk 50 maçlık canlı denemede pbp maçlarının tamamı `mismatch` çıktı
+  (rotasyon 50/50 tuttu); bulut ortamından stats.nba.com'a erişilemediği için sebep canlı veriden okunacak. Her mismatch
+  artık `detail` taşır: hangi kural (PTS/FGA/REB; rotasyonda not5/min), hangi oyuncu, kutu skoru vs olaylardan çıkan
+  değer, ham olay şeması (endpoint'in döndürdüğü sütunlar, actionType dağılımı, isFieldGoal/pointsTotal değerleri, ilk
+  olaylar, her önemli actionType'tan örnek satır). İlk 20 mismatch için sqlite'a yazılır (`store.MAX_DETAILS`).
+  `GET /api/rankit/sync-health` → `pbp.mismatch_samples` (2 örnek) ve `pbp.mismatch_rules` (kural başına kaç maç).
+  Yönetici: `GET /api/admin/pbp/mismatches`, `GET /api/admin/pbp/game/{id}` (saklı ham satırlar + kutu skoru).
+- **Yeniden doğrulama (ağ yok).** Mismatch maçların ham verisi diskte saklı; kural düzelince yeniden çekmeden
+  `POST /api/admin/pbp/revalidate[?season=&all=true&limit=]` ya da `python -m src.pbp.revalidate` durumu günceller
+  (mismatch→done / `all` ile done→mismatch). `POST /api/admin/pbp/requeue-mismatch` veri değiştiyse yeniden çekim içindir.
+  Sonuç `sync-health.pbp.revalidate`'te; geri doldurma turu koşarken reddedilir.
+- `sync-health.pbp.disk`: tablo başına bayt, maç başı bayt (`bytes_per_game_total`) ve tam geri doldurma için
+  **projeksiyon** (`projection.additional_bytes_needed`, `fits_in_free_space`, `suggested_volume_bytes`).
+- `playbyplayv3` `shotValue` sütunu da saklanır (pointsTotal şüpheli çıkarsa yedek puan türetmesi için).
+- **Açılış görevleri (admin oturumu gerekmez).** `PBP_BACKFILL=1` iken işçi her turdan önce: (1) ayrıntısı boş saklı
+  mismatch'leri BİR KEZ revalidate eder (ağ yok); (2) yeni env `PBP_REQUEUE_MISMATCH=N` (varsayılan 0) >0 ise N pbp mismatch
+  maçını BİR KEZ yeniden çekilmek üzere kuyruğa alır (limite sayılmaz, kuyruğun başına geçer). İşaretler volume'daki
+  `_auto.json`'da; restart'ta tekrar etmez, N ya da `validate.RULES_VERSION` değişince yeniden çalışır. Sonuç:
+  `sync-health.pbp.auto_revalidate` ve `sync-health.pbp.requeue {n, env_n, done_at}`. Görev hata verirse tur durmaz.
+- 23 test (`tests/test_pbp_mismatch_tools.py`).
+
+### Değişti
+- **PBP disk kullanımı** (`src/pbp/store.py`): olay tablosunda başka sütunlardan birebir türetilebilen `teamTricode`,
+  `playerName`, `playerNameI` artık diske yazılmaz (teamId/personId + gamelog'dan gelir); sayılar küçük tiplere
+  (`int8/int16/int32`, boş olabilenler `Int16`) indirilir, düşük çeşitlilikli metin kategori, zstd seviye 3→9.
+  Bilgi kaybı yok: değer sığmıyorsa/kesirliyse sütuna dokunulmaz (test), `description` (asist/blok/çalma yalnız orada)
+  KALIR. Gerçekçi sentetik maçta ölçülen kazanç ≈ %13; eski biçimli parçalar yeni biçimle aynı dosyada birleşir.
+  Bu tek başına tam geri doldurmayı küçük volume'a SIĞDIRMAZ; gereken boyut `sync-health.pbp.disk.projection`'da.
+
+### Düzeltildi
+- `pbp.mismatch_pct` yanlış gösteriyordu: payda pbp+rotation birimleri ve `empty` maçlardı (pbp 50/50 mismatch iken %50).
+  Artık MAÇ bazlı (herhangi bir tablosu tutmayan / kutu skoruyla gerçekten doğrulanmış maç), tablo bazlısı
+  `mismatch_pct_by_table`. Doğrulanamayan (`unverified`) ve boş maçlar paydaya girmez; `verification` sayıları ayrı.
+
 ## v2.7.1 — 2026-12-12 (main'e çıktı)
 
 ### Eklendi

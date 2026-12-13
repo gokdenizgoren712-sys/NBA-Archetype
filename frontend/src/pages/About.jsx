@@ -13,6 +13,13 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.2", date: "December 2026",
+    label: "Play-by-play groundwork",
+    items: [
+      "Behind the scenes: checks and tooling for the upcoming play-by-play data (no visible changes yet)",
+    ],
+  },
+  {
     version: "v2.7.1", date: "December 2026",
     label: "Season picks and tidier prediction lists",
     items: [
