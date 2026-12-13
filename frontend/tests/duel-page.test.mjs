@@ -64,3 +64,12 @@ test("touch targets: duel buttons are at least 44px", () => {
     assert.ok(rule && /(min-height|min-width): 44px/.test(rule), `${sel} needs min 44px`);
   }
 });
+
+test("online duel: friend tab, room lobby deck picker, hooks only through the room socket", () => {
+  const page = read("pages", "daily", "CardDuel.jsx"), online = read("game", "duel", "OnlineDuel.jsx");
+  assert.match(page, /game="card-duel"/);
+  assert.match(page, /codeFromSearch/);                       // davet bağlantısı Play a friend sekmesini açar
+  assert.match(online, /deckMessage\(ids\)/); assert.match(online, /moveMessage\(mv\)/);
+  assert.doesNotMatch(online, /fetch\(|\/duel\/single/);    // online maç REST ile değil oda soketiyle
+  assert.match(read("pages", "daily", "RoomLobby.jsx"), /lobbyExtra/);
+});

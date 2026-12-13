@@ -185,3 +185,47 @@ export function resultOf(view) {
   const [a, b] = view.score;
   return { won: view.winner === view.you, diff: a - b, you: a, opp: b, seed: view.seed || null };
 }
+
+/** Bağ etiketlerini çakışmasız yerleştir: her ikilinin yayı (a→b, y, lift) üzerinde t∈{.5,.3,.7,.18,.82} noktalarını dener;
+ *  önceki etiketle yatayda <minDx ve dikeyde <minDy ise sıradaki t'ye geçer. Saf fonksiyon (ölçülen konumlardan). */
+export function labelPlacements(pairs, pos, { minDx = 56, minDy = 15, ts = [0.5, 0.3, 0.7, 0.18, 0.82] } = {}) {
+  const placed = [];
+  const out = [];
+  for (const p of pairs) {
+    const a = pos[p.a], b = pos[p.b];
+    if (!a || !b) continue;
+    const y0 = a.y + 2, lift = 9 + Math.abs(a.x - b.x) * 0.06, cx = (a.x + b.x) / 2, cy = y0 - lift;
+    const at = (t) => ({ x: (1 - t) ** 2 * a.x + 2 * (1 - t) * t * cx + t ** 2 * b.x, y: (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t ** 2 * y0 });
+    let pick = null;
+    for (const t of ts) {
+      const q = at(t);
+      if (!placed.some((o) => Math.abs(o.x - q.x) < minDx && Math.abs(o.y - q.y) < minDy)) { pick = q; break; }
+    }
+    if (!pick) { // hepsi doluysa dikey kaydır
+      const q = at(0.5); let k = 1;
+      while (placed.some((o) => Math.abs(o.x - q.x) < minDx && Math.abs(o.y - (q.y - k * minDy)) < minDy)) k++;
+      pick = { x: q.x, y: q.y - k * minDy };
+    }
+    placed.push(pick);
+    out.push({ pair: p, x: pick.x, y: pick.y, y0, cx, cy, a, b });
+  }
+  return out;
+}
+
+/** Online oda: destesini sunucuya gönderme mesajı (kart id'leri; içerik sunucuda doğrulanır). */
+export const deckMessage = (ids) => ({ t: "action", v: { type: "deck", cards: ids } });
+/** Online oda: hamle mesajı. */
+export const moveMessage = (move) => ({ t: "action", v: move });
+
+/** Online maç üst şeridi: hamle sayacı + AI rozetleri (sunucu room meta'sından). */
+export function onlineBanner(view, msLeft) {
+  const r = view?.room || {};
+  const secs = msLeft == null ? null : Math.max(0, Math.ceil(msLeft / 1000));
+  return {
+    secs: view?.phase === "done" ? null : secs,
+    mine: !!r.my_deadline,                       // sayaç benim bekleyen hamlem için mi
+    oppAi: !!r.opp_ai, youAi: !!r.you_ai,
+    oppName: r.opponent?.name || "",
+    oppOnline: r.opponent?.connected !== false,
+  };
+}

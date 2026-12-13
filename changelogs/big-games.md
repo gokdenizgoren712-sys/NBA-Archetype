@@ -90,3 +90,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   1280×850'de kaydırmasız (başlık gizli, solda sinerji + sağda log yan sütunları, ortada saha, altta yatay el şeridi; ≥1440'ta ortalı); mobilde rakip beşli ilk ekranda.
   Bağ çizgileri sunucu `pair_fit`'inden (≤3 ikili, "Fit NN"), sinerji paneline "Best pairs" listesi, yorgunluk pill'i aktif çeyrekte `fatigue_now`'dan
   (lineup fazında "sonraki çeyrek" uyarısı `fatigue`'den). AI destesi insanın oyuncularını seçmez; `/duel/strength` yanıtına `pair_fit`.
+- **Düello online 1v1 özel oda (D2, İŞ-06):** `src/arcade/duel_room.py` `CardDuelDriver` (oda oyunu `card-duel`, tam 2 oyuncu): lobide her oyuncu destesini gönderir
+  (`{"t":"action","v":{"type":"deck","cards":[12 id]}}`, sunucuda card_by_id + validate_deck; desteler maç boyunca rakipten gizli), host başlatır
+  (`match.new_match`, tohum sunucuda, taraf = katılım sırası). Hamleler `match.act`; her bekleyen hamle için 30 sn sayaç → süre dolunca orta AI o hamleyi oynar;
+  60 sn içinde dönmeyen (ya da ayrılan) oyuncunun tarafı kalıcı AI'ya geçer (`ai_controlled`). dump/load ile sunucu yeniden başlatmasına dayanıklı. Biten oda girişli
+  oyuncular için `arcade_runs` (game=`duel`, mode=`room`, tohum + hamle kaydı + iki destenin kart anlık görüntüsü; replay ile doğrulanır). `rooms.Driver`a lobi kancaları
+  (`lobby_action`, `can_start`, `lobby_view`; varsayılan davranış aynı). Ön yüz: Card Duel'de "Play a friend" sekmesi (davet bağlantısı doğrudan açar), lobide deste seçici
+  (kayıtlı deste / hazır deste / deste kurucu) + "deck ready" göstergesi, maç ekranı aynı MatchBoard (üstte hamle sayacı + "Opponent is AI-controlled" rozeti).
+  Düzeltildi: bağ "Fit NN" etiketleri artık üst üste binmez (`labelPlacements`). Testler: `tests/test_bigg_duel_room.py` (15), `frontend/tests/duel-*.test.mjs`.
