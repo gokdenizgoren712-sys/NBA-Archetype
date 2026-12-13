@@ -42,6 +42,7 @@ LEASE_MINUTES = 10
 STARTUP_DELAY_SECONDS = 5 * 60
 POLL_SECONDS = 60 * 60
 NBA_SEASON_JOB = "nba_season_build"
+CONTENT_JOB = "content_gamelog"                   # api/content_sync.py
 GLEAGUE_SEASON_JOB = "gleague_season_build"      # api/gleague_season_sync.py: aynı kilit, aynı yol verme
 NBA_SEASON_TIMEOUT_MINUTES = 45
 
@@ -116,11 +117,11 @@ def nba_season_busy() -> bool:
         pass
     with get_conn() as conn:
         row = conn.execute(
-            f"""SELECT 1 FROM rankit_sync_state WHERE job_name IN (?,?)
+            f"""SELECT 1 FROM rankit_sync_state WHERE job_name IN (?,?,?)
                 AND last_attempt IS NOT NULL
                 AND last_attempt > datetime('now','-{NBA_SEASON_TIMEOUT_MINUTES} minutes')
                 AND (last_success IS NULL OR last_success < last_attempt)""",
-            (NBA_SEASON_JOB, GLEAGUE_SEASON_JOB)).fetchone()
+            (NBA_SEASON_JOB, GLEAGUE_SEASON_JOB, CONTENT_JOB)).fetchone()
     return row is not None
 
 
