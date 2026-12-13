@@ -5,7 +5,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { SEO } from "../../hooks/useSEO";
 import {
   SUGGESTIONS, assistantNext, draftToPayload, fa, inviteUrl, isComingSoon, joinCodeFromSearch, nearLimit, quotaText, savePendingJoin,
-  importSummary, syncedText, takePendingJoin, trimHistory, unmatchedCount, updatedText, validateImage, yahooReturn,
+  connectFromSearch, importSummary, savePendingConnect, startYahooConnect, syncedText, takePendingConnect, takePendingJoin, trimHistory, unmatchedCount, updatedText, validateImage, yahooReturn,
 } from "../../lib/fantasyAssistant";
 import { SignInPrompt } from "./ui";
 
@@ -197,8 +197,11 @@ function useVisualHeight(active) {
 /** Girişsiz kullanıcı: bekleyen davet kodu varsa giriş sonrası aynı kodla geri döner (next güvenli yol, bkz. lib/safeNext). */
 function SignIn() {
   const pending = takePendingJoin();
-  return <SignInPrompt next={assistantNext(pending)}
-    text={pending ? "Sign in to join the shared league — you'll be added automatically." : "Sign in to add your league and chat with the assistant."} />;
+  const wantsYahoo = takePendingConnect();
+  return <SignInPrompt next={assistantNext(pending, wantsYahoo)}
+    text={pending ? "Sign in to join the shared league — you'll be added automatically."
+      : wantsYahoo ? "Sign in to connect your Yahoo league — we'll take you to Yahoo right after."
+      : "Sign in to add your league and chat with the assistant."} />;
 }
 
 /** Yahoo Fantasy bağlantısı (OAuth, salt okunur): sitenin giriş yöntemi değil, lig kaynağı. Ekran görüntüsü yolu yedek olarak kalır. */
@@ -344,8 +347,17 @@ export default function FantasyLeagueAssistant() {
   // Davet linki (?join=KOD): kodu sakla (girişsiz kullanıcı giriş yapıp dönebilsin), URL'den temizle
   useEffect(() => {
     const c = joinCodeFromSearch(window.location.search);
-    if (c) { savePendingJoin(c); window.history.replaceState(null, "", window.location.pathname); }
+    const y = connectFromSearch(window.location.search);
+    if (c) savePendingJoin(c);
+    if (y) savePendingConnect(true);
+    if (c || y) window.history.replaceState(null, "", window.location.pathname);
   }, []);
+  // "?connect=yahoo" (ana ekrandaki karttan, girişsizse giriş sonrası dönüşle): giriş yapılmış ve özellik açıksa otomatik Yahoo onayı
+  useEffect(() => {
+    if (!isLoggedIn || !status?.configured || !takePendingConnect()) return;
+    savePendingConnect(false);                                          // döngü olmasın: önce temizle
+    startYahooConnect().catch((x) => setErr(x.message));
+  }, [isLoggedIn, status?.configured]);
   useEffect(() => {
     if (!isLoggedIn || !status?.configured) return;
     (async () => {

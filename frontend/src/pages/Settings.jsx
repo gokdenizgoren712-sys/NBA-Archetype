@@ -5,6 +5,7 @@ import { useLang } from "../contexts/LanguageContext";
 import { SEO } from "../hooks/useSEO";
 import { Button, Field, Panel } from "../components/ui";
 import GoogleSignIn, { GOOGLE_CONFIGURED } from "../components/GoogleSignIn";
+import { fa } from "../lib/fantasyAssistant";
 import "../components/auth/auth.css";
 import "./settings.css";
 
@@ -174,6 +175,32 @@ function SecurityTab({ me, token, logout, onToken }) {
   );
 }
 
+/** Yahoo Fantasy = bağlı KAYNAK (giriş yöntemi değil): durum + Disconnect. Anahtarlar yoksa satır gizli. */
+function YahooRow() {
+  const [st, setSt] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  useEffect(() => { fa.yahooStatus().then(setSt).catch(() => setSt({ configured: false })); }, []);
+  if (!st?.configured) return null;
+  const disconnect = async () => {
+    if (!window.confirm("Disconnect Yahoo? Imported rosters stay, but they stop updating.")) return;
+    setBusy(true); setErr("");
+    try { await fa.yahooDisconnect(); setSt(await fa.yahooStatus()); } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  };
+  return (
+    <Panel pad>
+      <p className="pa-eyebrow">Connected accounts</p>
+      <Row label="Yahoo Fantasy" action={st.connected
+        ? <Button variant="outline" disabled={busy} onClick={disconnect}>{busy ? "Working…" : "Disconnect"}</Button>
+        : <Button as={Link} to="/basketball/fantasy" variant="quiet">Connect</Button>}>
+        {st.connected ? "Yahoo is connected" : "Yahoo is not connected"}
+        <small>{st.connected ? `${st.leagues?.length || 0} league${st.leagues?.length === 1 ? "" : "s"} imported · read-only access to your Fantasy leagues.` : "Bring your real league into the fantasy tools. Read-only; it isn't a sign-in method."}</small>
+      </Row>
+      {err && <p className="st-note err" role="alert">{err}</p>}
+    </Panel>
+  );
+}
+
 function ConnectionsTab({ me, token, onSaved }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -198,6 +225,7 @@ function ConnectionsTab({ me, token, onSaved }) {
         {!me.google_linked && !GOOGLE_CONFIGURED && <p className="st-note">Google sign-in isn't set up on this server (VITE_GOOGLE_CLIENT_ID), so it can't be turned back on here.</p>}
         {err && <p className="st-note err" role="alert">{err}</p>}
       </Panel>
+      <YahooRow />
       <Panel pad>
         <p className="pa-eyebrow">RankIt</p>
         <Row label="RankIt" action={<Button as={Link} to="/rankit" variant="quiet">Open RankIt</Button>}>
