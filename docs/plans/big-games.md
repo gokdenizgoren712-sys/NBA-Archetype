@@ -78,6 +78,19 @@ Kapsam dışı (karar): 2v2 Düello (sonraki sürüm); paketler yalnız koleksiy
 | İŞ-04 tarihsel rozet tahmini | G0c | — | Kuyrukta |
 | G0b maç motoru + AI | G0b | big-games (planlayıcı) | Bitti 12-12 — prototip kartlarla, maaşı eşit destelerde sınıf oranı 0.46–0.56, maç ~24 ms |
 
+## Fikirler / sonra (mevcut fazların önüne geçmez)
+
+- **"$20 Challenge" (öneri: Alp, 12-13).** Kısıtlı bütçe meydan okuması; maç motoru ve maaşlar değişmez, yalnız tavan
+  ve havuz kuralı değişir (kural değişkeni, kart değeri değil).
+  - Düello: normal tavan (110) yerine 20 birimlik "bütçe" → kart maaşı 4–30 olduğundan pratikte yalnız bench/rotation
+    kartlarıyla 5'lik mini deste (ör. 5 kart ≤ 20 + ücretsiz 7 "min" kart yerine 5 kartla 4 çeyrek, yorgunluk sert).
+    En iyi uyumu (fit + KİM) bulan kazanır; "sinerji Rotasyon'u yıldıza karşı kazandırır" ilkesinin vitrini.
+    Uygun faz: **D3** (günlük meydan okuma varyantı: herkese aynı havuz + $20, skor = sayı farkı, hamle kaydından
+    yeniden hesap). Sosyal paylaşım kartı: "$20 ile kurduğum beşli + skor".
+  - Roguelike: koşu modifikatörü "$20 front office" — başlangıç kadrosu yalnız min-maaş kartlar, maaş tavanı düşük,
+    draft/joker ile yükseliş. Uygun faz: **R3** (günlük tohumlu koşu varyantı).
+  - Denge: kendi `-m balance` ölçüsü (bot ortalama skor dağılımı; çözülemez tohum oranı ≈0).
+
 ## Açık riskler
 
 - **Tarihsel kartlarda rozet yok** → tarihsel sezonda Efsane destesi uyumlu Rotasyon'a karşı %3–27 (modern %32–51);
