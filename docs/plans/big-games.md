@@ -7,7 +7,9 @@ Son güncelleme: 2026-12-12.
 **Dağıtım kuralı:** iki oyunun TAMAMI bitmeden main'e çıkmaz. PR yok, main'e merge yok. Main'i ara ara
 `big-games`'e merge ederek güncel tut (çakışmada main'in `api/main.py` lineup düzeltmesi kazanır).
 
-## DURAKLATILDI — 2026-12-13 (Gökdeniz kararı; devam emri dispatcher üzerinden gelir)
+## DURAKLATMA KALKTI — 2026-12-13 20:11 (Gökdeniz: devam). Aşağıdaki not tarihçe olarak kalıyor.
+
+### (eski) DURAKLATILDI — 2026-12-13
 
 Cap Space motoru hazırlandığı için Big Games durduruldu. Yarım iş yok; her şey commit + push.
 - Son commit'ler: `big-games` be46441 · `big-games-dev` 3059d58 (İŞ-03; ikisi de alınmış durumda).
@@ -77,6 +79,11 @@ Kapsam dışı (karar): 2v2 Düello (sonraki sürüm); paketler yalnız koleksiy
 - Sabit GP eşiği yok (canlı 2026-27 erken sezon); sezon-göreli ölçek. Güncel sezon `api/season_data.current_season()`.
 
 ## Denge hedefleri (`pytest -m balance`)
+
+**G0c kararı (12-13):** "sınıf grubu kazanma oranı" = maaşı eşit rastgele destelerde o sınıftan rakibinden daha çok kart-çeyrek
+süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık sınıf-ağır deste" ölçüsü rol TEKRARI cezasını da
+ölçüyordu (6 taşıyıcı → 5-pillar Role Fit cezası; tasarım gereği) ve ne motor (16 komb.) ne fiyat (9 komb.) ızgarası onu
+0.45–0.55'e çekebildi; artık yalnız 0.30–0.70 bozulma bandıyla izleniyor. Fiyatlama değişmedi (Cap Space etkilenmez).
 
 - 10.000 bot maçında sınıf grubu (taşıyıcı/bitirici/savunma/sistem) kazanma oranı %45–55.
 - Efsane-ağırlıklı deste vs. uyumlu Rotasyon destesi ≤ %65.

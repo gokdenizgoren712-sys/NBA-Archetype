@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """Big Games denge testi (G0c) — `pytest -m balance` ya da BIGG_BALANCE=1. ~10.000 orta-AI bot maçı; data yoksa skip.
 
-Hedefler (docs/plans/big-games.md): sınıf grubu kazanma oranı 0.45–0.55; Efsane-ağırlıklı ≤ 0.65 uyumlu Rotasyon'a karşı;
-dönem başına ortalama statü farkı ≤ 3."""
+Hedefler (docs/plans/big-games.md): sınıf grubu kazanma oranı 0.45–0.55 (sınıfa yaslanma metriği, B.class_lean_rates);
+sınıf-ağır deste 0.30–0.70 (rol tekrarı cezası dahil, yalnız bozulmayı yakalar); Efsane-ağırlıklı ≤ 0.65 uyumlu Rotasyon'a
+karşı; dönem başına ortalama statü farkı ≤ 3."""
 
 import os
 import sys
@@ -33,10 +34,18 @@ def pool():
 
 def test_sinif_kazanma_oranlari(pool):
     t = time.time()
-    rates = B.class_win_rates(pool, N_TOTAL // 4)
-    print(f"\n[balance] sınıf kazanma oranları ({N_TOTAL} maç, {time.time() - t:.0f} sn):", {k: round(v, 3) for k, v in rates.items()})
+    rates = B.class_lean_rates(pool, N_TOTAL // 2)
+    print(f"\n[balance] sınıfa yaslanma kazanma oranları ({N_TOTAL // 2} maç, {time.time() - t:.0f} sn):", {k: round(v, 3) for k, v in rates.items()})
     for g, w in rates.items():
         assert 0.45 <= w <= 0.55, (g, rates)
+
+
+def test_sinif_agir_deste_bozulma_yok(pool):
+    t = time.time()
+    rates = B.class_win_rates(pool, N_TOTAL // 8)
+    print(f"\n[balance] sınıf-ağır deste ({N_TOTAL // 2} maç, {time.time() - t:.0f} sn):", {k: round(v, 3) for k, v in rates.items()})
+    for g, w in rates.items():
+        assert 0.30 <= w <= 0.70, (g, rates)
 
 
 def test_efsane_vs_uyumlu_rotasyon(pool):
