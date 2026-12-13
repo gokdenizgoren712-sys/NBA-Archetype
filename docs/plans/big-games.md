@@ -80,16 +80,33 @@ Kapsam dışı (karar): 2v2 Düello (sonraki sürüm); paketler yalnız koleksiy
 
 ## Fikirler / sonra (mevcut fazların önüne geçmez)
 
-- **"$20 Challenge" (öneri: Alp, 12-13).** Kısıtlı bütçe meydan okuması; maç motoru ve maaşlar değişmez, yalnız tavan
-  ve havuz kuralı değişir (kural değişkeni, kart değeri değil).
-  - Düello: 12 kartlık normal deste yerine 5 kartlık mini deste, bütçe 20 (kart maaşı 4–6 aralığındaki bench/alt
-    rotasyon kartları); aynı 5 kart 4 çeyrek oynar (yorgunluk hepsine eşit). Kural: `DECK_SIZE=5`, `SALARY_CAP=20`.
-    En iyi uyumu (fit + KİM) bulan kazanır; "sinerji Rotasyon'u yıldıza karşı kazandırır" ilkesinin vitrini.
-    Uygun faz: **D3** (günlük meydan okuma varyantı: herkese aynı havuz + $20, skor = sayı farkı, hamle kaydından
-    yeniden hesap). Sosyal paylaşım kartı: "$20 ile kurduğum beşli + skor".
-  - Roguelike: koşu modifikatörü "$20 front office" — başlangıç kadrosu yalnız min-maaş kartlar, maaş tavanı düşük,
-    draft/joker ile yükseliş. Uygun faz: **R3** (günlük tohumlu koşu varyantı).
-  - Denge: kendi `-m balance` ölçüsü (bot ortalama skor dağılımı; çözülemez tohum oranı ≈0).
+- **"$20 Challenge" → çalışma adı "Cap Space" (öneri: Alp; kullanıcı düzeltmesi 12-13).** "$20" temsili: bir BÜTÇE
+  HAVUZU var; her kart tipinden 5 fiyatlı seçenek sunulur, oyuncu her tipten birini seçip bütçeyi aşmadan en iyi
+  beşliyi kurar. Hızlı günlük oyun ("şu parayla nasıl bir beşli kurarsın"); takas kararı: yıldıza para basarsan
+  diğer slotlar ucuz kalır.
+  - **Kart tipi = pozisyon slotu (PG/SG/SF/PF/C), öneri.** Sınıf grupları dengesiz (system yalnız ~6 kart) ve beşli
+    için doğal değil; pozisyon tüm kartlarda normalize (CLAUDE.md), 5 slot = 5 kart. Arketip çeşitliliği tohumlu
+    seçimle sağlanır (aynı slotta 5 farklı primary_arch tercih edilir).
+  - **5 seçeneğin fiyatı:** `cards.SALARY_ANCHORS` bantlarından birer kart — ≈ bench (4–6), rotasyon (7–10),
+    starter (11–15), yıldız (16–22), süperstar (23–30). Fiyat = kartın kendi `salary`'si (elle yok).
+  - **Bütçe:** o günün 5 slotundaki orta (starter) seçeneklerin toplamının ~%80'i; her gün tohumlu
+    (`common.rng("capspace", day)`). Çözülebilirlik garantisi: en ucuz 5'in toplamı ≤ bütçe, ve en pahalı 5 > bütçe
+    (yoksa tohum ilerletilir). Herkes aynı 25 kartı görür.
+  - **Skor:** G0b maç motoruyla, o günün sabit "ev sahibi" beşlisine (havuzdan tohumlu, uydurma takım adlı) karşı
+    sabit 20 tohum × 4 çeyrek simülasyonunun ortalama sayı farkı → 0–100'e ölçek (gün içi teorik en iyi/en kötü
+    beşliye göre min-max, Chemistry Puzzle'daki gibi). Deterministik: aynı beşli = aynı skor; sunucu hesaplar.
+    Yan bilgi: beşlinin fit/KİM/uyum dökümü ("neden bu skor").
+  - **Günlük + paylaşım:** günde bir gönderim, liderlik tablosu (arcade_runs, mode='daily'), paylaşım kartı:
+    5 kart küçük + bütçe çubuğu + skor + "harcanan / bütçe".
+  - **Görüş — bağımsız günlük oyun olarak ÖNCE çıkmalı (Games tarafında, Chemistry/Deal yanında).**
+    Artı: Big Games kapısını (iki oyun bitmeden main yok) beklemez, haftalar önce yayınlanır; tek ekran, düşük risk;
+    kart üretici + maç motorunu gerçek trafikle erken sınar (fiyat/denge geri bildirimi Düello'ya döner); sosyal
+    paylaşım için uygun. Eksi: `cards.py` + `match.py` (+ `common` bağımlılıkları) main'e Big Games'ten önce gitmeli
+    → dispatcher'ın "parça çıkışı" istisnası gerekir (yalnız backend modülleri + testleri; Düello/Roguelike UI ve
+    uçları big-games'te kalır); denge sabitleri daha kesinleşmeden canlıya çıkar (Cap Space yalnız beşli gücü ve
+    statüleri kullandığı için Düello'nun tavan/yorgunluk ayarlarından etkilenmez). Uygun zaman: İŞ-03 denge testi
+    yeşil olduktan sonra (G0 tamam), D1 ön yüzüyle paralel bir işçi işi (~1 iş paketi).
+  - Big Games içinde kalırsa: D3'e günlük meydan okuma varyantı + R3'e "kısıtlı bütçe" koşu modifikatörü.
 
 ## Açık riskler
 
