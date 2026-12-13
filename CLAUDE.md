@@ -165,6 +165,12 @@ cd frontend && npm run dev        # frontend
 - src/pbp/ + api/pbp_sync.py : oyun olayı (playbyplayv3) + maç kaydı (leaguegamelog) + rotasyon geri doldurması;
                          Railway'de PBP_BACKFILL=1 ile açılan arka plan işçisi, çıktı volume'daki season_data/pbp/.
                          Plan: docs/plans/pbp-veri-katmani.md. CLI: python -m src.pbp.backfill --dry-run
+                         Mismatch: kural/oyuncu/ham-şema ayrıntısı sync-health.pbp.mismatch_samples'ta; veriyi YENİDEN ÇEKMEDEN
+                         tekrar doğrulama: src/pbp/revalidate.py (POST /api/admin/pbp/revalidate). mismatch_pct MAÇ bazlı.
+- api/content_studio.py + api/content_sync.py + src/content/tables.py : admin "Content Studio" (/admin/content):
+                         dün gece / geçen hafta (Pazar→Cumartesi ET) tabloları + CSV, Alp'in sosyal medya veri ihtiyacı için.
+                         Günlük maç kaydı (leaguegamelog P/T) SUNUCUDA çekilip volume'a (season_data/content/) yazılır, nba_season ile aynı
+                         kilit; her Pazar haftalık anlık görüntü. Fantasy sekmesi sözleşmesi: docs/plans/social.md. Ağ/LLM yok, testler sahte veri.
 - api/main.py          : FastAPI — /api/players, /api/gleague|ncaa|euroleague/players(+/scores,
                          +/seasons), /api/historical/*, /api/lineup-compat, /api/affinity, vb.
 - frontend/            : React/Vite — Players/GLeague/NCAAPage/EuroLeaguePage/Compare/Explore/

@@ -13,6 +13,45 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.6", date: "December 2026",
+    label: "Yahoo across Fantasy",
+    items: [
+      "Connect Yahoo straight from the Fantasy home screen or from Settings",
+      "Use your Yahoo roster in the Simulator, Trade and This week tools",
+    ],
+  },
+  {
+    version: "v2.7.5", date: "December 2026",
+    label: "Connect your Yahoo league",
+    items: [
+      "League Assistant: connect your Yahoo Fantasy league and import every team, roster and scoring setting, no screenshots needed",
+      "Your league refreshes daily, or tap Sync now",
+    ],
+  },
+  {
+    version: "v2.7.4", date: "December 2026",
+    label: "Play-by-play checks",
+    items: [
+      "Behind the scenes: play-by-play points now match the box score in older games too",
+    ],
+  },
+  {
+    version: "v2.7.3", date: "December 2026",
+    label: "A faster front door",
+    items: [
+      "The home page fits on one screen: tap anywhere on a section to enter it",
+      "Behind the scenes: weekly and nightly data tables for our social posts",
+      "Play-by-play checks now count points correctly",
+    ],
+  },
+  {
+    version: "v2.7.2", date: "December 2026",
+    label: "Play-by-play groundwork",
+    items: [
+      "Behind the scenes: checks and tooling for the upcoming play-by-play data (no visible changes yet)",
+    ],
+  },
+  {
     version: "v2.7.1", date: "December 2026",
     label: "Season picks and tidier prediction lists",
     items: [

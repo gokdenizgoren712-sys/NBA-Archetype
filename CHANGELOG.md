@@ -9,6 +9,110 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.9 — 2026-12-13
+
+Birleşen branch: `basketball`.
+
+### Düzeltildi
+- **PBP PTS v4**: kaçan atış/FT tespiti açıklamayı büyük harfe çevirip "MISS" önekine bakıyordu; "Missi 5' Driving Layup" gibi
+  'Miss…' soyadlı oyuncuların tüm puanları 0 sayılıyordu (tam geri doldurmada 143 maç). Artık yalnız büyük harfli "MISS " öneki.
+  `RULES_VERSION=4` → saklı maçlar ağsız yeniden doğrulanır. `mismatch_samples` her kural grubundan örnek gösterir (6 örnek).
+
+Ayrıntılar: `changelogs/basketball.md`.
+
+## v2.7.8 — 2026-12-13
+
+Birleşen branch: `fantasy`.
+
+### Değişti
+- **Yahoo onay bekleniyor**: Yahoo Fantasy Sports API ayrı başvuru/onay istiyor (sports.yahoo.com/developer/access); onaysız uygulamada
+  lig çağrıları 403. Kullanıcıya artık "Yahoo hasn't approved this app for Fantasy data yet. Use screenshots meanwhile." (424); onay gelince
+  kendiliğinden kalkar. `xoauth_yahoo_guid` (deprecated) yoksa bağlantı kurulur, guid ilk `users;use_login=1` yanıtından benimsenir.
+
+Ayrıntılar: `changelogs/fantasy.md`.
+
+## v2.7.7 — 2026-12-13
+
+Birleşen branch: `fantasy`.
+
+### Düzeltildi
+- **Yahoo canlı ilk deneme**: OAuth çalışıyor, lig listesi çağrısı Yahoo'dan 403 döndü. Yukarı akış hataları artık 502 yerine 424
+  (Railway ağ geçidi 502 gövdesini yutuyordu, kullanıcı "Request failed (502)" görüyordu); 403'te eyleme dönük mesaj; Yahoo çağrı
+  ve hata gövdesi logu (token yok); kısa zaman aşımı; "Try loading leagues again" düğmesi.
+
+Ayrıntılar: `changelogs/fantasy.md`.
+
+## v2.7.6 — 2026-12-13
+
+Birleşen branch: `fantasy`.
+
+### Eklendi
+- **Yahoo her yerde**: Fantasy ana ekranında Yahoo kartı (bağlan / bağlı lig + son senkron + League Assistant), Simülatör / Takas /
+  Bu hafta'da dördüncü kadro kaynağı "Yahoo roster" (`GET /api/fantasy/yahoo/roster`), girişsiz basılırsa giriş → otomatik Yahoo
+  onayı, Ayarlar → Connections'ta "Yahoo Fantasy — Disconnect". Bir Yahoo hesabı tek Primary Arch hesabına bağlanır.
+
+Ayrıntılar: `changelogs/fantasy.md`.
+
+## v2.7.5 — 2026-12-13
+
+Birleşen branch: `fantasy`.
+
+### Eklendi
+- **League Assistant: "Connect Yahoo league"** (Yahoo Fantasy Sports API, OAuth 2.0 + PKCE, `fspt-r`): mevcut hesaba bağlanan lig
+  kaynağı; lig seçimi + içe aktarma (takımlar, kadrolar, puanlama, matchup, hareketler, sahiplik %), "Sync now", günde bir otomatik
+  yenileme, bağlantıyı kesme. Token'lar şifreli. `YAHOO_CLIENT_ID`/`YAHOO_CLIENT_SECRET` yoksa kapalı. Canlıda henüz denenmedi.
+
+Ayrıntılar: `changelogs/fantasy.md`.
+
+## v2.7.4 — 2026-12-13
+
+Birleşen branch: `basketball`.
+
+### Düzeltildi
+- **PBP PTS v3**: puan yalnız olaydan türetilir (shotValue yoksa description '3PT' → 3, değilse 2; Heave 3; FT 'MISS' değilse 1),
+  skor farkı yedeği kaldırıldı. Revalidate durumu değişmeyen mismatch maçların ayrıntısını da yeniler. `RULES_VERSION=3`.
+
+Ayrıntılar: `changelogs/basketball.md`.
+
+## v2.7.3 — 2026-12-13
+
+Birleşen branch'ler: `basketball` (içinde `fantasy` ve `social`), `frontend`.
+
+### Eklendi
+- **Admin Content Studio** (`/admin/content`, yalnız admin): Last night ve Last week (Pazar→Cumartesi ET, her Pazar donmuş
+  anlık görüntü) tabloları + CSV; Fantasy sekmesi `GET /api/admin/content/fantasy-week` (+`/weeks`, Pazartesi 08:00 ET anlık
+  görüntü, 5 bölüm). Ağ/LLM yok, mevcut veriyi okur.
+- `api/content_sync.py`: günlük leaguegamelog (oyuncu+takım) çekimi volume'a; `sync-health.providers.content_gamelog`.
+- `docs/plans/social.md`: Alp'in salt-okunur veri oturumu kararı ve Content Studio kapsamı.
+
+### Düzeltildi
+- **PBP PTS kuralı**: `pointsTotal` maç toplam skoru çıktı; artık Made Shot → shotValue, FT → 1 (MISS değilse), eski
+  çekimlerde skor farkı. `RULES_VERSION=2` → saklı maçlar açılışta ağsız yeniden doğrulanır.
+
+### Değişti
+- **Ana giriş sayfası kaydırmasız**: kart çizimleri kaldırıldı, kartın tamamı tıklanır; kısa ekranda/telefonda ikincil metin gizlenir.
+
+Ayrıntılar: `changelogs/basketball.md`, `changelogs/fantasy.md`, `changelogs/social.md`, `changelogs/frontend.md`.
+
+## v2.7.2 — 2026-12-13
+
+Birleşen branch: `basketball`.
+
+### Eklendi
+- **PBP mismatch teşhisi**: her uyuşmazlık kural/oyuncu/kutu vs olay değeri/ham şema ayrıntısı taşır;
+  `sync-health.pbp.mismatch_samples` + `mismatch_rules`; yönetici `GET /api/admin/pbp/mismatches`, `/game/{id}`.
+- **Yeniden doğrulama (ağ yok)**: `POST /api/admin/pbp/revalidate`, `requeue-mismatch`; açılışta otomatik revalidate ve
+  `PBP_REQUEUE_MISMATCH=N` ile N maçı bir kez yeniden çekme (admin oturumu gerekmez).
+- `sync-health.pbp.disk.projection`: tam geri doldurma için gereken alan.
+
+### Değişti
+- PBP disk biçimi: türetilebilir sütunlar atıldı, küçük tipler, zstd 9 (≈%13 küçük, bilgi kaybı yok).
+
+### Düzeltildi
+- `pbp.mismatch_pct` maç bazlı (önceki %50 gösterimi yanlıştı).
+
+Ayrıntılar: `changelogs/basketball.md`.
+
 ## v2.7.1 — 2026-12-12
 
 Birleşen branch'ler: `games`, `basketball`.

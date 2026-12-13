@@ -2,10 +2,12 @@
 //   mock      — son bitirilen solo mock draftın tam pickleri (12 takımın kadrosu bilinir)
 //   assistant — asistanda "Mine" işaretlediğin oyuncular (yalnız senin kadron; rakipler simüle edilir)
 //   saved     — hesabındaki kayıtlı mock / asistan draftı
+//   yahoo     — Yahoo'dan içe aktarılmış gerçek takımın (League Assistant) kadrosu; format kadro boyutuna göre değere göre kırpılır
 // `body`: /season/simulate ve /trade/analyze isteklerinin ortak temeli (format, teams, slot + picks | roster).
 // Sezon içindeyken (meta.rest_of_season_from_week) `scope` (kalan sezon | tam sezon) ve isteğe bağlı `records`
 // (takım → şimdiye kadarki H2H galibiyeti) da body'ye girer; değişince ctxKey değişir, eski sonuç boşa düşer.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { fa } from "../../lib/fantasyAssistant";
 import { fz } from "./fantasyApi";
 
 const lastMockKey = (f) => `fz_lastmock_${JSON.stringify([f.apiFormat, f.t, f.s])}`;
@@ -36,6 +38,16 @@ export function useRosterSource(f, isLoggedIn) {
     const order = readJson(localStorage, assistKey(f)) || [];
     return order.filter((o) => o.mine).map((o) => o.id);
   }, [f.apiFormat, f.t, f.s]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const [yahooRes, setYahoo] = useState(null);       // {league_name, synced_at, players, dropped, short} | null
+  useEffect(() => {
+    if (!isLoggedIn) return undefined;
+    let alive = true;
+    fa.yahooStatus().then((st) => (st.connected && st.leagues?.length ? fa.yahooRoster(f.rosterSize) : null))
+      .then((r) => { if (alive) setYahoo(r?.available ? r : null); }).catch(() => alive && setYahoo(null));
+    return () => { alive = false; };
+  }, [isLoggedIn, f.rosterSize]);
+  const yahoo = isLoggedIn ? yahooRes : null;
+  const yahooOk = !!yahoo && !yahoo.short && yahoo.players.length === f.rosterSize;
   const mockOk = !!mock && mock.picks?.length === f.t * f.rosterSize;
   const assistOk = assist.length === f.rosterSize;
 
@@ -43,10 +55,11 @@ export function useRosterSource(f, isLoggedIn) {
     { k: "mock", l: "Latest mock", ok: mockOk, hint: "Finish a mock draft first" },
     { k: "assistant", l: "Assistant", ok: assistOk, hint: "Fill your roster in the assistant first" },
     { k: "saved", l: "Saved draft", ok: true },
+    ...(yahoo ? [{ k: "yahoo", l: "Yahoo roster", ok: yahooOk, hint: yahoo.short ? `Only ${yahoo.players.length} of ${f.rosterSize} Yahoo players could be matched` : "Import a Yahoo league first" }] : []),
   ];
 
   // Varsayılan kaynak: kullanılabilir ilki
-  const src = srcPick ?? (mockOk ? "mock" : assistOk ? "assistant" : isLoggedIn ? "saved" : "mock");
+  const src = srcPick ?? (yahooOk ? "yahoo" : mockOk ? "mock" : assistOk ? "assistant" : isLoggedIn ? "saved" : "mock");
 
   useEffect(() => {
     if (src !== "saved" || !isLoggedIn || saved) return;
@@ -70,15 +83,16 @@ export function useRosterSource(f, isLoggedIn) {
     let b = null;
     if (src === "mock" && mockOk) b = { format: f.apiFormat, teams: f.apiTeams, slot: f.s, picks: mock.picks };
     else if (src === "assistant" && assistOk) b = { format: f.apiFormat, teams: f.apiTeams, slot: f.s, roster: assist };
+    else if (src === "yahoo" && yahooOk) b = { format: f.apiFormat, teams: f.apiTeams, slot: f.s, roster: yahoo.players };
     else if (src === "saved" && savedBody) b = savedBody;
     if (!b || !inSeason) return b;
     return { ...b, scope, ...(recordsBody ? { records: recordsBody } : {}) };
-  }, [src, mock, assist, mockOk, assistOk, savedBody, f.apiFormat, f.apiTeams, f.s, inSeason, scope, recordsBody]);
+  }, [src, mock, assist, mockOk, assistOk, yahoo, yahooOk, savedBody, f.apiFormat, f.apiTeams, f.s, inSeason, scope, recordsBody]);
 
   // Sonuç yalnız üretildiği bağlamda geçerli: kaynak/format/slot değişince kendiliğinden boşa düşer.
   const ctxKey = JSON.stringify([src, savedId, f.apiFormat, f.t, f.s, scope, recordsBody]);
   return {
-    sources, src, setSrc, body, saved, savedId, loadSaved, ctxKey, error, isLoggedIn,
+    sources, src, setSrc, body, yahoo, saved, savedId, loadSaved, ctxKey, error, isLoggedIn,
     inSeason, restFrom, scope, setScope: setScopePick, records, setRecords, teams: f.t, slot: f.s,
   };
 }

@@ -11,6 +11,93 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.9 — 2026-12-13 (main'e çıktı)
+
+### Düzeltildi
+- **PBP PTS: soyadı "Miss…" ile başlayan oyuncular (Yves Missi) 0 puan sayılıyordu.** Kaçan atış tespiti açıklamayı `.upper()` yapıp
+  "MISS" önekine bakıyordu; "Missi 5' Layup" de eşleşiyordu. Canlıda 143 maçta (%3.7) tek oyuncu (box 6/5, olaylar 0) mismatch'in kök nedeni.
+  Artık yalnız büyük harfli "MISS " öneki (kaçan atış biçimi) sayılır. `RULES_VERSION` "4": açılışta ağsız yeniden doğrulama.
+- **`mismatch_samples` çeşitli:** her (tablo, kural) grubundan en yeni örnek önce gelir (tek kural havuzu kaplamıyor, rotation not5/min örneği de görünür);
+  sync-health 2 yerine 6 örnek gösterir. Canlıya karşı çalıştırılmadı.
+
+## v2.7.4 — 2026-12-13 (main'e çıktı)
+
+### Düzeltildi
+- **PBP PTS: skor farkı yedeği kaldırıldı (canlıda 29 maç hâlâ mismatch).** Depolanmış maçlarda `shotValue` yok ve skor sütunları
+  float/seyrek; skor farkına güvenilmez. Yeni kural yalnız olaydan türetir: atış (Made Shot ya da isFieldGoal=1 + shotResult 'Made',
+  Heave dahil) → shotValue varsa o, yoksa description'da '3PT' → 3 değilse 2 (Heave 3); Free Throw → 'MISS' ile başlamıyorsa 1.
+  Test, canlı sütun listesiyle (shotValue yok, float skorlar, teknik FT, Heave) kuruldu. `RULES_VERSION` "3": açılışta ağsız yeniden doğrulama.
+- **Revalidate, durumu değişmeyen mismatch maçların ayrıntısını/notunu artık yeniliyor.** Ayrıntı bütçesi (20) dolu olduğundan eski
+  kuralın değerleri (ör. Pritchard box 4 / events 210) sync-health'te kalıyordu; ayrıntısı zaten dolu maçlar bütçeden sayılmadan yenilenir.
+  Canlıya karşı çalıştırılmadı.
+
+## v2.7.3 — 2026-12-13 (main'e çıktı)
+
+### Eklendi
+- **Admin Content Studio (`/admin/content`, yalnız admin).** Alp'in tekrarlanan veri ihtiyaçları Claude token'ı harcamadan
+  sitedeki admin sayfasından: yalnız mevcut veriyi okur, dış istek ve LLM çağrısı yok. Admin sekmelerinde "Studio".
+  - **Last night:** son NBA oyun gününün (ET) skorları, en iyi performanslar (Hollinger oyun skoru sırası; PTS/REB/AST/STL/BLK/3PM,
+    DD/TD, sezon-yüksek işareti "SH"), kategori liderleri, dönüm noktaları; oyuncu arketip rozeti; gün seçilebilir. Tablo + CSV.
+  - **Last week (her Pazar yayın için):** Pazar→Cumartesi (ET oyun günleri; varsayılan son tamamlanmış hafta, herhangi bir
+    tarihle seçilebilir): haftanın en iyi performansları, haftalık ortalama liderleri (min maç şartı sezon-göreli: haftada en
+    çok maç oynayan takımın %60'ı), takım haftalık rekorları (W-L, net), sürprizler (haftalık oyun skoru, oyuncunun haftadan
+    ÖNCEKİ sezon ortalamasının en çok üstünde; sezon-göreli önceki-maç şartı). Tablo + CSV. Her Pazar sunucu son tamamlanmış
+    haftanın donmuş anlık görüntüsünü saklar (`season_data/content/snapshots/`); geçmiş haftalar seçilebilir, `?live=true` canlı hesaplar.
+  - **Fantasy sekmesi:** Fantasy dalının `GET /api/admin/content/fantasy-week` ucunu okur (sözleşme: `docs/plans/social.md`).
+  - Paylaşım kartı (PNG) için bileşen yeri ayrıldı (`components/admin/ShareCard.jsx`, sözleşme dosyada); sonraki tur.
+- `api/content_sync.py`: güncel sezonun oyuncu + takım maç kaydını (leaguegamelog P/T, normal sezon + playoff, 4 istek) sunucuda günde bir
+  çeker, volume'a yazar (`season_data/content/`); tur UTC 09:00'dan sonra, dosya yoksa hemen, hata → 1 saat sonra. NBA sezon işiyle AYNI kilit;
+  PBP işçisi bu turda da bekler. Sütun şeması değişirse ya da maç yoksa hiçbir dosyaya dokunmaz. Yönetici: `POST /api/admin/content/refresh`.
+  `sync-health.providers.content_gamelog`.
+- Testler: `tests/test_content_studio.py` (22; saf tablolar, sahte istemciyle iş, admin uçları), `frontend/tests/content-studio.test.mjs` (5).
+
+### Değişti
+- **Content Studio Fantasy sekmesi gerçek sözleşmeye bağlandı:** `fantasy-week` yanıtının `sections` alanı genel tabloya çevrilir (type'a göre hizalama, `note` tablo altında), hafta seçici `fantasy-week/weeks` ile dolar (tamamlandı/kayıtlı işareti). Canlıda denenmedi.
+
+### Düzeltildi
+- **PBP mutabakatında PTS kuralı (kök neden canlı veriyle bulundu).** `pointsTotal` oyuncu puanı değil, o andaki MAÇ toplam skoru
+  (scoreHome+scoreAway); eski kural oyuncu başına `max(pointsTotal)` aldığı için tüm oyuncular ≈ maç skoru çıkıyor, 50/50 maç
+  `mismatch` oluyordu (FGA ve REB zaten birebir tutuyordu). Yeni kural (`validate.event_points`): `shotValue` varsa Made Shot →
+  shotValue, Free Throw → 'MISS' ile başlamıyorsa 1; `shotValue` yoksa (eski çekimler) skor farkı yedeği. `RULES_VERSION` "2":
+  sunucu açılışta depolanmış maçları yeniden ÇEKMEDEN otomatik yeniden doğrular. Canlıya karşı çalıştırılmadı.
+
+## v2.7.2 — 2026-12-13 (main'e çıktı)
+
+### Eklendi
+- **PBP mismatch teşhisi + yeniden doğrulama.** İlk 50 maçlık canlı denemede pbp maçlarının tamamı `mismatch` çıktı
+  (rotasyon 50/50 tuttu); bulut ortamından stats.nba.com'a erişilemediği için sebep canlı veriden okunacak. Her mismatch
+  artık `detail` taşır: hangi kural (PTS/FGA/REB; rotasyonda not5/min), hangi oyuncu, kutu skoru vs olaylardan çıkan
+  değer, ham olay şeması (endpoint'in döndürdüğü sütunlar, actionType dağılımı, isFieldGoal/pointsTotal değerleri, ilk
+  olaylar, her önemli actionType'tan örnek satır). İlk 20 mismatch için sqlite'a yazılır (`store.MAX_DETAILS`).
+  `GET /api/rankit/sync-health` → `pbp.mismatch_samples` (2 örnek) ve `pbp.mismatch_rules` (kural başına kaç maç).
+  Yönetici: `GET /api/admin/pbp/mismatches`, `GET /api/admin/pbp/game/{id}` (saklı ham satırlar + kutu skoru).
+- **Yeniden doğrulama (ağ yok).** Mismatch maçların ham verisi diskte saklı; kural düzelince yeniden çekmeden
+  `POST /api/admin/pbp/revalidate[?season=&all=true&limit=]` ya da `python -m src.pbp.revalidate` durumu günceller
+  (mismatch→done / `all` ile done→mismatch). `POST /api/admin/pbp/requeue-mismatch` veri değiştiyse yeniden çekim içindir.
+  Sonuç `sync-health.pbp.revalidate`'te; geri doldurma turu koşarken reddedilir.
+- `sync-health.pbp.disk`: tablo başına bayt, maç başı bayt (`bytes_per_game_total`) ve tam geri doldurma için
+  **projeksiyon** (`projection.additional_bytes_needed`, `fits_in_free_space`, `suggested_volume_bytes`).
+- `playbyplayv3` `shotValue` sütunu da saklanır (pointsTotal şüpheli çıkarsa yedek puan türetmesi için).
+- **Açılış görevleri (admin oturumu gerekmez).** `PBP_BACKFILL=1` iken işçi her turdan önce: (1) ayrıntısı boş saklı
+  mismatch'leri BİR KEZ revalidate eder (ağ yok); (2) yeni env `PBP_REQUEUE_MISMATCH=N` (varsayılan 0) >0 ise N pbp mismatch
+  maçını BİR KEZ yeniden çekilmek üzere kuyruğa alır (limite sayılmaz, kuyruğun başına geçer). İşaretler volume'daki
+  `_auto.json`'da; restart'ta tekrar etmez, N ya da `validate.RULES_VERSION` değişince yeniden çalışır. Sonuç:
+  `sync-health.pbp.auto_revalidate` ve `sync-health.pbp.requeue {n, env_n, done_at}`. Görev hata verirse tur durmaz.
+- 23 test (`tests/test_pbp_mismatch_tools.py`).
+
+### Değişti
+- **PBP disk kullanımı** (`src/pbp/store.py`): olay tablosunda başka sütunlardan birebir türetilebilen `teamTricode`,
+  `playerName`, `playerNameI` artık diske yazılmaz (teamId/personId + gamelog'dan gelir); sayılar küçük tiplere
+  (`int8/int16/int32`, boş olabilenler `Int16`) indirilir, düşük çeşitlilikli metin kategori, zstd seviye 3→9.
+  Bilgi kaybı yok: değer sığmıyorsa/kesirliyse sütuna dokunulmaz (test), `description` (asist/blok/çalma yalnız orada)
+  KALIR. Gerçekçi sentetik maçta ölçülen kazanç ≈ %13; eski biçimli parçalar yeni biçimle aynı dosyada birleşir.
+  Bu tek başına tam geri doldurmayı küçük volume'a SIĞDIRMAZ; gereken boyut `sync-health.pbp.disk.projection`'da.
+
+### Düzeltildi
+- `pbp.mismatch_pct` yanlış gösteriyordu: payda pbp+rotation birimleri ve `empty` maçlardı (pbp 50/50 mismatch iken %50).
+  Artık MAÇ bazlı (herhangi bir tablosu tutmayan / kutu skoruyla gerçekten doğrulanmış maç), tablo bazlısı
+  `mismatch_pct_by_table`. Doğrulanamayan (`unverified`) ve boş maçlar paydaya girmez; `verification` sayıları ayrı.
+
 ## v2.7.1 — 2026-12-12 (main'e çıktı)
 
 ### Eklendi

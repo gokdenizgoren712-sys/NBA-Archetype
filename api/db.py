@@ -251,6 +251,42 @@ def init_db():
             counts             INTEGER NOT NULL DEFAULT 1,
             created_at         TEXT NOT NULL
         );
+        -- Fantasy "geçen hafta" tablosu anlık görüntüleri (admin Content Studio; her Pazartesi otomatik): api/fantasy_week.py
+        CREATE TABLE IF NOT EXISTS fantasy_week_snapshots (
+            week_label   TEXT NOT NULL,
+            season       TEXT NOT NULL,
+            payload      TEXT NOT NULL,
+            generated_at TEXT NOT NULL,
+            PRIMARY KEY (season, week_label)
+        );
+        -- Yahoo Fantasy bağlantısı (api/fantasy_yahoo.py): token'lar FERNET ile şifreli (anahtar sunucu sırrından türetilir)
+        CREATE TABLE IF NOT EXISTS yahoo_connections (
+            user_id      INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            guid         TEXT,
+            access_enc   TEXT NOT NULL,
+            refresh_enc  TEXT NOT NULL,
+            expires_at   INTEGER NOT NULL,
+            connected_at TEXT DEFAULT (datetime('now'))
+        );
+        CREATE TABLE IF NOT EXISTS yahoo_oauth_pending (
+            nonce      TEXT PRIMARY KEY,
+            user_id    INTEGER NOT NULL,
+            verifier   TEXT NOT NULL,
+            expires_at INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS yahoo_pct_owned (
+            player_id INTEGER NOT NULL,
+            day       TEXT NOT NULL,
+            pct       REAL NOT NULL,
+            PRIMARY KEY (player_id, day)
+        );
+        CREATE TABLE IF NOT EXISTS yahoo_league_data (
+            league_id  INTEGER NOT NULL REFERENCES fa_leagues(id) ON DELETE CASCADE,
+            kind       TEXT NOT NULL,
+            payload    TEXT NOT NULL,
+            fetched_at TEXT NOT NULL,
+            PRIMARY KEY (league_id, kind)
+        );
         CREATE INDEX IF NOT EXISTS ix_llm_usage_time ON llm_usage(created_at);
         CREATE INDEX IF NOT EXISTS ix_llm_usage_user ON llm_usage(user_id, kind, created_at);
 
@@ -1029,6 +1065,14 @@ def init_db():
                 conn.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {dfn}")
             except Exception:
                 pass
+        for tbl, col, dfn in [("fa_leagues", "yahoo_league_key", "TEXT"), ("fa_leagues", "yahoo_user_id", "INTEGER"),
+                              ("fa_leagues", "yahoo_synced_at", "TEXT"), ("fa_leagues", "yahoo_settings", "TEXT"), ("fa_teams", "yahoo_team_key", "TEXT")]:
+            try:
+                conn.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {dfn}")
+            except Exception:
+                pass
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_yahoo_guid ON yahoo_connections(guid) WHERE guid IS NOT NULL")
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_fa_yahoo ON fa_leagues(yahoo_user_id, yahoo_league_key) WHERE yahoo_user_id IS NOT NULL AND yahoo_league_key IS NOT NULL")
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_fa_invite ON fa_leagues(invite_code) WHERE invite_code IS NOT NULL")
         # Eski tek-kullanicili ligler: sahibi owner uyeligine, is_mine takimi my_team_id'ye. Yalniz uyeligi OLMAYAN
         # ligler icin (INSERT ... WHERE NOT EXISTS) -> tekrar calistirmada kullanicinin sonraki secimini ezmez.

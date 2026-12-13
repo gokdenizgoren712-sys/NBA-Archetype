@@ -175,3 +175,22 @@
 .ad-page .aura-rating-btn::before, .ad-page .aura-rating-btn::after { display: none; }
 .ad-page .aura-rating-btn:disabled { border: 1px solid var(--panel-border); }
 @media (max-width: 767px) { .ad-table.scroll .ad-th, .ad-table.scroll .ad-tr { min-width: 920px; } }
+
+/* ═══ Content Studio (/admin/content) ═══ */
+.cs-tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+.cs-tabs button { height: 36px; padding: 0 16px; border: 0; border-radius: 999px; font-size: 14px; font-weight: 500; cursor: pointer; background: rgba(255, 255, 255, 0.05); color: var(--text-muted); }
+.cs-tabs button:hover { color: var(--text-secondary); }
+.cs-tabs button.on { background: var(--text-primary); color: #0b0b0b; font-weight: 600; }
+.cs-toolbar { display: flex; align-items: flex-end; gap: 18px; margin-bottom: 20px; flex-wrap: wrap; }
+.cs-toolbar label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-muted); }
+.cs-toolbar select, .cs-toolbar input[type="date"] { height: 36px; padding: 0 10px; border: 0; border-radius: 8px; font-size: 14px; background: rgba(255, 255, 255, 0.06); color: var(--text-primary); color-scheme: dark; }
+.cs-block { margin-bottom: 34px; min-width: 0; }
+.cs-actions { display: inline-flex; gap: 8px; }
+.cs-table { overflow-x: auto; }
+.cs-table .ad-th, .cs-table .ad-tr { min-width: var(--min, 560px); }
+.cs-tr { min-height: 40px; padding: 6px 0; }
+.cs-table .r { text-align: right; font-variant-numeric: tabular-nums; }
+.cs-table .main { color: var(--text-primary); font-weight: 600; }
+.cs-table .ad-th span, .cs-tr span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cs-note { margin-top: 10px; }
+.cs-table .cs-tr span.tags { white-space: normal; line-height: 1.35; }

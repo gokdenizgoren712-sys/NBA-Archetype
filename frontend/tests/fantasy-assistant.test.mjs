@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { safeNextPath } from "../src/lib/safeNext.js";
 import {
   AssistantError, HISTORY_LIMIT, draftToPayload, isComingSoon, nearLimit, parseDetail, quotaText, trimHistory,
-  unmatchedCount, validateImage, joinCodeFromSearch, inviteUrl, updatedText, assistantNext,
+  unmatchedCount, validateImage, joinCodeFromSearch, inviteUrl, updatedText, assistantNext, yahooReturn, sqlUtc, syncedText, importSummary, connectFromSearch, yahooLoginPath,
 } from "../src/lib/fantasyAssistant.js";
 
 test("coming soon only when the server says configured=false", () => {
@@ -23,6 +23,10 @@ test("503 and plain errors map to readable messages", () => {
   assert.equal(parseDetail(503, "assistant not configured").code, "not_configured");
   assert.equal(parseDetail(404, "League not found").message, "League not found");
   assert.match(parseDetail(500, undefined).message, /500/);
+  const g = parseDetail(502, undefined);
+  assert.equal(g.code, "gateway");
+  assert.match(g.message, /didn't answer \(502\).*try again/);
+  assert.equal(parseDetail(502, "Yahoo sent data we couldn't read yet.").message, "Yahoo sent data we couldn't read yet.");
 });
 
 test("quota text and near-limit", () => {
@@ -91,6 +95,8 @@ test("updatedText: relative time and author", () => {
 test("assistantNext carries a valid join code and is always a safe in-site path", () => {
   assert.equal(assistantNext(""), "/basketball/fantasy/league-assistant");
   assert.equal(assistantNext("abc_DEF-123456"), "/basketball/fantasy/league-assistant?join=abc_DEF-123456");
+  assert.equal(assistantNext("", true), "/basketball/fantasy/league-assistant?connect=yahoo");
+  assert.equal(assistantNext("abc_DEF-123456", true), "/basketball/fantasy/league-assistant?join=abc_DEF-123456&connect=yahoo");
   for (const bad of ["//evil.com", "/\\evil", "http://x", "<s>", "a b", "ab"]) {
     const n = assistantNext(bad);
     assert.equal(n, "/basketball/fantasy/league-assistant", bad);
@@ -99,4 +105,40 @@ test("assistantNext carries a valid join code and is always a safe in-site path"
   assert.equal(safeNextPath(assistantNext("abc_DEF-123456")), assistantNext("abc_DEF-123456"));
   // login'e giden next açık yönlendirme olamaz
   for (const evil of ["//evil.com/league-assistant", "https://evil.com", "/\\evil.com"]) assert.equal(safeNextPath(evil), null);
+});
+
+test("yahooReturn maps callback params to readable messages", () => {
+  assert.equal(yahooReturn("?yahoo=connected").kind, "ok");
+  assert.match(yahooReturn("?yahoo=error&reason=denied").message, /didn't allow/);
+  assert.match(yahooReturn("?yahoo=error&reason=weird").message, /couldn't connect/);
+  assert.equal(yahooReturn("?join=abc"), null);
+  assert.equal(yahooReturn(""), null);
+});
+
+test("syncedText formats server UTC timestamps", () => {
+  const now = Date.parse("2026-12-10T12:00:00Z");
+  assert.equal(sqlUtc("2026-12-10 09:00:00"), "2026-12-10T09:00:00Z");
+  assert.equal(syncedText("2026-12-10 09:00:00", now), "synced 3 hours ago");
+  assert.equal(syncedText("2026-12-10 11:59:30", now), "synced just now");
+  assert.equal(syncedText("2026-12-08 12:00:00", now), "synced 2 days ago");
+  assert.equal(syncedText(null, now), "never synced");
+});
+
+test("importSummary lists unmatched players and warnings", () => {
+  const out = importSummary({ teams: 12, players: 156, unmatched: [{ name: "A B" }, { name: "C D" }], warnings: ["Custom scoring categories — valued as the standard 9-cat format."] });
+  assert.equal(out[0], "12 teams · 156 players read from Yahoo.");
+  assert.match(out[1], /2 players couldn't be matched: A B, C D/);
+  assert.match(out[2], /Custom scoring/);
+  assert.deepEqual(importSummary({ skipped: true }), ["Already up to date — synced a moment ago."]);
+  assert.deepEqual(importSummary(null), []);
+});
+
+test("yahoo return-to: login path carries a safe next that auto-starts the Yahoo consent", () => {
+  const p = yahooLoginPath();
+  assert.equal(p, "/login?next=%2Fbasketball%2Ffantasy%2Fleague-assistant%3Fconnect%3Dyahoo");
+  assert.equal(safeNextPath(decodeURIComponent(p.split("next=")[1])), "/basketball/fantasy/league-assistant?connect=yahoo");
+  assert.equal(connectFromSearch("?connect=yahoo"), true);
+  assert.equal(connectFromSearch("?connect=other"), false);
+  assert.equal(connectFromSearch(""), false);
+  assert.match(yahooReturn("?yahoo=error&reason=in_use").message, /already connected to another/);
 });

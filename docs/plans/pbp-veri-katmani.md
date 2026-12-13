@@ -145,3 +145,64 @@ Yerelde (ağ erişimi olan makine, yedek yol): `python -m src.pbp.backfill --fro
 | Hustle (E) | Yapılmadı; `--tables hustle` bilinçli olarak hata verir |
 | Volume boyutu | **Ölçülmedi.** Plan §3 tahmini (0.5–0.8 GB) ilk denemeden sonra güncellenir; `disk.volume_free_bytes` sync-health'te |
 | Türetme (kazanma olasılığı, on/off, clutch, asist ağı…) | §6; yalnız `lineup_stints` var |
+
+
+## 10. İlk canlı deneme sonucu (2026-12-12 20:35–20:44 UTC, Railway, `PBP_BACKFILL_LIMIT=50`) ve düzeltmeler
+
+Ölçülenler (dispatcher, `sync-health.pbp`):
+
+| Ölçüm | Sonuç |
+|---|---|
+| Gamelog A+B | 161/161 `done` (1 `empty`), hata yok, ≈ 30,9 MB |
+| 50 maç (2026-27) | rotation 50/50 `done` ✅; **pbp 50/50 `mismatch`** (`failed 0`, `last_error null`) |
+| Boyut | pbp+rotation ≈ 627 KB / 50 maç ≈ **12,5 KB/maç** → ~39 bin maç ≈ 0,5 GB |
+| Volume | toplam 454 MB, boş 351 MB → **tam geri doldurma sığmaz** |
+| Hız | 720 birim/saat → tahmini 106 saat |
+
+**Sonuç:** işleyen kısım rotasyon + gamelog; olay mutabakat kuralı sistematik yanlış (50/50 olduğu için tek bir kural/şema
+varsayımı: tesadüf değil). `mismatch_pct` göstergesi de yanlıştı (payda pbp+rotation birimleri + `empty`; maç bazlı olmalı).
+
+Bu turda yapılanlar (kod; **canlıda henüz çalıştırılmadı**):
+
+| Konu | Yapılan |
+|---|---|
+| Teşhis | Her mismatch için `detail`: kural, oyuncu, kutu vs olaylar, ham şema (`raw_columns`), `actionType`/`isFieldGoal`/`pointsTotal` dağılımı, ilk olaylar, tür başına örnek satır. İlk 20 maç için sqlite'ta; `sync-health.pbp.mismatch_samples`, `mismatch_rules`; yönetici `GET /api/admin/pbp/mismatches`, `/game/{id}` (ham satırlar) |
+| Ham veri | Mismatch maç da kaydedilir (`_queue` veriyi durumdan bağımsız tamponlar) → kural düzelince yeniden çekmeye gerek yok |
+| Yeniden doğrulama | `src/pbp/revalidate.py` + `POST /api/admin/pbp/revalidate` (ağ yok, parquet'i okur, sqlite durumunu günceller) |
+| Yeniden çekim | `POST /api/admin/pbp/requeue-mismatch` (yalnız VERİ yanlışsa; yeni sütun `shotValue` için de gerekir) |
+| `mismatch_pct` | Maç bazlı; `mismatch_pct_by_table`, `verification` (verified/unverified/empty ayrı) |
+| Disk | Türetilebilir sütunlar atıldı, tipler küçüldü, zstd 9: **≈ %13** (sentetik ölçüm). `disk.bytes_per_game_total` + `disk.projection` ile gerçek veride izlenir |
+
+**Disk kararı (sayılarla).** 12,5 KB/maç × ~39 bin maç ≈ 490 MB + gamelog 31 MB ≈ **0,52 GB**; sıkıştırma iyileştirmesiyle
+≈ 0,46 GB beklenir. Bunun üstüne volume'da başka veri (`season_data` ≈ 100 MB) ve birleştirme anında geçici çift kopya
+(sezon başına ≈ 10 MB) var. 454 MB'lık volume'a **sığmaz**; güvenli seçenek **volume'u ≥ 1 GB'a büyütmek**
+(`sync-health.pbp.disk.projection.suggested_volume_bytes` aynı hesabı canlı rakamla verir). Bir sonraki kazanç
+`description` sütununu atmak olur (sentetik dosyada ≈ %28) ama asist/blok/çalma bilgisi yalnız orada; bilinçli olarak YAPILMADI.
+
+**Admin oturumu olmadan akış:** Railway'e `PBP_REQUEUE_MISMATCH=3` eklenir → deploy → işçi açılışta ayrıntısız mismatch'leri
+revalidate eder, 3 pbp mismatch maçını yeniden çeker (ham sütun listesi + shotValue gelir; `sync-health.pbp.auto_revalidate`,
+`.requeue`) → `sync-health.pbp.mismatch_samples` okunur. Kural düzeltilince `validate.RULES_VERSION` artırılır; sunucu ayrıntısı
+boş mismatch'leri kendiliğinden yeniden doğrular.
+
+**Sıradaki:** release → `PBP_BACKFILL_LIMIT=50` ile yeniden çalıştırma gerekmez (50 maç diskte); doğrudan `sync-health.pbp.mismatch_samples`
+okunur, kural düzeltilir, `POST /api/admin/pbp/revalidate` ile 50 maç `done`a döner. Sonra limit artırılır.
+
+
+## 11. PTS kuralı kök nedeni (2026-12-13)
+
+İlk 50 maçta yalnız PTS kuralı kırıktı (`mismatch_rules {pbp:{PTS:50}}`); FGA/REB birebir tuttu. Neden: **§9'daki varsayım yanlıştı** —
+`pointsTotal` oyuncunun koşan puanı değil, olay anındaki maç toplam skorudur (scoreHome+scoreAway). Ham şema: skorlar string,
+puan olmayan satırlarda boş; Free Throw satırında `shotValue`=0 ve `shotResult` boş (kaçan atış yalnız `description`'da 'MISS ...').
+Düzeltme (`validate.event_points`, `RULES_VERSION="2"`): Made Shot → `shotValue`; Free Throw → description 'MISS' ile başlamıyorsa 1;
+`shotValue` sütunu yoksa skor farkı (ileri doldurulmuş toplam skorun farkı, puanı yapan satırın personId'sine). Açık: and-one/teknik
+serbest atış/goaltending kenar durumları canlı veride görülmedi; yeniden doğrulamada `mismatch_samples` izlenmeli.
+
+**Ek (2026-12-13, RULES_VERSION=3):** İlk düzeltmeden sonra canlıda 21 maç done, 29 maç PTS mismatch kaldı: bunlarda `shotValue` yok ve
+skor-farkı yedeği tutmadı (scoreHome/Away float, yalnız skor satırlarında dolu, ev/deplasman eşlemesi gerekir). Yedek kaldırıldı;
+PTS yalnız olaydan türetilir (atış: shotValue ya da description '3PT'; Heave 3; FT: 'MISS' değilse 1). Revalidate, durumu değişmeyen
+mismatch maçların ayrıntısını da yeniler (ayrıntısı dolu maçlar bütçeden sayılmaz). Hâlâ mismatch kalırsa `mismatch_samples`'taki yeni örneklere bakılır.
+
+**Ek 2 (2026-12-13, RULES_VERSION=4):** Tam geri doldurmada 143 maç yalnız PTS'te mismatch (tek oyuncu: Yves Missi, olaylarda 0). Kök neden
+id eşleşmesi DEĞİL, kaçan-atış tespitiydi: açıklama `.upper()` + 'MISS' önekiyle kontrol edildiği için "Missi …" kaçan atış sayıldı.
+Kural artık büyük harfli "MISS " önekidir. Rotation `not5`/`min` mismatch'leri (19 maç) henüz incelenmedi: `mismatch_samples` artık her kuraldan
+örnek taşıyor, yeniden doğrulamadan sonra o örneğe bakılacak.
