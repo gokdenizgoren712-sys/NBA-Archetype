@@ -95,6 +95,7 @@ class FakeYahoo:
     def __init__(self):
         self.calls, self.tokens, self.api_auth, self.fail_401_for = [], [], [], set()
         self.access = "AT1"
+        self.no_guid = False
 
     def handler(self, req: httpx.Request) -> httpx.Response:
         u = str(req.url)
@@ -102,7 +103,10 @@ class FakeYahoo:
             form = {k: v[0] for k, v in parse_qs(req.content.decode()).items()}
             self.tokens.append({**form, "basic": req.headers.get("authorization", "")[:6]})
             if form["grant_type"] == "authorization_code":
-                return httpx.Response(200, json={"access_token": "AT1", "refresh_token": "RT1", "expires_in": 3600, "xoauth_yahoo_guid": "G1"})
+                body = {"access_token": "AT1", "refresh_token": "RT1", "expires_in": 3600, "xoauth_yahoo_guid": "G1"}
+                if self.no_guid:
+                    body.pop("xoauth_yahoo_guid")                           # Yahoo belgesinde "deprecated"
+                return httpx.Response(200, json=body)
             self.access = "AT2"
             return httpx.Response(200, json={"access_token": "AT2", "expires_in": 3600})
         tok = req.headers.get("authorization", "").replace("Bearer ", "")
@@ -464,5 +468,22 @@ def test_yahoo_403_gives_actionable_message_logs_body_and_is_not_a_502(env, capl
     mod._http = lambda: httpx.Client(transport=httpx.MockTransport(handler))
     with caplog.at_level("WARNING", logger="fantasy_yahoo"):
         r = c.get("/api/fantasy/yahoo/leagues")
-    assert r.status_code == 424 and "Fantasy Sports" in r.json()["detail"] and "reconnect" in r.json()["detail"]
+    assert r.status_code == 424 and r.json()["detail"] == "Yahoo hasn't approved this app for Fantasy data yet. Use screenshots meanwhile."
     assert "status=403" in caplog.text and "not allowed to view this resource" in caplog.text and "AT1" not in caplog.text
+
+
+def test_missing_guid_is_adopted_from_first_users_response_and_keeps_one_account_rule(env):
+    c, fake, who = env
+    fake.no_guid = True
+    assert connect(c, fake)[2].headers["location"].endswith("yahoo=connected")        # guid yok → yine de bağlanır
+    with DB.get_conn() as conn:
+        assert conn.execute("SELECT guid FROM yahoo_connections WHERE user_id=9101").fetchone()[0] is None
+    assert c.get("/api/fantasy/yahoo/leagues").status_code == 200                       # ilk users yanıtı guid'i getirir (G1)
+    with DB.get_conn() as conn:
+        assert conn.execute("SELECT guid FROM yahoo_connections WHERE user_id=9101").fetchone()[0] == "G1"
+    who["id"] = 9102                                                                    # aynı Yahoo hesabı başka kullanıcıda: bağlantı geri alınır
+    connect(c, fake)
+    r = c.get("/api/fantasy/yahoo/leagues")
+    assert r.status_code == 409 and "already connected to another" in r.json()["detail"]
+    with DB.get_conn() as conn:
+        assert [x[0] for x in conn.execute("SELECT user_id FROM yahoo_connections")] == [9101]

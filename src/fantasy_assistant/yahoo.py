@@ -164,6 +164,15 @@ def _first(raw, key, default=None):
     return next(walk(raw, key), default)
 
 
+def parse_guid(raw: dict) -> str | None:
+    """users;use_login=1 yanıtındaki kullanıcı guid'i (get_token'daki xoauth_yahoo_guid "deprecated" → yedek kaynak)."""
+    for u in walk(_content(raw), "user"):
+        f = flat(u)
+        if isinstance(f, dict) and f.get("guid"):
+            return str(f["guid"])
+    return None
+
+
 def parse_settings(raw: dict) -> dict:
     """league/{key}/settings → {scoring_type, categories:[display_name], modifiers:{display_name: değer}, num_teams, current_week}.
     Liste öğeleri düzleştirmede birleşip kaybolmasın diye stat listeleri HAM ağaçtan okunur."""
