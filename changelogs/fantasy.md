@@ -12,6 +12,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.8 — 2026-12-13 (main'e çıktı)
+
 ### Düzeltildi — Yahoo 403 kök nedeni: Fantasy API erişimi ayrı onay ister + guid yedeği
 - **Kök neden (Yahoo belgesi, sports.yahoo.com/developer/access)**: Fantasy Sports API erişimi ayrı başvuru ister ("Each application is reviewed by the Yahoo Fantasy Sports team… read access only"); onaysız
   uygulamanın token'ı çalışır ama `fantasysports.yahooapis.com` 403 verir. Başvuru Gökdeniz'de; onay gelene kadar kullanıcıya dürüst mesaj: "Yahoo hasn't approved this app for Fantasy data yet. Use screenshots meanwhile."

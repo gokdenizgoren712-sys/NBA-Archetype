@@ -9,6 +9,17 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.8 — 2026-12-13
+
+Birleşen branch: `fantasy`.
+
+### Değişti
+- **Yahoo onay bekleniyor**: Yahoo Fantasy Sports API ayrı başvuru/onay istiyor (sports.yahoo.com/developer/access); onaysız uygulamada
+  lig çağrıları 403. Kullanıcıya artık "Yahoo hasn't approved this app for Fantasy data yet. Use screenshots meanwhile." (424); onay gelince
+  kendiliğinden kalkar. `xoauth_yahoo_guid` (deprecated) yoksa bağlantı kurulur, guid ilk `users;use_login=1` yanıtından benimsenir.
+
+Ayrıntılar: `changelogs/fantasy.md`.
+
 ## v2.7.7 — 2026-12-13
 
 Birleşen branch: `fantasy`.
