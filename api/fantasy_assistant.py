@@ -168,9 +168,15 @@ class LeagueBody(BaseModel):
     scoring: str = Field("9-cat", max_length=30)
 
 
+def _yahoo_out(lg: dict) -> dict | None:
+    if not lg.get("yahoo_league_key"):
+        return None
+    return {"league_key": lg["yahoo_league_key"], "synced_at": lg.get("yahoo_synced_at"), "connected": lg.get("yahoo_user_id") is not None}
+
+
 def _league_out(lg: dict) -> dict:
     return {"id": lg["id"], "name": lg["name"], "platform": lg["platform"], "scoring": lg["scoring"],
-            "role": lg["role"], "my_team_id": lg["my_team_id"]}
+            "role": lg["role"], "my_team_id": lg["my_team_id"], "yahoo": _yahoo_out(lg)}
 
 
 @router.post("/leagues")
@@ -193,9 +199,9 @@ def list_leagues(user=Depends(get_current_user)):
     _require_configured()
     with get_conn() as conn:
         rows = conn.execute(
-            "SELECT l.id,l.name,l.platform,l.scoring,m.role,m.my_team_id FROM fa_leagues l "
+            "SELECT l.id,l.name,l.platform,l.scoring,m.role,m.my_team_id,l.yahoo_league_key,l.yahoo_synced_at,l.yahoo_user_id FROM fa_leagues l "
             "JOIN fa_league_members m ON m.league_id=l.id WHERE m.user_id=? ORDER BY l.id DESC", (_uid(user),)).fetchall()
-        return {"leagues": [dict(r) for r in rows]}
+        return {"leagues": [_league_out(dict(r)) for r in rows]}
 
 
 class JoinBody(BaseModel):
@@ -444,7 +450,31 @@ def make_desk(df, lg: dict, teams: list[dict]) -> "trades.TradeDesk":
                             {t["id"]: t["name"] for t in teams}, mine["id"], _cats(lg["scoring"]))
 
 
-def build_context(df, lg: dict, teams: list[dict], ideas_fn=None) -> dict:
+def _owned_for(conn, lg: dict, df, teams: list[dict]) -> dict | None:
+    """Yahoo bağlı ligde waiver adayları için GERÇEK sahiplik (percent_owned + 7 günlük değişim); yoksa None."""
+    if not lg.get("yahoo_league_key"):
+        return None
+    from . import fantasy_yahoo
+    taken = {p["player_id"] for t in teams for p in t["players"] if p["player_id"] is not None}
+    free = [int(p) for p in df.sort_values("VALUE", ascending=False)["PLAYER_ID"].tolist() if int(p) not in taken][:30]
+    return fantasy_yahoo.owned_map(conn, free) or None
+
+
+def _add_yahoo_context(conn, lg: dict, ctx: dict) -> None:
+    if not lg.get("yahoo_league_key"):
+        return
+    from . import fantasy_yahoo
+    d = fantasy_yahoo.league_data(conn, lg["id"])
+    y = {}
+    if d.get("matchup"):
+        y["this_week_matchup"] = d["matchup"]
+    if d.get("transactions"):
+        y["recent_moves"] = [{"type": t["type"], "moves": t["moves"][:3]} for t in d["transactions"][:8]]
+    if y:
+        ctx["yahoo"] = y
+
+
+def build_context(df, lg: dict, teams: list[dict], ideas_fn=None, owned: dict | None = None) -> dict:
     """Deterministik bağlam: kadrolar + hazır trade/waiver adayları. Modele giden TEK veri bu."""
     import pandas as pd  # noqa: F401
     d = candidates._index(df)
@@ -471,7 +501,7 @@ def build_context(df, lg: dict, teams: list[dict], ideas_fn=None) -> dict:
                     "unmatched": [p["raw_name"] for p in mine["players"] if p["player_id"] not in d.index]},
         "other_teams": others,
         "trade_candidates": candidates.trade_candidates(df, rosters, mine["id"], names, ideas, cats=_cats(lg["scoring"])),
-        "waiver_candidates": candidates.waiver_ranking(df, rosters, rosters[mine["id"]]),
+        "waiver_candidates": candidates.waiver_ranking(df, rosters, rosters[mine["id"]], owned=owned),
     }
 
 
@@ -499,7 +529,8 @@ def chat(body: ChatBody, user=Depends(get_current_user)):
         _gate(conn, uid, "chat")
         df = _pool_df(lg["scoring"])
         teams = _teams(conn, body.league_id, lg["my_team_id"])
-        ctx = build_context(df, lg, teams, _ideas_fn(df, lg["scoring"]))
+        ctx = build_context(df, lg, teams, _ideas_fn(df, lg["scoring"]), owned=_owned_for(conn, lg, df, teams))
+        _add_yahoo_context(conn, lg, ctx)
         desk = make_desk(df, lg, teams)
         client = _call_llm(llm.get_client)
         calls = {"n": 0}
