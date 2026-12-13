@@ -12,6 +12,15 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.8 — 2026-12-13 (main'e çıktı)
+
+### Düzeltildi — Yahoo 403 kök nedeni: Fantasy API erişimi ayrı onay ister + guid yedeği
+- **Kök neden (Yahoo belgesi, sports.yahoo.com/developer/access)**: Fantasy Sports API erişimi ayrı başvuru ister ("Each application is reviewed by the Yahoo Fantasy Sports team… read access only"); onaysız
+  uygulamanın token'ı çalışır ama `fantasysports.yahooapis.com` 403 verir. Başvuru Gökdeniz'de; onay gelene kadar kullanıcıya dürüst mesaj: "Yahoo hasn't approved this app for Fantasy data yet. Use screenshots meanwhile."
+- **guid yedeği**: `get_token` yanıtındaki `xoauth_yahoo_guid` Yahoo belgesinde "deprecated" → yoksa bağlantı yine kurulur (guid NULL), ilk başarılı `users;use_login=1` yanıtındaki guid benimsenir; başka Primary Arch
+  hesabında bağlıysa bu bağlantı geri alınır (409 "That Yahoo account is already connected to another Primary Arch account."). Testler +1.
+- Not (belge): authorize/get_token belgesinde PKCE ve `scope` parametresi yok (izin uygulama ayarından gelir); token alımı çalıştığı için zararsız, dokunulmadı.
+
 ## v2.7.7 — 2026-12-13 (main'e çıktı)
 
 ### Düzeltildi — Yahoo canlı log: 403 + "502'yi ağ geçidi yutuyor"
