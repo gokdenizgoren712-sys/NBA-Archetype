@@ -11,6 +11,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Değişti
+- **Content Studio Fantasy sekmesi gerçek sözleşmeye bağlandı:** `fantasy-week` yanıtının `sections` alanı genel tabloya çevrilir (type'a göre hizalama, `note` tablo altında), hafta seçici `fantasy-week/weeks` ile dolar (tamamlandı/kayıtlı işareti). Canlıda denenmedi.
+
 ### Düzeltildi
 - **PBP mutabakatında PTS kuralı (kök neden canlı veriyle bulundu).** `pointsTotal` oyuncu puanı değil, o andaki MAÇ toplam skoru
   (scoreHome+scoreAway); eski kural oyuncu başına `max(pointsTotal)` aldığı için tüm oyuncular ≈ maç skoru çıkıyor, 50/50 maç

@@ -61,15 +61,16 @@ istatistikleri Content Studio'ya eklenir.
 | Her Pazar haftalık anlık görüntü (donmuş, geçmiş hafta seçilebilir) | Yazıldı | `api/content_studio.py` + `api/content_sync.py` (`season_data/content/snapshots/`) |
 | Günlük maç kaydı (güncel sezon, oyuncu+takım, normal sezon+playoff) | Yazıldı, **canlıda henüz çalışmadı** | `api/content_sync.py`; `POST /api/admin/content/refresh` |
 | Tablo + CSV | Yazıldı (CSV istemcide, Excel için BOM + formül koruması) | `ContentTable.jsx`, `lib/contentCsv.js` |
-| Fantasy sekmesi | **Arayüz hazır, uç Fantasy'de** | `GET /api/admin/content/fantasy-week?week=` (aşağıdaki sözleşme) |
+| Fantasy sekmesi | Yeni sözleşmeye bağlandı (`sections`), canlıda denenmedi | `GET /api/admin/content/fantasy-week?week=` + `/fantasy-week/weeks` (`api/fantasy_week.py`) |
 | Paylaşım kartı (PNG) | Yer ayrıldı, sonraki tur | `components/admin/ShareCard.jsx` (sözleşme dosyada) |
 | Oyuncu/takım sorgusu (#2), Predictions (#4), Maç simülasyonu (#6) | Yapılmadı | — |
 
-**Fantasy sözleşmesi** (Fantasy oturumu için): `GET /api/admin/content/fantasy-week?week=<hafta>` → yalnız admin (`require_admin`),
-`{"week": "<seçili>", "weeks": ["<seçilebilir haftalar, yeni→eski>"], "tables": [{"key": "...", "title": "...",
-"columns": [{"key": "player", "label": "Player", "align": "r"?}], "rows": [{"player": "...", ...}], "note": "..."?}]}`.
-Kolonlar yanıttan gelir, sayfada sabit Fantasy kolonu yok; `week` verilmezse en son tamamlanmış hafta (Pzt→Paz ET). Hafta anlık
-görüntüsünü saklamak Fantasy'nin işi. Uç yokken sekme "not available yet" gösterir (404 kabul edilir). CSV her tablo için otomatik.
+**Fantasy sözleşmesi** (gerçek, `api/fantasy_week.py`): `GET /api/admin/content/fantasy-week?week=YYYY-Www[&refresh=1]` (yalnız admin) →
+`{title, week, range, generated_at, completed, snapshot, scoring, start, end, sections:[{id, title, columns:[{key,label,type}], rows, note?}]}`;
+`type` = rank|text|int|num|pct (sayısal türler sağa hizalanır), `week` yoksa son tamamlanmış hafta; hatalar 422 (geçersiz etiket), 404 (hafta/log yok),
+403. `GET /api/admin/content/fantasy-week/weeks` → `{weeks:[{week,start,end,completed,snapshot}]}` seçici içindir. Section id'leri: fp_leaders,
+cat_leaders, over, under, risers, schedule. Arayüz `sections`'ı genel tabloya çevirir (`lib/fantasyTables.js`), `note` tablo altında küçük yazı.
+(Önceki tahmin `{week,weeks,tables}` idi; kaldırıldı.)
 
 **Kararlar ve varsayımlar**
 - Gün/hafta = stats.nba.com `GAME_DATE` (ET oyun günü). "Bugün" için ET, yaz saati kuralıyla hesaplanır (tzdata bağımlılığı yok).

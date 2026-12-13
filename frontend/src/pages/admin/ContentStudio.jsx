@@ -1,16 +1,17 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import AdminLayout, { authFetch, ago } from "./AdminLayout";
+import { fantasyTables } from "../../lib/fantasyTables";
 import ContentTable from "../../components/admin/ContentTable";
 import { EmptyState, ErrorState, SkeletonRows } from "../../components/states/States";
 
 // ── Admin · Content Studio ───────────────────────────────────────────────────
 // Sosyal medya için tekrarlanan veri tabloları: mevcut veriyi okur, dış istek ve model çağrısı yok.
 // Sunucu: api/content_studio.py (dün gece / geçen hafta), api/content_sync.py (günlük maç kaydı).
-// Fantasy sekmesi: GET /admin/content/fantasy-week?week=… yanıtını Fantasy dalı sağlar; yanıt biçimi diğer
-// sekmelerle aynıdır ({week, weeks, tables:[{key,title,columns,rows,note}]}) ve aynı tablo bileşeniyle çizilir.
-// Uç henüz yoksa (404) sekme "not available yet" der, sayfa bozulmaz.
-
+// Fantasy sekmesi (api/fantasy_week.py): GET /admin/content/fantasy-week?week=YYYY-Www →
+// {title, week, range, completed, snapshot, sections:[{id,title,columns:[{key,label,type}],rows,note?}]};
+// GET /admin/content/fantasy-week/weeks → {weeks:[{week,start,end,completed,snapshot}]} (seçici).
+// sections aynı tablo bileşeniyle çizilir (type → hizalama). Veri yoksa (404/503) sekme "not available yet" der.
 const TABS = [["night", "Last night"], ["week", "Last week"], ["fantasy", "Fantasy"]];
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const short = (iso) => { const [, m, d] = String(iso).split("-"); return `${MONTH[+m - 1]} ${+d}`; };
@@ -37,6 +38,7 @@ export default function ContentStudio() {
   const [date, setDate] = useState("");
   const [weekStart, setWeekStart] = useState("");
   const [fantasyWeek, setFantasyWeek] = useState("");
+  const [fWeeks, setFWeeks] = useState([]);
   const [got, setGot] = useState({ key: "", tab: "", ok: false, status: 0, data: null });
   const [msg, setMsg] = useState("");
   const [tick, setTick] = useState(0);
@@ -46,6 +48,13 @@ export default function ContentStudio() {
     getJson("/admin/content/status", token).then(r => { if (live && r.ok) setStatus(r.data); });
     return () => { live = false; };
   }, [token, tick]);
+
+  useEffect(() => {
+    if (tab !== "fantasy") return undefined;
+    let live = true;
+    getJson("/admin/content/fantasy-week/weeks", token).then(r => { if (live && r.ok) setFWeeks(r.data?.weeks || []); });
+    return () => { live = false; };
+  }, [tab, token, tick]);
 
   // Yükleniyor durumu isteğin anahtarından TÜRER (efekt içinde senkron setState yok)
   const reqKey = `${tab}|${date}|${weekStart}|${fantasyWeek}|${tick}`;
@@ -76,6 +85,7 @@ export default function ContentStudio() {
     : tab === "week" ? (data?.start ? `${data.start}` : weekStart || "latest") : (data?.week || fantasyWeek || "latest");
   const kind = { night: "Last night", week: "Last week", fantasy: "Fantasy week" }[tab];
   const job = status?.job;
+  const shown = tab === "fantasy" ? fantasyTables(data?.sections) : (data?.tables || []);
 
   const aside = (
     <>
@@ -118,12 +128,19 @@ export default function ContentStudio() {
             {data?.snapshot && <span className="ad-note">Saved snapshot from {ago(data.snapshot.created_at)}</span>}
           </>
         )}
-        {tab === "fantasy" && data?.weeks?.length > 0 && (
+        {tab === "fantasy" && fWeeks.length > 0 && (
           <label>Fantasy week
             <select value={fantasyWeek || data?.week || ""} onChange={e => setFantasyWeek(e.target.value)}>
-              {data.weeks.map(w => <option key={w} value={w}>{w}</option>)}
+              {fWeeks.map(w => (
+                <option key={w.week} value={w.week}>
+                  {w.week} · {short(w.start)} – {short(w.end)}{w.completed ? "" : " (in progress)"}{w.snapshot ? " · saved" : ""}
+                </option>
+              ))}
             </select>
           </label>
+        )}
+        {tab === "fantasy" && data?.range && (
+          <span className="ad-note">{data.range}{data.completed === false ? " · week in progress" : ""}</span>
         )}
         {data?.summary && (
           <span className="ad-note">
@@ -135,16 +152,16 @@ export default function ContentStudio() {
 
       {state.loading ? <SkeletonRows count={8} height={44} />
         : state.error ? (
-          tab === "fantasy" && state.code === 404
+          tab === "fantasy" && [404, 503].includes(state.code)
             ? <EmptyState tint="#f2efea" title="Fantasy week table is not available yet"
                 body="This tab fills in as soon as the Fantasy weekly data is published. Nothing to do on your side." />
             : <ErrorState title={state.code === 503 ? "No game log yet" : "Couldn't load this table"} body={state.error}
                 onRetry={() => setTick(t => t + 1)} />
         )
-        : !(data?.tables?.length) ? (
+        : !shown.length ? (
           <EmptyState tint="#f2efea" title="No games in this period"
             body={tab === "week" ? "Pick another week. Weeks run Sunday to Saturday (Eastern time)." : "Pick another game day."} />
-        ) : data.tables.map(t => (
+        ) : shown.map(t => (
           <ContentTable key={t.key} table={t} kind={kind} label={label}
             cardKind={t.key === "top" || t.key === "leaders" ? "top5" : undefined} />
         ))}

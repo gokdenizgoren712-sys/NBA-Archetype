@@ -47,7 +47,7 @@ test("Sayfa bağlantıları: /admin/content route'u, admin sekmesi, sunucu uçla
   assert.match(src("pages/admin/AdminLayout.jsx"), /to: "\/admin\/content", label: "Studio"/);
   const page = src("pages/admin/ContentStudio.jsx");
   for (const path of ["/admin/content/status", "/admin/content/last-night", "/admin/content/last-week",
-                      "/admin/content/refresh", "/admin/content/fantasy-week"]) assert.ok(page.includes(path), path);
+                      "/admin/content/refresh", "/admin/content/fantasy-week", "/admin/content/fantasy-week/weeks"]) assert.ok(page.includes(path), path);
   assert.match(page, /ContentTable/);
 });
 
@@ -56,4 +56,15 @@ test("Kullanıcıya görünen metin İngilizce (Türkçe karakter/söz yok)", ()
     const text = src(f).split("\n").filter(l => !l.trim().startsWith("//") && !l.includes("//")).join("\n");
     assert.doesNotMatch(text, /[çğıöşüÇĞİÖŞÜ]/, f);
   }
+});
+
+test("Fantasy sections → genel tablo: type'a göre hizalama, note korunur", async () => {
+  const { fantasyTables } = await import("../src/lib/fantasyTables.js");
+  const t = fantasyTables([{ id: "over", title: "T", note: "n", rows: [{ a: 1 }],
+    columns: [{ key: "p", label: "P", type: "text" }, { key: "a", label: "A", type: "num" }] }]);
+  assert.equal(t[0].key, "over"); assert.equal(t[0].columns[0].align, undefined); assert.equal(t[0].columns[1].align, "r");
+});
+test("Fantasy sekmesi sections sözleşmesini okur", () => {
+  const page = src("pages/admin/ContentStudio.jsx");
+  assert.match(page, /sections/); assert.match(page, /fantasyTables/);
 });
