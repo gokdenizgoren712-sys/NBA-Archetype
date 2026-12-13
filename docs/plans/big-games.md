@@ -7,6 +7,23 @@ Son güncelleme: 2026-12-12.
 **Dağıtım kuralı:** iki oyunun TAMAMI bitmeden main'e çıkmaz. PR yok, main'e merge yok. Main'i ara ara
 `big-games`'e merge ederek güncel tut (çakışmada main'in `api/main.py` lineup düzeltmesi kazanır).
 
+## DURAKLATILDI — 2026-12-13 (Gökdeniz kararı; devam emri dispatcher üzerinden gelir)
+
+Cap Space motoru hazırlandığı için Big Games durduruldu. Yarım iş yok; her şey commit + push.
+- Son commit'ler: `big-games` be46441 · `big-games-dev` 3059d58 (İŞ-03; ikisi de alınmış durumda).
+- Bitti: G0a kart üretici, G0b maç motoru + AI, D1a Düello single backend, İŞ-03 denge testi + `scripts/bigg_tune.py`,
+  Cap Space çekirdeği (`src/arcade/capspace.py`, parça çıkışı main'e: 7 dosya, e8b3cd7).
+- **Nerede kaldı (G0c kalibrasyonu):** `-m balance` KIRMIZI. 10k maç: carrier 0.39, defense 0.41 (bant 0.45–0.55),
+  finisher 0.50, system 0.54; Efsane-ağırlıklı vs Rotasyon 0.20 (≤0.65 tutuyor ama fazla düşük). 16 kombinasyonluk motor
+  ızgarası (CLASS_USAGE.carrier, DEF_W, LINEUP_W, SALARY_CAP) hiçbirinde bantı tutturamadı → sorun motor ağırlığında
+  değil FİYATLAMADA: carrier overall yüzünden pahalı, defense SAV oyunda HÜC'ten az değerli ama eşit fiyatlı. Sıradaki adım:
+  `cards.SALARY_OVR_W` ∈ {0.5, 0.25, 0} × `cards.SALARY_VAL_OFF_W` ∈ {0.5, 0.65, 0.8} taraması (betik yazıldı, koşu
+  durdurma emriyle kesildi; sonuç yok). Ardından Efsane oranını ~0.35–0.5'e çekmek için LINEUP_W/SALARY_CAP ince ayarı.
+- Kalan kuyruk: İŞ-05 Düello ön yüzü (D1b, gönderildi, başlanmadı) → İŞ-04 tarihsel rozet tahmini (gönderildi, başlanmadı)
+  → D2 → R1 → D3 → R2 → R3 → R4 → QA.
+- Bilinen flake: `tests/test_arcade_rooms.py::test_ws_lobby_to_reveal_without_early_leak` işçide zaman zaman sonsuz
+  asıldı (recv_json zaman aşımı yok); planlayıcıda 3/3 geçti, yeniden üretilemedi.
+
 ## Roller ve akış
 
 | Rol | Oturum | Dal | İş |
@@ -73,9 +90,9 @@ Kapsam dışı (karar): 2v2 Düello (sonraki sürüm); paketler yalnız koleksiy
 |---|---|---|---|
 | İŞ-01 kart üretici | G0a | 884e270 | Alındı 12-12 |
 | İŞ-02 Düello single backend (teams, duel, API) | D1a | dd205e4 | Alındı 12-12 |
-| İŞ-03 denge testi + bigg_tune + replay kart anlık görüntüsü | G0c | big-games-dev | Gönderildi 12-12 |
-| İŞ-05 Düello single ön yüzü | D1b | — | Kuyrukta |
-| İŞ-04 tarihsel rozet tahmini | G0c | — | Kuyrukta |
+| İŞ-03 denge testi + bigg_tune + replay kart anlık görüntüsü | G0c | 43dce3e | Alındı 12-13 |
+| İŞ-05 Düello single ön yüzü | D1b | — | Duraklatıldı (başlanmadı) |
+| İŞ-04 tarihsel rozet tahmini | G0c | — | Duraklatıldı (başlanmadı) |
 | G0b maç motoru + AI | G0b | big-games (planlayıcı) | Bitti 12-12 — prototip kartlarla, maaşı eşit destelerde sınıf oranı 0.46–0.56, maç ~24 ms |
 
 ## Fikirler / sonra (mevcut fazların önüne geçmez)
