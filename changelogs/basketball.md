@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.11 — 2026-12-13 (main'e çıktı)
+
 ### Düzeltildi
 - **Rotation: kaynak çift/örtüşen satır verdiğinde mutabakat (2023-24 Kas–Ara, ~19 maçın bir kısmı).** Aynı oyuncunun çakışan giriş/çıkış aralıkları
   birleştirilir (`derive.merge_overlaps`): aynı anda 6-7 kişi görünmesi ve rotasyon dakikasının kutunun ~2 katı çıkması bitmeli. Meşru veride değişiklik yok.
