@@ -16,8 +16,16 @@ Son güncelleme: 2026-12-13 · Sahibi: Alp (sosyal medya) · Plan/yayın: dispat
    - Gerekçe: Alp'in tekrarlanan sorguları (dün geceki performanslar, oyuncu/takım tabloları, fantasy yükselenler,
      tahmin merdivenleri) her seferinde Claude token'ı harcıyor. Bu sorgular hazır filtreli bir admin sayfasında
      token harcamadan, anında alınabilir. Claude oturumu yeni konsept/analiz/kurgu için kalır.
-   - Durum: kapsam aşağıda; Gökdeniz onayı + Alp önceliklendirmesi sonrası `games`/`frontend`+`basketball`
-     oturumlarına dağıtılacak. Alp'in sitede admin hesabı olmalı (`/admin/*` yalnız admin rolü).
+   - **Onaylandı (2026-12-13, Gökdeniz)** ve dağıtıldı: sayfa + basketbol tabloları `basketball` dalında (Basketball
+     oturumu), fantasy haftalık tablosu `fantasy` dalında (Fantasy oturumu, `GET /api/admin/content/fantasy-week`).
+     Alp'in sitede admin hesabı olmalı (`/admin/*` yalnız admin rolü).
+   - Gökdeniz'in eklediği haftalık tablolar:
+     - **Her Pazar — "Last week" (basketbol):** son tamamlanmış Pazar→Cumartesi (ET oyun günleri; aralık seçilebilir):
+       haftanın en iyi performansları, haftalık ortalama liderleri, takım haftalık rekorları, sezon ortalamasının en çok
+       üstüne çıkanlar. Sunucu her Pazar anlık görüntü saklar.
+     - **Her Pazartesi — Fantasy "geçen hafta":** son fantasy haftası (Pzt→Paz ET): fantasy puan liderleri, 9-cat
+       liderleri, beklentiyi aşanlar/hayal kırıklıkları, waiver yükselenleri, gelecek haftanın takvim avantajı.
+       Sunucu her Pazartesi anlık görüntü saklar.
 
 ## Content Studio — önerilen kapsam (MVP)
 
@@ -26,9 +34,10 @@ dış istek atmaz, model/LLM çağrısı yok.
 
 | # | Bölüm | İçerik | Çıktı |
 |---|---|---|---|
-| 1 | Dün gece | Maç skorları, oyun bazında en iyi performanslar (PTS/REB/AST, double-double, kariyer/sezon rekoru işareti) | Tablo + CSV |
+| 1 | Dün gece (Last night) | Maç skorları, oyun bazında en iyi performanslar (PTS/REB/AST, double-double, kariyer/sezon rekoru işareti) | Tablo + CSV |
+| 1b | Geçen hafta (Last week, Pazar) | Haftanın en iyileri, haftalık ortalama liderleri, takım haftası, sürprizler | Tablo + CSV |
 | 2 | Oyuncu / takım sorgusu | Sezon (1983+) + lig seçimi, filtre (pozisyon, arketip, takım, min maç), sıralama, karşılaştırma | Tablo + CSV |
-| 3 | Fantasy | Haftanın yükselenleri/düşenleri, waiver adayları, projeksiyon | Tablo + CSV |
+| 3 | Fantasy geçen hafta (Pazartesi) | Fantasy puan/9-cat liderleri, beklenti üstü/altı, waiver yükselenleri, gelecek hafta takvim avantajı | Tablo + CSV |
 | 4 | Predictions | MVP / All-Star / All-NBA / ödül merdivenleri ve günlük ▲/▼ | Tablo + CSV |
 | 5 | Paylaşım kartı | Seçilen satırdan markalı (Primary Arch) görsel: oyuncu kartı, ikili karşılaştırma, top-5 listesi | PNG |
 | 6 | Maç simülasyonu (sonra) | İki takım seç → sunucuda simülasyon (CPU, token değil) → kazanma %, baremler | Tablo + PNG |
