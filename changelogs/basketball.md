@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.2 — 2026-12-13 (main'e çıktı)
+
 ### Eklendi
 - **PBP mismatch teşhisi + yeniden doğrulama.** İlk 50 maçlık canlı denemede pbp maçlarının tamamı `mismatch` çıktı
   (rotasyon 50/50 tuttu); bulut ortamından stats.nba.com'a erişilemediği için sebep canlı veriden okunacak. Her mismatch
