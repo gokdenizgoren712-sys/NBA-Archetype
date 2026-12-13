@@ -137,12 +137,18 @@ def startup_tasks(store, log=lambda m: print(f"[pbp] {m}", flush=True)) -> dict:
     did: dict = {}
 
     mark = auto.get("auto_revalidate") or {}
-    if mark.get("rules_version") != ver and store.mismatches_without_detail() > 0:
+    # Kural sürümü değiştiyse (ve mismatch varsa) HER ZAMAN yeniden doğrula. Eskiden koşul "ayrıntısız mismatch var mı"ydı:
+    # ayrıntılar bir kez dolunca kural değişse bile revalidate hiç koşmuyordu (v5/v6 atlandı, 2026-12-13).
+    if mark.get("rules_version") != ver and (store.mismatch_total() > 0 or store.mismatches_without_detail() > 0):
         out = revalidate.revalidate(store, log=log)
         auto["auto_revalidate"] = {"rules_version": ver, "done_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                                    **{k: out.get(k, 0) for k in ("checked", "to_done", "to_mismatch", "to_source_missing", "unchanged", "missing_data")}}
         store.write_auto(auto)
         did["auto_revalidate"] = auto["auto_revalidate"]
+    elif mark.get("rules_version") != ver:               # mismatch yok → sürümü işle, bir sonraki açılışta tekrar bakma
+        auto["auto_revalidate"] = {"rules_version": ver, "done_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                                   "checked": 0, "note": "no mismatches"}
+        store.write_auto(auto)
 
     n = requeue_n()
     mark = auto.get("requeue") or {}
@@ -180,6 +186,13 @@ def run_once(client=None, cfg=None) -> dict | None:
             startup_tasks(store)
         except Exception as exc:                       # noqa: BLE001  (teşhis görevi turu asla durdurmasın)
             print(f"[pbp] startup tasks failed: {type(exc).__name__}: {exc}", flush=True)
+            try:                                       # sync-health'te görünsün (log'a erişim yok)
+                a = store.read_auto()
+                a["startup_error"] = {"error": f"{type(exc).__name__}: {exc}"[:300],
+                                      "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+                store.write_auto(a)
+            except Exception:                          # noqa: BLE001
+                pass
         remaining = limit_remaining(store)
         if remaining == 0:
             snap = store.read_progress() or {}
@@ -309,7 +322,8 @@ def health() -> dict:
     out["revalidate"] = _reval_last
     auto = store.read_auto()
     out["auto_revalidate"] = auto.get("auto_revalidate")
-    out["source_missing"] = store.source_missing_count()      # kaynak verisi eksik maçlar (mismatch_pct dışı)
+    if auto.get("startup_error"):
+        out["startup_error"] = auto["startup_error"]
     out["requeue"] = auto.get("requeue") or {"n": 0, "env_n": requeue_n() or None, "done_at": None}
     out["failed"] = sum(c.get("failed", 0) for c in counts.values())
     out["last_error"] = store.last_error()

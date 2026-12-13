@@ -505,6 +505,10 @@ class Store:
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
         os.replace(tmp, self.auto_path)
 
+    def mismatch_total(self) -> int:
+        with self._conn() as c:
+            return c.execute("SELECT COUNT(*) FROM pbp_backfill WHERE status='mismatch' AND tbl IN ('pbp','rotation')").fetchone()[0]
+
     def mismatches_without_detail(self) -> int:
         with self._conn() as c:
             return c.execute("""SELECT COUNT(*) FROM pbp_backfill WHERE status='mismatch' AND detail=''
