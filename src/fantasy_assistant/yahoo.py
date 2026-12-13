@@ -298,3 +298,14 @@ def parse_transactions(raw: dict, limit: int = 15) -> list[dict]:
 def current_nba_season_year(season: str = "2026-27") -> str:
     """Yahoo NBA sezonu = sezonun BAŞLANGIÇ yılı ('2026-27' → '2026')."""
     return season[:4]
+
+
+def shape_hint(node, depth: int = 5, width: int = 6):
+    """Yanıtın YALNIZ anahtar yapısı (değerler yok) — ayrıştırma başarısız olunca loga yazılır; Yahoo şekli belgeden farklıysa canlıda teşhis için."""
+    if depth <= 0:
+        return "…"
+    if isinstance(node, dict):
+        return {str(k): shape_hint(v, depth - 1, width) for k, v in list(node.items())[:width]}
+    if isinstance(node, list):
+        return [shape_hint(v, depth - 1, width) for v in node[:3]] + (["…"] if len(node) > 3 else [])
+    return type(node).__name__

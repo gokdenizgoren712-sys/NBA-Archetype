@@ -23,6 +23,10 @@ test("503 and plain errors map to readable messages", () => {
   assert.equal(parseDetail(503, "assistant not configured").code, "not_configured");
   assert.equal(parseDetail(404, "League not found").message, "League not found");
   assert.match(parseDetail(500, undefined).message, /500/);
+  const g = parseDetail(502, undefined);
+  assert.equal(g.code, "gateway");
+  assert.match(g.message, /didn't answer \(502\).*try again/);
+  assert.equal(parseDetail(502, "Yahoo sent data we couldn't read yet.").message, "Yahoo sent data we couldn't read yet.");
 });
 
 test("quota text and near-limit", () => {

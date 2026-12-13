@@ -12,6 +12,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Düzeltildi/Eklendi — Yahoo canlı ilk deneme: 502 teşhisi
+- Canlıda "Yahoo is connected" + lig listesi "Request failed (502)" (gövdesiz 502 = ağ geçidinden; uygulamamızın kendi hataları JSON `detail` taşır). Kök neden LOGSUZ doğrulanamadı; olası: deploy/yeniden başlatma
+  penceresi ya da Yahoo yanıt şeklinin belgeden farklı olması. Önlem: (1) her Yahoo çağrısı `yahoo api status=… path=… ms=…` loglanır (token/kod yok); (2) ayrıştırma hatası artık JSON 502
+  ("Yahoo sent data we couldn't read yet…") döner ve loga yanıtın YALNIZ anahtar yapısı yazılır (`yahoo … not understood: … shape={…}` — değer yok) → canlıda şekil farkı tek bakışta görülür; (3) httpx zaman aşımı 15 sn
+  (bağlanma 5 sn); (4) istemci gövdesiz 502/503/504'te "The server didn't answer … try again in a minute" der; League Assistant'ta "Try loading leagues again" düğmesi. Testler: pytest +2, node güncel.
+
 ## v2.7.6 — 2026-12-13 (main'e çıktı)
 
 ### Eklendi — Yahoo kapsam eki (ana ekran kartı, dördüncü roster kaynağı, return-to, Ayarlar)

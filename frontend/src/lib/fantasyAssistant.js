@@ -15,6 +15,8 @@ export function parseDetail(status, detail) {
   if (detail && typeof detail === "object" && typeof detail.message === "string") return new AssistantError(status, detail.message, detail.code);
   if (status === 503) return new AssistantError(status, "The assistant isn't available yet.", "not_configured");
   if (typeof detail === "string" && detail) return new AssistantError(status, detail);
+  // Gövdesiz / JSON olmayan 502-504: yanıt uygulamadan değil ağ geçidinden (deploy sırasında ya da süreç yeniden başlarken) gelir
+  if (status === 502 || status === 503 || status === 504) return new AssistantError(status, `The server didn't answer (${status}). It may be restarting — try again in a minute.`, "gateway");
   return new AssistantError(status, `Request failed (${status})`);
 }
 
