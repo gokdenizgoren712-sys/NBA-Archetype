@@ -254,3 +254,23 @@ def test_depo_temizlik_tavan_ve_hiz_siniri(pool):
     s.create(deck, ai, "easy", None, SEASON)       # boştakiler temizlendi
     assert a not in s.m
     assert [s.limited("k", "create") for _ in range(D.CREATE_BURST + 1)][-1] is True
+
+
+def test_strength_endpoint_ve_salary_cap(api, pool):
+    c, _ = api
+    ids = _human_deck(pool)
+    r = c.post("/api/arcade/duel/strength", json={"card_ids": ids}).json()
+    assert len(r["lineup"]) == 5 and set(r["lineup"]) <= set(ids) and r["salary_cap"] == M.SALARY_CAP
+    assert {"power", "affinity", "chem", "mult", "pillars"} <= set(r["strength"])
+    five = c.post("/api/arcade/duel/strength", json={"card_ids": r["lineup"]}).json()
+    assert five["strength"]["mult"] == r["strength"]["mult"]
+    assert c.post("/api/arcade/duel/strength", json={"card_ids": ids[:3]}).json()["strength"] is None
+    assert c.post("/api/arcade/duel/strength", json={"card_ids": ["1:2020-21"] * 5}).status_code == 404
+    assert c.post("/api/arcade/duel/single", json={"deck": ids, "level": "easy"}).json()["salary_cap"] == M.SALARY_CAP
+
+
+def test_seasons_endpoint(api, monkeypatch):
+    c, _ = api
+    monkeypatch.setattr(C, "seasons_available", lambda: ["2020-21", "2019-20"])
+    r = c.get("/api/arcade/duel/seasons").json()
+    assert r["seasons"] == ["2020-21", "2019-20"] and r["current"] == SEASON and r["salary_cap"] == M.SALARY_CAP

@@ -57,6 +57,14 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - **Denge testi + ızgara aracı (G0c, İŞ-03):** `src/arcade/balance.py` (sınıf-ağır / Efsane-ağırlıklı / uyumlu Rotasyon deste üreticileri + orta-AI bot koşucusu),
   `tests/test_bigg_balance.py` (`-m balance`: sınıf grubu 0.45–0.55, Efsane ≤0.65, dönem statü farkı ≤3; `BIGG_BALANCE_N` ile N ayarlanır),
   `scripts/bigg_tune.py` (match.py sabitlerini ızgara olarak dener, çok işlemli, tablo çıktısı; sabitleri değiştirmez).
+- **Düello single ön yüzü (D1b, İŞ-05):** `/basketball/game/duel` (nav: Card Duel + ikon, breadcrumb, Sidebar+MobileDrawer). Deste kurucu
+  (sezon/sınıf/nadirlik/arama filtresi, maaş çubuğu — tavan sunucudan, 12 slot, sınıf dağılımı, en iyi beşli önizlemesi, 5 hazır deste,
+  zorluk, deste localStorage'da), maç sahası (lineup + 4 taktik, eşleşme: masaüstü sürükle-bırak + dokun-seç, Gravity kilidi, yorgunluk/faul
+  göstergesi, log paneli, sinerji paneli), çeyrek sonu (MVP lg kart) ve maç sonu (MVP, skor, tohum, Play again / Edit deck). Mobil ≤640px:
+  rakip üstte, kendi beşlin tek sıra (5 kart, yatay kaydırma yok), el alttan çekmece, hedefler ≥44px. Kart = `PlayerCard` + geriye uyumlu
+  `game` prop'u (OFF/DEF/CHEM, nadirlik çerçevesi, ≤2 rozet +N, maaş). `prefers-reduced-motion` desteklenir. i18n en/tr `duel_*`.
+  API: `GET /api/arcade/duel/seasons`, `POST /api/arcade/duel/strength`, single yanıtlarında `salary_cap`. Testler: `frontend/tests/duel-model.test.mjs`,
+  `duel-page.test.mjs`, `tests/test_bigg_duel.py`.
 - **G0c denge testi yeşil:** ana sınıf metriği "sınıfa yaslanma" (`balance.class_lean_rates`: rakibinden o sınıftan daha çok
   kart-çeyrek süren tarafın kazanma oranı) — 2000 maçta 0.49/0.54/0.50/0.53. Sınıf-ağır deste ölçüsü rol tekrarı cezasını
   içerdiği için 0.30–0.70 bozulma bandına alındı. Motor/fiyat sabitleri değişmedi.

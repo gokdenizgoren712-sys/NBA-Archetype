@@ -91,6 +91,15 @@ def best_five_power(deck: list, k: int = 8) -> float:
     return best
 
 
+def best_five(deck: list, k: int = 8) -> list:
+    """Destenin (üst-k karttan) en iyi beşlisi — `best_five_power` ile aynı ölçüt; deste kurucu önizlemesi için."""
+    top = sorted(deck, key=lambda c: -card_value(c))[:k]
+    if len(top) <= M.LINEUP_SIZE:
+        return top
+    return list(max(combinations(top, M.LINEUP_SIZE),
+                    key=lambda combo: M.lineup_strength(list(combo))["mult"] * sum(card_value(c) for c in combo)))
+
+
 def _random_valid(pool: list, r, cap: int) -> Optional[list]:
     order = pool[:]
     r.shuffle(order)

@@ -1,0 +1,106 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  toCardProps, salaryBar, canAdd, deckProblems, classMix, filterCards, parseSavedDeck, logLine, nameMap, fatigueLabel,
+  selectReducer, initialSelect, canSubmit, openAttackers, openDefenders, isLocked, stageOf, resultOf, lastQuarter,
+} from "../src/game/duel/duelModel.js";
+
+const card = (i, o = {}) => ({ id: `${i}:2025-26`, player_id: i, name: `P${i}`, season: "2025-26", team: "XXX", position: "PG", primary_arch: "Hub",
+  class_group: "carrier", rarity: "starter", off: 80, dfn: 70, chem: 60, salary: 10, badges: [], ...o });
+
+test("card props: no team abbreviation, game stats + rarity, no rating", () => {
+  const { player, game } = toCardProps(card(1, { rarity: "legend", badges: [{ name: "Gravity", power: 90 }] }));
+  assert.equal(player.PLAYER_NAME, "P1"); assert.equal(player.TEAM_ABBREVIATION, undefined); assert.equal(player.overall_score, undefined);
+  assert.deepEqual([game.off, game.dfn, game.chem, game.rarity, game.salary], [80, 70, 60, "legend", 10]);
+});
+
+test("salary bar reads the cap from the server value and flags overspend", () => {
+  const cs = [card(1, { salary: 30 }), card(2, { salary: 25 })];
+  assert.deepEqual(salaryBar(cs, 110), { spent: 55, cap: 110, left: 55, pct: 50, over: false });
+  assert.equal(salaryBar(cs, 50).over, true); assert.equal(salaryBar([], 0).pct, 0);
+});
+
+test("canAdd: full, duplicate, same player, over cap with reserve for the empty slots", () => {
+  const deck = [card(1, { salary: 30 })];
+  assert.equal(canAdd(deck, card(2, { salary: 10 }), 110, 4), null);
+  assert.equal(canAdd(deck, card(1, {}), 110, 4), "dup");
+  assert.equal(canAdd(deck, card(9, { id: "9:2024-25", player_id: 1 }), 110, 4), "same_player");
+  assert.equal(canAdd(deck, card(3, { salary: 41 }), 110, 4), "over_cap"); // 30+41+10*4 = 111 > 110
+  assert.equal(canAdd(Array.from({ length: 12 }, (_, i) => card(i)), card(99), 999), "full");
+});
+
+test("deck problems and class mix", () => {
+  const ok = Array.from({ length: 12 }, (_, i) => card(i, { class_group: ["carrier", "finisher", "defense", "system"][i % 4] }));
+  assert.deepEqual(deckProblems(ok, 200), []);
+  assert.deepEqual(classMix(ok), { carrier: 3, finisher: 3, defense: 3, system: 3 });
+  assert.deepEqual(deckProblems(ok.slice(0, 5), 200), ["size"]);
+  assert.ok(deckProblems(ok, 50).includes("over_cap"));
+});
+
+test("filter: group, rarity, accent-insensitive search", () => {
+  const cs = [card(1, { name: "Nikola Jokić", class_group: "system" }), card(2, { name: "Luka Dončić", rarity: "star" }), card(3)];
+  assert.equal(filterCards(cs, { q: "jokic" }).length, 1);
+  assert.equal(filterCards(cs, { q: "doncic", rarity: "star" }).length, 1);
+  assert.equal(filterCards(cs, { group: "system" })[0].id, "1:2025-26");
+  assert.equal(filterCards(cs, {}).length, 3);
+});
+
+test("saved deck parsing survives corrupt storage", () => {
+  assert.equal(parseSavedDeck("{oops"), null); assert.equal(parseSavedDeck(null), null);
+  assert.deepEqual(parseSavedDeck(JSON.stringify({ ids: ["a:1"], level: "nope" })), { ids: ["a:1"], level: "medium", season: null });
+  assert.equal(parseSavedDeck(JSON.stringify({ ids: [1, 2] })), null);
+});
+
+test("log lines use card names; misses and unassisted shots", () => {
+  const n = { a: "Hub Guy", b: "Spacer Guy", c: "Stopper" };
+  assert.equal(logLine({ side: 0, shooter: "b", passer: "a", pts: 3, three: true, defender: "c" }, n), "Hub Guy → Spacer Guy, three, +3");
+  assert.equal(logLine({ side: 1, shooter: "b", passer: null, pts: 2, three: false, defender: "c" }, n), "↘ Spacer Guy, jumper, +2");
+  assert.match(logLine({ side: 0, shooter: "b", pts: 0, three: true, defender: "c" }, n), /Spacer Guy misses a three \(Stopper defends\)/);
+  assert.deepEqual(nameMap({ deck: [{ id: "x", name: "X" }], opp_revealed: [{ id: "y", name: "Y" }] }), { x: "X", y: "Y" });
+  assert.equal(fatigueLabel(0.9), "-10%"); assert.equal(fatigueLabel(1), null);
+});
+
+const lineupView = (o = {}) => ({ phase: "lineup", you: 0, available: ["a", "b", "c", "d", "e", "f"], submitted: false, ...o });
+
+test("lineup selection: toggle up to 5 available cards, tactic, then submit", () => {
+  let s = initialSelect();
+  const step = (a, v = lineupView()) => { const r = selectReducer(s, a, v); s = r.state; return r.move; };
+  for (const id of ["a", "b", "c", "d", "e"]) step({ type: "toggle", id });
+  step({ type: "toggle", id: "f" });           // 6th ignored
+  assert.deepEqual(s.picked, ["a", "b", "c", "d", "e"]);
+  assert.equal(step({ type: "submit" }), null); // no tactic yet
+  step({ type: "tactic", tactic: "bogus" }); assert.equal(s.tactic, null);
+  step({ type: "tactic", tactic: "zone" });
+  assert.deepEqual(step({ type: "submit" }), { type: "lineup", lineup: ["a", "b", "c", "d", "e"], tactic: "zone" });
+  step({ type: "toggle", id: "a" }); assert.equal(s.picked.length, 4);
+  step({ type: "toggle", id: "zzz" }); assert.equal(s.picked.length, 4);              // unavailable (benched) card
+  assert.equal(canSubmit(s, lineupView({ submitted: true })), false);
+  assert.deepEqual(selectReducer(s, { type: "toggle", id: "a" }, lineupView({ submitted: true })).state, s);
+});
+
+const mView = (o = {}) => ({ phase: "matchup", you: 0, lineup: ["d1", "d2", "d3"], opp_lineup: ["a1", "a2", "a3"],
+  matchup: { your_turn: true, pairs: [{ a1: "d1" }, {}], locked: [[0, "a1"]] }, ...o });
+
+test("matchup tap-select: own defender then target; drop makes the same move; locks and used cards are respected", () => {
+  const v = mView();
+  assert.deepEqual(openAttackers(v), ["a2", "a3"]); assert.deepEqual(openDefenders(v), ["d2", "d3"]);
+  assert.equal(isLocked(v, "a1"), true); assert.equal(isLocked(v, "a2"), false);
+  let r = selectReducer(initialSelect(), { type: "pickDefender", id: "d1" }, v);   // already used → ignored
+  assert.equal(r.state.sel, null);
+  r = selectReducer(r.state, { type: "pickDefender", id: "d2" }, v); assert.equal(r.state.sel, "d2");
+  assert.equal(selectReducer(r.state, { type: "pickAttacker", id: "a1" }, v).move, null);   // a1 locked/assigned
+  const done = selectReducer(r.state, { type: "pickAttacker", id: "a3" }, v);
+  assert.deepEqual(done.move, { type: "assign", defender: "d2", attacker: "a3" }); assert.equal(done.state.sel, null);
+  assert.deepEqual(selectReducer(initialSelect(), { type: "drop", defender: "d3", attacker: "a2" }, v).move, { type: "assign", defender: "d3", attacker: "a2" });
+  assert.equal(selectReducer(initialSelect(), { type: "drop", defender: "d3", attacker: "a1" }, v).move, null);
+  const theirs = mView({ matchup: { your_turn: false, pairs: [{}, {}], locked: [] } });
+  assert.equal(selectReducer(initialSelect(), { type: "pickDefender", id: "d2" }, theirs).state.sel, null);
+});
+
+test("stage and result", () => {
+  assert.equal(stageOf(lineupView()), "lineup"); assert.equal(stageOf(lineupView({ submitted: true })), "waiting");
+  assert.equal(stageOf(mView()), "matchup"); assert.equal(stageOf({ phase: "done" }), "done"); assert.equal(stageOf(null), "none");
+  assert.deepEqual(resultOf({ phase: "done", you: 0, winner: 0, score: [100, 90], seed: "abc" }), { won: true, diff: 10, you: 100, opp: 90, seed: "abc" });
+  assert.equal(resultOf({ phase: "lineup" }), null);
+  assert.equal(lastQuarter({ quarters: [{ q: 1 }, { q: 2 }] }).q, 2); assert.equal(lastQuarter({}), null);
+});
