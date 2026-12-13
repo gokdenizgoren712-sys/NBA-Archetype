@@ -176,7 +176,8 @@ def _get(conn, uid: int, path: str) -> dict:
             # Yahoo'nun hata gövdesi (genel açıklama; token/kod içermez) — canlıda 403/400 nedenini görmek için ilk 300 karakter
             log.warning("yahoo api status=%s path=%s body=%s", r.status_code, stem, " ".join(r.text.split())[:300])
             if r.status_code == 403:
-                raise Y.YahooError("Yahoo refused access (403). In the Yahoo Developer app, make sure Fantasy Sports → Read is enabled, then disconnect and reconnect.", 403)
+                # Fantasy Sports API erişimi Yahoo'da ayrı başvuru/onay ister (sports.yahoo.com/developer/access); onaysız uygulamada token çalışır ama API 403 verir
+                raise Y.YahooError("Yahoo hasn't approved this app for Fantasy data yet. Use screenshots meanwhile.", 403)
             raise Y.YahooError(f"Yahoo returned an error ({r.status_code}).", r.status_code)
         try:
             return r.json()
@@ -192,7 +193,7 @@ def _wrap(fn, raw=None):
     except Y.YahooError as e:
         # 401 ASLA aynen dönmez (istemci 401'de siteden çıkış yapar) → 409. 502/503/504 de DÖNMEZ: Railway ağ geçidi uygulamanın 502'sini kendi sayfasıyla
         # değiştiriyor (JSON mesaj kayboluyor, istemci "Request failed (502)" görüyor) → yukarı akış hataları 424
-        raise HTTPException(409 if e.status == 401 else 429 if e.status == 429 else 424, str(e))
+        raise HTTPException(409 if e.status in (401, 409) else 429 if e.status == 429 else 424, str(e))
     except HTTPException:
         raise
     except Exception as e:  # noqa: BLE001
@@ -269,6 +270,23 @@ def disconnect(user=Depends(get_current_user)):
 
 # ── Ligler ──────────────────────────────────────────────────────────────────
 
+def _adopt_guid(conn, uid: int, raw: dict) -> None:
+    """get_token'daki xoauth_yahoo_guid "deprecated": yoksa ilk başarılı users;use_login=1 yanıtındaki guid benimsenir. Başka hesapta bağlıysa
+    bu bağlantı geri alınır (bir Yahoo hesabı = tek Primary Arch hesabı)."""
+    row = conn.execute("SELECT guid FROM yahoo_connections WHERE user_id=?", (uid,)).fetchone()
+    if not row or row["guid"]:
+        return
+    guid = Y.parse_guid(raw)
+    if not guid:
+        return
+    if conn.execute("SELECT 1 FROM yahoo_connections WHERE guid=? AND user_id<>?", (guid, uid)).fetchone():
+        conn.execute("DELETE FROM yahoo_connections WHERE user_id=?", (uid,))
+        conn.commit()
+        raise Y.YahooError("That Yahoo account is already connected to another Primary Arch account.", 409)
+    conn.execute("UPDATE yahoo_connections SET guid=? WHERE user_id=?", (guid, uid))
+    conn.commit()
+
+
 @router.get("/leagues")
 def my_leagues(user=Depends(get_current_user)):
     _require()
@@ -276,6 +294,7 @@ def my_leagues(user=Depends(get_current_user)):
     year = Y.current_nba_season_year(SEASON)
     with get_conn() as conn:
         raw = _wrap(lambda: _get(conn, uid, f"users;use_login=1/games;game_codes=nba;seasons={year}/leagues"))
+        _wrap(lambda: _adopt_guid(conn, uid, raw))
         leagues = _wrap(lambda: Y.parse_leagues(raw), raw)
         linked = {r["yahoo_league_key"]: r["id"] for r in conn.execute("SELECT id, yahoo_league_key FROM fa_leagues WHERE yahoo_user_id=?", (uid,))}
     return {"leagues": [{**lg, "linked_league_id": linked.get(lg["league_key"])} for lg in leagues]}
@@ -451,8 +470,12 @@ def sync_league(conn, uid: int, league_key: str, fa_league_id: int | None, force
 
 def _league_names(conn, uid: int) -> list[dict]:
     try:
-        return Y.parse_leagues(_get(conn, uid, f"users;use_login=1/games;game_codes=nba;seasons={Y.current_nba_season_year(SEASON)}/leagues"))
-    except Y.YahooError:
+        raw = _get(conn, uid, f"users;use_login=1/games;game_codes=nba;seasons={Y.current_nba_season_year(SEASON)}/leagues")
+        _adopt_guid(conn, uid, raw)
+        return Y.parse_leagues(raw)
+    except Y.YahooError as e:
+        if e.status == 409:
+            raise
         return []
 
 
