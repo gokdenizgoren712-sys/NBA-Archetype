@@ -149,7 +149,7 @@ def class_win_rates(pool, n_per_group, seed="bal", groups=GROUPS):
     return out
 
 
-def class_lean_rates(pool, n, seed="bal"):
+def class_lean_rates(pool, n, seed="bal", with_counts=False):
     """ANA sınıf metriği (G0c kararı, 12-13): maaşı eşit rastgele destelerle n orta-AI maçı; her sınıf için
     "o sınıftan rakibinden DAHA ÇOK kart-çeyrek sahaya süren taraf kazandı mı" oranı. Sınıfa yaslanmanın tek başına
     avantaj/dezavantaj olmadığını ölçer. (Sınıf-ağır deste metriği `class_win_rates` ayrıca rol TEKRARI cezasını da
@@ -170,7 +170,8 @@ def class_lean_rates(pool, n, seed="bal"):
             if d:
                 k[g] += 1
                 w[g] += st["winner"] == (0 if d > 0 else 1)
-    return {g: (w[g] / k[g] if k[g] else 0.5) for g in GROUPS}
+    rates = {g: (w[g] / k[g] if k[g] else 0.5) for g in GROUPS}
+    return (rates, k) if with_counts else rates
 
 
 def legend_vs_rotation(pool, n, seed="bal", return_wins=False):

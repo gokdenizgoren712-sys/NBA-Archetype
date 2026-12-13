@@ -159,6 +159,19 @@ def lineup_strength(cards: list) -> dict:
             "pillars": pillars}
 
 
+def pair_fit(cards: list, top: int = 3) -> list:
+    """Beşlideki en uyumlu `top` ikili: [{a, b, affinity}] (öncül AFFINITY_MATRIX; ön yüz bağ çizgisi için, ≤3).
+    Değer matristen gelir; ön yüz yüzde uydurmaz, affinity'yi gösterir."""
+    out = []
+    for i in range(len(cards)):
+        for j in range(i + 1, len(cards)):
+            a, b = cards[i], cards[j]
+            out.append({"a": a["id"], "b": b["id"],
+                        "affinity": round(_AFF._d.get((a.get("primary_arch"), b.get("primary_arch")), 0.65), 3)})
+    out.sort(key=lambda x: -x["affinity"])
+    return out[:top]
+
+
 def _lineup_chem(cards: list) -> float:
     """Ortalama KİM; Playmaking rozeti sağ/sol komşuya +5·güç KİM verir (beşli sırası = saha sırası)."""
     chem = [float(c.get("chem", 50)) for c in cards]
@@ -504,6 +517,9 @@ def view(state: dict, side: int) -> dict:
         "available": available(state, side),
         "fatigue": {cid: round(fatigue_mult(state, side, cid) * (1 - FATIGUE_STEP)
                                if cid in me["lineup"] else 1.0, 3) for cid in me["order"]},
+        # fatigue = bu kart BİR SONRAKİ çeyrek de oynarsa çarpanı; fatigue_now = sahadaki beşlinin şu anki çarpanı
+        "fatigue_now": {cid: round(fatigue_mult(state, side, cid), 3) for cid in me["lineup"]},
+        "pair_fit": pair_fit([me["deck"][cid] for cid in me["lineup"]]),
         "fouls": dict(me["fouls"]), "benched": list(me["benched"]),
         "lineup": list(me["lineup"]), "tactic": me["tactic"],
         "submitted": state["pending"][side] is not None,
