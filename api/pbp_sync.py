@@ -36,6 +36,7 @@ from .db import get_conn
 
 ENV_FLAG = "PBP_BACKFILL"
 ENV_LIMIT = "PBP_BACKFILL_LIMIT"
+ENV_REQUEUE = "PBP_REQUEUE_MISMATCH"
 JOB_NAME = "pbp_backfill"
 LEASE_MINUTES = 10
 STARTUP_DELAY_SECONDS = 5 * 60
@@ -62,6 +63,14 @@ def limit() -> int | None:
     except ValueError:
         return None
     return n if n > 0 else None
+
+
+def requeue_n() -> int:
+    """PBP_REQUEUE_MISMATCH=N: açılışta N mismatch maçı BİR KEZ yeniden çekilmek üzere kuyruğa alınır (varsayılan 0)."""
+    try:
+        return max(int(os.environ.get(ENV_REQUEUE, "0").strip() or 0), 0)
+    except ValueError:
+        return 0
 
 
 def pbp_dir() -> Path:
@@ -115,6 +124,37 @@ def nba_season_busy() -> bool:
     return row is not None
 
 
+# ── Açılış görevleri (admin oturumu gerektirmeden teşhis) ───────────────────
+
+def startup_tasks(store, log=lambda m: print(f"[pbp] {m}", flush=True)) -> dict:
+    """Tur başlamadan, bir kez: (1) ayrıntısı boş mismatch'leri revalidate et (ağ yok), (2) PBP_REQUEUE_MISMATCH=N
+    ise N mismatch maçını requeue et. İşaretler volume'daki `_auto.json`'da; restart'ta tekrar etmez.
+    Kural sürümü (validate.RULES_VERSION) ya da N değişirse yeniden çalışır. Sonuç sync-health.pbp'de."""
+    from src.pbp import revalidate, validate
+    auto = store.read_auto()
+    ver = validate.RULES_VERSION
+    did: dict = {}
+
+    mark = auto.get("auto_revalidate") or {}
+    if mark.get("rules_version") != ver and store.mismatches_without_detail() > 0:
+        out = revalidate.revalidate(store, log=log)
+        auto["auto_revalidate"] = {"rules_version": ver, "done_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                                   **{k: out[k] for k in ("checked", "to_done", "to_mismatch", "unchanged", "missing_data")}}
+        store.write_auto(auto)
+        did["auto_revalidate"] = auto["auto_revalidate"]
+
+    n = requeue_n()
+    mark = auto.get("requeue") or {}
+    if n > 0 and not (mark.get("env_n") == n and mark.get("rules_version") == ver):
+        got = store.requeue("pbp", "mismatch", None, n)
+        auto["requeue"] = {"env_n": n, "n": got, "rules_version": ver, "table": "pbp",
+                           "done_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        store.write_auto(auto)
+        did["requeue"] = auto["requeue"]
+        log(f"requeued {got} pbp mismatch games ({ENV_REQUEUE}={n})")
+    return did
+
+
 # ── Tur ─────────────────────────────────────────────────────────────────────
 
 def limit_remaining(store) -> int | None:
@@ -135,6 +175,10 @@ def run_once(client=None, cfg=None) -> dict | None:
         store = _store()
         if store.is_paused():
             return None
+        try:
+            startup_tasks(store)
+        except Exception as exc:                       # noqa: BLE001  (teşhis görevi turu asla durdurmasın)
+            print(f"[pbp] startup tasks failed: {type(exc).__name__}: {exc}", flush=True)
         remaining = limit_remaining(store)
         if remaining == 0:
             snap = store.read_progress() or {}
@@ -261,6 +305,9 @@ def health() -> dict:
     out["disk"].update(store.size_report())
     out["disk"]["projection"] = _projection(out["disk"], prog)
     out["revalidate"] = _reval_last
+    auto = store.read_auto()
+    out["auto_revalidate"] = auto.get("auto_revalidate")
+    out["requeue"] = auto.get("requeue") or {"n": 0, "env_n": requeue_n() or None, "done_at": None}
     out["failed"] = sum(c.get("failed", 0) for c in counts.values())
     out["last_error"] = store.last_error()
     for k in ("updated_at", "run_started", "current_season", "units_per_hour", "eta_hours",

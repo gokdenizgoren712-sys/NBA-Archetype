@@ -179,5 +179,10 @@ Bu turda yapılanlar (kod; **canlıda henüz çalıştırılmadı**):
 (`sync-health.pbp.disk.projection.suggested_volume_bytes` aynı hesabı canlı rakamla verir). Bir sonraki kazanç
 `description` sütununu atmak olur (sentetik dosyada ≈ %28) ama asist/blok/çalma bilgisi yalnız orada; bilinçli olarak YAPILMADI.
 
+**Admin oturumu olmadan akış:** Railway'e `PBP_REQUEUE_MISMATCH=3` eklenir → deploy → işçi açılışta ayrıntısız mismatch'leri
+revalidate eder, 3 pbp mismatch maçını yeniden çeker (ham sütun listesi + shotValue gelir; `sync-health.pbp.auto_revalidate`,
+`.requeue`) → `sync-health.pbp.mismatch_samples` okunur. Kural düzeltilince `validate.RULES_VERSION` artırılır; sunucu ayrıntısı
+boş mismatch'leri kendiliğinden yeniden doğrular.
+
 **Sıradaki:** release → `PBP_BACKFILL_LIMIT=50` ile yeniden çalıştırma gerekmez (50 maç diskte); doğrudan `sync-health.pbp.mismatch_samples`
 okunur, kural düzeltilir, `POST /api/admin/pbp/revalidate` ile 50 maç `done`a döner. Sonra limit artırılır.

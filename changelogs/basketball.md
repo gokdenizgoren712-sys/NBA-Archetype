@@ -26,7 +26,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - `sync-health.pbp.disk`: tablo başına bayt, maç başı bayt (`bytes_per_game_total`) ve tam geri doldurma için
   **projeksiyon** (`projection.additional_bytes_needed`, `fits_in_free_space`, `suggested_volume_bytes`).
 - `playbyplayv3` `shotValue` sütunu da saklanır (pointsTotal şüpheli çıkarsa yedek puan türetmesi için).
-- 19 test (`tests/test_pbp_mismatch_tools.py`).
+- **Açılış görevleri (admin oturumu gerekmez).** `PBP_BACKFILL=1` iken işçi her turdan önce: (1) ayrıntısı boş saklı
+  mismatch'leri BİR KEZ revalidate eder (ağ yok); (2) yeni env `PBP_REQUEUE_MISMATCH=N` (varsayılan 0) >0 ise N pbp mismatch
+  maçını BİR KEZ yeniden çekilmek üzere kuyruğa alır (limite sayılmaz, kuyruğun başına geçer). İşaretler volume'daki
+  `_auto.json`'da; restart'ta tekrar etmez, N ya da `validate.RULES_VERSION` değişince yeniden çalışır. Sonuç:
+  `sync-health.pbp.auto_revalidate` ve `sync-health.pbp.requeue {n, env_n, done_at}`. Görev hata verirse tur durmaz.
+- 23 test (`tests/test_pbp_mismatch_tools.py`).
 
 ### Değişti
 - **PBP disk kullanımı** (`src/pbp/store.py`): olay tablosunda başka sütunlardan birebir türetilebilen `teamTricode`,

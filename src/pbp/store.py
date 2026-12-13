@@ -465,6 +465,28 @@ class Store:
         except (OSError, ValueError):
             return {}
 
+    # ── Açılış görevleri işareti (bir kez çalışsın, restart'ta tekrar etmesin) ──
+
+    @property
+    def auto_path(self) -> Path:
+        return self.root / "_auto.json"
+
+    def read_auto(self) -> dict:
+        try:
+            return json.loads(self.auto_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+
+    def write_auto(self, data: dict) -> None:
+        tmp = self.auto_path.with_name("._auto.json.tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tmp, self.auto_path)
+
+    def mismatches_without_detail(self) -> int:
+        with self._conn() as c:
+            return c.execute("""SELECT COUNT(*) FROM pbp_backfill WHERE status='mismatch' AND detail=''
+                                AND tbl IN ('pbp','rotation')""").fetchone()[0]
+
     @property
     def paused_path(self) -> Path:
         return self.root / "_paused"

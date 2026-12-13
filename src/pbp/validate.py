@@ -27,6 +27,9 @@ import pandas as pd
 
 from .derive import lineup_stints, player_minutes, ON_COURT
 
+# Mutabakat kurallarının sürümü: kurallar değişince artırılır → sunucudaki otomatik revalidate/requeue
+# işaretleri (store._auto.json) bu değerle eşleşmezse yeniden çalışır (her deploy'da değil, kural değişince).
+RULES_VERSION = "1"
 MINUTES_TOLERANCE = 1.0
 MAX_EXAMPLES = 5                  # kural başına gösterilen oyuncu sayısı
 HEAD_ROWS = 4                     # ham olaydan gösterilen ilk satır sayısı

@@ -340,3 +340,90 @@ def test_new_admin_endpoints_need_admin(tmp_path, monkeypatch):
     for method, path in (("get", "/api/admin/pbp/mismatches"), ("get", "/api/admin/pbp/game/1"),
                          ("post", "/api/admin/pbp/revalidate"), ("post", "/api/admin/pbp/requeue-mismatch")):
         assert getattr(c, method)(path).status_code in (401, 403), path
+
+
+# ── Açılış görevleri (admin oturumu gerektirmez) ─────────────────────────────
+
+@pytest.fixture()
+def boot(tmp_path, monkeypatch):
+    import api.db as db
+    from api import season_data as sd
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "t.db")
+    db.init_db()
+    monkeypatch.setattr(sd, "SEASON_DIR", tmp_path / "vol")
+    monkeypatch.setenv("PBP_BACKFILL", "1")
+    monkeypatch.delenv("PBP_BACKFILL_LIMIT", raising=False)
+    monkeypatch.delenv("PBP_REQUEUE_MISMATCH", raising=False)
+    from api import pbp_sync as job
+    return job
+
+
+def _wipe_details(store):
+    with store._conn() as c:
+        c.execute("UPDATE pbp_backfill SET detail=''")
+    store.auto_path.unlink(missing_ok=True)
+
+
+def test_auto_revalidate_fills_missing_details_once(boot, monkeypatch):
+    job = boot
+    ids = F.FakeClient().ids(NEWEST, "Regular Season")
+    job.run_once(client=F.FakeClient(bad_pbp={ids[0]}), cfg=cfg(limit=3))
+    store = job._store()
+    _wipe_details(store)                                    # eski sürümle çekilmiş (ayrıntısız) mismatch benzetimi
+    assert store.mismatches_without_detail() == 1
+    calls = []
+    real = rv.revalidate
+    monkeypatch.setattr(rv, "revalidate", lambda *a, **k: calls.append(1) or real(*a, **k))
+    job.run_once(client=F.FakeClient(), cfg=cfg(limit=3))
+    assert len(calls) == 1 and store.mismatches_without_detail() == 0
+    h = job.health()
+    assert h["auto_revalidate"]["checked"] == 1 and h["auto_revalidate"]["rules_version"] == va.RULES_VERSION
+    assert h["mismatch_samples"][0]["game_id"] == ids[0]
+    _wipe_details(store)
+    store.write_auto({"auto_revalidate": {"rules_version": va.RULES_VERSION}})    # işaret var → tekrar etmez
+    job.run_once(client=F.FakeClient(), cfg=cfg(limit=3))
+    assert len(calls) == 1
+    store.write_auto({"auto_revalidate": {"rules_version": "old"}})               # kural sürümü değişti → tekrar
+    job.run_once(client=F.FakeClient(), cfg=cfg(limit=3))
+    assert len(calls) == 2
+
+
+def test_requeue_env_runs_once_per_value_and_ignores_the_limit(boot, monkeypatch):
+    job = boot
+    monkeypatch.setenv("PBP_BACKFILL_LIMIT", "3")
+    ids = F.FakeClient().ids(NEWEST, "Regular Season")
+    job.run_once(client=F.FakeClient(bad_pbp={ids[0], ids[1]}), cfg=cfg())
+    store = job._store()
+    assert job.health()["state"] == "limit_reached" and job.health()["requeue"]["n"] == 0
+    monkeypatch.setenv("PBP_REQUEUE_MISMATCH", "1")
+    c = F.FakeClient()
+    job.run_once(client=c, cfg=cfg())
+    assert c.count("pbp") == 1 and c.count("rotation") == 0                 # yalnız 1 maç yeniden çekildi
+    r = job.health()["requeue"]
+    assert r["n"] == 1 and r["env_n"] == 1 and r["done_at"]
+    assert store.verification_counts()["pbp"]["mismatch"] == 1              # diğer mismatch'e dokunulmadı
+    c2 = F.FakeClient()
+    job.run_once(client=c2, cfg=cfg())                                      # restart benzetimi: tekrar etmez
+    assert c2.calls == []
+    monkeypatch.setenv("PBP_REQUEUE_MISMATCH", "2")                         # değer değişti → yeniden
+    c3 = F.FakeClient()
+    job.run_once(client=c3, cfg=cfg())
+    assert c3.count("pbp") == 1                                             # kalan 1 mismatch
+    assert job.health()["requeue"]["env_n"] == 2
+
+
+def test_requeue_env_default_is_off_and_garbage_is_ignored(boot, monkeypatch):
+    job = boot
+    assert job.requeue_n() == 0
+    monkeypatch.setenv("PBP_REQUEUE_MISMATCH", "abc")
+    assert job.requeue_n() == 0
+    monkeypatch.setenv("PBP_REQUEUE_MISMATCH", "-4")
+    assert job.requeue_n() == 0
+
+
+def test_startup_task_failure_never_blocks_the_round(boot, monkeypatch):
+    job = boot
+    monkeypatch.setattr(job, "startup_tasks", lambda s: (_ for _ in ()).throw(RuntimeError("boom")))
+    c = F.FakeClient()
+    out = job.run_once(client=c, cfg=cfg())
+    assert out["state"] == "complete" and c.count("pbp") == 8
