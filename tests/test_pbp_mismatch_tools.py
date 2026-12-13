@@ -427,3 +427,42 @@ def test_startup_task_failure_never_blocks_the_round(boot, monkeypatch):
     c = F.FakeClient()
     out = job.run_once(client=c, cfg=cfg())
     assert out["state"] == "complete" and c.count("pbp") == 8
+
+
+# ── PTS kuralı: pointsTotal maç skorudur, oyuncu puanı değil (2026-12-13 canlı bulgu) ──────────────
+def _pts_expected():
+    from tests.pbp_fakes import LINE
+    return {p: 2 * (fgm - tpm) + 3 * tpm + ftm for p, (fga, fgm, tpm, ftm, reb) in LINE.items()}
+
+
+def test_event_points_shotvalue_ve_kacan_serbest_atis():
+    from src.pbp.validate import event_totals
+    from tests.pbp_fakes import game_id, make_pbp
+    tot = event_totals(make_pbp(game_id(1)))
+    for p, pts in _pts_expected().items():
+        assert tot.loc[p, "PTS"] == pts
+
+
+def test_event_points_shotvalue_yoksa_skor_farki_yedegi():
+    from src.pbp.validate import event_totals
+    from tests.pbp_fakes import game_id, make_pbp
+    a = event_totals(make_pbp(game_id(1), with_shot_value=True))
+    b = event_totals(make_pbp(game_id(1), with_shot_value=False))
+    assert (a["PTS"] == b["PTS"]).all()
+
+
+def test_event_points_pointstotal_yanlis_olsa_da_etkilemez():
+    from src.pbp.validate import event_totals
+    from tests.pbp_fakes import game_id, make_pbp
+    df = make_pbp(game_id(1))
+    df["pointsTotal"] = 999
+    assert (event_totals(df)["PTS"] == event_totals(make_pbp(game_id(1)))["PTS"]).all()
+
+
+def test_event_points_skor_sutunlari_string_ve_bosken_de_calisir():
+    from src.pbp.validate import event_totals
+    from tests.pbp_fakes import game_id, make_pbp
+    df = make_pbp(game_id(1), with_shot_value=False)
+    df["scoreHome"] = df["scoreHome"].map(lambda v: None if pd.isna(v) else str(int(v)))
+    df["scoreAway"] = df["scoreAway"].map(lambda v: None if pd.isna(v) else str(int(v)))
+    assert (event_totals(df)["PTS"] == event_totals(make_pbp(game_id(1)))["PTS"]).all()

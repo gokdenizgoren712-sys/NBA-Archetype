@@ -11,6 +11,13 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Düzeltildi
+- **PBP mutabakatında PTS kuralı (kök neden canlı veriyle bulundu).** `pointsTotal` oyuncu puanı değil, o andaki MAÇ toplam skoru
+  (scoreHome+scoreAway); eski kural oyuncu başına `max(pointsTotal)` aldığı için tüm oyuncular ≈ maç skoru çıkıyor, 50/50 maç
+  `mismatch` oluyordu (FGA ve REB zaten birebir tutuyordu). Yeni kural (`validate.event_points`): `shotValue` varsa Made Shot →
+  shotValue, Free Throw → 'MISS' ile başlamıyorsa 1; `shotValue` yoksa (eski çekimler) skor farkı yedeği. `RULES_VERSION` "2":
+  sunucu açılışta depolanmış maçları yeniden ÇEKMEDEN otomatik yeniden doğrular. Canlıya karşı çalıştırılmadı.
+
 ## v2.7.2 — 2026-12-13 (main'e çıktı)
 
 ### Eklendi
