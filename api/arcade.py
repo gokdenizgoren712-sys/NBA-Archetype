@@ -259,7 +259,8 @@ def duel_presets(season: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}$")):
 
 
 def _duel_out(mid: str, rec: dict, new_log=None, saved=None) -> dict:
-    out = {"match_id": mid, "view": bg_match.view(rec["state"], 0), "opponent": rec["opponent"], "level": rec["level"]}
+    out = {"match_id": mid, "view": bg_match.view(rec["state"], 0), "opponent": rec["opponent"], "level": rec["level"],
+           "salary_cap": bg_match.SALARY_CAP}
     if new_log is not None:
         out["new_log"] = new_log
     if saved is not None:
@@ -277,6 +278,29 @@ def _duel_save(rec: dict, user) -> bool:
                      (int(user["sub"]), "duel", day_key(), f"single-{rec['level']}", fr["score"], json.dumps(fr["detail"])))
     rec["saved"] = True
     return True
+
+
+class DuelStrengthBody(BaseModel):
+    card_ids: list[str] = Field(min_length=1, max_length=bg_match.DECK_SIZE)
+
+
+@router.post("/duel/strength")
+def duel_strength(body: DuelStrengthBody):
+    """Deste kurucu / saha önizlemesi: 5 kart → o beşlinin gücü; 6–12 kart → en iyi beşli + gücü (sunucu hesaplar)."""
+    cs = []
+    for cid in body.card_ids:
+        c = bg_cards.card_by_id(cid)
+        if c is None:
+            raise HTTPException(404, f"Unknown card '{cid}'")
+        cs.append(c)
+    if len({c["player_id"] for c in cs}) != len(cs):
+        raise HTTPException(400, "Same player twice")
+    five = cs if len(cs) == bg_match.LINEUP_SIZE else (dq.best_five(cs) if len(cs) > bg_match.LINEUP_SIZE else None)
+    if five is None:
+        return {"lineup": [], "strength": None, "salary_cap": bg_match.SALARY_CAP}
+    st = bg_match.lineup_strength(five)
+    return {"lineup": [c["id"] for c in five], "strength": {k: st[k] for k in ("power", "affinity", "chem", "mult", "pillars")},
+            "salary_cap": bg_match.SALARY_CAP}
 
 
 @router.post("/duel/single")
