@@ -387,3 +387,29 @@ def test_secrets_never_logged_and_access_log_redacts_callback_query(env, caplog)
         f.filter(rec)
     out = rec.getMessage()
     assert "SECRETCODE" not in out and "SECRETSTATE" not in out and "code=[redacted]" in out and "/api/fantasy/yahoo/callback" in out
+
+
+def test_one_yahoo_account_links_to_one_primary_arch_account(env):
+    c, fake, who = env
+    connect(c, fake)                                            # kullanıcı 9101, guid G1
+    who["id"] = 9102
+    url = c.get("/api/fantasy/yahoo/connect").json()["url"]
+    state = parse_qs(urlparse(url).query)["state"][0]
+    r = c.get("/api/fantasy/yahoo/callback", params={"code": "CODE9", "state": state})
+    assert "reason=in_use" in r.headers["location"]
+    with DB.get_conn() as conn:
+        assert [row[0] for row in conn.execute("SELECT user_id FROM yahoo_connections")] == [9101]       # 9101'in bağlantısı korunur
+    who["id"] = 9101
+    assert connect(c, fake)[2].headers["location"].endswith("yahoo=connected")                         # aynı kullanıcı yeniden bağlanabilir
+
+
+def test_roster_source_endpoint_trims_to_format_size_by_value(env):
+    c, fake, _ = env
+    assert c.get("/api/fantasy/yahoo/roster").json() == {"available": False}
+    connect(c, fake)
+    lid = c.post("/api/fantasy/yahoo/leagues/import", json={"league_key": "466.l.12345"}).json()["league_id"]
+    r = c.get("/api/fantasy/yahoo/roster", params={"size": 5}).json()
+    assert r["available"] and r["league_id"] == lid and r["league_name"] == "Sunday Hoops" and r["players"] == [1, 2, 3] and r["short"] and r["unmatched"] == 0
+    r2 = c.get("/api/fantasy/yahoo/roster", params={"size": 2}).json()
+    assert r2["players"] == [1, 2] and r2["dropped"] == ["Stephen Curry"] and not r2["short"]
+    assert c.get("/api/fantasy/yahoo/roster", params={"size": 2, "league_id": 99999}).json() == {"available": False}

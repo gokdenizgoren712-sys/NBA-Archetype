@@ -13,6 +13,14 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.6", date: "December 2026",
+    label: "Yahoo across Fantasy",
+    items: [
+      "Connect Yahoo straight from the Fantasy home screen or from Settings",
+      "Use your Yahoo roster in the Simulator, Trade and This week tools",
+    ],
+  },
+  {
     version: "v2.7.5", date: "December 2026",
     label: "Connect your Yahoo league",
     items: [

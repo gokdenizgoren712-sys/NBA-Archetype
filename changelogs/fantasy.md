@@ -12,6 +12,17 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.6 — 2026-12-13 (main'e çıktı)
+
+### Eklendi — Yahoo kapsam eki (ana ekran kartı, dördüncü roster kaynağı, return-to, Ayarlar)
+- **Fantasy ana ekranı** (`/basketball/fantasy`): belirgin `YahooCard` — bağlı değilse "Connect your Yahoo league"; bağlıysa lig adı + son senkron + "Open League Assistant". Anahtarlar yoksa kart hiç görünmez.
+- **"Yahoo roster" kaynağı** (`useRosterSource` / `RosterSourceBar`): Simülatör, Takas ve Bu hafta'da dördüncü kaynak. `GET /api/fantasy/yahoo/roster?size=N` kullanıcının içe aktarılmış takımının eşleşen
+  oyuncularını döner; format kadro boyutundan büyükse DEĞERE göre en iyi N alınır (dışarıda kalanlar çubukta yazar), eşleşen sayısı yetmezse kaynak pasif ("Only k of N Yahoo players could be matched"). Yahoo roster kullanılabilirse varsayılan kaynak odur.
+- **Giriş → otomatik Yahoo onayı (return-to)**: giriş yapmamış biri düğmeye basarsa mevcut giriş/kayıt ekranına `?next=/basketball/fantasy/league-assistant?connect=yahoo` ile gider (güvenli yol, `safeNextPath`); dönünce
+  sayfa `?connect=yahoo`'yu görür, giriş yapılmışsa doğrudan Yahoo onayına yönlendirir (parametre önce temizlenir → döngü yok). "Sign in with Yahoo" ile hesap açma YOK (OpenID izni alınmadı).
+- **Tek Yahoo hesabı ↔ tek Primary Arch hesabı**: `yahoo_connections.guid` benzersiz; başka hesapta bağlı bir Yahoo hesabı bağlanmaya çalışılırsa callback `?yahoo=error&reason=in_use` ("That Yahoo account is already connected to another Primary Arch account."), mevcut bağlantı korunur.
+- **Ayarlar → Connections**: "Connected accounts: Yahoo Fantasy — Disconnect" satırı (bağlı değilse "Connect" → Fantasy ana ekranı). Testler: pytest +2 (guid kuralı, roster ucu), node +1.
+
 ## v2.7.5 — 2026-12-13 (main'e çıktı)
 
 ### Düzeltildi (sürümde)
