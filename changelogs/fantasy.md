@@ -12,7 +12,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
-## v2.6.3 — 2026-12-09 (main'e çıktı)
+## v2.7.3 — 2026-12-13 (main'e çıktı)
 
 ### Eklendi — Admin Content Studio: Fantasy "geçen hafta" tablosu
 - **`GET /api/admin/content/fantasy-week?week=YYYY-Www[&refresh=1]`** (yalnız admin; `week` yoksa son TAMAMLANMIŞ fantezi haftası, Pzt→Paz ET,
@@ -27,6 +27,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   ulaştıysa) `fantasy_week_snapshots` tablosuna yazar; tamamlanmış hafta bir kez hesaplanıp saklanır, `refresh=1` yeniden hesaplar; tamamlanmamış hafta saklanmaz. Kapatmak:
   `FANTASY_WEEK_SNAPSHOTS=0` / `RANKIT_BACKGROUND_JOBS=0`. Testler `tests/test_fantasy_week.py` (+13, sahte veri; stats.nba.com'a erişim yok).
 - Sınırlar: gerçek loglarla bulutta denenemedi (erişim yok); "over/under" tabanı sezon ortalaması olduğundan sezon başında projeksiyona düşer; waiver "yükselen" sahiplik değil üretim proxy'si.
+
+## v2.6.3 — 2026-12-09 (main'e çıktı)
 
 ### Eklendi — Tek maç simülatörü (NBA Kupa finali videosu)
 - **`python -m src.fantasy.matchup --home TEAM --away TEAM --sims 50000 --neutral --as-of 2026-12-08 [--out "A,B"] [--questionable "X:0.5"]`**

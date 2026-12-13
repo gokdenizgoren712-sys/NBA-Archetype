@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.3 — 2026-12-13 (main'e çıktı)
+
 ### Değişti
 - **Ana giriş sayfası kaydırmasız** (Gökdeniz isteği): üç karttaki çizgi sanatı kaldırıldı, kartın tamamı tıklanır (düğme de
   duruyor). Kısa ekranda (≤900px yükseklik, masaüstü) özellik açıklamaları ve çipler, telefonda giriş paragrafı ve özellik

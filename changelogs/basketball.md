@@ -11,6 +11,26 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.3 — 2026-12-13 (main'e çıktı)
+
+### Eklendi
+- **Admin Content Studio (`/admin/content`, yalnız admin).** Alp'in tekrarlanan veri ihtiyaçları Claude token'ı harcamadan
+  sitedeki admin sayfasından: yalnız mevcut veriyi okur, dış istek ve LLM çağrısı yok. Admin sekmelerinde "Studio".
+  - **Last night:** son NBA oyun gününün (ET) skorları, en iyi performanslar (Hollinger oyun skoru sırası; PTS/REB/AST/STL/BLK/3PM,
+    DD/TD, sezon-yüksek işareti "SH"), kategori liderleri, dönüm noktaları; oyuncu arketip rozeti; gün seçilebilir. Tablo + CSV.
+  - **Last week (her Pazar yayın için):** Pazar→Cumartesi (ET oyun günleri; varsayılan son tamamlanmış hafta, herhangi bir
+    tarihle seçilebilir): haftanın en iyi performansları, haftalık ortalama liderleri (min maç şartı sezon-göreli: haftada en
+    çok maç oynayan takımın %60'ı), takım haftalık rekorları (W-L, net), sürprizler (haftalık oyun skoru, oyuncunun haftadan
+    ÖNCEKİ sezon ortalamasının en çok üstünde; sezon-göreli önceki-maç şartı). Tablo + CSV. Her Pazar sunucu son tamamlanmış
+    haftanın donmuş anlık görüntüsünü saklar (`season_data/content/snapshots/`); geçmiş haftalar seçilebilir, `?live=true` canlı hesaplar.
+  - **Fantasy sekmesi:** Fantasy dalının `GET /api/admin/content/fantasy-week` ucunu okur (sözleşme: `docs/plans/social.md`).
+  - Paylaşım kartı (PNG) için bileşen yeri ayrıldı (`components/admin/ShareCard.jsx`, sözleşme dosyada); sonraki tur.
+- `api/content_sync.py`: güncel sezonun oyuncu + takım maç kaydını (leaguegamelog P/T, normal sezon + playoff, 4 istek) sunucuda günde bir
+  çeker, volume'a yazar (`season_data/content/`); tur UTC 09:00'dan sonra, dosya yoksa hemen, hata → 1 saat sonra. NBA sezon işiyle AYNI kilit;
+  PBP işçisi bu turda da bekler. Sütun şeması değişirse ya da maç yoksa hiçbir dosyaya dokunmaz. Yönetici: `POST /api/admin/content/refresh`.
+  `sync-health.providers.content_gamelog`.
+- Testler: `tests/test_content_studio.py` (22; saf tablolar, sahte istemciyle iş, admin uçları), `frontend/tests/content-studio.test.mjs` (5).
+
 ### Değişti
 - **Content Studio Fantasy sekmesi gerçek sözleşmeye bağlandı:** `fantasy-week` yanıtının `sections` alanı genel tabloya çevrilir (type'a göre hizalama, `note` tablo altında), hafta seçici `fantasy-week/weeks` ile dolar (tamamlandı/kayıtlı işareti). Canlıda denenmedi.
 
@@ -24,23 +44,6 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## v2.7.2 — 2026-12-13 (main'e çıktı)
 
 ### Eklendi
-- **Admin Content Studio (`/admin/content`, yalnız admin).** Alp'in tekrarlanan veri ihtiyaçları Claude token'ı harcamadan
-  sitedeki admin sayfasından: yalnız mevcut veriyi okur, dış istek ve LLM çağrısı yok. Admin sekmelerinde "Studio".
-  - **Last night:** son NBA oyun gününün (ET) skorları, en iyi performanslar (Hollinger oyun skoru sırası; PTS/REB/AST/STL/BLK/3PM,
-    DD/TD, sezon-yüksek işareti "SH"), kategori liderleri, dönüm noktaları; oyuncu arketip rozeti; gün seçilebilir. Tablo + CSV.
-  - **Last week (her Pazar yayın için):** Pazar→Cumartesi (ET oyun günleri; varsayılan son tamamlanmış hafta, herhangi bir
-    tarihle seçilebilir): haftanın en iyi performansları, haftalık ortalama liderleri (min maç şartı sezon-göreli: haftada en
-    çok maç oynayan takımın %60'ı), takım haftalık rekorları (W-L, net), sürprizler (haftalık oyun skoru, oyuncunun haftadan
-    ÖNCEKİ sezon ortalamasının en çok üstünde; sezon-göreli önceki-maç şartı). Tablo + CSV. Her Pazar sunucu son tamamlanmış
-    haftanın donmuş anlık görüntüsünü saklar (`season_data/content/snapshots/`); geçmiş haftalar seçilebilir, `?live=true` canlı hesaplar.
-  - **Fantasy sekmesi:** `GET /api/admin/content/fantasy-week?week=…` Fantasy dalının; yanıt `{week, weeks, tables:[{key,title,columns:[{key,label,align?}],rows,note?}]}`
-    (bu sayfanın diğer uçlarıyla aynı biçim). Sekme aynı genel tablo bileşeniyle çizer, kolonlar yanıttan gelir; uç yoksa "not available yet".
-  - Paylaşım kartı (PNG) için bileşen yeri ayrıldı (`components/admin/ShareCard.jsx`, sözleşme dosyada); sonraki tur.
-- `api/content_sync.py`: güncel sezonun oyuncu + takım maç kaydını (leaguegamelog P/T, normal sezon + playoff, 4 istek) sunucuda günde bir
-  çeker, volume'a yazar (`season_data/content/`); tur UTC 09:00'dan sonra, dosya yoksa hemen, hata → 1 saat sonra. NBA sezon işiyle AYNI kilit;
-  PBP işçisi bu turda da bekler. Sütun şeması değişirse ya da maç yoksa hiçbir dosyaya dokunmaz. Yönetici: `POST /api/admin/content/refresh`.
-  `sync-health.providers.content_gamelog`.
-- Testler: `tests/test_content_studio.py` (22; saf tablolar, sahte istemciyle iş, admin uçları), `frontend/tests/content-studio.test.mjs` (5).
 - **PBP mismatch teşhisi + yeniden doğrulama.** İlk 50 maçlık canlı denemede pbp maçlarının tamamı `mismatch` çıktı
   (rotasyon 50/50 tuttu); bulut ortamından stats.nba.com'a erişilemediği için sebep canlı veriden okunacak. Her mismatch
   artık `detail` taşır: hangi kural (PTS/FGA/REB; rotasyonda not5/min), hangi oyuncu, kutu skoru vs olaylardan çıkan

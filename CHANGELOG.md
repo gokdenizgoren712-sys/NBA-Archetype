@@ -9,6 +9,26 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.3 — 2026-12-13
+
+Birleşen branch'ler: `basketball` (içinde `fantasy` ve `social`), `frontend`.
+
+### Eklendi
+- **Admin Content Studio** (`/admin/content`, yalnız admin): Last night ve Last week (Pazar→Cumartesi ET, her Pazar donmuş
+  anlık görüntü) tabloları + CSV; Fantasy sekmesi `GET /api/admin/content/fantasy-week` (+`/weeks`, Pazartesi 08:00 ET anlık
+  görüntü, 5 bölüm). Ağ/LLM yok, mevcut veriyi okur.
+- `api/content_sync.py`: günlük leaguegamelog (oyuncu+takım) çekimi volume'a; `sync-health.providers.content_gamelog`.
+- `docs/plans/social.md`: Alp'in salt-okunur veri oturumu kararı ve Content Studio kapsamı.
+
+### Düzeltildi
+- **PBP PTS kuralı**: `pointsTotal` maç toplam skoru çıktı; artık Made Shot → shotValue, FT → 1 (MISS değilse), eski
+  çekimlerde skor farkı. `RULES_VERSION=2` → saklı maçlar açılışta ağsız yeniden doğrulanır.
+
+### Değişti
+- **Ana giriş sayfası kaydırmasız**: kart çizimleri kaldırıldı, kartın tamamı tıklanır; kısa ekranda/telefonda ikincil metin gizlenir.
+
+Ayrıntılar: `changelogs/basketball.md`, `changelogs/fantasy.md`, `changelogs/social.md`, `changelogs/frontend.md`.
+
 ## v2.7.2 — 2026-12-13
 
 Birleşen branch: `basketball`.
