@@ -29,6 +29,7 @@ const HigherLower = lazy(() => import("./pages/daily/HigherLower"));
 const Chemistry = lazy(() => import("./pages/daily/Chemistry"));
 const DailyPlayer = lazy(() => import("./pages/daily/DailyPlayer"));
 const DealOrDunk = lazy(() => import("./pages/daily/DealOrDunk"));
+const CardDuel = lazy(() => import("./pages/daily/CardDuel"));
 const Predictions = lazy(() => import("./pages/daily/Predictions"));
 const PredictionLists = lazy(() => import("./pages/daily/PredictionLists"));
 const SharedPredictionList = lazy(() => import("./pages/daily/PredictionLists").then((m) => ({ default: m.SharedList })));
@@ -210,6 +211,7 @@ function AppInner() {
               <Route path="/basketball/game/chemistry"      element={<Chemistry />} />
               <Route path="/basketball/game/daily-player"   element={<DailyPlayer />} />
               <Route path="/basketball/game/deal"           element={<DealOrDunk />} />
+              <Route path="/basketball/game/duel"           element={<CardDuel />} />
               <Route path="/basketball/game/predictions"    element={<Predictions />} />
               <Route path="/basketball/game/predictions/mine/:kind?" element={<PredictionLists />} />
               <Route path="/basketball/game/predictions/list/:userId/:kind" element={<SharedPredictionList />} />

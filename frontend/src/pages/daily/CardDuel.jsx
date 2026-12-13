@@ -1,0 +1,113 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { SEO } from "../../hooks/useSEO";
+import { useLang } from "../../contexts/LanguageContext";
+import { arcadeReq } from "../../lib/arcade";
+import DeckBuilder from "../../game/duel/DeckBuilder";
+import MatchBoard from "../../game/duel/MatchBoard";
+import { DECK_SIZE, canAdd, parseSavedDeck } from "../../game/duel/duelModel";
+import "../../game/duel/duel.css";
+import "./arcade.css";
+
+const PATH = "/basketball/game/duel";
+const LS = "pa_duel_deck_v1";
+const readSaved = () => { try { return parseSavedDeck(localStorage.getItem(LS)); } catch { return null; } };
+const writeSaved = (v) => { try { localStorage.setItem(LS, JSON.stringify(v)); } catch { /* özel mod */ } };
+const msg = (e, fb) => (e?.message && !/^Request failed/.test(e.message) ? e.message : fb);
+
+/** Card Duel (tek oyunculu): deste kur → AI'ya karşı 4 çeyrek. Tüm kural/değer sunucuda; burada çizim + niyet. */
+export default function CardDuel() {
+  const { t } = useLang();
+  const [stage, setStage] = useState("build");
+  const [seasons, setSeasons] = useState([]); const [season, setSeason] = useState("");
+  const [cap, setCap] = useState(0);
+  const [pool, setPool] = useState([]); const [loading, setLoading] = useState(true);
+  const [deck, setDeck] = useState([]); const [level, setLevel] = useState("medium");
+  const [presets, setPresets] = useState([]);
+  const [strength, setStrength] = useState(null);
+  const [match, setMatch] = useState(null);
+  const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const saved = useRef(readSaved());
+
+  // sezon listesi + kayıtlı deste (kart id'leri sunucudan yeniden çözülür: değerler güncel kalır)
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const s = await arcadeReq("GET", "/duel/seasons");
+        if (!live) return;
+        setSeasons(s.seasons); setCap(s.salary_cap);
+        setSeason(saved.current?.season && s.seasons.includes(saved.current.season) ? saved.current.season : s.current);
+        if (saved.current) {
+          setLevel(saved.current.level);
+          const cs = await Promise.all(saved.current.ids.map((id) => arcadeReq("GET", `/cards/${encodeURIComponent(id)}`).catch(() => null)));
+          if (live) setDeck(cs.filter(Boolean));
+        }
+      } catch (e) { if (live) { setErr(msg(e, t("duel_err_load"))); setLoading(false); } }
+    })();
+    return () => { live = false; };
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!season) return;
+    let live = true; setLoading(true);
+    Promise.all([arcadeReq("GET", "/cards", { params: { season, limit: 500 } }), arcadeReq("GET", "/duel/presets", { params: { season } })])
+      .then(([c, p]) => { if (live) { setPool(c.cards); setPresets(p.presets); setCap(p.salary_cap); setErr(""); } })
+      .catch((e) => { if (live) setErr(msg(e, t("duel_err_load"))); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [season]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { if (deck.length) writeSaved({ ids: deck.map((c) => c.id), level, season }); }, [deck, level, season]);
+
+  // deste kurucu: en iyi beşli önizlemesi (6+ kart)
+  useEffect(() => {
+    if (deck.length <= 5) { setStrength(null); return; }
+    let live = true;
+    arcadeReq("POST", "/duel/strength", { body: { card_ids: deck.map((c) => c.id) } }).then((r) => { if (live) setStrength(r); }).catch(() => {});
+    return () => { live = false; };
+  }, [deck]);
+
+  const minSalary = pool.length ? Math.min(...pool.map((c) => c.salary)) : 0;
+  const add = (c) => { const why = canAdd(deck, c, cap, minSalary); if (!why) setDeck((d) => [...d, c]); else setErr(t(`duel_why_${why}`)); };
+  const remove = (c) => { setErr(""); setDeck((d) => d.filter((x) => x.id !== c.id)); };
+
+  const loadPreset = (p) => { setErr(""); setDeck(p.cards.slice(0, DECK_SIZE)); };
+
+  const start = async () => {
+    setBusy(true); setErr("");
+    try {
+      const r = await arcadeReq("POST", "/duel/single", { body: { deck: deck.map((c) => c.id), level, season } });
+      setMatch(r); setStage("play");
+    } catch (e) { setErr(msg(e, t("duel_err_start"))); } finally { setBusy(false); }
+  };
+
+  const move = useCallback(async (mv) => {
+    if (!match || busy) return;
+    setBusy(true); setErr("");
+    try {
+      const r = await arcadeReq("POST", `/duel/single/${match.match_id}/move`, { body: { move: mv } });
+      setMatch((m) => ({ ...m, view: r.view, new_log: r.new_log, saved: r.saved }));
+    } catch (e) { setErr(msg(e, t("duel_err_move"))); } finally { setBusy(false); }
+  }, [match, busy, t]);
+
+  const previewStrength = useCallback((ids) => arcadeReq("POST", "/duel/strength", { body: { card_ids: ids } }), []);
+
+  return (
+    <div className="ax duel">
+      <SEO title="Card Duel — NBA card battle" description="Build a 12-card deck under the salary cap and play a four-quarter tactical duel against an AI coach. Every card value comes from real player data." path={PATH} />
+      <div className="ax-head">
+        <div>
+          <p className="ax-eyebrow">{t("duel_eyebrow")}</p>
+          <h1>{t("duel_title")}</h1>
+          <p className="ax-sub">{stage === "build" ? t("duel_sub_build") : t("duel_sub_play")}</p>
+        </div>
+      </div>
+      {stage === "build"
+        ? <DeckBuilder seasons={seasons} season={season} onSeason={setSeason} pool={pool} loading={loading} deck={deck} onAdd={add} onRemove={remove}
+            onClear={() => { setDeck([]); setErr(""); }} cap={cap} minSalary={minSalary} presets={presets} onPreset={loadPreset} level={level} onLevel={setLevel}
+            strength={strength} onStart={start} starting={busy} error={err} />
+        : match && <MatchBoard view={match.view} opponent={match.opponent} onMove={move} onStrength={previewStrength} busy={busy} error={err}
+            onAgain={start} onEdit={() => { setStage("build"); setMatch(null); setErr(""); }} />}
+    </div>
+  );
+}

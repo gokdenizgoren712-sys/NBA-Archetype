@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   toCardProps, salaryBar, canAdd, deckProblems, classMix, filterCards, parseSavedDeck, logLine, nameMap, fatigueLabel,
   selectReducer, initialSelect, canSubmit, openAttackers, openDefenders, isLocked, stageOf, resultOf, lastQuarter,
-} from "../src/arcade/duel/duelModel.js";
+} from "../src/game/duel/duelModel.js";
 
 const card = (i, o = {}) => ({ id: `${i}:2025-26`, player_id: i, name: `P${i}`, season: "2025-26", team: "XXX", position: "PG", primary_arch: "Hub",
   class_group: "carrier", rarity: "starter", off: 80, dfn: 70, chem: 60, salary: 10, badges: [], ...o });

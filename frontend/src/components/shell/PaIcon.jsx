@@ -64,6 +64,7 @@ const PATHS = {
   // Games ikonları: her oyun ayrı simge (menüde karışmasın)
   hilo:     (c) => <g stroke={c.gold}><path d="M6 10l3-4 3 4M9 6v12" /><path d="M12 14l3 4 3-4M15 18V6" /></g>,
   chem:     (c) => <g stroke={c.teal}><circle cx="6" cy="7" r="2.2" /><circle cx="18" cy="7" r="2.2" /><circle cx="12" cy="18" r="2.2" /><path d="M8 8l3 8M16 8l-3 8M8.2 7h7.6" /></g>,
+  duel:     (c) => <g stroke={c.gold}><rect x="3.5" y="6" width="9" height="13" rx="1.6" transform="rotate(-10 8 12)" /><rect x="11.5" y="5" width="9" height="13" rx="1.6" transform="rotate(10 16 11)" /></g>,
   dplayer:  (c) => <g stroke={c.gold}><circle cx="12" cy="8" r="3.2" /><path d="M5.5 20c.6-4 3.2-6 6.5-6s5.9 2 6.5 6" /><path d="M17.5 3.5l.7 1.4 1.5.2-1.1 1 .3 1.5-1.4-.8-1.4.8.3-1.5-1.1-1 1.5-.2z" /></g>,
   deal:     (c) => <g stroke={c.red}><rect x="3.5" y="8" width="17" height="11.5" rx="2" /><path d="M9 8V6a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0115 6v2M3.5 13h17M11 13v2h2v-2" /></g>,
   podium:   (c) => <g stroke={c.asagi}><path d="M3.5 20.5v-6h5.5v6M9 20.5V9h6v11.5M15 20.5v-9h5.5v9" /><path d="M3 20.5h18" /></g>,
