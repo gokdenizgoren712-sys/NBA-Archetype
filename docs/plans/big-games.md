@@ -37,7 +37,7 @@ Akış: işçi `big-games-dev`'e push + rapor → planlayıcı inceler → `git 
 | **G0a** | `src/arcade/cards.py` kart üretici + `/api/arcade/cards` + testler | İşçi (İŞ-01) | Başladı |
 | **G0b** | `src/arcade/match.py` tohumlu maç motoru (çeyrek/eşleşme/taktik/yorgunluk/yetenek) + AI (kolay/orta/zor) | Planlayıcı | Bitti (12-12); denge kalibrasyonu G0c'de gerçek kartlarla |
 | **G0c** | Denge botu `tests/test_bigg_balance.py` (`-m balance`), sınıf %45–55, Efsane-ağırlıklı ≤%65 | Planlayıcı kalibre etti (ön), işçi test + ızgara taraması | Sürüyor |
-| **D1** | Düello single: deste kurucu (serbest havuz + maaş tavanı), AI 3 zorluk, maç sahası (masaüstü DnD + mobil dokun-seç), uydurma takım adları/rozetleri | İşçi | — |
+| **D1** | Düello single: deste kurucu (serbest havuz + maaş tavanı), AI 3 zorluk, maç sahası (masaüstü DnD + mobil dokun-seç), uydurma takım adları/rozetleri | İşçi | Backend bitti (D1a), ön yüz kuyrukta (D1b) |
 | **D2** | `DuelDriver` (M0 odası, 1v1 özel oda, 30 sn hamle → AI, 60 sn kopma → AI, gizli beşli eşzamanlı açılış) | İşçi | — |
 | **D3** | `duel_ratings` Elo + 3–4 kişi turnuva + günlük meydan okuma (hamle kaydından yeniden hesap) + Tarih modu ("Chicago '96") | İşçi | — |
 | **R1** | Roguelike 5 sezon single: draft (3'ten 1, comparables ipucu) → kadro tahtası → 82 maç simü → 16 takım playoff → sezon sonu | İşçi (motor: planlayıcı) | — |
@@ -71,7 +71,11 @@ Kapsam dışı (karar): 2v2 Düello (sonraki sürüm); paketler yalnız koleksiy
 
 | İş | Faz | Dal/commit | Durum |
 |---|---|---|---|
-| İŞ-01 kart üretici | G0a | big-games-dev | Gönderildi 12-12 |
+| İŞ-01 kart üretici | G0a | 884e270 | Alındı 12-12 |
+| İŞ-02 Düello single backend (teams, duel, API) | D1a | dd205e4 | Alındı 12-12 |
+| İŞ-03 denge testi + bigg_tune + replay kart anlık görüntüsü | G0c | big-games-dev | Gönderildi 12-12 |
+| İŞ-05 Düello single ön yüzü | D1b | — | Kuyrukta |
+| İŞ-04 tarihsel rozet tahmini | G0c | — | Kuyrukta |
 | G0b maç motoru + AI | G0b | big-games (planlayıcı) | Bitti 12-12 — prototip kartlarla, maaşı eşit destelerde sınıf oranı 0.46–0.56, maç ~24 ms |
 
 ## Açık riskler
