@@ -327,18 +327,24 @@ class Store:
                 "mismatch_pct": round(100.0 * bad / verified, 2) if verified else None}
 
     def mismatch_samples(self, limit: int = 3, tbl: str | None = None) -> list[dict]:
-        """Ayrıntısı kayıtlı mismatch maçları (en yeni önce). detail JSON olarak ayrıştırılır."""
+        """Ayrıntısı kayıtlı mismatch maçları. detail JSON olarak ayrıştırılır.
+        Çeşitli: önce her (tablo, kural) grubundan en yeni örnek, sonra kalan en yeniler (tek kural havuzu kaplamasın)."""
         q = "SELECT game_id,tbl,season,note,detail,updated_at FROM pbp_backfill WHERE status='mismatch' AND detail != ''"
         args: list = []
         if tbl:
             q += " AND tbl=?"
             args.append(tbl)
-        q += " ORDER BY updated_at DESC, game_id LIMIT ?"
-        args.append(int(limit))
+        q += " ORDER BY updated_at DESC, game_id LIMIT 400"
         with self._conn() as c:
             rows = c.execute(q, args).fetchall()
-        out = []
+        seen: set = set()
+        first, rest = [], []
         for r in rows:
+            group = (r["tbl"], (r["note"] or "").split(";")[0].split(":")[0].strip())
+            (rest if group in seen else first).append(r)
+            seen.add(group)
+        out = []
+        for r in (first + rest)[: int(limit)]:
             try:
                 d = json.loads(r["detail"])
             except ValueError:

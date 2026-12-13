@@ -201,3 +201,8 @@ serbest atış/goaltending kenar durumları canlı veride görülmedi; yeniden d
 skor-farkı yedeği tutmadı (scoreHome/Away float, yalnız skor satırlarında dolu, ev/deplasman eşlemesi gerekir). Yedek kaldırıldı;
 PTS yalnız olaydan türetilir (atış: shotValue ya da description '3PT'; Heave 3; FT: 'MISS' değilse 1). Revalidate, durumu değişmeyen
 mismatch maçların ayrıntısını da yeniler (ayrıntısı dolu maçlar bütçeden sayılmaz). Hâlâ mismatch kalırsa `mismatch_samples`'taki yeni örneklere bakılır.
+
+**Ek 2 (2026-12-13, RULES_VERSION=4):** Tam geri doldurmada 143 maç yalnız PTS'te mismatch (tek oyuncu: Yves Missi, olaylarda 0). Kök neden
+id eşleşmesi DEĞİL, kaçan-atış tespitiydi: açıklama `.upper()` + 'MISS' önekiyle kontrol edildiği için "Missi …" kaçan atış sayıldı.
+Kural artık büyük harfli "MISS " önekidir. Rotation `not5`/`min` mismatch'leri (19 maç) henüz incelenmedi: `mismatch_samples` artık her kuraldan
+örnek taşıyor, yeniden doğrulamadan sonra o örneğe bakılacak.

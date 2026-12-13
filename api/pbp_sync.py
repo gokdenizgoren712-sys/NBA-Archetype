@@ -302,7 +302,7 @@ def health() -> dict:
     out["verification"] = ver
     if out["mismatch"]:
         out["mismatch_rules"] = store.mismatch_rule_counts()      # {tbl: {PTS: maç, FGA: maç, REB: maç, not5…}}
-        out["mismatch_samples"] = store.mismatch_samples(limit=2)
+        out["mismatch_samples"] = store.mismatch_samples(limit=6)
     out["disk"].update(store.size_report())
     out["disk"]["projection"] = _projection(out["disk"], prog)
     out["revalidate"] = _reval_last
