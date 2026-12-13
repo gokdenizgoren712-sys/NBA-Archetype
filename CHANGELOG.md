@@ -9,6 +9,17 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.5 — 2026-12-13
+
+Birleşen branch: `fantasy`.
+
+### Eklendi
+- **League Assistant: "Connect Yahoo league"** (Yahoo Fantasy Sports API, OAuth 2.0 + PKCE, `fspt-r`): mevcut hesaba bağlanan lig
+  kaynağı; lig seçimi + içe aktarma (takımlar, kadrolar, puanlama, matchup, hareketler, sahiplik %), "Sync now", günde bir otomatik
+  yenileme, bağlantıyı kesme. Token'lar şifreli. `YAHOO_CLIENT_ID`/`YAHOO_CLIENT_SECRET` yoksa kapalı. Canlıda henüz denenmedi.
+
+Ayrıntılar: `changelogs/fantasy.md`.
+
 ## v2.7.4 — 2026-12-13
 
 Birleşen branch: `basketball`.
