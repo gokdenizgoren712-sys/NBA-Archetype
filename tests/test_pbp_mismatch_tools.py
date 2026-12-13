@@ -1,0 +1,342 @@
+# -*- coding: utf-8 -*-
+"""Mismatch teşhis/onarım araçları (2026-12-12): ayrıntı kaydı, yeniden doğrulama, maç bazlı yüzde,
+yeniden kuyruğa alma, disk sıkıştırma. Ağ yok, sahte istemci."""
+import json
+import sys
+import time
+from pathlib import Path
+
+import pandas as pd
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import pbp_fakes as F  # noqa: E402
+from src.pbp import backfill as bf, revalidate as rv, store as st, validate as va  # noqa: E402
+
+NEWEST = "1997-98"
+
+
+def cfg(**kw):
+    base = dict(frm=NEWEST, to="1996-97", min_delay=0, jitter=0, chunk_games=2)
+    base.update(kw)
+    return bf.Config(**base)
+
+
+def go(tmp_path, client, **kw):
+    store = st.Store(tmp_path / "pbp")
+    out = bf.run(store, client, cfg(**kw), sleep=lambda s: None, log=lambda *_: None)
+    return store, out
+
+
+def all_ids():
+    c = F.FakeClient()
+    return [g for s in ("1997-98", "1996-97") for t in ("Regular Season", "Playoffs") for g in c.ids(s, t)]
+
+
+# ── Teşhis ayrıntısı ────────────────────────────────────────────────────────
+
+def test_mismatch_stores_rule_player_values_and_raw_schema(tmp_path):
+    bad = F.FakeClient().ids(NEWEST, "Regular Season")[1]
+    store, _ = go(tmp_path, F.FakeClient(bad_pbp={bad}))
+    s = store.mismatch_samples(limit=5, tbl="pbp")
+    assert len(s) == 1 and s[0]["game_id"] == bad
+    d = s[0]["detail"]
+    reb = d["rules"]["REB"]
+    assert reb["bad"] == 1 and reb["checked"] == 10
+    ex = reb["examples"][0]
+    assert ex["player_id"] == F.HOME_PLAYERS[0] and ex["box"] == 4 and ex["events"] == 0
+    assert d["rules"]["PTS"]["bad"] == 0                                  # diğer kurallar temiz görünür
+    summ = d["event_summary"]
+    assert "pointsTotal" in summ["columns"] and summ["actionType"]["Rebound"] > 0
+    assert summ["raw_columns"]                                            # endpoint'in döndürdüğü ham sütunlar
+    assert d["head"][0]["actionType"] and "personId" in d["head"][0]
+    assert "Rebound" in d["sample_rows"]
+
+
+def test_detail_is_budgeted_and_always_valid_json(tmp_path, monkeypatch):
+    monkeypatch.setattr(st, "MAX_DETAILS", 2)
+    store, _ = go(tmp_path, F.FakeClient(bad_pbp=set(all_ids())))
+    assert store.verification_counts()["pbp"]["mismatch"] == 8
+    assert store.detail_count() == 2                                      # 8 mismatch ama yalnız 2 ayrıntı
+    for s in store.mismatch_samples(limit=10):
+        assert "rules" in s["detail"]
+
+
+def test_oversized_detail_is_trimmed_not_cut_mid_json():
+    c = va.Check(ok=False, checked=True, problems=["PTS:1"],
+                 detail={"rules": {"PTS": {"bad": 1}}, "event_summary": {"x": "a" * 9000},
+                         "head": [{"d": "b" * 9000}], "sample_rows": {"Rebound": {"d": "c" * 9000}}})
+    s = c.detail_json()
+    assert len(s) <= va.DETAIL_MAX_CHARS
+    assert json.loads(s)["rules"]["PTS"]["bad"] == 1                      # en değerli parça (kural) kalır
+    assert va.Check().detail_json() == ""                                 # temiz maçta ayrıntı yok
+
+
+def test_rotation_mismatch_detail(tmp_path):
+    bad = F.FakeClient().ids(NEWEST, "Regular Season")[0]
+    store, _ = go(tmp_path, F.FakeClient(bad_rotation={bad}))
+    d = store.mismatch_samples(tbl="rotation")[0]["detail"]
+    assert d["table"] == "rotation" and d["min_examples"][0]["box"] == 48.0
+
+
+# ── Yüzde: maç bazlı ───────────────────────────────────────────────────────
+
+def test_mismatch_pct_is_per_game_and_excludes_empty_and_unverified(tmp_path, monkeypatch):
+    from api import pbp_sync as job
+    monkeypatch.setenv("PBP_BACKFILL", "1")
+    import api.db as db
+    from api import season_data as sd
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "t.db")
+    db.init_db()
+    monkeypatch.setattr(sd, "SEASON_DIR", tmp_path / "vol")
+    ids = all_ids()
+    job.run_once(client=F.FakeClient(bad_pbp=set(ids), empty_pbp={ids[0]}),
+                 cfg=cfg())
+    h = job.health()
+    # 8 maç: 1 pbp boş (doğrulanmadı), 7 pbp mismatch; rotation 8/8 tutuyor
+    assert h["verification"]["pbp"]["mismatch"] == 7 and h["verification"]["pbp"]["empty"] == 1
+    assert h["mismatch_pct_by_table"] == {"pbp": 100.0, "rotation": 0.0}
+    assert h["mismatch_games"] == 7 and h["verified_games"] == 8          # rotation ilk maçı doğruladı
+    assert h["mismatch_pct"] == round(100 * 7 / 8, 2)
+    assert h["mismatch"] == 7                                             # birim sayısı (geri uyumluluk)
+    assert len(h["mismatch_samples"]) == 2                                # sync-health'te örnekler
+    assert h["mismatch_rules"] == {"pbp": {"REB": 7}}                     # hangi kural, kaç maçta
+
+
+# ── Yeniden doğrulama (ağ yok) ──────────────────────────────────────────────
+
+def _fix_box_reb(store, game_ids):
+    box = store.read_table(NEWEST, "gamelog_player")
+    m = box["GAME_ID"].isin(game_ids) & (box["PLAYER_ID"] == F.HOME_PLAYERS[0])
+    box.loc[m, "REB"] = 0
+    store.write_table(NEWEST, "gamelog_player", box)
+
+
+def test_revalidate_flips_mismatch_to_done_without_refetching(tmp_path):
+    bads = set(F.FakeClient().ids(NEWEST, "Regular Season")[:2])
+    client = F.FakeClient(bad_pbp=bads)
+    store, _ = go(tmp_path, client)
+    assert store.verification_counts()["pbp"]["mismatch"] == 2
+    calls_before = len(client.calls)
+
+    out = rv.revalidate(store, log=lambda *_: None)                       # kural/kutu hâlâ uyumsuz
+    assert out["checked"] == 2 and out["to_done"] == 0 and out["unchanged"] == 2
+
+    _fix_box_reb(store, bads)                                             # "kural düzeldi" benzetimi
+    out = rv.revalidate(store, log=lambda *_: None)
+    assert out["to_done"] == 2 and out["by_table"]["pbp"]["to_done"] == 2
+    assert store.verification_counts()["pbp"]["mismatch"] == 0
+    assert store.detail_count() == 0                                      # artık mismatch değil → ayrıntı silinir
+    assert len(client.calls) == calls_before                              # tek bir ağ isteği yok
+
+
+def test_revalidate_all_catches_done_games_that_now_fail_and_limit_works(tmp_path):
+    store, _ = go(tmp_path, F.FakeClient())
+    assert store.verification_counts()["pbp"]["mismatch"] == 0
+    assert rv.revalidate(store, include_done=True, log=lambda *_: None)["to_mismatch"] == 0
+    box = store.read_table(NEWEST, "gamelog_player")
+    box.loc[box["PLAYER_ID"] == F.AWAY_PLAYERS[0], "PTS"] += 1            # kutu skoru değişti
+    store.write_table(NEWEST, "gamelog_player", box)
+    out = rv.revalidate(store, season=NEWEST, tables=("pbp",), include_done=True, limit=2, log=lambda *_: None)
+    assert out["checked"] == 2 and out["to_mismatch"] == 2
+    assert store.verification_counts()["pbp"]["mismatch"] == 2
+
+
+def test_revalidate_reads_the_compacted_parquet_like_a_fresh_fetch(tmp_path):
+    """Diske kısaltılmış tiplerle yazılan veri, taze çekimle AYNI sonucu vermeli."""
+    store, _ = go(tmp_path, F.FakeClient())
+    out = rv.revalidate(store, include_done=True, log=lambda *_: None)
+    assert out["checked"] == 16 and out["to_mismatch"] == 0 and out["missing_data"] == 0
+
+
+def test_revalidate_counts_missing_data(tmp_path):
+    store, _ = go(tmp_path, F.FakeClient(bad_pbp=set(all_ids())))
+    store.final_path(NEWEST, "pbp").unlink()
+    out = rv.revalidate(store, season=NEWEST, tables=("pbp",), log=lambda *_: None)
+    assert out["missing_data"] == 4 and out["checked"] == 0
+
+
+# ── Yeniden kuyruğa alma ────────────────────────────────────────────────────
+
+def test_requeue_refetches_only_those_games(tmp_path):
+    bad = F.FakeClient().ids(NEWEST, "Regular Season")[1]
+    store, _ = go(tmp_path, F.FakeClient(bad_pbp={bad}))
+    fetched = store.fetched_games()
+    assert store.requeue("pbp", "mismatch") == 1
+    assert store.status_map(NEWEST, "pbp")[bad]["status"] == "error"
+    client2 = F.FakeClient()                                              # artık hatasız veri
+    store, out = go(tmp_path, client2)
+    assert client2.count("pbp") == 1 and client2.count("rotation") == 0
+    assert store.status_map(NEWEST, "pbp")[bad]["status"] == "done"
+    assert store.fetched_games() == fetched
+
+
+def test_requeue_jumps_the_queue_and_does_not_count_against_the_limit(tmp_path, monkeypatch):
+    """İlk denemede olduğu gibi limit dolu (50/50) iken requeue edilen maç yine de çekilebilmeli."""
+    from api import pbp_sync as job
+    import api.db as db
+    from api import season_data as sd
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "t.db")
+    db.init_db()
+    monkeypatch.setattr(sd, "SEASON_DIR", tmp_path / "vol")
+    monkeypatch.setenv("PBP_BACKFILL", "1")
+    monkeypatch.setenv("PBP_BACKFILL_LIMIT", "3")
+    ids = F.FakeClient().ids(NEWEST, "Regular Season")
+    job.run_once(client=F.FakeClient(bad_pbp={ids[0]}), cfg=cfg())
+    assert job.health()["state"] == "limit_reached" and job.health()["fetched_games"] == 3
+    assert job.run_once(client=F.FakeClient(), cfg=cfg())["state"] == "limit_reached"   # dolu: hiçbir şey çekmez
+    store = job._store()
+    assert store.requeue("pbp", "mismatch") == 1
+    assert job.health()["fetched_games"] == 2                               # requeue edilen sayılmaz
+    c = F.FakeClient()
+    job.run_once(client=c, cfg=cfg())
+    assert c.count("pbp") == 1 and c.calls[-1] == ("pbp", ids[0])           # YENİ maç değil, requeue edilen çekildi
+    assert c.count("rotation") == 0                                         # rotasyonu zaten tamam
+    assert store.status_map(NEWEST, "pbp")[ids[0]]["status"] == "done"
+    assert job.health()["fetched_games"] == 3                               # limit korunur
+
+
+# ── Disk: kısaltılmış tipler, bilgi kaybı yok ──────────────────────────────
+
+def test_compact_drops_only_derivable_columns_and_keeps_totals():
+    raw = F.make_pbp(F.game_id(1))
+    raw["teamTricode"] = "GSW"
+    raw["playerNameI"] = "S. Curry"
+    out = st._compact(raw, "pbp")
+    assert not set(st.PBP_DERIVED_COLUMNS) & set(out.columns)
+    assert {"description", "actionType", "personId", "pointsTotal", "isFieldGoal"} <= set(out.columns)
+    assert str(out["period"].dtype) == "int8" and str(out["personId"].dtype) == "int32"
+    assert str(out["actionType"].dtype) == "category" and str(out["pointsTotal"].dtype) == "Int16"
+    pd.testing.assert_frame_equal(va.event_totals(out), va.event_totals(raw),      # PTS/FGA/REB birebir aynı
+                                  check_index_type=False, check_dtype=False)
+    assert va.reconcile_pbp(out, F.make_gamelog("1997-98", "Regular Season", "player", [F.game_id(1)])).ok
+
+
+def test_compact_never_truncates_fractions_or_overflow_and_is_idempotent():
+    raw = F.make_pbp(F.game_id(1))
+    raw["pointsTotal"] = raw["pointsTotal"] + 0.5                          # kesirli → dokunma
+    raw["actionNumber"] = raw["actionNumber"] + 100_000                    # int16'ya sığmaz → dokunma
+    out = st._compact(raw, "pbp")
+    assert out["pointsTotal"].iloc[0] == raw["pointsTotal"].iloc[0]
+    assert out["actionNumber"].iloc[0] == raw["actionNumber"].iloc[0]
+    once = st._compact(F.make_pbp(F.game_id(1)), "pbp")
+    pd.testing.assert_frame_equal(st._compact(once, "pbp"), once)
+
+
+def test_old_format_part_merges_with_new_one(tmp_path):
+    """Volume'da önceden yazılmış (adlı, float) parça + yeni kısaltılmış parça tek dosyada birleşir."""
+    store = st.Store(tmp_path / "pbp")
+    old = F.make_pbp(F.game_id(1))                                         # playerName içerir
+    new = F.make_pbp(F.game_id(2))
+    p = store.root / "_parts" / "1997-98__pbp__1.parquet"
+    p.parent.mkdir(parents=True)
+    old.to_parquet(p, index=False)
+    store.write_part("1997-98", "pbp", new)
+    assert store.consolidate("1997-98", "pbp")
+    df = store.read_table("1997-98", "pbp")
+    assert set(df["gameId"].astype(str)) == {F.game_id(1), F.game_id(2)}
+    assert "playerName" not in df.columns
+
+
+def test_size_report_and_projection(tmp_path, monkeypatch):
+    store, _ = go(tmp_path, F.FakeClient())
+    r = store.size_report()
+    assert r["games_by_table"] == {"pbp": 8, "rotation": 8}
+    assert r["bytes_by_table"]["pbp"] > 0 and r["bytes_per_game_total"] > 0
+    from api import pbp_sync as job
+    disk = {"bytes_per_game_total": 10_000, "bytes_by_table": {"gamelog_player": 1000, "gamelog_team": 500},
+            "pbp_bytes": 200_000, "season_data_bytes": 1_000_000, "volume_free_bytes": 5_000_000}
+    prog = {"seasons": {"2025-26": {"games": 1000}, "2024-25": {"games": 1000}}}
+    p = job._projection(disk, prog)
+    assert p["projected_games_bytes"] == 20_000_000 and p["additional_bytes_needed"] > 5_000_000
+    assert p["fits_in_free_space"] is False and p["suggested_volume_bytes"] > p["projected_pbp_dir_bytes"]
+    assert job._projection({}, {})["estimate"] is None
+
+
+def test_schema_migration_adds_detail_column_to_an_old_database(tmp_path):
+    import sqlite3
+    root = tmp_path / "pbp"
+    root.mkdir()
+    conn = sqlite3.connect(root / "_backfill.sqlite")
+    conn.executescript("""CREATE TABLE pbp_backfill (game_id TEXT NOT NULL, tbl TEXT NOT NULL, season TEXT NOT NULL,
+        status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, error TEXT NOT NULL DEFAULT '',
+        note TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL, PRIMARY KEY (game_id, tbl));
+        INSERT INTO pbp_backfill VALUES('0021','pbp','2026-27','mismatch',0,'','PTS:3','2026-12-12T20:40:00Z');""")
+    conn.commit()
+    conn.close()
+    store = st.Store(root)                                                 # eski dosyayı açar, sütunu ekler
+    assert store.status_map("2026-27", "pbp")["0021"]["status"] == "mismatch"
+    store.mark_many("2026-27", "pbp", [{"game_id": "0021", "status": "mismatch", "detail": '{"a": 1}'}])
+    assert store.mismatch_samples()[0]["detail"] == {"a": 1}
+
+
+# ── API uçları ──────────────────────────────────────────────────────────────
+
+@pytest.fixture()
+def api(tmp_path, monkeypatch):
+    import api.db as db
+    from api import pbp_sync as job, season_data as sd
+    from api.auth import require_admin
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "t.db")
+    db.init_db()
+    monkeypatch.setattr(sd, "SEASON_DIR", tmp_path / "vol")
+    monkeypatch.setenv("PBP_BACKFILL", "1")
+    monkeypatch.delenv("PBP_BACKFILL_LIMIT", raising=False)
+    bad = F.FakeClient().ids(NEWEST, "Regular Season")[1]
+    job.run_once(client=F.FakeClient(bad_pbp={bad}), cfg=cfg())
+    app = FastAPI()
+    app.include_router(job.router)
+    app.dependency_overrides[require_admin] = lambda: {"sub": "1"}
+    return TestClient(app), job, bad
+
+
+def test_admin_mismatches_and_game_endpoints(api):
+    c, job, bad = api
+    r = c.get("/api/admin/pbp/mismatches?limit=3&table=pbp").json()
+    assert r["game"]["mismatch_games"] == 1 and r["samples"][0]["game_id"] == bad
+    g = c.get(f"/api/admin/pbp/game/{bad}?table=pbp&limit=5").json()
+    assert g["ok"] and g["rows_total"] > 5 and len(g["rows"]) == 5 and "pointsTotal" in g["columns"]
+    assert len(g["box"]) == 10 and "REB" in g["box"][0]
+    assert c.get("/api/admin/pbp/game/nope").json()["ok"] is False
+    assert c.get("/api/admin/pbp/mismatches?table=bad").status_code == 422
+
+
+def test_admin_revalidate_and_requeue(api):
+    c, job, bad = api
+    store = job._store()
+    _fix_box_reb(store, {bad})
+    assert c.post("/api/admin/pbp/revalidate").json()["started"] is True
+    for _ in range(100):
+        last = job.health()["revalidate"]
+        if last and last["state"] in ("done", "error"):
+            break
+        time.sleep(0.05)
+    assert last["state"] == "done" and last["to_done"] == 1, last
+    assert job.health()["mismatch_pct"] == 0.0
+    assert c.post("/api/admin/pbp/revalidate?tables=hustle").json()["ok"] is False
+    # yeniden kuyruk: mismatch yok → 0
+    assert c.post("/api/admin/pbp/requeue-mismatch").json()["requeued"] == 0
+
+
+def test_revalidate_is_refused_while_a_round_is_running(api):
+    c, job, _ = api
+    assert job._lock.acquire(blocking=False)
+    try:
+        r = c.post("/api/admin/pbp/revalidate").json()
+        assert r["ok"] is False and "running" in r["reason"]
+    finally:
+        job._lock.release()
+
+
+def test_new_admin_endpoints_need_admin(tmp_path, monkeypatch):
+    from api import pbp_sync as job
+    app = FastAPI()
+    app.include_router(job.router)
+    c = TestClient(app)
+    for method, path in (("get", "/api/admin/pbp/mismatches"), ("get", "/api/admin/pbp/game/1"),
+                         ("post", "/api/admin/pbp/revalidate"), ("post", "/api/admin/pbp/requeue-mismatch")):
+        assert getattr(c, method)(path).status_code in (401, 403), path

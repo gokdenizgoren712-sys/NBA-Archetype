@@ -145,3 +145,39 @@ Yerelde (ağ erişimi olan makine, yedek yol): `python -m src.pbp.backfill --fro
 | Hustle (E) | Yapılmadı; `--tables hustle` bilinçli olarak hata verir |
 | Volume boyutu | **Ölçülmedi.** Plan §3 tahmini (0.5–0.8 GB) ilk denemeden sonra güncellenir; `disk.volume_free_bytes` sync-health'te |
 | Türetme (kazanma olasılığı, on/off, clutch, asist ağı…) | §6; yalnız `lineup_stints` var |
+
+
+## 10. İlk canlı deneme sonucu (2026-12-12 20:35–20:44 UTC, Railway, `PBP_BACKFILL_LIMIT=50`) ve düzeltmeler
+
+Ölçülenler (dispatcher, `sync-health.pbp`):
+
+| Ölçüm | Sonuç |
+|---|---|
+| Gamelog A+B | 161/161 `done` (1 `empty`), hata yok, ≈ 30,9 MB |
+| 50 maç (2026-27) | rotation 50/50 `done` ✅; **pbp 50/50 `mismatch`** (`failed 0`, `last_error null`) |
+| Boyut | pbp+rotation ≈ 627 KB / 50 maç ≈ **12,5 KB/maç** → ~39 bin maç ≈ 0,5 GB |
+| Volume | toplam 454 MB, boş 351 MB → **tam geri doldurma sığmaz** |
+| Hız | 720 birim/saat → tahmini 106 saat |
+
+**Sonuç:** işleyen kısım rotasyon + gamelog; olay mutabakat kuralı sistematik yanlış (50/50 olduğu için tek bir kural/şema
+varsayımı: tesadüf değil). `mismatch_pct` göstergesi de yanlıştı (payda pbp+rotation birimleri + `empty`; maç bazlı olmalı).
+
+Bu turda yapılanlar (kod; **canlıda henüz çalıştırılmadı**):
+
+| Konu | Yapılan |
+|---|---|
+| Teşhis | Her mismatch için `detail`: kural, oyuncu, kutu vs olaylar, ham şema (`raw_columns`), `actionType`/`isFieldGoal`/`pointsTotal` dağılımı, ilk olaylar, tür başına örnek satır. İlk 20 maç için sqlite'ta; `sync-health.pbp.mismatch_samples`, `mismatch_rules`; yönetici `GET /api/admin/pbp/mismatches`, `/game/{id}` (ham satırlar) |
+| Ham veri | Mismatch maç da kaydedilir (`_queue` veriyi durumdan bağımsız tamponlar) → kural düzelince yeniden çekmeye gerek yok |
+| Yeniden doğrulama | `src/pbp/revalidate.py` + `POST /api/admin/pbp/revalidate` (ağ yok, parquet'i okur, sqlite durumunu günceller) |
+| Yeniden çekim | `POST /api/admin/pbp/requeue-mismatch` (yalnız VERİ yanlışsa; yeni sütun `shotValue` için de gerekir) |
+| `mismatch_pct` | Maç bazlı; `mismatch_pct_by_table`, `verification` (verified/unverified/empty ayrı) |
+| Disk | Türetilebilir sütunlar atıldı, tipler küçüldü, zstd 9: **≈ %13** (sentetik ölçüm). `disk.bytes_per_game_total` + `disk.projection` ile gerçek veride izlenir |
+
+**Disk kararı (sayılarla).** 12,5 KB/maç × ~39 bin maç ≈ 490 MB + gamelog 31 MB ≈ **0,52 GB**; sıkıştırma iyileştirmesiyle
+≈ 0,46 GB beklenir. Bunun üstüne volume'da başka veri (`season_data` ≈ 100 MB) ve birleştirme anında geçici çift kopya
+(sezon başına ≈ 10 MB) var. 454 MB'lık volume'a **sığmaz**; güvenli seçenek **volume'u ≥ 1 GB'a büyütmek**
+(`sync-health.pbp.disk.projection.suggested_volume_bytes` aynı hesabı canlı rakamla verir). Bir sonraki kazanç
+`description` sütununu atmak olur (sentetik dosyada ≈ %28) ama asist/blok/çalma bilgisi yalnız orada; bilinçli olarak YAPILMADI.
+
+**Sıradaki:** release → `PBP_BACKFILL_LIMIT=50` ile yeniden çalıştırma gerekmez (50 maç diskte); doğrudan `sync-health.pbp.mismatch_samples`
+okunur, kural düzeltilir, `POST /api/admin/pbp/revalidate` ile 50 maç `done`a döner. Sonra limit artırılır.

@@ -27,6 +27,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -41,6 +42,8 @@ GAME_COL = {"pbp": "gameId", "rotation": "GAME_ID",
 
 # Bir maç × tablo bu durumlardan birindeyse tekrar çekilmez
 TERMINAL = ("done", "empty", "mismatch")
+GAME_TABLES = ("pbp", "rotation")
+MAX_DETAILS = 20                      # ayrıntı (validate.Check.detail) en çok bu kadar mismatch satırına yazılır
 
 
 def pbp_dir() -> Path:
@@ -83,21 +86,63 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+ZSTD_LEVEL = 9                        # 3→9: yazma biraz yavaşlar (parça başına <1 sn), dosya ~%3-4 küçülür
+
+# Olay tablosunda diske YAZILMAYAN sütunlar: başka sütunlardan/tablolardan birebir türer.
+#   teamTricode  ← teamId + gamelog_team.TEAM_ABBREVIATION
+#   playerName / playerNameI ← personId + gamelog_player.PLAYER_NAME
+# (description, x/yLegacy, shotDistance… türetilemez → KALIR; asist/blok/çalma yalnız description'da.)
+PBP_DERIVED_COLUMNS = ("teamTricode", "playerName", "playerNameI")
+_PBP_INT_TYPES = {"period": "int8", "isFieldGoal": "int8", "shotValue": "int8", "actionNumber": "int16",
+                  "actionId": "int32", "teamId": "int32", "personId": "int32"}
+_PBP_NULLABLE_INT16 = ("xLegacy", "yLegacy", "scoreHome", "scoreAway", "pointsTotal", "shotDistance")
+_PBP_CATEGORY = ("gameId", "clock", "actionType", "subType", "shotResult", "location")
+
+
 def _atomic_write_parquet(df: pd.DataFrame, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.tmp")
-    df.to_parquet(tmp, index=False, compression="zstd")
+    df.to_parquet(tmp, index=False, compression="zstd", compression_level=ZSTD_LEVEL)
     os.replace(tmp, path)
 
 
+def _try_cast(s: pd.Series, dtype: str) -> pd.Series:
+    """Sayısal küçültme; değer sığmazsa/kesirliyse DOKUNMADAN geri döner (veri kaybetmez).
+    numpy astype taşmada hata VERMEZ, sessizce sarar → aralık açıkça denetlenir."""
+    try:
+        num = pd.to_numeric(s, errors="coerce")
+        vals = num.dropna()
+        if (vals % 1 != 0).any():
+            return s
+        target = dtype.lower()
+        info = np.iinfo(target)
+        if len(vals) and (vals.min() < info.min or vals.max() > info.max):
+            return s
+        if dtype == "Int16":
+            return num.round().astype("Int16")
+        if num.isna().any():
+            return s
+        return num.astype(target)
+    except (OverflowError, TypeError, ValueError):
+        return s
+
+
 def _compact(df: pd.DataFrame, table: str) -> pd.DataFrame:
-    """Disk için: düşük çeşitlilikli metin sütunları kategori."""
+    """Disk için: türetilebilir sütunları at, sayıları küçült, düşük çeşitlilikli metni kategori yap.
+    Bilgi kaybı YOK (atılanlar türetilebilir, küçültme yalnızca sığıyorsa). Eski biçimli
+    (adlı, float) parçalarla karışık gelse de aynı çıktıyı verir."""
     if table != "pbp":
         return df
-    out = df.copy()
-    for c in ("actionType", "subType", "teamTricode", "shotResult", "location", "playerNameI"):
+    out = df.drop(columns=[c for c in PBP_DERIVED_COLUMNS if c in df.columns])
+    for c, t in _PBP_INT_TYPES.items():
         if c in out.columns:
-            out[c] = out[c].astype("category")
+            out[c] = _try_cast(out[c], t)
+    for c in _PBP_NULLABLE_INT16:
+        if c in out.columns:
+            out[c] = _try_cast(out[c], "Int16")
+    for c in _PBP_CATEGORY:
+        if c in out.columns:
+            out[c] = out[c].astype(str).astype("category")
     return out
 
 
@@ -126,6 +171,10 @@ class Store:
                     updated_at TEXT NOT NULL
                 );
             """)
+            # 2026-12-12: mismatch teşhisi için ayrıntı sütunu (var olan volume'daki dosyaya eklenir)
+            cols = {r["name"] for r in c.execute("PRAGMA table_info(pbp_backfill)")}
+            if "detail" not in cols:
+                c.execute("ALTER TABLE pbp_backfill ADD COLUMN detail TEXT NOT NULL DEFAULT ''")
 
     # ── SQLite ──────────────────────────────────────────────────────────────
 
@@ -138,27 +187,37 @@ class Store:
 
     def status_map(self, season: str, table: str) -> dict[str, sqlite3.Row]:
         with self._conn() as c:
-            rows = c.execute("SELECT game_id,status,attempts FROM pbp_backfill WHERE season=? AND tbl=?",
+            rows = c.execute("SELECT game_id,status,attempts,error FROM pbp_backfill WHERE season=? AND tbl=?",
                              (season, table)).fetchall()
         return {r["game_id"]: r for r in rows}
 
     def mark_many(self, season: str, table: str, items: list[dict]) -> None:
-        """items: {game_id, status, error?, note?, attempt?}. attempt=True deneme sayısını artırır."""
+        """items: {game_id, status, error?, note?, detail?, attempt?}. attempt=True deneme sayısını artırır.
+        detail: mismatch ayrıntısı (JSON metni); verilmezse boşa çekilir (durum değişti → eski ayrıntı geçersiz)."""
         if not items:
             return
         now = _now_iso()
         with self._conn() as c:
             for it in items:
                 c.execute(
-                    """INSERT INTO pbp_backfill(game_id,tbl,season,status,attempts,error,note,updated_at)
-                       VALUES(?,?,?,?,?,?,?,?)
+                    """INSERT INTO pbp_backfill(game_id,tbl,season,status,attempts,error,note,detail,updated_at)
+                       VALUES(?,?,?,?,?,?,?,?,?)
                        ON CONFLICT(game_id,tbl) DO UPDATE SET
                          status=excluded.status,
                          attempts=pbp_backfill.attempts + ?,
-                         error=excluded.error, note=excluded.note, updated_at=excluded.updated_at""",
+                         error=excluded.error, note=excluded.note, detail=excluded.detail,
+                         updated_at=excluded.updated_at""",
                     (str(it["game_id"]), table, season, it["status"], 1 if it.get("attempt") else 0,
-                     (it.get("error") or "")[:500], (it.get("note") or "")[:300], now,
-                     1 if it.get("attempt") else 0))
+                     (it.get("error") or "")[:500], (it.get("note") or "")[:300],
+                     it.get("detail") or "", now, 1 if it.get("attempt") else 0))
+
+    def detail_count(self) -> int:
+        with self._conn() as c:
+            return c.execute("SELECT COUNT(*) FROM pbp_backfill WHERE detail != ''").fetchone()[0]
+
+    def detail_budget(self) -> int:
+        """Yazılabilecek yeni mismatch ayrıntısı sayısı (MAX_DETAILS − dolu olanlar)."""
+        return max(MAX_DETAILS - self.detail_count(), 0)
 
     def set_season_games(self, season: str, games: int) -> None:
         with self._conn() as c:
@@ -191,17 +250,151 @@ class Store:
 
     def fetched_games(self) -> int:
         """Veri çekilmiş (terminal) maç sayısı: pbp ya da rotation'dan en az biri tamam.
-        Worker'ın PBP_BACKFILL_LIMIT'i bunu sayar → yeniden başlatma limiti sıfırlamaz."""
+        Worker'ın PBP_BACKFILL_LIMIT'i bunu sayar → yeniden başlatma limiti sıfırlamaz.
+        requeue() ile yeniden çekilmesi istenen maç (error='requeued') sayılmaz: yoksa diğer
+        tablosu 'done' olduğu için limit dolu görünür ve yeniden çekim hiç başlamazdı."""
         marks = ",".join("?" * len(TERMINAL))
         with self._conn() as c:
             return c.execute(f"""SELECT COUNT(DISTINCT game_id) FROM pbp_backfill
-                                 WHERE tbl IN ('pbp','rotation') AND status IN ({marks})""", TERMINAL).fetchone()[0]
+                                 WHERE tbl IN ('pbp','rotation') AND status IN ({marks})
+                                   AND game_id NOT IN (SELECT game_id FROM pbp_backfill
+                                                       WHERE status='error' AND error='requeued')""",
+                             TERMINAL).fetchone()[0]
 
     def last_error(self) -> dict | None:
         with self._conn() as c:
             r = c.execute("""SELECT game_id,tbl,season,status,error,updated_at FROM pbp_backfill
                              WHERE error != '' ORDER BY updated_at DESC LIMIT 1""").fetchone()
         return dict(r) if r else None
+
+    def verification_counts(self) -> dict:
+        """{tbl: {verified, mismatch, unverified, empty, error, failed}} — yalnız pbp/rotation.
+
+        verified   = kutu skoruyla gerçekten karşılaştırılıp tutan maç ('done' ve note != 'unverified')
+        unverified = karşılaştırılamadı (kutu skoru yok) → 'done' sayılır ama hiçbir şey kanıtlamaz
+        mismatch_pct hesabının paydası verified+mismatch'tir (empty/unverified payda DEĞİL)."""
+        out = {t: {"verified": 0, "mismatch": 0, "unverified": 0, "empty": 0, "error": 0, "failed": 0}
+               for t in GAME_TABLES}
+        with self._conn() as c:
+            for r in c.execute("""SELECT tbl, status, (note = 'unverified') AS unv, COUNT(*) n
+                                  FROM pbp_backfill WHERE tbl IN ('pbp','rotation')
+                                  GROUP BY tbl, status, unv"""):
+                row = out[r["tbl"]]
+                st = r["status"]
+                if st == "done":
+                    row["unverified" if r["unv"] else "verified"] += r["n"]
+                elif st in row:
+                    row[st] += r["n"]
+        return out
+
+    def mismatch_rule_counts(self) -> dict:
+        """{tbl: {kural: maç sayısı}} — mismatch notlarındaki 'PTS:3; REB:1' etiketlerinden.
+        Ayrıntı kotası (MAX_DETAILS) dışındaki yüzlerce maçta da hangi kuralın tutmadığını gösterir."""
+        out: dict[str, dict[str, int]] = {}
+        with self._conn() as c:
+            for r in c.execute("SELECT tbl, note FROM pbp_backfill WHERE status='mismatch' AND tbl IN ('pbp','rotation')"):
+                for part in (r["note"] or "").split(";"):
+                    rule = part.strip().split(":")[0]
+                    if rule:
+                        d = out.setdefault(r["tbl"], {})
+                        d[rule] = d.get(rule, 0) + 1
+        return out
+
+    def game_season(self, game_id: str, tbl: str = "pbp") -> str | None:
+        with self._conn() as c:
+            r = c.execute("SELECT season FROM pbp_backfill WHERE game_id=? AND tbl=?", (game_id, tbl)).fetchone()
+        return r["season"] if r else None
+
+    def game_verification(self) -> dict:
+        """MAÇ bazlı mutabakat (plan §5 hedefi: maçların ≥%99'u birebir).
+        verified_games = en az bir tablosu kutu skoruyla gerçekten karşılaştırılmış maç;
+        mismatch_games = bunlardan herhangi bir tablosu tutmayan. (Birim bazlı oran için
+        verification_counts(): pbp 50/50 mismatch + rotation 50/50 done = birimde %50, maçta %100.)"""
+        with self._conn() as c:
+            r = c.execute("""SELECT
+                COUNT(DISTINCT CASE WHEN status='mismatch' THEN game_id END) AS bad,
+                COUNT(DISTINCT CASE WHEN status='mismatch' OR (status='done' AND note != 'unverified')
+                                    THEN game_id END) AS verified
+                FROM pbp_backfill WHERE tbl IN ('pbp','rotation')""").fetchone()
+        bad, verified = int(r["bad"] or 0), int(r["verified"] or 0)
+        return {"mismatch_games": bad, "verified_games": verified,
+                "mismatch_pct": round(100.0 * bad / verified, 2) if verified else None}
+
+    def mismatch_samples(self, limit: int = 3, tbl: str | None = None) -> list[dict]:
+        """Ayrıntısı kayıtlı mismatch maçları (en yeni önce). detail JSON olarak ayrıştırılır."""
+        q = "SELECT game_id,tbl,season,note,detail,updated_at FROM pbp_backfill WHERE status='mismatch' AND detail != ''"
+        args: list = []
+        if tbl:
+            q += " AND tbl=?"
+            args.append(tbl)
+        q += " ORDER BY updated_at DESC, game_id LIMIT ?"
+        args.append(int(limit))
+        with self._conn() as c:
+            rows = c.execute(q, args).fetchall()
+        out = []
+        for r in rows:
+            try:
+                d = json.loads(r["detail"])
+            except ValueError:
+                d = {"unparsable": True}
+            out.append({"game_id": r["game_id"], "table": r["tbl"], "season": r["season"],
+                        "note": r["note"], "updated_at": r["updated_at"], "detail": d})
+        return out
+
+    def games_with_status(self, status: str, tbl: str, season: str | None = None,
+                          limit: int | None = None) -> list[tuple[str, str]]:
+        """[(season, game_id)] — verilen durumdaki maçlar (revalidate / requeue için)."""
+        q = "SELECT season,game_id FROM pbp_backfill WHERE tbl=? AND status=?"
+        args: list = [tbl, status]
+        if season:
+            q += " AND season=?"
+            args.append(season)
+        q += " ORDER BY season DESC, game_id"
+        if limit:
+            q += " LIMIT ?"
+            args.append(int(limit))
+        with self._conn() as c:
+            return [(r["season"], r["game_id"]) for r in c.execute(q, args)]
+
+    def requeue(self, tbl: str, status: str = "mismatch", season: str | None = None,
+                limit: int | None = None) -> int:
+        """Durumdaki maçları 'error'a (deneme 0) çevirir → işçi yeniden çeker. Dönüş: kuyruğa alınan sayı.
+        fetched_games() terminal durumları sayar, bu yüzden requeue edilen maçlar PBP_BACKFILL_LIMIT'e
+        yer açar (yeniden çekim limiti de tüketir — sayaç 'çekilmiş maç'tır)."""
+        rows = self.games_with_status(status, tbl, season, limit)
+        now = _now_iso()
+        with self._conn() as c:
+            for _season, gid in rows:
+                c.execute("""UPDATE pbp_backfill SET status='error', attempts=0, error='requeued', detail='',
+                             updated_at=? WHERE game_id=? AND tbl=?""", (now, gid, tbl))
+        return len(rows)
+
+    def size_report(self) -> dict:
+        """Diskte tablo başına bayt + maç başına ortalama (yalnız pbp/rotation) — sync-health 'disk' için."""
+        sizes = {t: 0 for t in TABLES}
+        parts = 0
+        for p in self.root.rglob("*.parquet"):
+            try:
+                n = p.stat().st_size
+            except OSError:
+                continue
+            if p.parent.name == "_parts":
+                parts += n
+            for t in TABLES:
+                if p.name.endswith(f"__{t}.parquet") or f"__{t}__" in p.name:
+                    sizes[t] += n
+                    break
+        done = {t: 0 for t in GAME_TABLES}
+        with self._conn() as c:
+            for r in c.execute("""SELECT tbl, COUNT(*) n FROM pbp_backfill
+                                  WHERE tbl IN ('pbp','rotation') AND status IN ('done','mismatch') GROUP BY tbl"""):
+                done[r["tbl"]] = r["n"]
+        per_game = {t: (round(sizes[t] / done[t]) if done[t] else None) for t in GAME_TABLES}
+        both = (sizes["pbp"] + sizes["rotation"])
+        games = max(done["pbp"], done["rotation"])
+        return {"bytes_by_table": sizes, "parts_bytes": parts, "games_by_table": done,
+                "bytes_per_game": per_game,
+                "bytes_per_game_total": round(both / games) if games else None}
 
     # ── Parquet ─────────────────────────────────────────────────────────────
 

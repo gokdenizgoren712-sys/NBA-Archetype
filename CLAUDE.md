@@ -165,6 +165,8 @@ cd frontend && npm run dev        # frontend
 - src/pbp/ + api/pbp_sync.py : oyun olayı (playbyplayv3) + maç kaydı (leaguegamelog) + rotasyon geri doldurması;
                          Railway'de PBP_BACKFILL=1 ile açılan arka plan işçisi, çıktı volume'daki season_data/pbp/.
                          Plan: docs/plans/pbp-veri-katmani.md. CLI: python -m src.pbp.backfill --dry-run
+                         Mismatch: kural/oyuncu/ham-şema ayrıntısı sync-health.pbp.mismatch_samples'ta; veriyi YENİDEN ÇEKMEDEN
+                         tekrar doğrulama: src/pbp/revalidate.py (POST /api/admin/pbp/revalidate). mismatch_pct MAÇ bazlı.
 - api/main.py          : FastAPI — /api/players, /api/gleague|ncaa|euroleague/players(+/scores,
                          +/seasons), /api/historical/*, /api/lineup-compat, /api/affinity, vb.
 - frontend/            : React/Vite — Players/GLeague/NCAAPage/EuroLeaguePage/Compare/Explore/
