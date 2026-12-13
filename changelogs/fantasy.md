@@ -12,6 +12,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.7 — 2026-12-13 (main'e çıktı)
+
 ### Düzeltildi — Yahoo canlı log: 403 + "502'yi ağ geçidi yutuyor"
 - **Canlı log**: Yahoo'ya OAuth/token değişimi başarılı, ama `users;use_login=1/games;game_codes=nba;seasons=2026/leagues` çağrısı **403 Forbidden** döndü (`yahoo api status=403 path=users`) → bu bir izin/erişim sorunu,
   ayrıştırma değil. Önlem: 403'te kullanıcıya eyleme dönük mesaj ("Yahoo refused access (403). … Fantasy Sports → Read … disconnect and reconnect."), Yahoo'nun hata gövdesinin ilk 300 karakteri loglanır
