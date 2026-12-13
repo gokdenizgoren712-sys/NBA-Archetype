@@ -117,6 +117,7 @@ def _salary_ref() -> np.ndarray:
 # doldurabiliyordu (G0c: sinerji-kör Efsane destesi uyumlu Rotasyon destesini %99 yeniyordu, hedef ≤%65).
 # Uçlar costOf ile aynı (4..30); aralar nadirlik bantlarını fiyatlar. Denge testi (-m balance) ölçer.
 SALARY_OVR_W = 0.5          # maaş = bu ağırlıkla overall pct + kalanı oyun-içi değer pct
+SALARY_VAL_OFF_W = 0.5      # oyun-içi değer = bu ağırlıkla HÜC pct + kalanı SAV pct
 SALARY_ANCHORS = ((0.0, 4.0), (0.50, 6.0), (0.80, 11.0), (0.95, 19.0), (0.99, 27.0), (1.0, 30.0))
 
 
@@ -268,7 +269,7 @@ def make_cards(df: pd.DataFrame, season: str, historical: bool) -> list[dict]:
     # Maaş girdisi: overall persantili ile oyun-içi değerin (HÜC+SAV) persantili harmanı. Salt overall'dan fiyatlanınca
     # bazı arketipler (ör. Initiator) oyunda değerinin üstünde, bazıları altında fiyatlanıyor ve sınıf dengesi
     # kayıyordu (G0c). Nadirlik yine yalnız overall'dan.
-    p_val = pct(p_off.fillna(0) + p_def.fillna(0))
+    p_val = pct(SALARY_VAL_OFF_W * p_off.fillna(0) + (1 - SALARY_VAL_OFF_W) * p_def.fillna(0))
     p_sal = SALARY_OVR_W * p_ovr + (1 - SALARY_OVR_W) * p_val
 
     mod_cols = [m for m in MODIFIERS if f"score_{m}" in df] if not historical else []
