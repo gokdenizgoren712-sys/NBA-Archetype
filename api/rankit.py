@@ -861,8 +861,9 @@ def rankit_sync_health():
     — sessizce bozulan bir job ile hiç kurulmamış bir job'ı ayıran tek şey bu.
     """
     with get_conn() as conn:
-        # nba_season: Primary Arch NBA oyuncu verisi (api/nba_season_sync.py), fikstür değil
-        providers = ["nba", "euroleague", "eurocup", "football", "sofascore", "nba_season"]
+        # nba_season / gleague_season: Primary Arch oyuncu verisi (api/nba_season_sync.py,
+        # api/gleague_season_sync.py), fikstür değil. players = üretilen satır sayısı.
+        providers = ["nba", "euroleague", "eurocup", "football", "sofascore", "nba_season", "gleague_season"]
         out = {}
         for name in providers:
             last = conn.execute("""SELECT ok,matches,players,links,pruned,stale,error,duration_ms,created_at,
@@ -890,7 +891,13 @@ def rankit_sync_health():
         # Hangi sağlayıcının maçları takılı: yalnız 'fotmob' kapatılır (close_stale_upcoming);
         # diğerlerinde sayı > 0 ise o sağlayıcının yenilemesi çalışmıyordur.
         totals["past_upcoming_by_provider"] = by_provider
-        return {"providers": out, "catalog": totals}
+        # pbp: oyun olayı / maç kaydı geri doldurması (api/pbp_sync.py) — ilerleme, mutabakat, volume disk kullanımı
+        try:
+            from .pbp_sync import health as _pbp_health
+            pbp = _pbp_health()
+        except Exception as exc:  # noqa: BLE001 — sağlık ucu hiçbir zaman 500 vermesin
+            pbp = {"state": "error", "error": f"{type(exc).__name__}: {exc}"[:300]}
+        return {"providers": out, "catalog": totals, "pbp": pbp}
 
 
 _ADMIN_SYNC_LOCK = threading.Lock()

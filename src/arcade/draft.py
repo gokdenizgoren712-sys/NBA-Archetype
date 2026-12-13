@@ -66,6 +66,13 @@ class ChemistryDraft(Driver):
             p.score = 0
         self._arm_turn(room, now)
 
+    def dump(self, room: Room, now: float) -> dict:
+        return {k: v for k, v in room.data.items() if k != "aff"}      # affinity matrisi büyük/serileştirilemez → tohumdan yeniden üretilir
+
+    def load(self, room: Room, data: dict, t0: float) -> None:
+        _, aff, _ = self.source(data["seed"])                          # aynı tohum → aynı affinity (bkz. _draft_source)
+        room.data = {**data, "aff": aff}
+
     def _turn_pid(self, room: Room) -> str:
         d = room.data
         return room.players[d["order"][d["pick_no"]]].pid

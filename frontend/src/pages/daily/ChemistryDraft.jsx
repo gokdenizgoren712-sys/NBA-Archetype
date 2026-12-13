@@ -1,6 +1,7 @@
 import { SEO } from "../../hooks/useSEO";
 import PlayerCard from "../../components/PlayerCard";
 import RoomLobby from "./RoomLobby";
+import ConnPill from "./ConnPill";
 import "./arcade.css";
 
 const PATH = "/basketball/game/chemistry";
@@ -52,7 +53,7 @@ function Board({ room, send, msLeft }) {
           const r = g.results?.[pl.pid];
           return (
             <div key={pl.pid} className={`cd-team${g.turn === pl.pid ? " turn" : ""}${r?.winner ? " win" : ""}`}>
-              <p className="ax-eyebrow">{r?.winner ? "👑 " : ""}{pl.name}{pl.pid === room.you ? " (you)" : ""}{pl.connected ? "" : " · offline"}</p>
+              <p className="ax-eyebrow">{r?.winner ? "👑 " : ""}{pl.name}{pl.pid === room.you ? " (you)" : ""}<ConnPill player={pl} /></p>
               {r && <p className="cd-pct">{Math.round(r.pct)}%<small> · {r.archetypes}/5 archetypes</small></p>}
               <div className="ch-row">
                 {g.teams[pl.pid].map((p) => <PlayerCard key={p.name} size="xs" interactive={false} player={p.card} />)}

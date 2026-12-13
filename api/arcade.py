@@ -19,12 +19,13 @@ import hmac
 import json
 import secrets
 import sys
+import time
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
 import pandas as pd
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -475,7 +476,8 @@ def _records_for(sig: tuple) -> dict:
         frames.append(pd.read_parquet(hist_p))
     if not frames:
         raise HTTPException(503, "Player data is not available right now.")
-    return dpl.build_records(frames)
+    hp = ROOT / "data" / "bref_player_heights.parquet"          # tarihsel boylar (src/fetch_bref_heights.py); yoksa eski davranış
+    return dpl.build_records(frames, pd.read_parquet(hp) if hp.exists() else None)
 
 
 def records() -> dict:
@@ -511,6 +513,27 @@ def _unsign(token: str) -> dict:
         raise HTTPException(422, "Invalid game token. Start a new game.")
 
 
+def _dp_token(key: str, guesses: list[str]) -> str:
+    """İmzalı tahmin token'ı + tek kullanımlık nonce (sunucuda saklı); tüketilen/eskiyen token geçersizdir."""
+    nonce = secrets.token_urlsafe(12)
+    with get_conn() as conn:
+        conn.execute("DELETE FROM dp_nonces WHERE created_at < datetime('now','-2 days')")
+        conn.execute("INSERT INTO dp_nonces(nonce) VALUES(?)", (nonce,))
+    return _sign({"k": key, "g": guesses, "n": nonce})
+
+
+def _dp_consume(tok: dict) -> None:
+    """Token'ın nonce'unu atomik olarak tüket; ikinci kullanım 409. Nonce'suz (deploy öncesi) token bir kez geçer,
+    karşılığında nonce'lu token alır (devam eden oyunlar bozulmasın)."""
+    nonce = tok.get("n")
+    if nonce is None:
+        return
+    with get_conn() as conn:
+        used = conn.execute("DELETE FROM dp_nonces WHERE nonce=?", (str(nonce),)).rowcount
+    if used != 1:
+        raise HTTPException(409, "That game state is out of date (a guess was already submitted). Reload to start a fresh game.")
+
+
 @router.get("/daily/players")
 def dp_players(q: str = Query("", max_length=60)):
     """Ad otomatik tamamlama: TÜM oyuncular (sadece cevap havuzu değil), aksansız."""
@@ -520,7 +543,7 @@ def dp_players(q: str = Query("", max_length=60)):
 @router.get("/daily/start")
 def dp_start(mode: str = Query("daily"), seed: Optional[str] = Query(None), day: Optional[str] = Query(None)):
     key, today = _dp_key(mode, day, seed)
-    return {"game": dpl.GAME, "mode": mode, "day": today, "max": dpl.MAX_GUESSES, "token": _sign({"k": key, "g": []})}
+    return {"game": dpl.GAME, "mode": mode, "day": today, "max": dpl.MAX_GUESSES, "token": _dp_token(key, [])}
 
 
 class DpGuess(BaseModel):
@@ -548,12 +571,13 @@ def dp_guess(body: DpGuess, user=Depends(get_optional_user)):
         raise HTTPException(422, "Unknown player. Pick a name from the suggestions.")
     if name in prior:
         raise HTTPException(422, "You already guessed that player.")
+    _dp_consume(tok)                       # doğrulama geçti → token artık yanmış (tekrar gönderilemez)
     answer = dpl.pick_answer(recs, key)
     ev = dpl.evaluate(recs, answer, name)
     guesses = prior + [name]
     done = ev["correct"] or len(guesses) >= dpl.MAX_GUESSES
     out = {"game": dpl.GAME, "mode": body.mode, "day": today, "n": len(guesses), "max": dpl.MAX_GUESSES, **ev,
-           "done": done, "token": _sign({"k": key, "g": guesses}), "saved": False}
+           "done": done, "token": _dp_token(key, guesses), "saved": False}
     if not done:
         return out
     # Biten oyunun tüm satırlarını (paylaşım + kayıt) yeniden hesapla: yalnızca sunucunun bildiği geçmişten.
@@ -648,13 +672,43 @@ def _deal_out(pool, row, state, extra=None) -> dict:
     return {**out, **(extra or {})}
 
 
+GUEST_COOKIE = "pa_gid"
+GUEST_DAILY_IP_CAP = 3          # aynı ağdan (NAT/aile) günde en çok bu kadar FARKLI misafir günlük oturumu
+
+
+def _guest_id(request: Request, response: Response) -> str:
+    """Misafir cihaz kimliği: imzalı, httpOnly çerez. localStorage silinse de aynı cihaz günlük oyunu yeniden oynayamasın.
+    Geçersiz/eksik çerezde yenisi verilir (çerezi de silen, aşağıdaki IP tavanına takılır)."""
+    raw = request.cookies.get(GUEST_COOKIE, "")
+    try:
+        gid, sig = raw.rsplit(".", 1)
+        if gid and hmac.compare_digest(sig, hmac.new(SECRET_KEY.encode(), f"gid:{gid}".encode(), hashlib.sha256).hexdigest()):
+            return gid
+    except Exception:
+        pass
+    gid = secrets.token_urlsafe(12)
+    sig = hmac.new(SECRET_KEY.encode(), f"gid:{gid}".encode(), hashlib.sha256).hexdigest()
+    response.set_cookie(GUEST_COOKIE, f"{gid}.{sig}", max_age=400 * 86400, httponly=True, samesite="lax",
+                        secure=request.url.scheme == "https", path="/")
+    return gid
+
+
+def _ip_hash(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "")
+    ip = (fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "")) or "?"
+    return hashlib.sha256(f"{SECRET_KEY}|ip|{ip}".encode()).hexdigest()[:16]
+
+
 @router.post("/deal/start")
-def deal_start(body: DealStart, user=Depends(get_optional_user)):
-    """Yeni oyun ya da devam: girişli günlük oyun (kullanıcı+gün) tek oturum; bitmişse sonucu döner (tekrar oynanmaz)."""
+def deal_start(body: DealStart, request: Request, response: Response, user=Depends(get_optional_user)):
+    """Yeni oyun ya da devam: günlük oyun tek oturum — girişlide kullanıcı+gün, misafirde cihaz çerezi+gün (+ IP tavanı);
+    bitmişse sonucu döner (tekrar oynanmaz)."""
     key, today = _deal_key(body.mode, body.day, body.seed)
     pool = deal_pool()
     uid = int(user["sub"]) if user else None
     game = dl.game_name(body.variant)
+    guest = _guest_id(request, response) if (uid is None and body.mode == "daily") else None
+    iph = _ip_hash(request) if guest else None
     with get_conn() as conn:
         conn.execute("DELETE FROM deal_sessions WHERE updated_at < datetime('now','-3 days')")
         row = None
@@ -667,19 +721,26 @@ def deal_start(body: DealStart, user=Depends(get_optional_user)):
                 row = None
         if row is None and uid is not None and body.mode == "daily":
             row = conn.execute("SELECT * FROM deal_sessions WHERE user_id=? AND game=? AND key=?", (uid, game, key)).fetchone()
+        if row is None and guest:        # localStorage silinmiş misafir: aynı cihaz çerezi aynı günün oturumuna döner
+            row = conn.execute("SELECT * FROM deal_sessions WHERE guest_id=? AND game=? AND key=? AND mode='daily'", (guest, game, key)).fetchone()
         if row is None and body.variant == "lineup" and body.mode == "daily" and uid is not None:
             # Lineup, günün Classic oyunu bittikten sonra açılır (girişlide sunucu zorlar; misafirde yalnız arayüz).
             classic = conn.execute("SELECT done FROM deal_sessions WHERE user_id=? AND game=? AND key=?", (uid, dl.GAME, key)).fetchone()
             if not classic or not classic["done"]:
                 raise HTTPException(409, "Finish today's Classic game first to unlock Lineup mode.")
         if row is None:
+            if guest:
+                n = conn.execute("SELECT COUNT(*) FROM deal_sessions WHERE ip_hash=? AND game=? AND key=? AND mode='daily' AND guest_id IS NOT NULL",
+                                 (iph, game, key)).fetchone()[0]
+                if n >= GUEST_DAILY_IP_CAP:
+                    raise HTTPException(429, "Too many daily games were started from this network today. Sign in to play your own.")
             sid = secrets.token_urlsafe(18)
             state = dl.new_state(body.variant, key)
-            conn.execute("INSERT INTO deal_sessions(id,user_id,game,mode,day,key,state_json) VALUES(?,?,?,?,?,?,?)",
-                         (sid, uid, game, body.mode, today, key, json.dumps(state)))
+            conn.execute("INSERT INTO deal_sessions(id,user_id,game,mode,day,key,state_json,guest_id,ip_hash) VALUES(?,?,?,?,?,?,?,?,?)",
+                         (sid, uid, game, body.mode, today, key, json.dumps(state), guest, iph))
             row = conn.execute("SELECT * FROM deal_sessions WHERE id=?", (sid,)).fetchone()
         state = json.loads(row["state_json"])
-    return _deal_out(pool, row, state, {"resumed": bool(state["phase"] != "pick"), "played": bool(row["done"]) and uid is not None and body.mode == "daily"})
+    return _deal_out(pool, row, state, {"resumed": bool(state["phase"] != "pick"), "played": bool(row["done"]) and body.mode == "daily"})
 
 
 class DealAct(BaseModel):
@@ -728,3 +789,17 @@ def deal_state(session: str = Query(..., max_length=64), user=Depends(get_option
     with get_conn() as conn:
         row = _deal_load(conn, session, uid)
     return _deal_out(deal_pool(), row, json.loads(row["state_json"]))
+
+
+def warm() -> dict:
+    """Soğuk önbellekte ilk oyuncu isteği ~4 sn sürüyordu: sunucu açılışında arka planda önhesapla (best-effort, sessiz).
+    Sezon dosyası değişirse `_signature()` önbelleği zaten yeniler."""
+    done: dict = {}
+    for name, fn in (("daily-player", records), ("higher-lower", pool), ("deal", deal_pool)):
+        try:
+            t0 = time.perf_counter()
+            fn()
+            done[name] = round(time.perf_counter() - t0, 2)
+        except Exception as e:                       # veri yoksa (test/yerel) sessizce geç
+            done[name] = f"skipped: {type(e).__name__}"
+    return done

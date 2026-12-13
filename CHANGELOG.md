@@ -9,6 +9,49 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.1 — 2026-12-12
+
+Birleşen branch'ler: `games`, `basketball`.
+
+### Eklendi
+- **G-League günlük sync** (basketball): Railway her gün G-League sezonunu çeker → skor tablosu → volume
+  (`api/gleague_season_sync.py`, `src/build_gleague.py`; NBA sync'iyle ortak kilit). Okuma yolu önce volume, sonra repo.
+  `sync-health` → `providers.gleague_season`; yönetici `POST /api/admin/trigger-gleague-refresh`. Normal sezon başlamadan
+  "no games yet" ile başarılı biter, dosya yazmaz.
+
+### Değişti
+- **Guess → Predictions "Season picks"** (games): `/basketball/game/predictions/guess[/:roomId]`; eski `/basketball/guess`
+  linkleri yönlenir, localStorage ve `api/guess.py` değişmedi. Sol menüde Play altındaki Guess kalktı.
+
+### Düzeltildi
+- **Predictions kendi listen slotları** (games): kartlar slottan taşıyor/çakışıyordu (129px kart, 92px slot), yerleşince
+  slot zıplıyordu, × düğmesi rozeti kapatıyordu → kart slot genişliğine uyar, boş/dolu aynı boyut, numara ve × yerinde.
+- Açılıştaki "EKSİK kritik data: gleague__2026-27" uyarısı (dosya artık sunucuda üretiliyor).
+
+Ayrıntılar: `changelogs/{games,basketball}.md`.
+
+## v2.7.0 — 2026-12-12
+
+Birleşen branch'ler: `games`, `basketball`, `rankit`, `fantasy`.
+
+### Eklendi
+- **PBP / maç kaydı veri katmanı** (basketball, bayrak KAPALI): `src/pbp/` + Railway işçisi `api/pbp_sync.py`; `PBP_BACKFILL=1`
+  ile açılır, `PBP_BACKFILL_LIMIT=N` N maçta durur. Çıktı volume'da (`season_data/pbp/`). `GET /api/rankit/sync-health` → `pbp`
+  bölümü (ilerleme, mutabakat, ETA, volume disk). `POST /api/admin/pbp/start|pause`. Plan: `docs/plans/pbp-veri-katmani.md`.
+- **Oda kalıcılığı** (games): Race/Duel/Showdown/Draft odaları `arcade_room_state` tablosunda; deploy sonrası tahta geri gelir.
+- **Bağlantı rozeti** (games): 5 sn kalp atışı; kopan oyuncuya "offline · reconnecting…", kendi kopmanda sarı şerit;
+  yeniden bağlanma penceresi 180 sn.
+- **Daily Player boy verisi** (games): B-Ref oyuncu dizininden `data/bref_player_heights.parquet`; boyu boş kayıt 853 → 33.
+  Açılışta Daily/HL/Deal önbellek ısıtma.
+
+### Düzeltildi
+- **N1** (games): Daily Player tahmin token'ı tek kullanımlık nonce taşır (tekrar → 409).
+- **Deal or Dunk misafir** (games): imzalı httpOnly çerez + IP özeti tavanı; localStorage silmek günlük tahtayı sıfırlamaz.
+- **RankIt DFL-Supercup** (rankit): FotMob'un "Super Cup" adı kabul edilir.
+- WS testlerinin aralıklı takılması (games): tek paylaşımlı olay döngüsü + 30 sn watchdog.
+
+Ayrıntılar: `changelogs/{games,basketball,rankit}.md`.
+
 ## v2.6.4 — 2026-12-09
 
 Birleşen branch: `rankit`.

@@ -1,6 +1,7 @@
 import { SEO } from "../../hooks/useSEO";
 import PlayerCard from "../../components/PlayerCard";
 import RoomLobby from "./RoomLobby";
+import ConnPill from "./ConnPill";
 import "./arcade.css";
 
 const PATH = "/basketball/game/higher-lower";
@@ -69,7 +70,7 @@ function Board({ room, send, msLeft }) {
           const done = g.answered.includes(p.pid);
           return (
             <li key={p.pid} className={g.winners?.includes(p.pid) ? "win" : ""}>
-              <strong>{g.winners?.includes(p.pid) ? "👑 " : ""}{names[p.pid]}{p.pid === room.you ? " (you)" : ""}{p.connected ? "" : " · offline"}</strong>
+              <strong>{g.winners?.includes(p.pid) ? "👑 " : ""}{names[p.pid]}{p.pid === room.you ? " (you)" : ""}<ConnPill player={p} /></strong>
               <span className="ax-note">{playing ? (done ? "answered ✓" : "thinking…") : pk ? `${pk.correct ? "✓" : "✗"}${pk.points ? ` +${pk.points}` : ""}` : ""}</span>
               <span className="hr-pts">{g.scores[p.pid] || 0}</span>
             </li>
