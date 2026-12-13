@@ -161,6 +161,14 @@ def preset_decks(pool: list, season: str, cap: int = M.SALARY_CAP) -> list:
 
 # ── Bellek-içi maç deposu ───────────────────────────────────────────────────
 
+# Replay için kart anlık görüntüsü: motorun kullandığı alanlar (+ ad). Sezon dosyası güncellense bile kayıt aynı sonucu verir.
+SNAPSHOT_FIELDS = ("id", "player_id", "name", "primary_arch", "class_group", "off", "dfn", "chem", "badges", "salary", "scores")
+
+
+def snapshot(deck: list) -> list:
+    return [{k: c[k] for k in SNAPSHOT_FIELDS if k in c} for c in deck]
+
+
 def deck_sha(*decks) -> str:
     return hashlib.sha256(json.dumps(decks, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
@@ -243,5 +251,6 @@ def final_record(rec: dict) -> dict:
     deck, ai = rec["decks"]
     return {"score": st["score"][0] - st["score"][1],
             "detail": {"seed": st["seed"], "moves": st["moves"], "deck": [c["id"] for c in deck],
-                       "ai_deck": [c["id"] for c in ai], "winner": st["winner"], "level": rec["level"],
+                       "ai_deck": [c["id"] for c in ai],
+                       "deck_cards": snapshot(deck), "ai_deck_cards": snapshot(ai), "winner": st["winner"], "level": rec["level"],
                        "season": rec["season"], "deck_sha": deck_sha(deck, ai)}}

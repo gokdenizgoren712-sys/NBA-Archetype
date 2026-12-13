@@ -180,8 +180,9 @@ def test_tam_single_mac_ve_kayit_replay(api, pool):
         row = conn.execute("SELECT * FROM arcade_runs WHERE game='duel'").fetchone()
     assert row["user_id"] == 1 and row["mode"] == "single-hard" and row["score"] == v["score"][0] - v["score"][1]
     det = json.loads(row["detail_json"])
-    byid = {x["id"]: x for x in pool}
-    st = M.replay([byid[i] for i in det["deck"]], [byid[i] for i in det["ai_deck"]], det["seed"], det["moves"])
+    assert [c["id"] for c in det["deck_cards"]] == det["deck"] and [c["id"] for c in det["ai_deck_cards"]] == det["ai_deck"]
+    # replay kart ANLIK GÖRÜNTÜSÜNDEN (card_by_id değil): havuz değişse de aynı sonuç
+    st = M.replay(det["deck_cards"], det["ai_deck_cards"], det["seed"], det["moves"])
     assert st["score"] == v["score"] and st["winner"] == det["winner"]
     # ikinci kayıt yok
     assert c.get(f"/api/arcade/duel/single/{mid}").json()["view"]["phase"] == "done"
