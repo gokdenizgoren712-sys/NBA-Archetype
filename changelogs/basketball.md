@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.10 — 2026-12-13 (main'e çıktı)
+
 ### Eklendi
 - **PBP mismatch teşhisi genişletildi (kalan 1 PTS + 19 rotation maçı için).** pbp detayına tekrar eden `actionNumber`/`actionId` sayısı ve
   en çok sapan oyuncunun puan getiren olay satırları; rotation detayına SIDE başına satır, boş zaman satırı, azami çıkış zamanı, sahadaki-kişi
