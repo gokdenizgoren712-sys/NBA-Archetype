@@ -23,9 +23,21 @@ def game_id(n: int) -> str:
     return f"00296{n:05d}"
 
 
-def make_pbp(gid: str) -> pd.DataFrame:
+def make_pbp(gid: str, with_shot_value: bool = True) -> pd.DataFrame:
+    """Gerçek şemaya yakın: pointsTotal = maç toplam skoru (oyuncu puanı DEĞİL), skorlar yalnız puan satırlarında dolu."""
     rows, n = [], 0
-    running = {p: 0 for p in LINE}
+    score = {HOME_TEAM: 0, AWAY_TEAM: 0}
+
+    def add(**kw):
+        row = dict(gameId=gid, actionNumber=kw.pop("n"), playerName="X", subType="", isFieldGoal=0,
+                   scoreHome=None, scoreAway=None, pointsTotal=None, description="")
+        row.update(kw)
+        rows.append(row)
+
+    def scored(team, pts):
+        score[team] += pts
+        return dict(scoreHome=score[HOME_TEAM], scoreAway=score[AWAY_TEAM], pointsTotal=score[HOME_TEAM] + score[AWAY_TEAM])
+
     for team, players in ((HOME_TEAM, HOME_PLAYERS), (AWAY_TEAM, AWAY_PLAYERS)):
         for p in players:
             fga, fgm, tpm, ftm, reb = LINE[p]
@@ -33,30 +45,46 @@ def make_pbp(gid: str) -> pd.DataFrame:
                 n += 1
                 made = i < fgm
                 three = made and i < tpm
+                kw = dict(n=n, clock="PT10M00.00S", period=1, teamId=team, personId=p, isFieldGoal=1,
+                          actionType="Made Shot" if made else "Missed Shot",
+                          description="X 3PT Jump Shot" if three else "X Layup" if made else "MISS X Layup")
+                if with_shot_value:
+                    kw["shotValue"] = (3 if three else 2)
                 if made:
-                    running[p] += 3 if three else 2
-                rows.append(dict(gameId=gid, actionNumber=n, clock="PT10M00.00S", period=1, teamId=team,
-                                 personId=p, playerName="X", actionType="Made Shot" if made else "Missed Shot",
-                                 subType="", isFieldGoal=1, scoreHome=0, scoreAway=0,
-                                 pointsTotal=running[p], description="shot"))
+                    kw.update(scored(team, 3 if three else 2))
+                add(**kw)
             for i in range(ftm):
                 n += 1
-                running[p] += 1
-                rows.append(dict(gameId=gid, actionNumber=n, clock="PT09M00.00S", period=2, teamId=team,
-                                 personId=p, playerName="X", actionType="Free Throw", subType="",
-                                 isFieldGoal=0, scoreHome=0, scoreAway=0, pointsTotal=running[p],
-                                 description="ft"))
+                kw = dict(n=n, clock="PT09M00.00S", period=2, teamId=team, personId=p, actionType="Free Throw",
+                          description=f"X Free Throw {i + 1} of {ftm} ({i + 1} PTS)")
+                if with_shot_value:
+                    kw["shotValue"] = 0
+                kw.update(scored(team, 1))
+                add(**kw)
+            if ftm:                                    # kaçan serbest atış: puan yok
+                n += 1
+                kw = dict(n=n, clock="PT09M00.00S", period=2, teamId=team, personId=p, actionType="Free Throw",
+                          description="MISS X Free Throw 1 of 1")
+                if with_shot_value:
+                    kw["shotValue"] = 0
+                add(**kw)
             for i in range(reb):
                 n += 1
-                rows.append(dict(gameId=gid, actionNumber=n, clock="PT08M00.00S", period=3, teamId=team,
-                                 personId=p, playerName="X", actionType="Rebound", subType="",
-                                 isFieldGoal=0, scoreHome=0, scoreAway=0, pointsTotal=running[p],
-                                 description="reb"))
+                kw = dict(n=n, clock="PT08M00.00S", period=3, teamId=team, personId=p, actionType="Rebound",
+                          description="X REBOUND")
+                if with_shot_value:
+                    kw["shotValue"] = 0
+                add(**kw)
         n += 1                                         # takım ribaundu: oyuncu sayılmaz
-        rows.append(dict(gameId=gid, actionNumber=n, clock="PT07M00.00S", period=4, teamId=team,
-                         personId=team, playerName="", actionType="Rebound", subType="",
-                         isFieldGoal=0, scoreHome=0, scoreAway=0, pointsTotal=0, description="team reb"))
-    return pd.DataFrame(rows)
+        kw = dict(n=n, clock="PT07M00.00S", period=4, teamId=team, personId=team, playerName="",
+                  actionType="Rebound", description="team reb")
+        if with_shot_value:
+            kw["shotValue"] = 0
+        add(**kw)
+    df = pd.DataFrame(rows)
+    for c in ("scoreHome", "scoreAway", "pointsTotal"):
+        df[c] = pd.to_numeric(df[c])
+    return df
 
 
 def make_rotation(gid: str, bad: bool = False) -> tuple[pd.DataFrame, pd.DataFrame]:

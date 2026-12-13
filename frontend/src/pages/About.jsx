@@ -13,6 +13,15 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.3", date: "December 2026",
+    label: "A faster front door",
+    items: [
+      "The home page fits on one screen: tap anywhere on a section to enter it",
+      "Behind the scenes: weekly and nightly data tables for our social posts",
+      "Play-by-play checks now count points correctly",
+    ],
+  },
+  {
     version: "v2.7.2", date: "December 2026",
     label: "Play-by-play groundwork",
     items: [

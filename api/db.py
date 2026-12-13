@@ -251,6 +251,14 @@ def init_db():
             counts             INTEGER NOT NULL DEFAULT 1,
             created_at         TEXT NOT NULL
         );
+        -- Fantasy "geçen hafta" tablosu anlık görüntüleri (admin Content Studio; her Pazartesi otomatik): api/fantasy_week.py
+        CREATE TABLE IF NOT EXISTS fantasy_week_snapshots (
+            week_label   TEXT NOT NULL,
+            season       TEXT NOT NULL,
+            payload      TEXT NOT NULL,
+            generated_at TEXT NOT NULL,
+            PRIMARY KEY (season, week_label)
+        );
         CREATE INDEX IF NOT EXISTS ix_llm_usage_time ON llm_usage(created_at);
         CREATE INDEX IF NOT EXISTS ix_llm_usage_user ON llm_usage(user_id, kind, created_at);
 

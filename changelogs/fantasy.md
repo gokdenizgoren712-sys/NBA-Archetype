@@ -12,6 +12,22 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.3 — 2026-12-13 (main'e çıktı)
+
+### Eklendi — Admin Content Studio: Fantasy "geçen hafta" tablosu
+- **`GET /api/admin/content/fantasy-week?week=YYYY-Www[&refresh=1]`** (yalnız admin; `week` yoksa son TAMAMLANMIŞ fantezi haftası, Pzt→Paz ET,
+  `{season}__fantasy_weeks` takvimi; All-Star birleşik hafta iki ISO haftasını da karşılar) ve **`/fantasy-week/weeks`** (seçilebilir haftalar, anlık görüntü var mı).
+  Yanıt genel tablo sözleşmesi: `{title, week, range, generated_at, sections:[{id, title, columns:[{key,label,type}], rows, note?}]}`; kolon tipleri
+  `rank|text|int|num|pct`. LLM çağrısı yok; hesap `src/fantasy/week_table.py` (maç bazlı `{season}__player_gamelogs.parquet`, sunucuda saatlik güncellenir).
+- **Bölümler**: `fp_leaders` (haftanın en çok fantezi puanı — Yahoo H2H puanlama: PTS 1, REB 1.2, AST 1.5, STL 3, BLK 3, TO −1; ESPN'in varsayılanı farklı),
+  `cat_leaders` (haftalık 9-cat değer: rotasyon havuzunda kategori z toplamı, FG%/FT% hacim etkisi, TO ters), `over` / `under` (gerçek puan − taban × oynanan maç;
+  taban = haftadan önceki sezon ortalaması (≥6 maç), yoksa projeksiyon), `risers` (waiver yükselenleri — sahiplik verisi yok → proxy: haftadan önceki puan/maç sırası >100 olup
+  puan/maç ve dakikası en çok artanlar), `schedule` (takım başına bu hafta oynanan maç + sonraki haftanın maç sayısı / B2B / lig ortalamasına göre avantaj).
+- **Pazartesi otomatik anlık görüntü**: `api/fantasy_week.py` arka plan işi (fantasy_live düzeni) son tamamlanmış hafta için Pazartesi 08:00 ET'den sonra (loglar haftanın sonuna
+  ulaştıysa) `fantasy_week_snapshots` tablosuna yazar; tamamlanmış hafta bir kez hesaplanıp saklanır, `refresh=1` yeniden hesaplar; tamamlanmamış hafta saklanmaz. Kapatmak:
+  `FANTASY_WEEK_SNAPSHOTS=0` / `RANKIT_BACKGROUND_JOBS=0`. Testler `tests/test_fantasy_week.py` (+13, sahte veri; stats.nba.com'a erişim yok).
+- Sınırlar: gerçek loglarla bulutta denenemedi (erişim yok); "over/under" tabanı sezon ortalaması olduğundan sezon başında projeksiyona düşer; waiver "yükselen" sahiplik değil üretim proxy'si.
+
 ## v2.6.3 — 2026-12-09 (main'e çıktı)
 
 ### Eklendi — Tek maç simülatörü (NBA Kupa finali videosu)

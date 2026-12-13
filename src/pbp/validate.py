@@ -4,7 +4,7 @@
 Plan §5. Uymayan maç yine kaydedilir ama `pbp_backfill`'e 'mismatch' düşer ve sayısı
 sync-health'te görünür (hedef: maçların ≥%99'u birebir).
 
-  * Olaylar: oyuncu başına PTS (son pointsTotal), FGA (isFieldGoal), REB (oyuncu
+  * Olaylar: oyuncu başına PTS (shotValue/serbest atış ya da skor farkı; pointsTotal = maç skoru, kullanılmaz), FGA (isFieldGoal), REB (oyuncu
     ribaundu) = kutu skoru.
   * Rotasyon: her an takım başına tam 5 oyuncu; oyuncu dakikası kutu dakikasıyla ±1.
 
@@ -29,7 +29,7 @@ from .derive import lineup_stints, player_minutes, ON_COURT
 
 # Mutabakat kurallarının sürümü: kurallar değişince artırılır → sunucudaki otomatik revalidate/requeue
 # işaretleri (store._auto.json) bu değerle eşleşmezse yeniden çalışır (her deploy'da değil, kural değişince).
-RULES_VERSION = "1"
+RULES_VERSION = "2"
 MINUTES_TOLERANCE = 1.0
 MAX_EXAMPLES = 5                  # kural başına gösterilen oyuncu sayısı
 HEAD_ROWS = 4                     # ham olaydan gösterilen ilk satır sayısı
@@ -63,10 +63,35 @@ class Check:
         return json.dumps({"truncated": True, "problems": self.problems[:4]}, ensure_ascii=False)
 
 
+def event_points(pbp: pd.DataFrame) -> pd.Series:
+    """Olay başına oyuncu puanı (pbp ile aynı indeks; personId<=0 satırlar dahil, çağıran süzer).
+
+    NOT: pointsTotal oyuncu puanı DEĞİL, o andaki maç toplam skorudur (scoreHome+scoreAway)
+    (canlı veriyle doğrulandı, 2026-12-13). Bu yüzden:
+      * shotValue sütunu varsa: Made Shot → shotValue; Free Throw → 1 ('MISS' ile başlamıyorsa);
+      * yoksa (eski çekimler): skor farkı (scoreHome+scoreAway ileri doldurulup fark alınır),
+        puanı yapan satırın personId'sine yazılır.
+    """
+    at = pbp["actionType"].astype(str)
+    desc = pbp["description"].astype(str) if "description" in pbp.columns else pd.Series("", index=pbp.index)
+    ft_made = (at == "Free Throw") & ~desc.str.upper().str.startswith("MISS")
+    if "shotValue" in pbp.columns and (pd.to_numeric(pbp["shotValue"], errors="coerce").fillna(0) > 0).any():
+        sv = pd.to_numeric(pbp["shotValue"], errors="coerce").fillna(0)
+        return (sv.where(at == "Made Shot", 0) + ft_made.astype(int)).astype(int)
+    if "scoreHome" in pbp.columns and "scoreAway" in pbp.columns:
+        order = pbp["actionNumber"].argsort(kind="stable") if "actionNumber" in pbp.columns else range(len(pbp))
+        q = pbp.iloc[list(order)] if not isinstance(order, range) else pbp
+        h = pd.to_numeric(q["scoreHome"], errors="coerce").ffill().fillna(0)
+        a = pd.to_numeric(q["scoreAway"], errors="coerce").ffill().fillna(0)
+        d = (h + a).diff().fillna(h + a).clip(lower=0).astype(int)
+        return d.reindex(pbp.index).fillna(0).astype(int)
+    return pd.Series(0, index=pbp.index, dtype=int)
+
+
 def event_totals(pbp: pd.DataFrame) -> pd.DataFrame:
     """Olaylardan oyuncu başına PTS/FGA/REB (PLAYER_ID indeksli)."""
     p = pbp[pbp["personId"] > 0]
-    pts = p.groupby("personId")["pointsTotal"].max().fillna(0)
+    pts = event_points(pbp).loc[p.index].groupby(p["personId"]).sum()
     fga = p[p["isFieldGoal"] == 1].groupby("personId").size()
     # Takım ribaundunda personId takım kimliğine eşit ya da 0 olabilir → ele
     reb_rows = p[(p["actionType"].astype(str) == "Rebound") & (p["personId"] != p["teamId"])]
