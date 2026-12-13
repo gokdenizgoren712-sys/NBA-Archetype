@@ -29,7 +29,7 @@ from .derive import lineup_stints, player_minutes, ON_COURT
 
 # Mutabakat kurallarının sürümü: kurallar değişince artırılır → sunucudaki otomatik revalidate/requeue
 # işaretleri (store._auto.json) bu değerle eşleşmezse yeniden çalışır (her deploy'da değil, kural değişince).
-RULES_VERSION = "4"
+RULES_VERSION = "5"
 MINUTES_TOLERANCE = 1.0
 MAX_EXAMPLES = 5                  # kural başına gösterilen oyuncu sayısı
 HEAD_ROWS = 4                     # ham olaydan gösterilen ilk satır sayısı
@@ -185,7 +185,20 @@ def reconcile_pbp(pbp: pd.DataFrame, box: pd.DataFrame | None) -> Check:
                  "box": int(box_vals[pid]), "events": int(ev_vals[pid])}
                 for pid in diff.index[:MAX_EXAMPLES]]
     if not res.ok:
-        res.detail = {"table": "pbp", "rules": rules, "event_summary": event_summary(pbp),
+        extra: dict = {}
+        if "actionNumber" in pbp.columns:
+            extra["duplicate_action_numbers"] = int(pbp["actionNumber"].duplicated().sum())
+        if "actionId" in pbp.columns:
+            extra["duplicate_action_ids"] = int(pbp["actionId"].duplicated().sum())
+        worst = rules.get("PTS", {}).get("examples")
+        if worst:                                       # en çok sapan oyuncunun puan getiren olayları (teşhis)
+            pid = worst[0]["player_id"]
+            pts_all = event_points(pbp)
+            rows_p = pbp[(pbp["personId"] == pid) & (pts_all > 0)]
+            extra["worst_player_scoring_rows"] = [
+                {"n": int(r.get("actionNumber", 0) or 0), "type": str(r.get("actionType")), "pts": int(pts_all[i]),
+                 "desc": _clip(r.get("description"), 70)} for i, r in rows_p.head(14).iterrows()]
+        res.detail = {"table": "pbp", "rules": rules, **extra, "event_summary": event_summary(pbp),
                       "head": [_row_dict(r) for _, r in pbp.head(HEAD_ROWS).iterrows()],
                       "sample_rows": _sample_rows(pbp),
                       "players_in_box_missing_from_events": int((~b.index.isin(ev.index)).sum())}
@@ -201,11 +214,18 @@ def check_rotation(rotation: pd.DataFrame, box: pd.DataFrame | None = None) -> C
     stints = lineup_stints(rotation)
     bad = stints[stints["N_ON_COURT"] != ON_COURT]
     detail: dict = {"table": "rotation", "rows": int(len(rotation)), "stints": int(len(stints))}
+    if "SIDE" in rotation.columns:
+        detail["rows_by_side"] = {str(k): int(v) for k, v in rotation["SIDE"].value_counts().items()}
+    detail["null_time_rows"] = int(rotation[["IN_TIME_REAL", "OUT_TIME_REAL"]].isna().any(axis=1).sum())
+    detail["max_out_time"] = None if rotation["OUT_TIME_REAL"].dropna().empty else float(rotation["OUT_TIME_REAL"].max())
+    detail["n_on_court_dist"] = {str(k): int(v) for k, v in stints["N_ON_COURT"].value_counts().sort_index().items()}
     if len(bad):
         res.ok = False
         res.problems.append(f"not5:{len(bad)}")
         detail["not5_examples"] = [{"team_id": int(r.TEAM_ID), "start": float(r.START), "end": float(r.END),
-                                    "n": int(r.N_ON_COURT)} for r in bad.head(MAX_EXAMPLES).itertuples()]
+                                    "n": int(r.N_ON_COURT), "players": [int(x) for x in r.PLAYERS]}
+                                   for r in bad.head(MAX_EXAMPLES).itertuples()]
+        detail["not5_by_team"] = {str(k): int(v) for k, v in bad.groupby("TEAM_ID").size().items()}
     if box is not None and not box.empty and "MIN" in box.columns:
         mins = player_minutes(rotation).set_index("PERSON_ID")["MIN"]
         b = pd.to_numeric(box.set_index("PLAYER_ID")["MIN"], errors="coerce").dropna()
@@ -216,6 +236,7 @@ def check_rotation(rotation: pd.DataFrame, box: pd.DataFrame | None = None) -> C
             res.ok = False
             res.problems.append(f"min:{int(off.sum())}")
             worst = gap[off].sort_values(ascending=False).head(MAX_EXAMPLES)
+            detail["players_in_box_not_in_rotation"] = int((~b.index.isin(mins.index)).sum())
             detail["min_examples"] = [{"player_id": int(pid), "box": round(float(b[pid]), 2),
                                        "rotation": round(float(both[pid]), 2)} for pid in worst.index]
     if not res.ok:

@@ -548,3 +548,26 @@ def test_mismatch_samples_her_kuraldan_ornek_koyar(tmp_path):
     store.mark_many(NEWEST, "rotation", items[5:])
     got = store.mismatch_samples(limit=2)
     assert {g["table"] for g in got} == {"pbp", "rotation"}
+
+
+def test_pbp_mismatch_detayi_tekrar_ve_en_kotu_oyuncunun_puan_satirlarini_icerir():
+    from tests.pbp_fakes import game_id, make_pbp, LINE
+    pbp = make_pbp(game_id(1))
+    pbp = pd.concat([pbp, pbp.iloc[[0]]], ignore_index=True)               # tekrar eden satır
+    box = pd.DataFrame({"PLAYER_ID": list(LINE), "PTS": [v + 2 for v in va.event_totals(pbp)["PTS"].reindex(list(LINE)).fillna(0)],
+                        "FGA": va.event_totals(pbp)["FGA"].reindex(list(LINE)).fillna(0).astype(int),
+                        "REB": va.event_totals(pbp)["REB"].reindex(list(LINE)).fillna(0).astype(int)})
+    chk = va.reconcile_pbp(pbp, box)
+    assert not chk.ok and chk.detail["duplicate_action_numbers"] == 1
+    assert chk.detail["worst_player_scoring_rows"] and "desc" in chk.detail["worst_player_scoring_rows"][0]
+    json.loads(chk.detail_json())
+
+
+def test_rotation_mismatch_detayi_tani_alanlari_tasir():
+    rot = pd.DataFrame([dict(GAME_ID="g", TEAM_ID=1, PERSON_ID=p, IN_TIME_REAL=0.0, OUT_TIME_REAL=600.0, SIDE="home") for p in range(1, 5)])
+    chk = va.check_rotation(rot, None)                                     # 4 oyuncu → not5
+    assert not chk.ok
+    d = chk.detail
+    assert d["rows_by_side"] == {"home": 4} and d["n_on_court_dist"] == {"4": 1} and d["not5_by_team"] == {"1": 1}
+    assert d["not5_examples"][0]["players"] == [1, 2, 3, 4]
+    json.loads(chk.detail_json())

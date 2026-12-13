@@ -11,6 +11,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **PBP mismatch teşhisi genişletildi (kalan 1 PTS + 19 rotation maçı için).** pbp detayına tekrar eden `actionNumber`/`actionId` sayısı ve
+  en çok sapan oyuncunun puan getiren olay satırları; rotation detayına SIDE başına satır, boş zaman satırı, azami çıkış zamanı, sahadaki-kişi
+  dağılımı, takım başına not5 sayısı, bozuk dönemdeki oyuncu id'leri ve kutuda olup rotasyonda olmayan oyuncu sayısı. `RULES_VERSION` "5"
+  (kural değişmedi; açılışta ağsız yeniden doğrulama ayrıntıyı yenileyip yeni alanlarla yazar). Kök neden bu örneklerden bulunacak; canlıya karşı çalıştırılmadı.
+
 ## v2.7.9 — 2026-12-13 (main'e çıktı)
 
 ### Düzeltildi
