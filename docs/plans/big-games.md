@@ -98,8 +98,9 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 | İŞ-01 kart üretici | G0a | 884e270 | Alındı 12-12 |
 | İŞ-02 Düello single backend (teams, duel, API) | D1a | dd205e4 | Alındı 12-12 |
 | İŞ-03 denge testi + bigg_tune + replay kart anlık görüntüsü | G0c | 43dce3e | Alındı 12-13 |
-| İŞ-05 Düello single ön yüzü | D1b | — | Duraklatıldı (başlanmadı) |
-| İŞ-04 tarihsel rozet tahmini | G0c | — | Duraklatıldı (başlanmadı) |
+| İŞ-05 Düello single ön yüzü | D1b | 9384817 | Alındı 12-13 |
+| İŞ-05b Düello yerleşim düzeltmeleri | D1b | — | Gönderildi 12-13 |
+| İŞ-04 tarihsel rozet tahmini | G0c | b59e1d6 | Alındı 12-13 (9 modifier, R²≥0.5) |
 | G0b maç motoru + AI | G0b | big-games (planlayıcı) | Bitti 12-12 — prototip kartlarla, maaşı eşit destelerde sınıf oranı 0.46–0.56, maç ~24 ms |
 
 ## Fikirler / sonra (mevcut fazların önüne geçmez)
@@ -129,6 +130,10 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
   - Big Games içinde de: D3'e Düello günlük varyantı, R3'e "kısıtlı bütçe" koşu modifikatörü olarak yeniden kullanılır.
 
 ## Açık riskler
+
+- **Sistem sınıfı (6 Ecosystem süperstar) yaslanma oranı yükselişte** (0.53 → 0.57, güven aralığıyla geçiyor). Fiyat
+  değişikliği Cap Space'i etkiler; gerekirse motor tarafında (Ecosystem kullanım payı) ele alınacak.
+- **Tarihsel sezonlarda Efsane destesi hâlâ zayıf** (0.17–0.29, modern 0.42). Tarih modu / Roguelike'ta izlenecek.
 
 - **Tarihsel kartlarda rozet yok** → tarihsel sezonda Efsane destesi uyumlu Rotasyon'a karşı %3–27 (modern %32–51);
   karışık havuzda tarihsel kartlar zayıf kalır. Çözüm planı: modifier skorlarını kutu istatistiğinden modern

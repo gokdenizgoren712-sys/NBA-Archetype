@@ -78,4 +78,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   sınıf-ağır 0.38/0.49/0.41/0.53, Efsane 0.20, dönem farkı 0.24; süre ~6 dk.
 - Maç görünümüne (`match.view`) iki salt-okunur alan: `fatigue_now` (sahadaki beşlinin şu anki yorgunluk çarpanı) ve
   `pair_fit` (beşlinin en uyumlu ≤3 ikilisi, öncül uyum matrisinden) — ön yüz bağ çizgileri ve yorgunluk göstergesi için.
+- **Değişti — yorgunluk birikimsiz:** üst üste 2.+ çeyrek oynayan kart −%10 (plan metni; önce Q4'te ×0.73'e birikiyordu ve
+  yıldız/Efsane destelerini aşırı cezalandırıyordu). Ölçüm (4000 maç): yaslanma 0.48/0.52/0.50/0.57, sınıf-ağır
+  0.35/0.50/0.41/0.54, Efsane vs uyumlu Rotasyon 0.20 → 0.36. Tarihsel rozetlerle birlikte tarihsel sezonlarda Efsane 0.02 → 0.17–0.29.
 

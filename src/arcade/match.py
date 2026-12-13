@@ -35,7 +35,7 @@ POSS_PER_Q = 22             # taraf başına çeyrek possession'ı
 OT_POSS = 8                 # uzatma possession'ı (karar yok, son beşliler)
 MAX_OT = 3
 
-FATIGUE_STEP = 0.10         # üst üste 2. çeyrek −%10, 3. −%19 …
+FATIGUE_STEP = 0.10         # üst üste 2.+ çeyrek −%10 (birikimsiz; G0c 12-13: birikimli hali yıldızları aşırı cezalandırıyordu)
 TACTICS = ("pace_space", "zone", "post_up", "switch")
 # Döngü: her taktik bir sonrakini yener (pace_space > zone > post_up > switch > pace_space); karşıtlar nötr.
 TACTIC_EDGE = 0.05          # kazanan taktik: o çeyrek hücum ×(1+edge)
@@ -226,7 +226,7 @@ def available(state: dict, side: int) -> list:
 
 def fatigue_mult(state: dict, side: int, cid: str) -> float:
     n = state["sides"][side]["streak"].get(cid, 0)    # bu çeyrek dahil üst üste oynanan çeyrek
-    return (1.0 - FATIGUE_STEP) ** max(0, n - 1)
+    return 1.0 - FATIGUE_STEP if n >= 2 else 1.0
 
 
 # ── Hamleler ─────────────────────────────────────────────────────────────────
