@@ -13,6 +13,13 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.4", date: "December 2026",
+    label: "Play-by-play checks",
+    items: [
+      "Behind the scenes: play-by-play points now match the box score in older games too",
+    ],
+  },
+  {
     version: "v2.7.3", date: "December 2026",
     label: "A faster front door",
     items: [

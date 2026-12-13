@@ -466,3 +466,62 @@ def test_event_points_skor_sutunlari_string_ve_bosken_de_calisir():
     df["scoreHome"] = df["scoreHome"].map(lambda v: None if pd.isna(v) else str(int(v)))
     df["scoreAway"] = df["scoreAway"].map(lambda v: None if pd.isna(v) else str(int(v)))
     assert (event_totals(df)["PTS"] == event_totals(make_pbp(game_id(1)))["PTS"]).all()
+
+
+# ── Gerçek ham sütunlarla (shotValue YOK, skorlar float) PTS türetme — dağıtıcı bildirimi 2026-12-13 ───
+def _real_cols_frame():
+    """Canlı depolanmış 29 maçın sütun listesi: shotValue yok, scoreHome/Away float, FT'de shotResult boş."""
+    nan = float("nan")
+    rows = [
+        # (actionType, personId, teamId, isFG, shotResult, description)
+        ("Made Shot", 1, 10, 1, "Made", "A 26' 3PT Jump Shot (3 PTS)"),          # 3
+        ("Made Shot", 1, 10, 1, "Made", "A Driving Layup (5 PTS)"),               # 2
+        ("Missed Shot", 1, 10, 1, "Missed", "MISS A 3PT Jump Shot"),              # 0
+        ("Free Throw", 1, 10, 0, "", "A Free Throw 1 of 2 (6 PTS)"),               # 1 (and-one / normal)
+        ("Free Throw", 1, 10, 0, "", "MISS A Free Throw 2 of 2"),                  # 0
+        ("Free Throw", 2, 20, 0, "", "B Technical Free Throw (1 PTS)"),            # 1 (teknik)
+        ("Heave", 2, 20, 1, "Made", "B 60' Heave (3 PTS)"),                        # 3 (Heave)
+        ("Heave", 2, 20, 1, "Missed", "MISS B 60' Heave"),                         # 0
+        ("Made Shot", 2, 20, 1, "Made", "B Putback Dunk (7 PTS)"),                 # 2 (goaltending sonrası da Made Shot)
+        ("Rebound", 2, 20, 0, "", "B REBOUND (Off:0 Def:1)"),
+        ("Turnover", 1, 10, 0, "", "A Bad Pass Turnover"),
+    ]
+    df = pd.DataFrame([dict(gameId="0022600001", actionNumber=i + 1, personId=p, teamId=t, actionType=a, isFieldGoal=fg,
+                            shotResult=sr, description=d, subType="", scoreHome=nan, scoreAway=nan, pointsTotal=nan)
+                       for i, (a, p, t, fg, sr, d) in enumerate(rows)])
+    df["scoreHome"] = [3.0, 5.0, nan, 6.0, nan, nan, 9.0, nan, 11.0, nan, nan]       # float, yalnız skor satırlarında dolu
+    df["scoreAway"] = [0.0, 0.0, nan, 0.0, nan, 1.0, 0.0, nan, 0.0, nan, nan]        # (bilerek tutarsız: skor farkına güvenilmez)
+    df["pointsTotal"] = [3.0, 5.0, nan, 6.0, nan, 7.0, 9.0, nan, 11.0, nan, nan]     # maç skoru, oyuncu puanı değil
+    assert "shotValue" not in df.columns
+    return df
+
+
+def test_event_points_gercek_sutunlarla_shotvalue_olmadan():
+    df = _real_cols_frame()
+    pts = va.event_points(df)
+    assert list(pts) == [3, 2, 0, 1, 0, 1, 3, 0, 2, 0, 0]
+    tot = va.event_totals(df)
+    assert tot.loc[1, "PTS"] == 6 and tot.loc[2, "PTS"] == 6
+
+
+def test_revalidate_unchanged_mismatch_detayini_yeni_kuralla_yeniler(tmp_path):
+    bads = set(F.FakeClient().ids(NEWEST, "Regular Season")[:2])
+    store, _ = go(tmp_path, F.FakeClient(bad_pbp=bads))
+    assert store.detail_count() > 0
+    store.mark_many(NEWEST, "pbp", [{"game_id": g, "status": "mismatch", "note": "eski", "detail": '{"old": true}'} for g in bads])
+    out = rv.revalidate(store, log=lambda *_: None)
+    assert out["unchanged"] == 2 and out["to_done"] == 0
+    with store._conn() as c:
+        rows = c.execute("SELECT note, detail FROM pbp_backfill WHERE tbl='pbp' AND status='mismatch'").fetchall()
+    assert rows and all(r["note"] != "eski" and "old" not in r["detail"] for r in rows)
+
+
+def test_revalidate_detay_butcesi_dolu_olsa_da_mevcut_ayrintilar_yenilenir(tmp_path, monkeypatch):
+    bads = set(F.FakeClient().ids(NEWEST, "Regular Season")[:3])
+    store, _ = go(tmp_path, F.FakeClient(bad_pbp=bads))
+    monkeypatch.setattr(st, "MAX_DETAILS", store.detail_count())          # bütçe tam dolu
+    store.mark_many(NEWEST, "pbp", [{"game_id": g, "status": "mismatch", "note": "eski", "detail": '{"old": 1}'} for g in bads])
+    rv.revalidate(store, log=lambda *_: None)
+    with store._conn() as c:
+        rows = c.execute("SELECT detail FROM pbp_backfill WHERE tbl='pbp' AND status='mismatch'").fetchall()
+    assert all(r["detail"] and "old" not in r["detail"] for r in rows)
