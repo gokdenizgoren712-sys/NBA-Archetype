@@ -280,6 +280,12 @@ def _duel_save(rec: dict, user) -> bool:
     return True
 
 
+@router.get("/duel/seasons")
+def duel_seasons():
+    """Deste kurucu sezon seçici: kart üretilebilen sezonlar (yeniden eskiye) + güncel sezon."""
+    return {"seasons": bg_cards.seasons_available(), "current": season_data.current_season(), "salary_cap": bg_match.SALARY_CAP}
+
+
 class DuelStrengthBody(BaseModel):
     card_ids: list[str] = Field(min_length=1, max_length=bg_match.DECK_SIZE)
 

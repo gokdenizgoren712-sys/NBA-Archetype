@@ -267,3 +267,10 @@ def test_strength_endpoint_ve_salary_cap(api, pool):
     assert c.post("/api/arcade/duel/strength", json={"card_ids": ids[:3]}).json()["strength"] is None
     assert c.post("/api/arcade/duel/strength", json={"card_ids": ["1:2020-21"] * 5}).status_code == 404
     assert c.post("/api/arcade/duel/single", json={"deck": ids, "level": "easy"}).json()["salary_cap"] == M.SALARY_CAP
+
+
+def test_seasons_endpoint(api, monkeypatch):
+    c, _ = api
+    monkeypatch.setattr(C, "seasons_available", lambda: ["2020-21", "2019-20"])
+    r = c.get("/api/arcade/duel/seasons").json()
+    assert r["seasons"] == ["2020-21", "2019-20"] and r["current"] == SEASON and r["salary_cap"] == M.SALARY_CAP
