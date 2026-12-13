@@ -80,33 +80,29 @@ Kapsam dışı (karar): 2v2 Düello (sonraki sürüm); paketler yalnız koleksiy
 
 ## Fikirler / sonra (mevcut fazların önüne geçmez)
 
-- **"$20 Challenge" → çalışma adı "Cap Space" (öneri: Alp; kullanıcı düzeltmesi 12-13).** "$20" temsili: bir BÜTÇE
-  HAVUZU var; her kart tipinden 5 fiyatlı seçenek sunulur, oyuncu her tipten birini seçip bütçeyi aşmadan en iyi
-  beşliyi kurar. Hızlı günlük oyun ("şu parayla nasıl bir beşli kurarsın"); takas kararı: yıldıza para basarsan
-  diğer slotlar ucuz kalır.
-  - **Kart tipi = pozisyon slotu (PG/SG/SF/PF/C), öneri.** Sınıf grupları dengesiz (system yalnız ~6 kart) ve beşli
-    için doğal değil; pozisyon tüm kartlarda normalize (CLAUDE.md), 5 slot = 5 kart. Arketip çeşitliliği tohumlu
-    seçimle sağlanır (aynı slotta 5 farklı primary_arch tercih edilir).
-  - **5 seçeneğin fiyatı:** `cards.SALARY_ANCHORS` bantlarından birer kart — ≈ bench (4–6), rotasyon (7–10),
-    starter (11–15), yıldız (16–22), süperstar (23–30). Fiyat = kartın kendi `salary`'si (elle yok).
-  - **Bütçe:** o günün 5 slotundaki orta (starter) seçeneklerin toplamının ~%80'i; her gün tohumlu
-    (`common.rng("capspace", day)`). Çözülebilirlik garantisi: en ucuz 5'in toplamı ≤ bütçe, ve en pahalı 5 > bütçe
-    (yoksa tohum ilerletilir). Herkes aynı 25 kartı görür.
-  - **Skor:** G0b maç motoruyla, o günün sabit "ev sahibi" beşlisine (havuzdan tohumlu, uydurma takım adlı) karşı
-    sabit 20 tohum × 4 çeyrek simülasyonunun ortalama sayı farkı → 0–100'e ölçek (gün içi teorik en iyi/en kötü
-    beşliye göre min-max, Chemistry Puzzle'daki gibi). Deterministik: aynı beşli = aynı skor; sunucu hesaplar.
-    Yan bilgi: beşlinin fit/KİM/uyum dökümü ("neden bu skor").
-  - **Günlük + paylaşım:** günde bir gönderim, liderlik tablosu (arcade_runs, mode='daily'), paylaşım kartı:
-    5 kart küçük + bütçe çubuğu + skor + "harcanan / bütçe".
-  - **Görüş — bağımsız günlük oyun olarak ÖNCE çıkmalı (Games tarafında, Chemistry/Deal yanında).**
-    Artı: Big Games kapısını (iki oyun bitmeden main yok) beklemez, haftalar önce yayınlanır; tek ekran, düşük risk;
-    kart üretici + maç motorunu gerçek trafikle erken sınar (fiyat/denge geri bildirimi Düello'ya döner); sosyal
-    paylaşım için uygun. Eksi: `cards.py` + `match.py` (+ `common` bağımlılıkları) main'e Big Games'ten önce gitmeli
-    → dispatcher'ın "parça çıkışı" istisnası gerekir (yalnız backend modülleri + testleri; Düello/Roguelike UI ve
-    uçları big-games'te kalır); denge sabitleri daha kesinleşmeden canlıya çıkar (Cap Space yalnız beşli gücü ve
-    statüleri kullandığı için Düello'nun tavan/yorgunluk ayarlarından etkilenmez). Uygun zaman: İŞ-03 denge testi
-    yeşil olduktan sonra (G0 tamam), D1 ön yüzüyle paralel bir işçi işi (~1 iş paketi).
-  - Big Games içinde kalırsa: D3'e günlük meydan okuma varyantı + R3'e "kısıtlı bütçe" koşu modifikatörü.
+- **Cap Space ("$20 Challenge"; öneri Alp, kararlar kullanıcı 12-13) — Games tarafında bağımsız günlük oyun olarak
+  ÖNCE çıkar; çekirdek `src/arcade/capspace.py` (planlayıcı, hazır).**
+  - Kart tipi = 5 MAAŞ BANDI: bench 4–6 / rotation 7–10 / starter 11–15 / star 16–22 / superstar 23–30 (fiyat = kartın
+    kendi `salary`'si). Her banttan 5 kart → 25 kartlık günlük tahta (güncel sezon kartları).
+  - Seçim: 25 karttan SERBEST 5 kart, bütçeyi aşmadan (2 süperstar + 3 bench de olur, 5 starter da).
+  - Pozisyon: seçimde şart YOK (5-pillar beşli gücü yapısız beşliyi zaten cezalandırır; şart = ek kural yükü). Tahta
+    garantisi: her bantta ≥1 guard (PG/SG) + ≥1 big (PF/C) + mümkünse 1 wing (SF), bant içinde farklı arketip
+    tercih edilir → her bütçe stratejisiyle pozisyonca kurulabilir beşli var.
+  - Bütçe: bant medyan fiyatları toplamı × 0.90 (≈61–66), gün tohumlu. Tahta yalnız şu koşullarla kabul (yoksa tohum
+    ilerler, ≤40 deneme): en ucuz 5 ≤ bütçe < en pahalı 5; stratejiler ("stars" ≥2 star/superstar, "one-star",
+    "balanced") için vekil puanca en iyi 3 aday GERÇEKTEN simüle edilir, en az iki stratejinin en iyisi birbirine
+    ≤4 sayı yakın olmalı; "bütçeyi en çok harcayan" beşli günün en iyisinden ≥1 sayı geride olmalı (hep-en-pahalı
+    dışlanır). 10 günlük örnekte hepsi ≤11 denemede geçti.
+  - Puan: maç motoru — seçilen beşli günün sabit ev sahibi beşlisine (tahta dışı 5 starter kartı) karşı 20 sabit tohum
+    × 4 çeyrek (aynı beşli, otomatik eşleşme, faul cezası kapalı) → ortalama sayı farkı; günün vekil-en-iyi 12 /
+    en-kötü 12 uygun beşlisinin simüle aralığına göre 0–100 min-max. Deterministik; gönderim başına ~0.03 sn.
+  - Maliyet: tahta + aralık gün başına bir kez 3–40 sn (`cached_day(season, day)` lru) → Games tarafı ilk istekte
+    bloklamamak için arka planda/başlangıçta ısıtmalı ya da diske yazmalı.
+  - Günlük + paylaşım: günde bir gönderim, arcade_runs mode='daily', paylaşım kartı (5 kart + harcanan/bütçe + puan).
+  - Parça çıkışı (kullanıcı onaylı): main'e yalnız `src/arcade/cards.py`, `match.py`, `capspace.py` + testleri
+    (`test_bigg_cards.py`, `test_bigg_match.py` — match_ai'ye bağlı, o da gider —, `test_bigg_capspace.py`) ve
+    `match_ai.py`. Düello/Roguelike UI, `duel.py`, `teams.py`, `/api/arcade/cards|duel` uçları big-games'te kalır.
+  - Big Games içinde de: D3'e Düello günlük varyantı, R3'e "kısıtlı bütçe" koşu modifikatörü olarak yeniden kullanılır.
 
 ## Açık riskler
 

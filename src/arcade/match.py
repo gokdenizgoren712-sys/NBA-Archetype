@@ -173,7 +173,9 @@ def _lineup_chem(cards: list) -> float:
 
 # ── Durum ────────────────────────────────────────────────────────────────────
 def new_match(deck_a: list, deck_b: list, seed: Optional[str] = None, *,
-              cap: int = SALARY_CAP, validate: bool = True, names=("Home", "Away")) -> dict:
+              cap: int = SALARY_CAP, validate: bool = True, names=("Home", "Away"),
+              foul_limit: Optional[int] = FOUL_LIMIT) -> dict:
+    """foul_limit=None → Pressure faul cezası kapalı (ör. Cap Space: aynı beşli 4 çeyrek oynar)."""
     if validate:
         validate_deck(deck_a, cap)
         validate_deck(deck_b, cap)
@@ -190,6 +192,7 @@ def new_match(deck_a: list, deck_b: list, seed: Optional[str] = None, *,
         "moves": [],                    # hamle kaydı (replay için)
         "score": [0, 0],
         "winner": None,
+        "foul_limit": foul_limit,
     }
 
 
@@ -436,8 +439,9 @@ def _resolve_quarter(state):
                               "pairs": [dict(state["matchup"]["pairs"][i]) for i in (0, 1)],
                               "strength": [cx[i]["strength"] for i in (0, 1)], "mvp": mvp})
     # faul cezası: limit dolanlar bir sonraki çeyrek oturur
+    lim = state.get("foul_limit", FOUL_LIMIT)
     for s in state["sides"]:
-        s["benched"] = [cid for cid, n in s["fouls"].items() if n >= FOUL_LIMIT]
+        s["benched"] = [cid for cid, n in s["fouls"].items() if lim and n >= lim]
         for cid in s["benched"]:
             s["fouls"][cid] = 0
     if q >= QUARTERS:

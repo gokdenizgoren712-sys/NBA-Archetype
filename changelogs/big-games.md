@@ -36,6 +36,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   `GET|POST /api/arcade/duel/single/{id}[/move]` (hamle sonrası AI kendi hamlelerini oynar, `new_log`). Biten maç girişli
   kullanıcı için `arcade_runs`'a (game=`duel`, mode=`single-<level>`, score=sayı farkı, tohum+hamle kaydı) yazılır. Testler: `tests/test_bigg_duel.py`.
 
+- **Cap Space çekirdeği** (`src/arcade/capspace.py`): 5 maaş bandı × 5 kart günlük tahta, tohumlu bütçe (çözülebilirlik +
+  strateji çeşitliliği + "hep en pahalı" dışlama simülasyonla doğrulanır), maç motoruyla deterministik 0–100 puan.
+  Test: `tests/test_bigg_capspace.py`. Maç motoruna `foul_limit` seçeneği (None → faul cezası kapalı).
+- Kart API testi ayrı dosyaya taşındı (`tests/test_bigg_cards_api.py`), `test_bigg_cards.py` saf kaldı (parça çıkışı).
+
 ### Değişti
 - **G0c denge kalibrasyonu (ön):** beşli çarpanı artık mutlak `lineup_score` değil ROL UYUMU (`fit` = beşli gücü −
   kartların tek başına güç ortalaması) + KİM + arketip uyumu; bireysel kalite yalnız HÜC/SAV'da sayılır. Maaş
