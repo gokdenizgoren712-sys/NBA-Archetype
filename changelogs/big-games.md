@@ -35,6 +35,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   30 dk boşta temizlik, 500 maç tavanı, hız sınırı). API: `GET /api/arcade/duel/presets`, `POST /api/arcade/duel/single`,
   `GET|POST /api/arcade/duel/single/{id}[/move]` (hamle sonrası AI kendi hamlelerini oynar, `new_log`). Biten maç girişli
   kullanıcı için `arcade_runs`'a (game=`duel`, mode=`single-<level>`, score=sayı farkı, tohum+hamle kaydı) yazılır. Testler: `tests/test_bigg_duel.py`.
+- **Kart üretici (G0a, İŞ-01):** `src/arcade/cards.py` — skor tablosundan oyuncu-sezon kartı. HÜC/SAV/KİM statüleri sezon-içi
+  persantilden (1–99), nadirlik overall persantilinden (legend/star/starter/rotation/bench; statü tavanı + rozet limiti),
+  aktif modifier rozetleri, `salary.js costOf` eğrisinin Python portu (quantile eşlemeli). Tarihsel sezonlar (modern dosyası
+  olmayan) `estimated=True`, rozetsiz. API: `GET /api/arcade/cards` ve `/api/arcade/cards/{id}`. Testler: `tests/test_bigg_cards.py`.
+- Kart üreticiye `player_id` ve ham `scores` (12 noun + modern sezonda 13 modifier, 0..1) alanları eklendi (maç motoru girdisi).
 
 - **Cap Space çekirdeği** (`src/arcade/capspace.py`): 5 maaş bandı × 5 kart günlük tahta, tohumlu bütçe (çözülebilirlik +
   strateji çeşitliliği + "hep en pahalı" dışlama simülasyonla doğrulanır), maç motoruyla deterministik 0–100 puan.
@@ -48,4 +53,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   (`SALARY_OVR_W=0.5`); deste tavanı 110. Tarihsel kartlarda OBPM/DBPM modern sezonlardan öğrenilen doğrusal modelle
   BPM'den ayrılıyor (R²≈0.94; HÜC–SAV korelasyonu 0.85 → ~0.57). 2025-26 ölçümü (600 maç/grup): sınıf ağırlıklı
   desteler 0.47/0.51/0.48/0.56, sinerji-kör Efsane destesi vs uyumlu Rotasyon 0.32 (hedef ≤0.65).
-
+- Düello kaydı (`arcade_runs.detail_json`) iki destenin KART ANLIK GÖRÜNTÜSÜNÜ (`deck_cards`, `ai_deck_cards`) taşır; replay kart anlık görüntüsünden çalışır, sezon dosyası güncellense de aynı sonucu verir.
+- **Denge testi + ızgara aracı (G0c, İŞ-03):** `src/arcade/balance.py` (sınıf-ağır / Efsane-ağırlıklı / uyumlu Rotasyon deste üreticileri + orta-AI bot koşucusu),
+  `tests/test_bigg_balance.py` (`-m balance`: sınıf grubu 0.45–0.55, Efsane ≤0.65, dönem statü farkı ≤3; `BIGG_BALANCE_N` ile N ayarlanır),
+  `scripts/bigg_tune.py` (match.py sabitlerini ızgara olarak dener, çok işlemli, tablo çıktısı; sabitleri değiştirmez).
