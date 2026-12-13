@@ -1,6 +1,6 @@
 # Social — sosyal medya içerik verisi (Alp)
 
-Son güncelleme: 2026-12-13 · Sahibi: Alp (sosyal medya) · Plan/yayın: dispatcher.
+Son güncelleme: 2026-12-13 (Content Studio basketbol tarafı yazıldı) · Sahibi: Alp (sosyal medya) · Plan/yayın: dispatcher.
 
 ## Karar (2026-12-13, Alp)
 
@@ -49,3 +49,32 @@ istatistikleri Content Studio'ya eklenir.
 
 - PBP veri katmanından ilk istenen: **"Bu maç izlenir mi?"** puanı (2026-12-13).
 - Büyük oyunlara öneri: **20$ challenge** modu (2026-12-13) — Big Games planlayıcısına iletilecek.
+
+
+## Content Studio — uygulama durumu (2026-12-13, `basketball` dalı, release bekliyor)
+
+| Bölüm | Durum | Nerede |
+|---|---|---|
+| Sayfa `/admin/content` (yalnız admin, Admin sekmesi "Studio") | Yazıldı | `frontend/src/pages/admin/ContentStudio.jsx` |
+| Last night (skorlar, en iyi performanslar, kategori liderleri, DD/TD/sezon-yüksek) | Yazıldı | `src/content/tables.py::last_night`, `GET /api/admin/content/last-night?date=` |
+| Last week (Pazar→Cumartesi ET: en iyiler, ortalama liderleri, takım rekorları, sürprizler) | Yazıldı | `last_week`, `GET /api/admin/content/last-week?start=&live=` |
+| Her Pazar haftalık anlık görüntü (donmuş, geçmiş hafta seçilebilir) | Yazıldı | `api/content_studio.py` + `api/content_sync.py` (`season_data/content/snapshots/`) |
+| Günlük maç kaydı (güncel sezon, oyuncu+takım, normal sezon+playoff) | Yazıldı, **canlıda henüz çalışmadı** | `api/content_sync.py`; `POST /api/admin/content/refresh` |
+| Tablo + CSV | Yazıldı (CSV istemcide, Excel için BOM + formül koruması) | `ContentTable.jsx`, `lib/contentCsv.js` |
+| Fantasy sekmesi | **Arayüz hazır, uç Fantasy'de** | `GET /api/admin/content/fantasy-week?week=` (aşağıdaki sözleşme) |
+| Paylaşım kartı (PNG) | Yer ayrıldı, sonraki tur | `components/admin/ShareCard.jsx` (sözleşme dosyada) |
+| Oyuncu/takım sorgusu (#2), Predictions (#4), Maç simülasyonu (#6) | Yapılmadı | — |
+
+**Fantasy sözleşmesi** (Fantasy oturumu için): `GET /api/admin/content/fantasy-week?week=<hafta>` → yalnız admin (`require_admin`),
+`{"week": "<seçili>", "weeks": ["<seçilebilir haftalar, yeni→eski>"], "tables": [{"key": "...", "title": "...",
+"columns": [{"key": "player", "label": "Player", "align": "r"?}], "rows": [{"player": "...", ...}], "note": "..."?}]}`.
+Kolonlar yanıttan gelir, sayfada sabit Fantasy kolonu yok; `week` verilmezse en son tamamlanmış hafta (Pzt→Paz ET). Hafta anlık
+görüntüsünü saklamak Fantasy'nin işi. Uç yokken sekme "not available yet" gösterir (404 kabul edilir). CSV her tablo için otomatik.
+
+**Kararlar ve varsayımlar**
+- Gün/hafta = stats.nba.com `GAME_DATE` (ET oyun günü). "Bugün" için ET, yaz saati kuralıyla hesaplanır (tzdata bağımlılığı yok).
+- Sezon-yüksek işareti sıradan olmasın diye alt tabanlı (PTS 20, REB 10, AST 8, STL 4, BLK 4, 3PM 5) ve 5+ önceki maç ister; kariyer-yüksek yok (veri yok).
+- "Sürpriz" = haftalık Hollinger oyun skoru − oyuncunun haftadan önceki sezon ortalaması; ön koşul sezon-göreli (oynanan maçın %40'ı, 3–10 arası).
+- Playoff + normal sezon dahil; Play-In (`PlayIn` sezon türü) şimdilik dışarıda, gerekirse `src/pbp/fetch.py::SEASON_TYPES`'a eklenir.
+- Doğrulanmadı: gerçek `leaguegamelog` yanıtıyla hiç çalıştırılmadı (bulut ortamından erişilemiyor; testler sahte veriyle). İlk tur sonrası
+  `GET /api/rankit/sync-health` → `providers.content_gamelog` ve `/admin/content` → "Game log updated …" ile bakılır.
