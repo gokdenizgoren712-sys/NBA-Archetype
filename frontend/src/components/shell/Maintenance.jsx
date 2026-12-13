@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "../ui";
+import { useLang } from "../../contexts/LanguageContext";
 
 // Bakım sayfası (v3 Account Y8), kabuksuz. Tetikleyici (B5, hazır): /api `503 + Retry-After` döndürünce açılır
 // (sunucuda MAINTENANCE_MODE=1). Varsayılan açık; VITE_MAINTENANCE_GATE=0 ile kapatılır.
@@ -40,22 +41,23 @@ export function installMaintenanceWatch() {
 }
 
 export function MaintenancePage({ info, onCheck, checking }) {
+  const { t } = useLang();
   return (
     <div className="pa-maint pa-grid">
       <div className="pa-maint-in">
         <p className="pa-maint-brand">PRIMARY ARCH</p>
-        <p className="pa-eyebrow">503 · Scheduled maintenance</p>
-        <h1 className="pa-h1">{info?.back ? `Back at ${utc(info.back)}` : "Back soon"}</h1>
+        <p className="pa-eyebrow">{t("maint.eyebrow")}</p>
+        <h1 className="pa-h1">{info?.back ? t("maint.back_at", { time: utc(info.back) }) : t("maint.back_soon")}</h1>
         <p className="pa-sys-body" style={{ textAlign: "center" }}>
-          We're updating Primary Arch. Everything you saved is safe. Games, Fantasy and RankIt return together.
+          {t("maint.body")}
         </p>
         {(info?.started || info?.back) && (
           <dl className="pa-panel pa-maint-times">
-            {info.started && <div><dt className="pa-eyebrow">Started</dt><dd>{utc(info.started)}</dd></div>}
-            {info.back && <div><dt className="pa-eyebrow">Expected back</dt><dd>{utc(info.back)}</dd></div>}
+            {info.started && <div><dt className="pa-eyebrow">{t("maint.started")}</dt><dd>{utc(info.started)}</dd></div>}
+            {info.back && <div><dt className="pa-eyebrow">{t("maint.expected_back")}</dt><dd>{utc(info.back)}</dd></div>}
           </dl>
         )}
-        <Button variant="outline" onClick={onCheck} disabled={checking}>{checking ? "Checking…" : "Check again"}</Button>
+        <Button variant="outline" onClick={onCheck} disabled={checking}>{checking ? t("maint.checking") : t("maint.check_again")}</Button>
       </div>
     </div>
   );

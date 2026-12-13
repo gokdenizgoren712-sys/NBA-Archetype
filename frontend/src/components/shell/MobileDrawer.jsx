@@ -7,12 +7,16 @@ import PaIcon from "./PaIcon";
 import { SectionSwitch } from "./Sidebar";
 import { NAV, SECTION_ACCENT, isActive } from "./nav";
 import { useNavSection } from "./useShell";
+import { useLang } from "../../contexts/LanguageContext";
+import LangSwitch from "./LangSwitch";
 
 // ── Mobil menü (handoff 19a) ──────────────────────────────────────────────
 // 320px panel: logo + kapat, bölüm anahtarı (Analysis / Games), masaüstüyle aynı gruplu nav
 // (46px satırlar), altta hesap kartı.
 export default function MobileDrawer({ open, onClose }) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { t, tp, tl } = useLang();
   const { user, isLoggedIn, isAdmin, token: authToken } = useAuth();
   const [savedCount, setSavedCount] = useState(null);
   useEffect(() => {
@@ -39,7 +43,8 @@ export default function MobileDrawer({ open, onClose }) {
   // Rota değişince kendiliğinden kapansın
   useEffect(() => { onClose(); }, [pathname]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const row = ({ to, icon, label, dot, also, exclude, custom, kids }) => {
+  const row = ({ to, icon, label: rawLabel, dot, also, exclude, custom, kids }) => {
+    const label = tl(rawLabel);
     const on = isActive({ to, also, exclude }, pathname);
     const link = (
       <NavLink key={to} to={to} onClick={onClose} className={`pa-drawer-item${on ? " on" : ""}`}
@@ -60,7 +65,7 @@ export default function MobileDrawer({ open, onClose }) {
             return (
               <NavLink key={k.to} to={k.to} end={!!k.exact} onClick={onClose} className={`pa-nav-kid${kOn ? " on" : ""}`}
                 aria-current={kOn ? "page" : undefined}>
-                <span>{k.label}</span>{kOn && <i />}
+                <span>{tl(k.label)}</span>{kOn && <i />}
               </NavLink>
             );
           })}
@@ -73,28 +78,29 @@ export default function MobileDrawer({ open, onClose }) {
     <div className={`md:hidden pa-drawer-root${open ? " open" : ""}`} aria-hidden={!open}
       style={{ "--acc": accent }}>
       <div className="pa-drawer-backdrop" onClick={onClose} />
-      <nav className="pa-drawer" aria-label="Main">
+      <nav className="pa-drawer" aria-label={t("shell.main_nav")}>
         <div className="pa-drawer-head">
           <span className="pa-side-logo">
             <Logo size={26} />
             <span className="pa-wordmark"><b className="w">PRIMARY</b> <b className="g">ARCH</b></span>
           </span>
-          <button onClick={onClose} aria-label="Close menu" className="pa-drawer-close">
+          <button onClick={onClose} aria-label={t("shell.close_menu")} className="pa-drawer-close">
             <PaIcon name="close" size={22} color="#b4afa8" />
           </button>
         </div>
 
         <SectionSwitch section={section} />
+        <LangSwitch />
 
         <div className="pa-drawer-groups">
           {NAV[section].map(g => (
             <div key={g.title} className="pa-nav-group">
-              <span className="pa-nav-title">{g.title}</span>
+              <span className="pa-nav-title">{tl(g.title)}</span>
               {g.items.map(row)}
             </div>
           ))}
           <div className="pa-nav-group">
-            <span className="pa-nav-title">More</span>
+            <span className="pa-nav-title">{tl("More")}</span>
             {row({ to: "/rankit", label: "RankIt", custom: <RankItMark size={20} /> })}
             {isAdmin && row({ to: "/admin/data", icon: "admin", label: "Admin" })}
           </div>
@@ -104,12 +110,12 @@ export default function MobileDrawer({ open, onClose }) {
           <button className="pa-drawer-user" onClick={() => navigate("/profile")}>
             <span className="pa-avatar" style={{ "--acc": accent }}>{user.username?.[0]?.toUpperCase()}</span>
             <span className="who">{user.username}</span>
-            <span className="go">{savedCount != null ? `${savedCount} saved roster${savedCount === 1 ? "" : "s"}` : "Profile"}</span>
+            <span className="go">{savedCount != null ? tp("shell.saved_rosters", savedCount) : tl("Profile")}</span>
           </button>
         ) : (
           <button className="pa-drawer-user" onClick={() => navigate("/login")}>
-            <span className="who">Sign in to save rosters</span>
-            <span className="go">Sign in</span>
+            <span className="who">{t("shell.sign_in_to_save")}</span>
+            <span className="go">{tl("Sign in")}</span>
           </button>
         )}
       </nav>
