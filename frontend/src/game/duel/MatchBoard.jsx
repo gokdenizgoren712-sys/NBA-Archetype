@@ -14,29 +14,28 @@ const ARCH_COLOR = { Engine: "#fb923c", Ecosystem: "#4ade80", Hub: "#2dd4bf", Co
 export default function MatchBoard({ view, opponent, onMove, onStrength, busy, error, onAgain, onEdit }) {
   const { t } = useLang();
   const mobile = useMediaQuery("(max-width: 640px)");
-  const [st, setSt] = useState(initialSelect());
+  const [stRaw, setStRaw] = useState({ ...initialSelect(), q: view.quarter });
+  const st = stRaw.q === view.quarter ? stRaw : { ...initialSelect(), q: view.quarter };   // yeni çeyrekte seçim kendiliğinden sıfırlanır
+  const setSt = (s) => setStRaw({ ...s, q: view.quarter });
   const [seenQ, setSeenQ] = useState(0);
   const [drawer, setDrawer] = useState(false);
-  const [strength, setStrength] = useState(null);
+  const [strengthRaw, setStrength] = useState({ key: "", v: null });
   const stage = stageOf(view);
   const names = useMemo(() => nameMap(view), [view]);
   const byId = useMemo(() => Object.fromEntries([...(view.deck || []), ...(view.opp_revealed || [])].map((c) => [c.id, c])), [view]);
   const me = view.you;
   const act = (a) => { const r = selectReducer(st, { ...a }, view); setSt(r.state); if (r.move) onMove(r.move); };
 
-  // yeni çeyrek başında seçimi sıfırla
-  const qKey = `${view.quarter}:${view.phase}`;
-  useEffect(() => { setSt(initialSelect()); }, [view.quarter]);   // eslint-disable-line react-hooks/exhaustive-deps
-
   // beşli gücü önizlemesi (sunucudan): lineup fazında seçilen 5, aksi halde sahadaki beşli
   const ids = stage === "lineup" ? st.picked : view.lineup;
   const idKey = ids.join("|");
   useEffect(() => {
-    if (ids.length !== LINEUP_SIZE) { setStrength(null); return; }
+    if (ids.length !== LINEUP_SIZE) return undefined;
     let live = true;
-    onStrength(ids).then((r) => { if (live) setStrength(r?.strength || null); }).catch(() => {});
+    onStrength(ids).then((r) => { if (live) setStrength({ key: idKey, v: r?.strength || null }); }).catch(() => {});
     return () => { live = false; };
   }, [idKey]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const strength = ids.length === LINEUP_SIZE && strengthRaw.key === idKey ? strengthRaw.v : null;
 
   const res = resultOf(view);
   const lq = lastQuarter(view);
@@ -101,7 +100,7 @@ export default function MatchBoard({ view, opponent, onMove, onStrength, busy, e
                   <GameCard card={c} size={size.mine} glow={c.rarity === "legend"} className="duel-in"
                     selected={st.sel === c.id} disabled={stage === "matchup" && !isDef && !defOn[c.id]}
                     tag={defOn[c.id] ? `on ${names[defOn[c.id]]}` : undefined}
-                    fatigue={view.fatigue?.[c.id]} fouls={view.fouls?.[c.id] || 0}
+                    fatigue={stage === "lineup" ? view.fatigue?.[c.id] : undefined} fouls={view.fouls?.[c.id] || 0}
                     onClick={stage === "lineup" ? () => act({ type: "toggle", id: c.id }) : isDef ? () => act({ type: "pickDefender", id: c.id }) : undefined}
                     draggable={!mobile && isDef && view.matchup?.your_turn} onDragStart={dragStart(c.id)} />
                   {i < LINEUP_SIZE - 1 && bonds.includes(i) && <span className="duel-bond" style={{ background: `linear-gradient(90deg, ${ARCH_COLOR[c.primary_arch] || "#999"}, ${ARCH_COLOR[lineupCards[i + 1]?.primary_arch] || "#999"})` }} aria-hidden="true" />}
@@ -137,11 +136,12 @@ export default function MatchBoard({ view, opponent, onMove, onStrength, busy, e
 
 function Hand({ view, stage, st, act, size, mobile, drawer, setDrawer, t }) {
   const benched = new Set(view.benched || []);
-  const cards = (view.deck || []).filter((c) => !(stage !== "lineup" ? false : st.picked.includes(c.id)));
+  const onCourt = new Set(stage === "lineup" ? st.picked : view.lineup);   // sahadakiler elde tekrarlanmaz
+  const cards = (view.deck || []).filter((c) => !onCourt.has(c.id));
   const body = (
     <div className="duel-hand-cards">
       {cards.map((c) => (
-        <GameCard key={c.id} card={c} size={size} disabled={benched.has(c.id) || stage !== "lineup"} fatigue={view.fatigue?.[c.id]} fouls={view.fouls?.[c.id] || 0}
+        <GameCard key={c.id} card={c} size={size} disabled={benched.has(c.id) || stage !== "lineup"} fatigue={stage === "lineup" ? view.fatigue?.[c.id] : undefined} fouls={view.fouls?.[c.id] || 0}
           tag={benched.has(c.id) ? t("duel_benched") : undefined}
           onClick={stage === "lineup" && !benched.has(c.id) ? () => act({ type: "toggle", id: c.id }) : undefined} />
       ))}

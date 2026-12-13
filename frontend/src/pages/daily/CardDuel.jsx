@@ -20,10 +20,10 @@ export default function CardDuel() {
   const [stage, setStage] = useState("build");
   const [seasons, setSeasons] = useState([]); const [season, setSeason] = useState("");
   const [cap, setCap] = useState(0);
-  const [pool, setPool] = useState([]); const [loading, setLoading] = useState(true);
+  const [pool, setPool] = useState([]); const [poolSeason, setPoolSeason] = useState("");
   const [deck, setDeck] = useState([]); const [level, setLevel] = useState("medium");
   const [presets, setPresets] = useState([]);
-  const [strength, setStrength] = useState(null);
+  const [strengthRaw, setStrength] = useState({ key: "", v: null });
   const [match, setMatch] = useState(null);
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const saved = useRef(readSaved());
@@ -42,30 +42,32 @@ export default function CardDuel() {
           const cs = await Promise.all(saved.current.ids.map((id) => arcadeReq("GET", `/cards/${encodeURIComponent(id)}`).catch(() => null)));
           if (live) setDeck(cs.filter(Boolean));
         }
-      } catch (e) { if (live) { setErr(msg(e, t("duel_err_load"))); setLoading(false); } }
+      } catch (e) { if (live) { setErr(msg(e, t("duel_err_load"))); setPoolSeason("none"); } }
     })();
     return () => { live = false; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!season) return;
-    let live = true; setLoading(true);
+    let live = true;
     Promise.all([arcadeReq("GET", "/cards", { params: { season, limit: 500 } }), arcadeReq("GET", "/duel/presets", { params: { season } })])
-      .then(([c, p]) => { if (live) { setPool(c.cards); setPresets(p.presets); setCap(p.salary_cap); setErr(""); } })
-      .catch((e) => { if (live) setErr(msg(e, t("duel_err_load"))); })
-      .finally(() => { if (live) setLoading(false); });
+      .then(([c, p]) => { if (live) { setPool(c.cards); setPresets(p.presets); setCap(p.salary_cap); setPoolSeason(season); setErr(""); } })
+      .catch((e) => { if (live) { setPoolSeason(season); setErr(msg(e, t("duel_err_load"))); } });
     return () => { live = false; };
   }, [season]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (deck.length) writeSaved({ ids: deck.map((c) => c.id), level, season }); }, [deck, level, season]);
 
   // deste kurucu: en iyi beşli önizlemesi (6+ kart)
+  const deckKey = deck.map((c) => c.id).join("|");
   useEffect(() => {
-    if (deck.length <= 5) { setStrength(null); return; }
+    if (deck.length <= 5) return undefined;
     let live = true;
-    arcadeReq("POST", "/duel/strength", { body: { card_ids: deck.map((c) => c.id) } }).then((r) => { if (live) setStrength(r); }).catch(() => {});
+    arcadeReq("POST", "/duel/strength", { body: { card_ids: deck.map((c) => c.id) } }).then((r) => { if (live) setStrength({ key: deckKey, v: r }); }).catch(() => {});
     return () => { live = false; };
-  }, [deck]);
+  }, [deckKey]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const strength = deck.length > 5 && strengthRaw.key === deckKey ? strengthRaw.v : null;
+  const loading = poolSeason !== season;
 
   const minSalary = pool.length ? Math.min(...pool.map((c) => c.salary)) : 0;
   const add = (c) => { const why = canAdd(deck, c, cap, minSalary); if (!why) setDeck((d) => [...d, c]); else setErr(t(`duel_why_${why}`)); };
