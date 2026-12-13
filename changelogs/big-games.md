@@ -78,4 +78,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   sınıf-ağır 0.38/0.49/0.41/0.53, Efsane 0.20, dönem farkı 0.24; süre ~6 dk.
 - Maç görünümüne (`match.view`) iki salt-okunur alan: `fatigue_now` (sahadaki beşlinin şu anki yorgunluk çarpanı) ve
   `pair_fit` (beşlinin en uyumlu ≤3 ikilisi, öncül uyum matrisinden) — ön yüz bağ çizgileri ve yorgunluk göstergesi için.
-
+- **Düello ön yüzü yerleşim düzeltmeleri (İŞ-05b):** deste kurucu ızgarası 4–5 sütun, sayfa içinde doğal akış (sabit yükseklik/taşma kalktı); maç sahası masaüstünde
+  1280×850'de kaydırmasız (başlık gizli, solda sinerji + sağda log yan sütunları, ortada saha, altta yatay el şeridi; ≥1440'ta ortalı); mobilde rakip beşli ilk ekranda.
+  Bağ çizgileri sunucu `pair_fit`'inden (≤3 ikili, "Fit NN"), sinerji paneline "Best pairs" listesi, yorgunluk pill'i aktif çeyrekte `fatigue_now`'dan
+  (lineup fazında "sonraki çeyrek" uyarısı `fatigue`'den). AI destesi insanın oyuncularını seçmez; `/duel/strength` yanıtına `pair_fit`.

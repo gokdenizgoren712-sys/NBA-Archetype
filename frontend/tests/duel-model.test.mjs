@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   toCardProps, salaryBar, canAdd, deckProblems, classMix, filterCards, parseSavedDeck, logLine, nameMap, fatigueLabel,
-  selectReducer, initialSelect, canSubmit, openAttackers, openDefenders, isLocked, stageOf, resultOf, lastQuarter,
+  selectReducer, initialSelect, canSubmit, fatigueFor, pairsFor, openAttackers, openDefenders, isLocked, stageOf, resultOf, lastQuarter,
 } from "../src/game/duel/duelModel.js";
 
 const card = (i, o = {}) => ({ id: `${i}:2025-26`, player_id: i, name: `P${i}`, season: "2025-26", team: "XXX", position: "PG", primary_arch: "Hub",
@@ -103,4 +103,14 @@ test("stage and result", () => {
   assert.deepEqual(resultOf({ phase: "done", you: 0, winner: 0, score: [100, 90], seed: "abc" }), { won: true, diff: 10, you: 100, opp: 90, seed: "abc" });
   assert.equal(resultOf({ phase: "lineup" }), null);
   assert.equal(lastQuarter({ quarters: [{ q: 1 }, { q: 2 }] }).q, 2); assert.equal(lastQuarter({}), null);
+});
+
+test("fatigue: lineup phase warns about next quarter, later phases use the live multiplier; pairs from preview vs view", () => {
+  const v = { phase: "lineup", fatigue: { a: 0.9 }, fatigue_now: { a: 1 }, pair_fit: [{ a: "a", b: "b", affinity: 0.8 }] };
+  assert.equal(fatigueFor(v, "a"), 0.9); assert.equal(fatigueFor({ ...v, phase: "matchup" }, "a"), 1);
+  assert.equal(fatigueFor({ ...v, phase: "matchup", fatigue_now: { a: 0.9 } }, "a"), 0.9);
+  assert.deepEqual(pairsFor(v, { pair_fit: [{ a: "x", b: "y", affinity: 0.7 }] }), [{ a: "x", b: "y", affinity: 0.7 }]);
+  assert.deepEqual(pairsFor({ ...v, phase: "matchup" }, null), v.pair_fit);
+  assert.equal(pairsFor(v, null).length, 0);
+  assert.equal(pairsFor({ phase: "matchup", pair_fit: [1, 2, 3, 4, 5].map((i) => ({ a: `${i}`, b: "z", affinity: 0.5 })) }).length, 3);
 });

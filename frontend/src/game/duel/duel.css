@@ -1,20 +1,21 @@
 /* Card Duel — deste kurucu + maç sahası. Kart = PlayerCard (game modu); burada yalnız yerleşim. */
-.duel { max-width: 1280px; }
+.ax.duel { max-width: 1400px; }
 .duel select, .duel input[type="search"] { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--frame); border-radius: 8px; padding: 8px 10px; min-height: 40px; font-size: 14px; }
 .duel label { display: grid; gap: 4px; font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .08em; }
 .duel label.grow { flex: 1 1 160px; }
 .duel-err { color: #f87171; font-size: 14px; margin: 8px 0; }
 .duel-gc { position: relative; display: inline-block; }
-.duel-gc-over { position: absolute; left: 4px; right: 4px; bottom: 4px; display: flex; gap: 4px; flex-wrap: wrap; pointer-events: none; z-index: 8; justify-content: center; }
-.duel-pill { font: 700 10px/1 var(--font-mono, monospace); padding: 3px 6px; border-radius: 99px; background: rgba(0,0,0,.72); color: #fff; }
+.duel-gc-over { position: absolute; left: 4px; right: 4px; top: 22px; display: flex; gap: 3px; flex-wrap: wrap; pointer-events: none; z-index: 8; justify-content: flex-start; }
+.duel-pill { font: 700 9px/1 var(--font-mono, monospace); padding: 2px 5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 99px; background: rgba(0,0,0,.72); color: #fff; }
 .duel-pill.fat { color: #fbbf24; } .duel-pill.foul { color: #f87171; } .duel-pill.tag { background: var(--accent, #FFB11B); color: #111; }
 .duel-gc.target { outline: 3px dashed var(--accent, #FFB11B); outline-offset: 3px; border-radius: 14px; }
 .duel-gc[draggable="true"] { cursor: grab; }
 
 /* ── Deste kurucu ── */
-.duel-build { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.duel-build { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
 .duel-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
-.duel-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 14px; justify-items: center; max-height: 78vh; overflow-y: auto; padding: 4px; }
+.duel-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 12px; justify-items: center; }
+.duel-cards .pcard-stage.pcs { --u: .52px; }   /* sm kart 146px: masaüstünde 4–5 sütun */
 .duel-side { position: sticky; top: 8px; background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: 16px; padding: 16px; display: grid; gap: 12px; }
 .duel-side h2 { margin: 0; font-size: 18px; } .duel-side h2 small { color: var(--text-muted); font-weight: 600; }
 .duel-salary { position: relative; height: 30px; border-radius: 8px; background: var(--fill-1); overflow: hidden; display: grid; align-items: center; }
@@ -54,14 +55,13 @@
 .duel-grid { display: grid; grid-template-columns: 210px minmax(0, 1fr) 260px; gap: 14px; align-items: start; }
 .duel-field { display: grid; gap: 12px; min-width: 0; }
 .duel-row-opp, .duel-row-mine { display: flex; justify-content: center; gap: 10px; flex-wrap: nowrap; align-items: flex-start; position: relative; }
-.duel-row-opp { min-height: 150px; }
 .duel-back { width: calc(280 * .6px); height: calc(405 * .6px); border-radius: 14px; border: 2px dashed var(--frame); display: grid; place-items: center; font-size: 28px; color: var(--text-muted); background: var(--fill-1); flex: none; }
 .duel-back.xs { width: calc(280 * .46px); height: calc(405 * .46px); font-size: 20px; }
+.duel-bonds { position: absolute; left: 0; pointer-events: none; z-index: 10; overflow: visible; }
 .duel-sub { position: absolute; right: 0; top: -22px; font-size: 12px; color: var(--text-muted); } .duel-sub.ok { color: #4ade80; }
 .duel-mid { text-align: center; min-height: 30px; color: var(--text-secondary); } .duel-mid p { margin: 0; }
 .duel-slot-empty { width: calc(280 * .6px); height: calc(405 * .6px); border-radius: 14px; border: 2px dashed var(--frame); display: grid; place-items: center; color: var(--text-muted); font-size: 22px; flex: none; }
 .duel-mine-cell { position: relative; flex: none; }
-.duel-bond { position: absolute; right: -11px; top: 46%; width: 12px; height: 6px; border-radius: 3px; z-index: 9; opacity: .9; }
 .duel-in { animation: duel-in .18s ease-out; }
 @keyframes duel-in { from { transform: translateY(18px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
 .duel-tactics { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: stretch; }
@@ -92,10 +92,39 @@
   .duel-row-mine .pcard-stage.pcs, .duel-row-opp .pcard-stage.pcs { --u: calc((100vw - 52px) / 1400); }
   .duel-row-opp .pcard-stage.pcs { --u: calc((100vw - 52px) / 1750); }
   .duel-back, .duel-back.xs { width: calc((100vw - 52px) / 5); height: calc((100vw - 52px) / 5 * 1.45); }
+  .duel-slot-empty { height: calc((100vw - 52px) / 5 * 2); }
   .duel-tactics button:not(.ax-btn) { flex: 1 1 44%; } .duel-submit { flex: 1 1 100%; }
   .duel-drawer { position: sticky; bottom: 0; z-index: 20; background: var(--bg, #0b0b0c); padding: 6px 0; } .duel-drawer.open .duel-hand-cards { max-height: 46vh; overflow-y: auto; padding: 8px 0; }
   .duel-drawer-btn { width: 100%; }
-  .duel-log.compact ol, .duel-syn.compact { max-height: 220px; }
+  .duel-log.compact ol { max-height: 220px; } .duel-syn.compact { max-height: 260px; overflow-y: auto; }
+  .duel-mid { min-height: 40px; }
   .duel-slots { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .duel-in { animation: none; } .duel-salary-fill { transition: none; } }
+
+/* ── Masaüstü oyun ekranı: 1280×850'de kaydırmasız. Başlık gizli, yan paneller (sinerji | saha | log), kartlar xs ölçeği ── */
+.duel-pair-note { display: none; }
+.duel-pairs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12px; } .duel-pairs li { display: flex; justify-content: space-between; gap: 6px; } .duel-pairs span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .duel-syn h4 { margin: 12px 0 6px; font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .08em; }
+.ax.duel.duel-play { padding-top: 8px; padding-bottom: 12px; max-width: 1440px; }
+.duel-play > .ax-head { display: none; }
+@media (min-width: 901px) {
+  .duel-play .duel-match { gap: 8px; }
+  .duel-play .duel-score { padding: 6px 14px; } .duel-play .duel-pts { font-size: 28px; }
+  .duel-play .duel-grid { grid-template-columns: 200px minmax(0, 1fr) 232px; gap: 12px; }
+  .duel-play .duel-field { gap: 8px; }
+  .duel-play .duel-row-opp, .duel-play .duel-row-mine { gap: 8px; }
+  .duel-play .duel-row-opp .pcard-stage.pcs, .duel-play .duel-row-mine .pcard-stage.pcs { --u: .42px; }
+  .duel-play .duel-back, .duel-play .duel-slot-empty { width: calc(280 * .42px); height: var(--duel-card-h, calc(405 * .42px)); }
+  .duel-play .duel-mid { min-height: 26px; font-size: 13px; } .duel-play .duel-mid p:not(.duel-err) { display: none; }   /* faz metni skor çubuğunda; bu bant bağ yayları için */
+  .duel-play .duel-tactics { gap: 6px; } .duel-play .duel-tactics button:not(.ax-btn) { padding: 4px 10px; }
+  .duel-play .duel-hand { padding-top: 6px; } .duel-play .duel-hand .ax-eyebrow { margin: 0 0 4px; }
+  .duel-play .duel-hand-cards { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; gap: 8px; padding-bottom: 4px; }
+  .duel-play .duel-hand .pcard-stage.pcs { --u: .36px; }
+  .duel-play .duel-syn, .duel-play .duel-log { font-size: 12px; padding: 10px 12px; }
+  .duel-play .duel-log ol { max-height: 52vh; }
+}
+@media (max-width: 640px) {
+  .duel-play { padding: 6px 12px 12px; }
+  .duel-match { gap: 8px; }
+  .duel-row-opp { margin-bottom: -2px; }
+}
