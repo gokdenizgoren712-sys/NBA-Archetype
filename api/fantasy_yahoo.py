@@ -97,7 +97,7 @@ def _require() -> None:
 
 def _http() -> httpx.Client:
     """Testlerde değiştirilir (sahte taşıma)."""
-    return httpx.Client(timeout=20.0, headers={"Accept": "application/json"})
+    return httpx.Client(timeout=httpx.Timeout(15.0, connect=5.0), headers={"User-Agent": "PrimaryArch/1.0 (+https://primaryarch.net)"})
 
 
 def _now() -> int:
@@ -157,12 +157,15 @@ def _get(conn, uid: int, path: str) -> dict:
     url = Y.API_BASE + path + ("&" if "?" in path else "?") + "format=json"
     for attempt in (0, 1):
         tok = _access_token(conn, uid, force_refresh=attempt == 1)
+        t0 = time.perf_counter()
+        stem = path.split(";")[0].split("?")[0]
         try:
             with _http() as c:
                 r = c.get(url, headers={"Authorization": f"Bearer {tok}"})
         except httpx.HTTPError as e:
-            log.warning("yahoo api failed: %s", type(e).__name__)
+            log.warning("yahoo api failed: %s path=%s ms=%d", type(e).__name__, stem, (time.perf_counter() - t0) * 1000)
             raise Y.YahooError("Couldn't reach Yahoo. Please try again.")
+        log.info("yahoo api status=%s path=%s ms=%d", r.status_code, stem, (time.perf_counter() - t0) * 1000)
         if r.status_code == 401:
             if attempt == 0:
                 continue
@@ -170,7 +173,10 @@ def _get(conn, uid: int, path: str) -> dict:
         if r.status_code in (429, 999):
             raise Y.YahooError("Yahoo is limiting requests right now. Try again in a few minutes.", r.status_code)
         if r.status_code != 200:
-            log.warning("yahoo api status=%s path=%s", r.status_code, path.split(";")[0].split("/")[0])
+            # Yahoo'nun hata gövdesi (genel açıklama; token/kod içermez) — canlıda 403/400 nedenini görmek için ilk 300 karakter
+            log.warning("yahoo api status=%s path=%s body=%s", r.status_code, stem, " ".join(r.text.split())[:300])
+            if r.status_code == 403:
+                raise Y.YahooError("Yahoo refused access (403). In the Yahoo Developer app, make sure Fantasy Sports → Read is enabled, then disconnect and reconnect.", 403)
             raise Y.YahooError(f"Yahoo returned an error ({r.status_code}).", r.status_code)
         try:
             return r.json()
@@ -179,12 +185,19 @@ def _get(conn, uid: int, path: str) -> dict:
     raise Y.YahooError("Yahoo sign-in expired. Please reconnect.", 401)
 
 
-def _wrap(fn):
+def _wrap(fn, raw=None):
+    """YahooError → durum eşleme. Beklenmeyen hata (çoğu zaman Yahoo JSON şeklinin belgeden farklı olması): JSON 502 + loga yanıtın YAPISI (değer yok)."""
     try:
         return fn()
     except Y.YahooError as e:
-        # 401 ASLA aynen dönmez: istemci 401'de siteden çıkış yapar; Yahoo oturumu bozuksa 409 ("yeniden bağlan")
-        raise HTTPException(409 if e.status == 401 else 429 if e.status == 429 else 502, str(e))
+        # 401 ASLA aynen dönmez (istemci 401'de siteden çıkış yapar) → 409. 502/503/504 de DÖNMEZ: Railway ağ geçidi uygulamanın 502'sini kendi sayfasıyla
+        # değiştiriyor (JSON mesaj kayboluyor, istemci "Request failed (502)" görüyor) → yukarı akış hataları 424
+        raise HTTPException(409 if e.status == 401 else 429 if e.status == 429 else 424, str(e))
+    except HTTPException:
+        raise
+    except Exception as e:  # noqa: BLE001
+        log.error("yahoo response not understood: %s: %s shape=%s", type(e).__name__, e, json.dumps(Y.shape_hint(raw), default=str)[:1500] if raw is not None else "-")
+        raise HTTPException(424, "Yahoo sent data we couldn't read yet. We've logged it — please try again later.")
 
 
 # ── OAuth ───────────────────────────────────────────────────────────────────
@@ -263,7 +276,7 @@ def my_leagues(user=Depends(get_current_user)):
     year = Y.current_nba_season_year(SEASON)
     with get_conn() as conn:
         raw = _wrap(lambda: _get(conn, uid, f"users;use_login=1/games;game_codes=nba;seasons={year}/leagues"))
-        leagues = _wrap(lambda: Y.parse_leagues(raw))
+        leagues = _wrap(lambda: Y.parse_leagues(raw), raw)
         linked = {r["yahoo_league_key"]: r["id"] for r in conn.execute("SELECT id, yahoo_league_key FROM fa_leagues WHERE yahoo_user_id=?", (uid,))}
     return {"leagues": [{**lg, "linked_league_id": linked.get(lg["league_key"])} for lg in leagues]}
 
@@ -342,6 +355,17 @@ def league_data(conn, league_id: int) -> dict:
     return {r["kind"]: json.loads(r["payload"]) for r in conn.execute("SELECT kind, payload FROM yahoo_league_data WHERE league_id=?", (league_id,))}
 
 
+def _parse(fn, raw, what: str):
+    """Ayrıştırıcı hatası → YahooError (kullanıcıya nazik mesaj) + loga yanıt yapısı; böylece canlıda Yahoo şekli farklıysa nedeni görürüz."""
+    try:
+        return fn(raw)
+    except Y.YahooError:
+        raise
+    except Exception as e:  # noqa: BLE001
+        log.error("yahoo %s not understood: %s: %s shape=%s", what, type(e).__name__, e, json.dumps(Y.shape_hint(raw), default=str)[:1500])
+        raise Y.YahooError("Yahoo sent data we couldn't read yet. We've logged it — please try again later.", 502)
+
+
 def sync_league(conn, uid: int, league_key: str, fa_league_id: int | None, force: bool = False) -> dict:
     """Yahoo ligini fa_* tablolarına yaz (ekran görüntüsü akışıyla aynı biçim: fa_teams + fa_roster{raw_name, player_id}) ve ek veriyi sakla."""
     if fa_league_id is None:
@@ -353,9 +377,9 @@ def sync_league(conn, uid: int, league_key: str, fa_league_id: int | None, force
             age = (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(r["yahoo_synced_at"]).replace(tzinfo=dt.timezone.utc)).total_seconds()
             if age < MANUAL_SYNC_MIN_SECONDS:
                 return {"league_id": fa_league_id, "skipped": True, "reason": "Synced a moment ago", "synced_at": r["yahoo_synced_at"]}
-    settings = Y.parse_settings(_get(conn, uid, f"league/{league_key}/settings"))
+    settings = _parse(Y.parse_settings, _get(conn, uid, f"league/{league_key}/settings"), "settings")
     scoring, warning = Y.our_scoring(settings)
-    teams = Y.parse_teams_with_rosters(_get(conn, uid, f"league/{league_key}/teams/roster"))
+    teams = _parse(Y.parse_teams_with_rosters, _get(conn, uid, f"league/{league_key}/teams/roster"), "roster")
     if not teams:
         raise Y.YahooError("Yahoo returned no teams for this league.")
     df = fa._pool_df(scoring)

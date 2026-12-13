@@ -216,11 +216,12 @@ function YahooPanel({ league, onImported }) {
     if (msg) window.history.replaceState(null, "", window.location.pathname);          // ?yahoo=… adreste kalmasın
     fa.yahooStatus().then(setSt).catch(() => setSt({ configured: false }));
   }, []);                                                                                // eslint-disable-line react-hooks/exhaustive-deps
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!st?.connected) return;
     fa.yahooLeagues().then((r) => { setYl(r.leagues); setKey((k) => k || r.leagues.find((l) => !l.linked_league_id)?.league_key || r.leagues[0]?.league_key || ""); })
       .catch((x) => setMsg({ kind: "err", message: x.message }));
-  }, [st?.connected]);
+  }, [st?.connected, tries]);
   if (!st?.configured) return null;                // anahtarlar yoksa özellik gizli
   const run = async (what, fn) => {
     setBusy(what); setMsg(null); setLines([]);
@@ -255,6 +256,9 @@ function YahooPanel({ league, onImported }) {
       ) : (
         <>
           <span className="fz-sub" style={{ fontSize: 13 }}>Yahoo is connected.{yl && yl.length === 0 ? " No NBA leagues found for this season." : ""}</span>
+          {yl === null && msg?.kind === "err" && (
+            <button className="fz-btn quiet sm" style={{ justifySelf: "start", minHeight: 44 }} onClick={() => { setMsg(null); setTries((n) => n + 1); }}>Try loading leagues again</button>
+          )}
           {yl?.length > 0 && (
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               <select className="fz-input" aria-label="Yahoo league" value={key} onChange={(e) => setKey(e.target.value)} style={{ minHeight: 44 }}>

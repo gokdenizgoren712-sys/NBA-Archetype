@@ -9,6 +9,17 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.7 — 2026-12-13
+
+Birleşen branch: `fantasy`.
+
+### Düzeltildi
+- **Yahoo canlı ilk deneme**: OAuth çalışıyor, lig listesi çağrısı Yahoo'dan 403 döndü. Yukarı akış hataları artık 502 yerine 424
+  (Railway ağ geçidi 502 gövdesini yutuyordu, kullanıcı "Request failed (502)" görüyordu); 403'te eyleme dönük mesaj; Yahoo çağrı
+  ve hata gövdesi logu (token yok); kısa zaman aşımı; "Try loading leagues again" düğmesi.
+
+Ayrıntılar: `changelogs/fantasy.md`.
+
 ## v2.7.6 — 2026-12-13
 
 Birleşen branch: `fantasy`.
