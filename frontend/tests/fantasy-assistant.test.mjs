@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { safeNextPath } from "../src/lib/safeNext.js";
 import {
   AssistantError, HISTORY_LIMIT, draftToPayload, isComingSoon, nearLimit, parseDetail, quotaText, trimHistory,
-  unmatchedCount, validateImage, joinCodeFromSearch, inviteUrl, updatedText, assistantNext,
+  unmatchedCount, validateImage, joinCodeFromSearch, inviteUrl, updatedText, assistantNext, yahooReturn, sqlUtc, syncedText, importSummary,
 } from "../src/lib/fantasyAssistant.js";
 
 test("coming soon only when the server says configured=false", () => {
@@ -99,4 +99,30 @@ test("assistantNext carries a valid join code and is always a safe in-site path"
   assert.equal(safeNextPath(assistantNext("abc_DEF-123456")), assistantNext("abc_DEF-123456"));
   // login'e giden next açık yönlendirme olamaz
   for (const evil of ["//evil.com/league-assistant", "https://evil.com", "/\\evil.com"]) assert.equal(safeNextPath(evil), null);
+});
+
+test("yahooReturn maps callback params to readable messages", () => {
+  assert.equal(yahooReturn("?yahoo=connected").kind, "ok");
+  assert.match(yahooReturn("?yahoo=error&reason=denied").message, /didn't allow/);
+  assert.match(yahooReturn("?yahoo=error&reason=weird").message, /couldn't connect/);
+  assert.equal(yahooReturn("?join=abc"), null);
+  assert.equal(yahooReturn(""), null);
+});
+
+test("syncedText formats server UTC timestamps", () => {
+  const now = Date.parse("2026-12-10T12:00:00Z");
+  assert.equal(sqlUtc("2026-12-10 09:00:00"), "2026-12-10T09:00:00Z");
+  assert.equal(syncedText("2026-12-10 09:00:00", now), "synced 3 hours ago");
+  assert.equal(syncedText("2026-12-10 11:59:30", now), "synced just now");
+  assert.equal(syncedText("2026-12-08 12:00:00", now), "synced 2 days ago");
+  assert.equal(syncedText(null, now), "never synced");
+});
+
+test("importSummary lists unmatched players and warnings", () => {
+  const out = importSummary({ teams: 12, players: 156, unmatched: [{ name: "A B" }, { name: "C D" }], warnings: ["Custom scoring categories — valued as the standard 9-cat format."] });
+  assert.equal(out[0], "12 teams · 156 players read from Yahoo.");
+  assert.match(out[1], /2 players couldn't be matched: A B, C D/);
+  assert.match(out[2], /Custom scoring/);
+  assert.deepEqual(importSummary({ skipped: true }), ["Already up to date — synced a moment ago."]);
+  assert.deepEqual(importSummary(null), []);
 });

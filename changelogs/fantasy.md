@@ -12,6 +12,26 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi — League Assistant: "Connect Yahoo league" (Yahoo Fantasy Sports API, OAuth 2.0, `fspt-r`)
+- Sitenin giriş yöntemi DEĞİL: mevcut hesaba bağlanan bir lig kaynağı; ekran görüntüsü yolu yedek olarak durur. **YAHOO_CLIENT_ID / YAHOO_CLIENT_SECRET yoksa özellik
+  kapalı** (status.configured=false, uçlar 503, düğme gizli, test/CI etkilenmez). Redirect URI varsayılan `https://primaryarch.net/api/fantasy/yahoo/callback`
+  (`YAHOO_REDIRECT_URI` ile değişir; `YAHOO_FRONTEND_URL` dönüş kökü).
+- **Uçlar** (`api/fantasy_yahoo.py`, `/api/fantasy/yahoo/*`): `GET /connect` (giriş gerekli; **{url} döner** — tarayıcı gezintisi Authorization başlığı taşıyamadığından istemci
+  adrese kendisi gider), `GET /callback` (kimlik imzalı state'ten; her sonuç `…/league-assistant?yahoo=connected|error` yönlendirmesi), `GET /status`, `GET /leagues` (güncel sezon
+  Yahoo NBA ligleri), `POST /leagues/import`, `POST /sync/{id}` ("Sync now": 5 dk'dan sık atlanır, `force=true` zorlar; yalnız bağlayan kişi), `GET /leagues/{id}/summary`, `POST /disconnect`.
+- **Güvenlik**: state = HMAC imzalı, kullanıcıya bağlı, 10 dk, tek kullanımlık (DB nonce) + **PKCE S256** (verifier sunucuda). Access/refresh token **Fernet ile şifreli**
+  (`yahoo_connections`; anahtar JWT_SECRET'tan türetilir — sır döndürülürse kullanıcı yeniden bağlanır), süresi dolunca (ya da 401'de) otomatik refresh. Kod/token/secret
+  loglanmaz; uvicorn erişim günlüğü `?code=&state=` değerlerini maskeler (filtre). Yahoo 401'i istemciye 401 olarak DÖNMEZ (409, çünkü site 401'de oturumu kapatır). `cryptography` requirements'a eklendi.
+- **Eşleme**: Yahoo takım/kadro → `fa_teams`/`fa_roster` (ekran görüntüsü akışıyla AYNI biçim; sohbet/trade/waiver mantığı değişmedi), oyuncular mevcut `NameIndex` ile, eşleşmeyenler yanıtta
+  listelenir. Scoring ayarı → `9-cat | 8-cat | roto | points` (özel kategori seti uyarıyla 9-cat). Bağlayan kişinin takımı `my_team_id` olur. Matchup (haftalık), son hareketler, `percent_owned`
+  (`yahoo_pct_owned` günlük anlık görüntü) saklanır; biri başarısız olsa kadro senkronu bozulmaz. Günde bir otomatik yenileme (arka plan işi, tur başına ≤5 lig; `YAHOO_AUTO_SYNC=0` kapatır).
+- **Sohbet**: Yahoo bağlıysa bağlamda `yahoo` bloğu (bu haftanın matchup'ı, son lig hareketleri) ve waiver adaylarında gerçek `owned_pct` / `owned_change_7d`. **Content Studio** "geçen hafta"
+  waiver yükselenleri: Yahoo ownership verisi varsa gerçek değişimle sıralanır (yoksa üretim proxy'si).
+- **Frontend**: "Connect Yahoo league" (İngilizce), Yahoo lig seçici + "Import league", son senkron zamanı, "Sync now", "Disconnect Yahoo", dönüş mesajları (`?yahoo=`), eşleşmeyen oyuncular.
+- **CANLIDA DENENMEDİ**: bulut ortamından api.login.yahoo.com / fantasysports.yahooapis.com'a erişim yok; testler Yahoo'nun belgedeki iç içe JSON şekline göre ELLE yazılmış sahte yanıtlarla
+  (`tests/test_fantasy_yahoo.py` +15, node +3). Doğrulanmamış varsayımlar: JSON ağaç şekilleri (özellikle matchup/transactions/percent_owned), `players;player_keys=…/percent_owned` yolu,
+  PKCE'nin Yahoo'da kabulü, `users;use_login=1/games;game_codes=nba;seasons=2026` sorgusu ve sezon yılı (2026-27 → "2026"). İlk canlı denemede `sync` yanıtındaki `warnings` / `unmatched` bakılmalı.
+
 ## v2.7.3 — 2026-12-13 (main'e çıktı)
 
 ### Eklendi — Admin Content Studio: Fantasy "geçen hafta" tablosu

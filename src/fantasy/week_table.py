@@ -122,7 +122,8 @@ def _section(sid, title, cols, rows, note=None):
 
 
 def build_week_table(gl: pd.DataFrame, proj: pd.DataFrame | None, weeks: pd.DataFrame, team_weeks: pd.DataFrame | None,
-                     label: str | None = None, today: dt.date | None = None, now: dt.datetime | None = None) -> dict:
+                     label: str | None = None, today: dt.date | None = None, now: dt.datetime | None = None,
+                     owned_change: dict | None = None) -> dict:
     """Ana giriş. gl: maç logları (tüm sezon, haftadan sonrası da olabilir — süzülür)."""
     w = resolve_week(weeks, label, today)
     miss = [c for c in GAMELOG_NEEDED if c not in gl.columns]
@@ -140,7 +141,7 @@ def build_week_table(gl: pd.DataFrame, proj: pd.DataFrame | None, weeks: pd.Data
         _fp_leaders(wk),
         _cat_leaders(wk),
         *_over_under(wk, pre, proj),
-        _risers(wk, pre),
+        _risers(wk, pre, owned_change),
         _schedule(cur, w, weeks, team_weeks),
     ]
     now = now or dt.datetime.now(dt.timezone.utc)
@@ -236,7 +237,20 @@ def _over_under(wk: pd.DataFrame, pre: pd.DataFrame, proj: pd.DataFrame | None) 
             _section("under", "Biggest disappointments vs. expectation", cols, rows(d.sort_values("diff").head(TOP_N)), note)]
 
 
-def _risers(wk: pd.DataFrame, pre: pd.DataFrame) -> dict:
+def _risers(wk: pd.DataFrame, pre: pd.DataFrame, owned_change: dict | None = None) -> dict:
+    """owned_change {player_id: yüzde puan değişimi} (Yahoo percent_owned anlık görüntüleri) varsa GERÇEK sahiplik değişimiyle sırala."""
+    if owned_change:
+        d = wk[(wk["GP"] >= RISER_MIN_GAMES)].copy()
+        d["own"] = pd.Series(owned_change).reindex(d.index)
+        d = d[d["own"].notna() & (d["own"] > 0)]
+        t = d.sort_values("own", ascending=False).head(TOP_N)
+        rows = [{"rank": i + 1, "player": r.PLAYER_NAME, "team": r.TEAM, "games": int(r.GP), "fpg": _num(r.FPG), "owned_change": _num(r.own), "mpg": _num(r.MPG)}
+                for i, r in enumerate(t.itertuples())]
+        cols = [_col("rank", "#", "rank"), _col("player", "Player", "text"), _col("team", "Team", "text"), _col("games", "GP", "int"),
+                _col("fpg", "Week FP/G", "num"), _col("owned_change", "Yahoo owned change (pts)", "num"), _col("mpg", "Week MPG", "num")]
+        if rows:
+            return _section("risers", "Waiver risers (Yahoo ownership)", cols, rows,
+                            note="Real Yahoo percent-owned change over the last ~7 days (snapshots from connected leagues), players with ≥2 games this week.")
     d = wk.copy()
     d["pre_gp"] = pre["GP"].reindex(d.index).fillna(0)
     d["pre_fpg"] = pre["FPG"].reindex(d.index)

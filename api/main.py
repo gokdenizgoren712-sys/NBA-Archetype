@@ -160,6 +160,8 @@ from .fantasy_assistant import router as _fantasy_assistant_router
 app.include_router(_fantasy_assistant_router)
 from .fantasy_week import router as _fantasy_week_router
 app.include_router(_fantasy_week_router)
+from .fantasy_yahoo import router as _fantasy_yahoo_router
+app.include_router(_fantasy_yahoo_router)
 
 # Games — günlük / sınırsız mini oyunlar (Higher/Lower, ...) — api/arcade.py, mantık src/arcade/
 from .arcade import router as _arcade_router
@@ -3240,6 +3242,12 @@ try:
     _start_fantasy_live()
 except Exception as _e:
     print(f"[startup] Fantasy live update failed to start: {_e}", flush=True)
+
+try:
+    from .fantasy_yahoo import start_yahoo_sync as _start_yahoo_sync
+    _start_yahoo_sync()
+except Exception as _e:
+    print(f"[startup] Fantasy Yahoo sync failed to start: {_e}", flush=True)
 
 try:
     from .fantasy_week import start_fantasy_week_snapshots as _start_fantasy_week
