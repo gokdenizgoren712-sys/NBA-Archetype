@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.15 — 2026-12-14 (main'e çıktı)
+
 ### Eklendi
 - **Türkçe arayüz — Faz 3a (oyuncu listeleri ve profil)**: Players, PlayerProfile, PlayerCard, G League / NCAA / EuroLeague listeleri
   iki dilde; ortak `Listing` ve `States` bileşenleri artık dile göre (kendi kökünde `lang` taşır, çevrilmemiş sayfalarda da doğru görünür).
