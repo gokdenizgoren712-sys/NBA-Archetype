@@ -1,0 +1,106 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { SEO } from "../../hooks/useSEO";
+import { useLang } from "../../contexts/LanguageContext";
+import { arcadeReq } from "../../lib/arcade";
+import { RunMap, StartScreen, RunEnd } from "../../game/franchise/RunScreens";
+import DraftScreen from "../../game/franchise/DraftScreen";
+import RosterBoard from "../../game/franchise/RosterBoard";
+import { SeasonSim, PlayoffView, SeasonEnd } from "../../game/franchise/SeasonScreens";
+import { parseSavedRun, PHASE_LABEL } from "../../game/franchise/franchiseModel";
+import "../../game/duel/duel.css";
+import "../../game/franchise/franchise.css";
+import "./arcade.css";
+
+const PATH = "/basketball/game/franchise";
+const LS = "pa_franchise_run_v1";
+const readRun = () => { try { return parseSavedRun(localStorage.getItem(LS)); } catch { return null; } };
+const writeRun = (r) => { try { if (r) localStorage.setItem(LS, JSON.stringify(r)); else localStorage.removeItem(LS); } catch { /* özel mod */ } };
+const msg = (e, fb) => (e?.message && !/^Request failed/.test(e.message) ? e.message : fb);
+
+/** Franchise Roguelike (R1): 5 sezonluk koşu. Tüm sonuç/kural sunucuda; burada çizim + niyet. */
+export default function Franchise() {
+  const { t } = useLang();
+  const [run, setRun] = useState(null);                 // {run_id, token}
+  const [view, setView] = useState(null);
+  const [saved, setSaved] = useState(() => readRun());
+  const [mine, setMine] = useState(null);               // girişli: sunucudaki bitmemiş koşu
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const loop = useRef(false);
+
+  useEffect(() => {                                       // girişliyse sunucudan devam eden koşu (token'sız, sahip kimliğiyle)
+    let live = true;
+    arcadeReq("GET", "/franchise/mine").then((r) => { if (live) setMine(r.run); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+
+  const resumeInfo = saved ? { label: "" } : mine ? { label: `${t("fr_season")} ${mine.season} · ${PHASE_LABEL[mine.phase]}` } : null;
+
+  const newRun = async () => {
+    setBusy(true); setErr("");
+    try {
+      const r = await arcadeReq("POST", "/franchise/new");
+      const next = { run_id: r.run_id, token: r.token };
+      writeRun(next); setSaved(next); setRun(next); setView(r.view);
+    } catch (e) { setErr(msg(e, t("fr_err_new"))); } finally { setBusy(false); }
+  };
+
+  const resume = async () => {
+    setBusy(true); setErr("");
+    try {
+      const r0 = saved || (mine ? { run_id: mine.run_id, token: undefined } : null);
+      const r = await arcadeReq("GET", `/franchise/${r0.run_id}`, { params: { token: r0.token } });
+      setRun(r0); setView(r.view);
+    } catch (e) { writeRun(null); setSaved(null); setErr(msg(e, t("fr_err_resume"))); } finally { setBusy(false); }
+  };
+
+  const act = useCallback(async (action) => {
+    if (!run) return null;
+    setBusy(true); setErr("");
+    try {
+      const r = await arcadeReq("POST", `/franchise/${run.run_id}/act`, { body: { token: run.token, action } });
+      setView(r.view);
+      if (r.view.phase === "finished") { writeRun(null); setSaved(null); }
+      return r.view;
+    } catch (e) { setErr(msg(e, t("fr_err_act"))); return null; } finally { setBusy(false); }
+  }, [run, t]);
+
+  const simAll = async () => {                            // blokları sırayla çağır (istemci ilerleme görür)
+    if (loop.current) return;
+    loop.current = true;
+    try {
+      let v = view;
+      for (let i = 0; i < 12 && v && v.phase === "regular"; i++) v = await act({ type: "sim_block" });
+    } finally { loop.current = false; }
+  };
+
+  const previewStrength = useCallback((ids) => arcadeReq("POST", `/franchise/${run.run_id}/strength`, { body: { ids, token: run.token } }), [run]);
+  const leave = () => { setRun(null); setView(null); setErr(""); };
+
+  return (
+    <div className="ax duel fr">
+      <SEO title="Franchise Roguelike — build a dynasty" description="Start with a weak roster, draft prospects, manage the cap and fight through five seasons. Every number comes from real player data." path={PATH} />
+      <div className="ax-head">
+        <div>
+          <p className="ax-eyebrow">{t("fr_eyebrow")}</p>
+          <h1>{t("fr_title")}</h1>
+          {view && <p className="ax-sub">{t("fr_season")} {view.season}/{view.seasons} · {PHASE_LABEL[view.phase]} · {t("fr_score")} <b>{view.score}</b></p>}
+        </div>
+        {view && <button type="button" className="ax-btn ghost" onClick={leave}>{t("fr_exit")}</button>}
+      </div>
+      {!view ? <StartScreen onNew={newRun} onResume={resume} resume={resumeInfo} busy={busy} error={err} /> : (
+        <>
+          <RunMap view={view} />
+          {err && <p className="duel-err" role="alert">{err}</p>}
+          {view.phase === "draft" && <DraftScreen key={`d${view.season}`} view={view} busy={busy} onPick={(id) => act({ type: "draft_pick", id })} />}
+          {view.phase === "roster" && <RosterBoard key={`r${view.season}:${view.roster.length}`} view={view} busy={busy} error="" onStrength={previewStrength}
+            onConfirm={(order) => act({ type: "set_roster", order })} />}
+          {view.phase === "regular" && <SeasonSim view={view} busy={busy} onSim={() => act({ type: "sim_block" })} onSimAll={simAll} />}
+          {(view.phase === "playoffs" || view.phase === "season_end") && <PlayoffView view={view} busy={busy} onTactic={(tactic) => act({ type: "series_tactic", tactic })} />}
+          {view.phase === "season_end" && <SeasonEnd view={view} busy={busy} last={view.season >= view.seasons} onNext={() => act({ type: "next_season" })} />}
+          {view.phase === "finished" && <RunEnd view={view} onNew={() => { leave(); }} />}
+        </>
+      )}
+    </div>
+  );
+}

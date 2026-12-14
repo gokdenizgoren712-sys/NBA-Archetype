@@ -421,3 +421,30 @@ def test_ince_kadroda_faul_cezasi_beşliyi_kilitlemez(U):
     assert F._unbench_if_thin(m, 0) is False
     m["phase"] = "matchup"; m["sides"][1]["benched"] = ids[:4]
     assert F._unbench_if_thin(m, 1) is False                        # yalnız lineup fazında
+
+
+def test_strength_ve_mine_uclari(api):
+    c, state = api
+    state["uid"] = 1
+    j = c.post("/api/arcade/franchise/new").json()
+    rid, tok = j["run_id"], j["token"]
+    ids = [x["id"] for x in j["view"]["roster"]][:5]
+    r = c.post(f"/api/arcade/franchise/{rid}/strength", json={"ids": ids, "token": tok}).json()
+    assert r["lineup"] == ids and {"power", "affinity", "chem", "mult", "pillars"} <= set(r["strength"]) and 1 <= len(r["pair_fit"]) <= 3
+    assert c.post(f"/api/arcade/franchise/{rid}/strength", json={"ids": ids[:4], "token": tok}).status_code == 400
+    assert c.post(f"/api/arcade/franchise/{rid}/strength", json={"ids": ["zz"] * 5, "token": tok}).status_code == 400
+    assert c.post(f"/api/arcade/franchise/{rid}/strength", json={"ids": ids, "token": "nope"}).status_code in (200, 404)   # girişli sahip token'sız da erişir
+    state["uid"] = None
+    assert c.post(f"/api/arcade/franchise/{rid}/strength", json={"ids": ids, "token": "nope"}).status_code == 404
+    assert c.get("/api/arcade/franchise/mine").json() == {"run": None}                                            # girişsiz: yok
+    state["uid"] = 1
+    m = c.get("/api/arcade/franchise/mine").json()["run"]
+    assert m["run_id"] == rid and m["phase"] == "draft" and m["season"] == 1
+    state["uid"] = 2
+    assert c.get("/api/arcade/franchise/mine").json() == {"run": None}                                            # başkasının koşusu görünmez
+
+
+def test_warm_evreni_isitir(U, monkeypatch):
+    monkeypatch.setattr(F, "_universe", lambda: U)
+    w = F.warm()
+    assert w["cards"] == len(U.by_id) and w["rookies"] == len(U.rookies)

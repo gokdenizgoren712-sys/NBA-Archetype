@@ -109,4 +109,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   çağıran tarafta cezalı kartlar geri döner (`_unbench_if_thin`).
 - **Düzeltildi — motor:** küçük kadroda (Franchise 8 kart) faul cezası 4+ kartı oturtunca `match.available` <5 kart döndürüp
   AI'yı çökertebiliyordu; artık <5 kalırsa ceza o çeyrek uygulanmaz. 12 kartlık Düello ve Cap Space (faul kapalı) etkilenmez.
-
+- **Franchise Roguelike ön yüzü (R1, İŞ-08):** `/basketball/game/franchise` (nav: Franchise + ikon, Play grubu; breadcrumb; i18n en/tr `fr_*`). Ekranlar: başlangıç (New run / Continue — run_id+token
+  localStorage'da, girişliyse sunucudan `GET /franchise/mine`), 5 sezonluk koşu haritası (mobil dikey), draft (3 lg aday, dokununca çevrilir → comparables ipucu; mobil kaydırmalı tek kart),
+  kadro tahtası (5 starter + 3 yedek + bırakma tepsisi; masaüstü sürükle-bırak, mobil dokun-seç; maaş çubuğu tavanı API'den; anlık beşli gücü + ≤3 pair_fit bağı — Düello `BondLayer`/`TeamBadge`/`GameCard` yeniden
+  kullanıldı), sezon simü (Sim 10 games / Sim to end, canlı W-L, 20 takımlık standings, son maç sonuçları), playoff (16'lık ağaç, seri başına taktik), sezon sonu (yaşlanma önce/sonra, "Real next season /
+  Projected / Retired"), koşu sonu (toplam skor, sezon dökümü, tohum). Backend: `franchise.warm()` arka plan ısıtma (api/main.py, testlerde kapalı), `POST /franchise/{id}/strength`, `GET /franchise/mine`.
+  Testler: `frontend/tests/franchise-model.test.mjs`, `franchise-page.test.mjs`, `tests/test_bigg_franchise.py` (+2).

@@ -1,0 +1,106 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  resultLabel, seasonMap, runSummary, standingsRows, blockSummary, progressPct, teamMap, bracketColumns, userSeries,
+  initialDraft, draftReducer, initialBoard, boardReducer, boardCheck, keptOf, parseSavedRun, agingRow,
+} from "../src/game/franchise/franchiseModel.js";
+
+const hist = (season, o = {}) => ({ season, record: [50, 32], champion: 3, champion_name: "Red Mesa Tides", made_playoffs: true, rounds_won: 1, title: false, points: 15, ...o });
+
+test("result labels cover title, miss and each exit round", () => {
+  assert.equal(resultLabel(hist(1, { title: true, rounds_won: 4 })), "Champions");
+  assert.equal(resultLabel(hist(1, { made_playoffs: false, rounds_won: 0 })), "Missed playoffs");
+  assert.deepEqual([0, 1, 2, 3].map((n) => resultLabel(hist(1, { rounds_won: n }))), ["Lost in round 1", "Lost in round 2", "Lost in conference finals", "Lost in the finals"]);
+  assert.equal(resultLabel(null), "");
+});
+
+test("season map: done / current / future with results; dense list works for mobile too", () => {
+  const view = { seasons: 5, season: 3, phase: "regular", history: [hist(1, { title: true, points: 100 }), hist(2)] };
+  const m = seasonMap(view);
+  assert.deepEqual(m.map((x) => x.status), ["done", "done", "current", "future", "future"]);
+  assert.equal(m[0].label, "Champions"); assert.equal(m[0].points, 100); assert.deepEqual(m[1].record, [50, 32]);
+  assert.equal(seasonMap({ seasons: 5, season: 5, phase: "finished", history: [] }).filter((x) => x.status === "current").length, 0);
+  assert.equal(seasonMap(null).length, 5);
+});
+
+test("run summary totals and title count", () => {
+  const s = runSummary({ score: 130, history: [hist(1, { title: true, points: 100 }), hist(2, { points: 30, rounds_won: 2 })] });
+  assert.equal(s.total, 130); assert.equal(s.titles, 1); assert.equal(s.rows[1].label, "Lost in conference finals"); assert.equal(s.rows[0].record, "50–32");
+});
+
+test("standings keep server order, add rank, games-back, own-team flag and the playoff line", () => {
+  const st = Array.from({ length: 20 }, (_, i) => ({ team: i, name: `T${i}`, w: 60 - i * 2, l: 22 + i * 2, you: i === 5 }));
+  const rows = standingsRows(st);
+  assert.equal(rows[0].gb, 0); assert.equal(rows[1].gb, 2); assert.equal(rows[5].you, true);
+  assert.equal(rows.filter((r) => r.playoff).length, 16); assert.equal(rows.find((r) => r.line).rank, 16); assert.equal(rows[19].playoff, false);
+  assert.deepEqual(standingsRows([]), []);
+});
+
+test("block summary and progress", () => {
+  const b = blockSummary([{ day: 1, opp: 4, won: true, pts: [101, 95] }, { day: 2, opp: 9, won: false, pts: [88, 90] }], { 4: "Tides" });
+  assert.equal(b.record, "1–1"); assert.equal(b.games[0].line, "W 101–95 vs Tides"); assert.equal(b.games[1].line, "L 88–90 vs #9");
+  assert.equal(progressPct({ day: 41, games: 82 }), 50); assert.equal(progressPct(null), 0);
+  assert.deepEqual(Object.keys(teamMap({ standings: [{ team: 0 }, { team: 7 }] })), ["0", "7"]);
+});
+
+test("bracket columns: current round pending, future placeholders, played rounds keep results", () => {
+  const bracket = [0, 15, 7, 8, 4, 11, 3, 12, 5, 10, 2, 13, 6, 9, 1, 14];
+  let cols = bracketColumns({ round: 1, bracket, rounds: [], out: false });
+  assert.deepEqual(cols.map((c) => [c.round, c.status, c.series.length]), [[1, "current", 8], [2, "future", 4], [3, "future", 2], [4, "future", 1]]);
+  assert.deepEqual([cols[0].series[0].a, cols[0].series[0].b], [0, 15]);
+  const r1 = { round: 1, series: Array.from({ length: 8 }, (_, k) => ({ a: bracket[2 * k], b: bracket[2 * k + 1], winner: bracket[2 * k], user: k === 0, wins: [4, 2], games: [] })) };
+  cols = bracketColumns({ round: 2, bracket: r1.series.map((s) => s.winner), rounds: [r1], out: false });
+  assert.deepEqual(cols.map((c) => c.status), ["done", "current", "future", "future"]);
+  assert.equal(cols[1].series.length, 4);
+  const fin = bracketColumns({ round: 5, bracket: [0], rounds: [1, 2, 3, 4].map((n) => ({ round: n, series: Array.from({ length: 2 ** (4 - n) }, () => ({ a: 0, b: 1, winner: 0 })) })), out: false });
+  assert.deepEqual(fin.map((c) => c.status), ["done", "done", "done", "done"]);
+  assert.deepEqual(bracketColumns(null), []);
+});
+
+test("user series reads the last series regardless of bracket side", () => {
+  const po = { rounds: [{ round: 1, series: [{ a: 8, b: 0, winner: 0, user: true, wins: [2, 4], games: [{ won: true }] }, { a: 1, b: 2, user: false, winner: 1 }] }] };
+  const s = userSeries(po);
+  assert.equal(s.opp, 8); assert.equal(s.won, true); assert.deepEqual(s.wins, [4, 2]);
+  assert.equal(userSeries({ rounds: [] }), null);
+});
+
+const view3 = { phase: "draft", draft: { candidates: ["a", "b", "c"].map((id) => ({ card: { id }, hint: {} })) } };
+test("draft: flip toggles one card at a time, pick sends the move only for a candidate in the draft phase", () => {
+  let s = initialDraft();
+  s = draftReducer(s, { type: "flip", id: "a" }, view3).state; assert.equal(s.flipped, "a");
+  s = draftReducer(s, { type: "flip", id: "b" }, view3).state; assert.equal(s.flipped, "b");
+  s = draftReducer(s, { type: "flip", id: "b" }, view3).state; assert.equal(s.flipped, null);
+  assert.equal(draftReducer(s, { type: "flip", id: "zzz" }, view3).state.flipped, null);
+  assert.deepEqual(draftReducer(s, { type: "pick", id: "c" }, view3).move, { type: "draft_pick", id: "c" });
+  assert.equal(draftReducer(s, { type: "pick", id: "zzz" }, view3).move, null);
+  assert.equal(draftReducer(s, { type: "pick", id: "c" }, { ...view3, phase: "roster" }).move, null);
+});
+
+const cards = Array.from({ length: 9 }, (_, i) => ({ id: `c${i}`, salary: 10 }));
+test("roster board: tap-select swaps positions, release removes from kept, extras beyond 8 are flagged by the check", () => {
+  let b = initialBoard({ roster: cards });
+  assert.equal(keptOf(b).length, 9);
+  b = boardReducer(b, { type: "tap", id: "c0" }); assert.equal(b.sel, "c0");
+  b = boardReducer(b, { type: "tap", id: "c7" }); assert.equal(b.sel, null); assert.equal(b.order[0], "c7"); assert.equal(b.order[7], "c0");
+  b = boardReducer(b, { type: "tap", id: "c1" }); b = boardReducer(b, { type: "tap", id: "c1" }); assert.equal(b.sel, null);          // aynı karta tekrar = seçim kalkar
+  assert.deepEqual(boardCheck(b, cards, 100).problems, ["too_many"]);
+  b = boardReducer(b, { type: "tap", id: "c8" }); b = boardReducer(b, { type: "release" });
+  assert.deepEqual(b.released, ["c8"]); assert.equal(keptOf(b).length, 8);
+  const ok = boardCheck(b, cards, 100); assert.equal(ok.ok, true); assert.equal(ok.spent, 80); assert.equal(ok.left, 20); assert.equal(ok.pct, 80);
+  assert.deepEqual(boardCheck(b, cards, 70).problems, ["over_cap"]);
+  b = boardReducer(b, { type: "swap", a: "c2", b: "c3" }); assert.equal(b.order.indexOf("c2") > b.order.indexOf("c3"), true);
+  const before = b.order.slice(); b = boardReducer(b, { type: "swap", a: "c8", b: "c3" }); assert.deepEqual(b.order, before);                // bırakılmış kart yer değiştirmez
+  b = boardReducer(b, { type: "release", id: "c8" }); assert.deepEqual(b.released, []);                                                     // geri al
+  let few = initialBoard({ roster: cards.slice(0, 6) });
+  for (const id of ["c0", "c1", "c2"]) few = boardReducer(few, { type: "release", id });
+  assert.deepEqual(boardCheck(few, cards, 100).problems, ["too_few"]);
+});
+
+test("saved run parsing and aging rows", () => {
+  assert.deepEqual(parseSavedRun('{"run_id":"abc","token":"t"}'), { run_id: "abc", token: "t" });
+  assert.equal(parseSavedRun("{oops"), null); assert.equal(parseSavedRun('{"run_id":1}'), null); assert.equal(parseSavedRun(null), null);
+  const r = agingRow({ before: { id: "x", name: "A", off: 70, dfn: 60, chem: 50, salary: 10 }, after: { off: 73, dfn: 61, chem: 51, salary: 12 }, how: "curve" });
+  assert.equal(r.label, "Projected"); assert.deepEqual(r.delta, { off: 3, dfn: 1, chem: 1, salary: 2 });
+  const ret = agingRow({ before: { name: "B" }, after: null, how: "retired" }); assert.equal(ret.label, "Retired"); assert.equal(ret.delta, null);
+  assert.equal(agingRow({ before: { name: "C" }, after: {}, how: "real" }).label, "Real next season");
+});

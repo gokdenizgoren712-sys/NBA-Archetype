@@ -412,6 +412,36 @@ def franchise_new(request: Request, user=Depends(get_optional_user)):
     return {"run_id": run_id, "token": token, "view": fr.view(U, st)}
 
 
+@router.get("/franchise/mine")
+def franchise_mine(user=Depends(get_optional_user)):
+    """Girişli kullanıcının en son güncellenen BİTMEMİŞ koşusu (token'sız devam için); yoksa run=null."""
+    if user is None:
+        return {"run": None}
+    with get_conn() as conn:
+        row = conn.execute("SELECT id, state_json FROM franchise_runs WHERE user_id=? AND finished=0 ORDER BY updated DESC, rowid DESC LIMIT 1",
+                           (int(user["sub"]),)).fetchone()
+    if not row:
+        return {"run": None}
+    st = json.loads(row["state_json"])
+    return {"run": {"run_id": row["id"], "season": st["season"], "phase": st["phase"], "score": st["score"]}}
+
+
+class FranchiseStrengthBody(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=12)
+    token: Optional[str] = None
+
+
+@router.post("/franchise/{run_id}/strength")
+def franchise_strength(run_id: str, body: FranchiseStrengthBody, user=Depends(get_optional_user)):
+    """Kadro tahtası önizlemesi (beşli gücü + pair_fit); kartlar koşunun kendi kartlarından çözülür."""
+    with get_conn() as conn:
+        row = _fr_load(conn, run_id, body.token, user)
+    try:
+        return fr.strength_of(fr._universe(), json.loads(row["state_json"]), body.ids)
+    except fr.FranchiseError as e:
+        raise HTTPException(400, {"code": e.code, "message": str(e)})
+
+
 @router.get("/franchise/{run_id}")
 def franchise_get(run_id: str, token: Optional[str] = Query(None), user=Depends(get_optional_user)):
     with get_conn() as conn:

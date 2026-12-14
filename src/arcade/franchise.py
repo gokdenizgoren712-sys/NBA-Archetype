@@ -115,6 +115,21 @@ def _universe() -> Universe:
     return Universe({s: C.build_cards(s) for s in C.seasons_available()})
 
 
+def warm() -> dict:
+    """Uygulama açılışında arka planda (api/main.py, RANKIT_BACKGROUND_JOBS=1 iken): kart evreni + comparables havuzu önbelleğe alınır;
+    ilk /franchise/new ve ilk draft beklemesin."""
+    import time
+    t0 = time.time()
+    U = _universe()
+    try:
+        from api import season_data
+        from src import comparables as CP
+        CP._load_pool(str(season_data.path("historical__labeled.parquet")))
+    except Exception:
+        pass
+    return {"cards": len(U.by_id), "rookies": len(U.rookies), "seconds": round(time.time() - t0, 1)}
+
+
 def _hint(card: dict) -> dict:
     """Draft ipucu: comparables ("plays like young X") + bu komparablların zirvesinden türetilen not. Nadirlik KULLANILMAZ.
     Veri yoksa nötr ipucu. Adayın kendi adı komparablardan çıkarılır (kendi geleceğini sızdırmasın)."""
@@ -612,6 +627,16 @@ def view(U: Universe, st: dict) -> dict:
     if st["phase"] == "finished":
         out["seed"] = st["seed"]
     return out
+
+
+def strength_of(U: Universe, st: dict, ids: list) -> dict:
+    """Kadro tahtası önizlemesi: seçilen beşlinin gücü (+ pair_fit). Kartlar koşunun KENDİ kartlarından çözülür (eğri/projeksiyon dahil)."""
+    owned = set(st["teams"][0]["roster"])
+    if not isinstance(ids, list) or len(ids) != STARTERS or len(set(ids)) != STARTERS or any(i not in owned for i in ids):
+        raise FranchiseError(f"Pick {STARTERS} of your players", "bad_roster")
+    cs = _cards(U, st, ids)
+    ls = M.lineup_strength(cs)
+    return {"lineup": ids, "strength": {k: ls[k] for k in ("power", "affinity", "chem", "mult", "pillars")}, "pair_fit": M.pair_fit(cs)}
 
 
 # ── Kalibrasyon ölçümü ───────────────────────────────────────────────────────────
