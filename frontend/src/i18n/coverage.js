@@ -6,6 +6,8 @@ export const TRANSLATED_ROUTES = [
   /^\/(login|register|forgot-password|reset-password|confirm-email)$/,
   /^\/(settings|profile)$/,
   /^\/account\/delete$/,
+  /^\/basketball\/(explore|compare|affinity|glossary|about|methodology|lineups)$/,   // 3b: araçlar ve öğrenme sayfaları
+  /^\/leaderboard$/,
   /^\/basketball\/(players|players\/[^/]+|gleague|ncaa|euroleague)$/,   // Players, PlayerProfile, lig listeleri
 ];
 

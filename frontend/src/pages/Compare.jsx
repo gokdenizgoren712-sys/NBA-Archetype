@@ -42,7 +42,8 @@ function cosine(a, b) {
 }
 
 /* Oyuncu seçici: sezon + arama (sonuçlar açılır liste) */
-function Picker({ season, seasons, onSeason, onPick, color, lang }) {
+function Picker({ season, seasons, onSeason, onPick, color }) {
+  const { t } = useLang();
   const [q, setQ] = useState("");
   const [res, setRes] = useState([]);
   const [open, setOpen] = useState(false);
@@ -71,7 +72,7 @@ function Picker({ season, seasons, onSeason, onPick, color, lang }) {
   return (
     <div ref={ref} className="cmp-picker" style={{ "--c": color }}>
       <label className="cmp-season">
-        <select value={season} onChange={e => onSeason(e.target.value)} aria-label="Season">
+        <select value={season} onChange={e => onSeason(e.target.value)} aria-label={t("cmp.season")}>
           {seasons.map(s => <option key={s} value={s}>{s}</option>)}
         </select>
         <PaIcon name="chevron" size={14} color="var(--text-muted)" />
@@ -79,14 +80,14 @@ function Picker({ season, seasons, onSeason, onPick, color, lang }) {
       <label className="ex-search cmp-q" style={{ "--tint": color }}>
         <PaIcon name="search" size={15} color="var(--text-muted)" />
         <input value={q} onChange={e => change(e.target.value)} onFocus={() => res.length && setOpen(true)}
-          placeholder={lang === "tr" ? "Oyuncu değiştir" : "Change player"} aria-label="Change player" />
+          placeholder={t("cmp.change_player")} aria-label={t("cmp.change_player")} />
       </label>
       {open && res.length > 0 && (
         <div className="cmp-results" role="listbox">
           {res.map(p => (
             <button key={p.PLAYER_NAME} role="option" onClick={() => { setOpen(false); setQ(""); onPick(p.PLAYER_NAME); }}>
-              <span className="nm">{p.PLAYER_NAME}<em>{p.TEAM_ABBREVIATION} · {p.POSITION}</em></span>
-              <span className="ar" style={{ color: ARCH_COLOR[p.primary_arch] || "var(--text-muted)" }}>{p.primary_arch}</span>
+              <span className="nm" lang="en">{p.PLAYER_NAME}<em>{p.TEAM_ABBREVIATION} · {p.POSITION}</em></span>
+              <span className="ar" lang="en" style={{ color: ARCH_COLOR[p.primary_arch] || "var(--text-muted)" }}>{p.primary_arch}</span>
             </button>
           ))}
         </div>
@@ -115,7 +116,7 @@ function Radar({ a, b, ca, cb }) {
       {CORE.map((k, i) => {
         const [x, y] = pt(i, 1.2);
         const tx = x < 90 ? "-100%" : x > 110 ? "0%" : "-50%";
-        return <span key={k} style={{ left: `${x / 2}%`, top: `${y / 2}%`, transform: `translate(${tx}, -50%)` }}>{k}</span>;
+        return <span key={k} lang="en" style={{ left: `${x / 2}%`, top: `${y / 2}%`, transform: `translate(${tx}, -50%)` }}>{k}</span>;
       })}
     </div>
   );
@@ -138,7 +139,7 @@ function H2HRow({ label, a, b, ca, cb, fmt = (v) => Math.round(v), bar = true, l
 }
 
 export default function CompareContent() {
-  const { lang } = useLang();
+  const { t, lang, fmtPct } = useLang();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const CURRENT = useCurrentSeason();
@@ -203,15 +204,15 @@ export default function CompareContent() {
     const split = [...rows].sort((x, y) => Math.abs(y.a - y.b) - Math.abs(x.a - x.b))[0];
     const who = split.a > split.b ? lastName(A.name) : lastName(B.name);
     const both = Math.min(shared.a, shared.b) >= 0.7
-      ? `Both rate high as ${shared.k}.`
-      : `Their closest ground is ${shared.k}.`;
-    return `${both} They split most on ${split.k}, where ${who} is far ahead.`;
-  }, [A, B]);
+      ? t("cmp.both_high", { k: shared.k })
+      : t("cmp.closest", { k: shared.k });
+    return `${both} ${t("cmp.split", { k: split.k, who })}`;
+  }, [A, B, t]);
 
   const swap = () => setSide(s => ({ a: s.b, b: s.a }));
   const share = async () => {
     const url = window.location.href;
-    if (navigator.share) await navigator.share({ title: "Primary Arch comparison", url }).catch(() => {});
+    if (navigator.share) await navigator.share({ title: t("cmp.share_title"), url }).catch(() => {});
     else { await navigator.clipboard.writeText(url).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 2000); }
   };
   const sameSeason = (side.a.season || CURRENT) === (side.b.season || CURRENT);
@@ -222,21 +223,21 @@ export default function CompareContent() {
     <div className="cmp-side">
       <div className="cmp-card">
         {d ? <PlayerCard player={toCardShape(d)} season={(side[k].season || CURRENT) !== CURRENT ? side[k].season : undefined} expandable />
-           : <div className="cmp-slot">{side[k].loading ? "Loading…" : "Pick a player"}</div>}
+           : <div className="cmp-slot">{side[k].loading ? t("cmp.loading") : t("cmp.pick")}</div>}
       </div>
-      <div className="cmp-av" style={{ "--c": color }}>
+      <div className="cmp-av" lang="en" style={{ "--c": color }}>
         <span className="av">{d ? initials(d.name) : "?"}</span>
-        <b>{d?.name || "Pick a player"}</b>
+        <b>{d?.name || t("cmp.pick")}</b>
         {d && <em>{d.primary_arch}</em>}
       </div>
-      <Picker season={side[k].season || CURRENT} seasons={seasons.length ? seasons : [CURRENT]} color={color} lang={lang}
+      <Picker season={side[k].season || CURRENT} seasons={seasons.length ? seasons : [CURRENT]} color={color}
         onSeason={(s) => setSide(st => ({ ...st, [k]: { ...st[k], season: s } }))}
         onPick={(n) => load(k, n, side[k].season)} />
     </div>
   );
 
   return (
-    <div className="ex-page">
+    <div className="ex-page" lang={lang}>
       <div className="cmp-glow" aria-hidden="true" style={{ "--a": ca, "--b": cb }} />
       <div className="ex-inner">
         <ExploreHeader active="compare" />
@@ -244,18 +245,18 @@ export default function CompareContent() {
         <div className="cmp-top">
           {renderSide("a", A, ca)}
           <div className="cmp-vs">
-            <span className="vs">VS</span>
+            <span className="vs">{t("cmp.vs")}</span>
             {sim != null && (
               <>
-                <span className="lbl">Role similarity</span>
+                <span className="lbl">{t("cmp.similarity")}</span>
                 {/* kosinüs [-1,1] → 0–100: zıt profil 0, ilgisiz 50, aynı 100 */}
-                <span className="pct">{Math.round(((sim + 1) / 2) * 100)}%</span>
+                <span className="pct">{fmtPct(Math.round(((sim + 1) / 2) * 100) / 100)}</span>
                 <p>{verdict}</p>
               </>
             )}
             <div className="cmp-actions">
-              <button className="pa-btn-secondary" onClick={swap} disabled={!A && !B}>Swap sides</button>
-              <button className="pa-btn-secondary cmp-share" onClick={share} disabled={!A || !B}>{copied ? "Link copied" : "Share comparison"}</button>
+              <button className="pa-btn-secondary" onClick={swap} disabled={!A && !B}>{t("cmp.swap")}</button>
+              <button className="pa-btn-secondary cmp-share" onClick={share} disabled={!A || !B}>{copied ? t("cmp.link_copied") : t("cmp.share")}</button>
             </div>
           </div>
           {renderSide("b", B, cb)}
@@ -267,32 +268,32 @@ export default function CompareContent() {
             <div className="cmp-bottom">
               <section className="ex-panel">
                 <div className="ex-h">
-                  <span>Archetype profile</span>
-                  <span className="cmp-legend"><i style={{ color: ca }}>● {lastName(A.name)}</i><i style={{ color: cb }}>● {lastName(B.name)}</i></span>
+                  <span>{t("cmp.arch_profile")}</span>
+                  <span className="cmp-legend"><i lang="en" style={{ color: ca }}>● {lastName(A.name)}</i><i lang="en" style={{ color: cb }}>● {lastName(B.name)}</i></span>
                 </div>
                 <Radar a={A.scores} b={B.scores} ca={ca} cb={cb} />
               </section>
 
               <section className="ex-panel cmp-h2h">
                 <div className="ex-h">
-                  <span>Head to head</span>
-                  <em>{sameSeason ? `Percentile within the ${side.a.season} season` : "Percentile within each player's own season"}</em>
+                  <span>{t("cmp.h2h")}</span>
+                  <em>{sameSeason ? t("cmp.pct_season", { season: side.a.season || CURRENT }) : t("cmp.pct_own")}</em>
                 </div>
                 {CORE.map(k => (
-                  <H2HRow key={k} label={k} ca={ca} cb={cb}
+                  <H2HRow key={k} label={<span lang="en">{k}</span>} ca={ca} cb={cb}
                     a={A.scores?.[k] != null ? A.scores[k] * 100 : null}
                     b={B.scores?.[k] != null ? B.scores[k] * 100 : null} />
                 ))}
-                <div className="ex-h cmp-sub"><span>Season stats</span></div>
-                <H2HRow bar={false} label="Overall" ca={ca} cb={cb}
+                <div className="ex-h cmp-sub"><span>{t("cmp.season_stats")}</span></div>
+                <H2HRow bar={false} label={t("cmp.overall")} ca={ca} cb={cb}
                   a={A.overall_score != null ? A.overall_score * 100 : null} b={B.overall_score != null ? B.overall_score * 100 : null} />
-                <H2HRow bar={false} label="Points" a={A.pts} b={B.pts} ca={ca} cb={cb} fmt={v => v.toFixed(1)} />
-                <H2HRow bar={false} label="Rebounds" a={A.reb} b={B.reb} ca={ca} cb={cb} fmt={v => v.toFixed(1)} />
-                <H2HRow bar={false} label="Assists" a={A.ast} b={B.ast} ca={ca} cb={cb} fmt={v => v.toFixed(1)} />
+                <H2HRow bar={false} label={t("cmp.points")} a={A.pts} b={B.pts} ca={ca} cb={cb} fmt={v => v.toFixed(1)} />
+                <H2HRow bar={false} label={t("cmp.rebounds")} a={A.reb} b={B.reb} ca={ca} cb={cb} fmt={v => v.toFixed(1)} />
+                <H2HRow bar={false} label={t("cmp.assists")} a={A.ast} b={B.ast} ca={ca} cb={cb} fmt={v => v.toFixed(1)} />
                 <H2HRow bar={false} label="BPM" a={A.bpm} b={B.bpm} ca={ca} cb={cb} fmt={bpmFmt} />
-                <H2HRow bar={false} label="Offensive BPM" a={A.obpm} b={B.obpm} ca={ca} cb={cb} fmt={bpmFmt} />
-                <H2HRow bar={false} label="Defensive BPM" a={A.dbpm} b={B.dbpm} ca={ca} cb={cb} fmt={bpmFmt} />
-                <H2HRow bar={false} label="Games" a={A.gp} b={B.gp} ca={ca} cb={cb} fmt={v => v} />
+                <H2HRow bar={false} label={t("cmp.obpm")} a={A.obpm} b={B.obpm} ca={ca} cb={cb} fmt={bpmFmt} />
+                <H2HRow bar={false} label={t("cmp.dbpm")} a={A.dbpm} b={B.dbpm} ca={ca} cb={cb} fmt={bpmFmt} />
+                <H2HRow bar={false} label={t("cmp.games")} a={A.gp} b={B.gp} ca={ca} cb={cb} fmt={v => v} />
               </section>
             </div>
           </>

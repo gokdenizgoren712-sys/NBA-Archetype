@@ -113,7 +113,8 @@ test("contentLang: çevrilmiş rotada seçili dil, çevrilmemişte en (noktalı 
   assert.equal(contentLang("/basketball/players", "tr"), "tr");
   assert.equal(contentLang("/basketball/players/Nikola%20Jokic", "tr"), "tr");
   assert.equal(contentLang("/basketball/ncaa", "tr"), "tr");
-  assert.equal(contentLang("/basketball/compare", "tr"), "en", "henüz çevrilmedi");
+  assert.equal(contentLang("/basketball/compare", "tr"), "tr");
+  assert.equal(contentLang("/basketball/fantasy/rankings", "tr"), "en");
   assert.equal(contentLang("/basketball/fantasy/rankings", "tr"), "en");
   assert.equal(contentLang("/settings", "en"), "en");
   assert.ok(TRANSLATED_ROUTES.every((re) => re instanceof RegExp));
@@ -131,8 +132,11 @@ const TRANSLATED_FILES = [
   ["components", "shell", "Maintenance.jsx"],
   ["pages", "Players.jsx"], ["pages", "LeaguePlayers.jsx"], ["pages", "PlayerProfile.jsx"],
   ["components", "PlayerCard.jsx"], ["components", "listing", "Listing.jsx"], ["components", "states", "States.jsx"],
+  ["pages", "ExploreHub.jsx"], ["pages", "FundamentalsHub.jsx"], ["pages", "Methodology.jsx"], ["pages", "Leaderboard.jsx"],
+  ["pages", "Lineups.jsx"], ["pages", "Compare.jsx"], ["pages", "Explore.jsx"], ["pages", "Affinity.jsx"],
+  ["pages", "Glossary.jsx"], ["pages", "About.jsx"], ["components", "RoleImpactChart.jsx"], ["components", "explore", "ExploreHeader.jsx"],
 ];
-const ALLOW_TEXT = new Set(["PRIMARY ARCH", "Yahoo Fantasy", "Google", "PRIMARY", "ARCH", "Admin", "Primary Arch", "RankIt", "EN", "TR", "NBA", "PTS", "REB", "AST", "STL", "BLK", "GP", "BPM"]);
+const ALLOW_TEXT = new Set(["PRIMARY ARCH", "Yahoo Fantasy", "Google", "PRIMARY", "ARCH", "Admin", "Primary Arch", "RankIt", "EN", "TR", "NBA", "Fundamentals", "PTS", "REB", "AST", "STL", "BLK", "GP", "BPM"]);
 test("çevrilmiş dosyalarda sabit İngilizce JSX metni yok", () => {
   const bad = [];
   for (const f of TRANSLATED_FILES) {
