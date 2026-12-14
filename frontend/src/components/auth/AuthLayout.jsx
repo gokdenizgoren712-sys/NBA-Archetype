@@ -3,6 +3,7 @@
 // (mono ön etiket, büyük başlık, dolu alanlar). Kenar çubuğu ve sayfa başlığı yok (App Shell isAuthRoute).
 import { Link } from "react-router-dom";
 import { Logo } from "../BrandIcons";
+import { useLang } from "../../contexts/LanguageContext";
 import "./auth.css";
 
 export function Mark({ size = 44 }) {
@@ -31,20 +32,21 @@ function Court() {
 }
 
 export default function AuthLayout({ eyebrow, title, sub, children, foot }) {
+  const { t } = useLang();
   return (
     <div className="au-page pa-grid">
       <header className="au-top">
-        <Link to="/" className="au-logo" aria-label="Primary Arch home">
+        <Link to="/" className="au-logo" aria-label={t("auth.home_aria")}>
           <Logo size={26} />
           <span><b>PRIMARY</b> <em>ARCH</em></span>
         </Link>
-        <Link to="/contact" className="au-help">Help</Link>
+        <Link to="/contact" className="au-help">{t("auth.help")}</Link>
       </header>
       <main className="au-card">
         <aside className="au-art" aria-hidden="true">
-          <div className="au-art-top"><span className="pa-eyebrow">Archetype scouting</span><span className="pa-eyebrow">Basketball · Games · RankIt</span></div>
+          <div className="au-art-top"><span className="pa-eyebrow">{t("auth.art_l")}</span><span className="pa-eyebrow">{t("auth.art_r")}</span></div>
           <Court />
-          <p className="au-slogan">Read the game <i>/</i> <b>by archetype</b></p>
+          <p className="au-slogan">{t("brand.slogan_a")} <i>/</i> <b>{t("brand.slogan_b")}</b></p>
         </aside>
         <section className="au-box">
           <header className="au-head">

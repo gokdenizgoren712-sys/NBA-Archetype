@@ -5,12 +5,15 @@ import { SEO } from "../hooks/useSEO";
 import { safeNextPath } from "../lib/safeNext";
 import GoogleSignIn from "../components/GoogleSignIn";
 import AuthLayout, { AuthField } from "../components/auth/AuthLayout";
+import { useLang } from "../contexts/LanguageContext";
+import { rich } from "../i18n/rich.jsx";
 
 const BASE = "/api";
 
 // Handoff 10c / mobil 20g — ortalı form, kenarlıksız dolgulu alanlar.
 export default function Login() {
   const { login } = useAuth();
+  const { t, tl } = useLang();
   const navigate   = useNavigate();
   const [searchParams] = useSearchParams();
   const expired = searchParams.get("expired") === "1";
@@ -29,7 +32,7 @@ export default function Login() {
         body: JSON.stringify(form),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "That email and password don't match an account.");
+      if (!res.ok) throw new Error(data.detail || t("auth.login.fail"));
       login(data.token, data.user);
       navigate(nextPath || (data.user.role === "admin" ? "/admin/articles" : "/profile"));
     } catch (e) {
@@ -43,19 +46,19 @@ export default function Login() {
 
   return (
     <>
-      <SEO title="Sign in" description="Sign in to your Primary Arch account." path="/login" noindex />
-      <AuthLayout eyebrow="Welcome back" title="Sign in" sub="Save squads, land on the leaderboard, keep your rosters."
-        foot={<>New here? <Link to={reg}>Create an account</Link></>}>
-        {expired && <p className="au-note">Your session expired — sign back in to keep going.</p>}
+      <SEO title={tl("Sign in")} description={t("auth.login.desc")} path="/login" noindex />
+      <AuthLayout eyebrow={t("auth.login.eyebrow")} title={t("auth.login.title")} sub={t("auth.login.sub")}
+        foot={rich(t("auth.login.foot"), { link: <Link to={reg}>{t("auth.login.create")}</Link> })}>
+        {expired && <p className="au-note">{t("auth.login.expired")}</p>}
         <form onSubmit={submit} className="au-form" noValidate={false}>
-          <AuthField label="Email" type="email" required autoFocus autoComplete="email"
+          <AuthField label={t("auth.email")} type="email" required autoFocus autoComplete="email"
             value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
-          <AuthField label="Password" type="password" required autoComplete="current-password"
-            aside={<Link to="/forgot-password">Forgot?</Link>}
+          <AuthField label={t("auth.password")} type="password" required autoComplete="current-password"
+            aside={<Link to="/forgot-password">{t("auth.login.forgot")}</Link>}
             value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
           {error && <p className="au-error" role="alert">{error}</p>}
           <button type="submit" disabled={loading} className="pa-btn primary s54 block au-cta">
-            {loading ? "Signing in…" : "Sign in"}
+            {loading ? t("auth.login.busy") : t("auth.login.title")}
           </button>
         </form>
         <GoogleSignIn successPath={nextPath} />

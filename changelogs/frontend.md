@@ -11,6 +11,18 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.13 — 2026-12-14 (main'e çıktı)
+
+### Eklendi
+- **Türkçe arayüz — Faz 2 (giriş yolu)**: Home, giriş, kayıt, şifre unuttum/sıfırla, e-posta onayı, Ayarlar (4 sekme), Profil ve
+  Hesap silme sayfaları ile Google girişi iki dilde. Tarihler dile göre. Sözlükler `i18n/home.*`, `i18n/account.*`.
+- Noktalı "İ" sorununa çözüm: çevrilmemiş sayfalarda içerik alanı `lang="en"` alır (`i18n/coverage.js`), çevrilmiş sayfada bilerek
+  İngilizce kalan terimler `<En>` ile sarılır. `i18n/rich.jsx` çevrilmiş cümleye bağlantı gömer.
+- Parity testine çevrilen dosyalarda sabit İngilizce metin bekçisi ve `contentLang` testi eklendi (477 test).
+
+### Değişti
+- `home-sections` ve `moderation-ui` testleri metni kaynak koddan değil İngilizce sözlükten okuyor (metin sözlüğe taşındı).
+
 ## v2.7.12 — 2026-12-14 (main'e çıktı)
 
 ### Eklendi

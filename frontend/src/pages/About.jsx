@@ -13,6 +13,14 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.13", date: "December 2026",
+    label: "Türkçe: home and account",
+    items: [
+      "Home, sign in, sign up, password reset, Settings and Profile are now available in Turkish",
+      "Dates follow your language",
+    ],
+  },
+  {
     version: "v2.7.12", date: "December 2026",
     label: "Türkçe, first steps",
     items: [
