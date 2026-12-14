@@ -179,3 +179,12 @@ def test_fatigue_not_cumulative():
     st = M.new_match(deck(0), deck(100), "s")
     st["sides"][0]["streak"]["c0"] = 3
     assert M.fatigue_mult(st, 0, "c0") == pytest.approx(0.9)
+
+
+def test_small_roster_never_unplayable():
+    # 8 kartlık kadroda 4 kart cezalıysa ceza o çeyrek kalkar (Franchise; İŞ-07 bulgusu)
+    st = M.new_match(deck(0, 8), deck(100, 8), "s", validate=False)
+    st["sides"][0]["benched"] = [f"c{i}" for i in range(4)]
+    assert len(M.available(st, 0)) == 8
+    assert AI.choose_lineup(st, 0, "medium")["type"] == "lineup"
+

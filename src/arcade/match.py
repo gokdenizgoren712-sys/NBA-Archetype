@@ -219,9 +219,11 @@ def _card(state: dict, side: int, cid: str) -> dict:
 
 
 def available(state: dict, side: int) -> list:
-    """Bu çeyrek sahaya sürülebilecek kart id'leri (faul cezalı olanlar hariç)."""
+    """Bu çeyrek sahaya sürülebilecek kart id'leri (faul cezalı olanlar hariç). Küçük kadroda (ör. Franchise 8 kart)
+    cezalılar çıkınca 5'ten az kart kalırsa ceza o çeyrek uygulanmaz (beşli kurulamaz hale gelmesin)."""
     s = state["sides"][side]
-    return [cid for cid in s["order"] if cid not in s["benched"]]
+    av = [cid for cid in s["order"] if cid not in s["benched"]]
+    return av if len(av) >= LINEUP_SIZE else list(s["order"])
 
 
 def fatigue_mult(state: dict, side: int, cid: str) -> float:

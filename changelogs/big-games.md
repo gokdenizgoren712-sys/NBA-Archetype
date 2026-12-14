@@ -107,3 +107,6 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   `GET /franchise/{id}?token=`, `POST /franchise/{id}/act` (draft_pick | set_roster | sim_block | series_tactic | next_season); yeni tablo `franchise_runs`; girişli bitişte
   `arcade_runs` (game=`franchise`, mode=`run`). Testler: `tests/test_bigg_franchise.py`. Motor notu: 8 kartlık kadroda faul cezası 4+ kartı oturtursa motor beşli kuramıyordu →
   çağıran tarafta cezalı kartlar geri döner (`_unbench_if_thin`).
+- **Düzeltildi — motor:** küçük kadroda (Franchise 8 kart) faul cezası 4+ kartı oturtunca `match.available` <5 kart döndürüp
+  AI'yı çökertebiliyordu; artık <5 kalırsa ceza o çeyrek uygulanmaz. 12 kartlık Düello ve Cap Space (faul kapalı) etkilenmez.
+
