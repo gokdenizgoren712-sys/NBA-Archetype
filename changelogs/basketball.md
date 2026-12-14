@@ -11,6 +11,10 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Düzeltildi
+- **Rotation: aynı maçta bir takım kaynak sorunluysa öteki takımın eksik (n<5) dönemleri de kaynak sayılır (v7 sonrası kalan 11 maçın deseni).** Yalnız hiç n>5 dönem yoksa
+  ve maçta zaten kaynak sorunlu takım yakalanmışsa; tek başına n<5 (kaynak sorunu yoksa) hâlâ mismatch. `RULES_VERSION` "8". Canlıya karşı çalıştırılmadı.
+
 ## v2.7.14 — 2026-12-14 (main'e çıktı)
 
 ### Düzeltildi
