@@ -10,6 +10,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.18 — 2026-12-14 (main'e çıktı)
+
 ### Eklendi
 - **Cap Space — yeni bağımsız günlük oyun** (`/basketball/game/cap-space`, menüde Daily games altında). 5 maaş bandı (bench/rotation/starter/star/superstar) × 5 kart = günlük 25 kartlık tahta; oyuncu pozisyon şartı olmadan SERBEST 5 kart seçer, bütçeyi aşamaz. Puan: Big Games maç motoru, günün sabit "ev sahibi" beşlisine karşı 20 tohum ortalaması → 0–100. Günde tek gönderim (girişlide kullanıcı, misafirde imzalı çerez + IP tavanı), liderlik tablosu, paylaşım metni ("Cap Space · 87/100 · spent $61 of $64" + bant emojileri).
 - API: `/api/arcade/capspace/today|submit|leaderboard`. Ev sahibi beşlisi, puan aralığı ve stratejiler gönderimden ÖNCE hiçbir yanıtta yok; sonuçta ev sahibi beşli, fark ve strateji karşılaştırması ("Stack the stars" / "One star + depth" / "Balanced") açılır. Girişli sonuçlar `arcade_runs`'a (`game=cap-space`) da yazılır, genel `/leaderboard?game=cap-space` çalışır.

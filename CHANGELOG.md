@@ -9,6 +9,15 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.18 — 2026-12-14
+
+### Eklendi
+- (games) **Cap Space**: yeni günlük oyun. Beş maaş kademesindeki 25 oyuncudan tek bütçeyle beşini seç, beşlin günün ev takımına karşı oynasın. Tahta ayrı süreçte kurulur ve önceden ısıtılır; liderlik tablosu. Ortak maç motoru Big Games'in birikimsiz yorgunluk ve küçük kadro faul düzeltmeleriyle güncel.
+- (fantasy) Asistan sohbeti `lang` (en|tr) alır, Türkçe seçiliyse Türkçe cevap verir; Yahoo bağlantısı dile göre açılır.
+
+### Değişti
+- (frontend) Kullanılmayan RadarProfile, RoleBreakdown, PlayerNameInput bileşenleri silindi.
+
 ## v2.7.17 — 2026-12-14
 
 ### Eklendi (frontend)

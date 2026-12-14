@@ -12,6 +12,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.18 — 2026-12-14 (main'e çıktı)
+
 ### Eklendi — i18n (Faz 4 backend): asistan ve Yahoo `lang`
 - **`POST /api/fantasy-assistant/chat`** opsiyonel `lang` ("en" | "tr", varsayılan "en"; büyük/küçük harf ve ilk 2 harf, bilinmeyen/boş → en). `llm.chat_system(lang)`: sistem isteminde "plain English" yerine TR için
   "Answer in Turkish (natural, casual 'sen' tone; keep player names, stat abbreviations and archetype names in English)". Dil farklıysa sistem bloğu farklı → önbellek öneki ayrı (bağlam bloğu aynı). Boş-yanıt yedek
