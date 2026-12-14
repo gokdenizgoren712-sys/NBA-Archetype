@@ -13,6 +13,8 @@ import { playersEn } from "./players.en.js";
 import { playersTr } from "./players.tr.js";
 import { archetypeEn } from "./archetype.en.js";
 import { archetypeTr } from "./archetype.tr.js";
+import { pages3bEn } from "./pages3b.en.js";
+import { pages3bTr } from "./pages3b.tr.js";
 
 // Parity testi bu listeyi okur.
 export const PAIRS = {
@@ -22,9 +24,10 @@ export const PAIRS = {
   account: [accountEn, accountTr],
   players: [playersEn, playersTr],
   archetype: [archetypeEn, archetypeTr],
+  pages3b: [pages3bEn, pages3bTr],
 };
 
 export const DICTS = {
-  en: { ...legacyEn, ...shellEn, ...homeEn, ...accountEn, ...playersEn, ...archetypeEn },
-  tr: { ...legacyTr, ...shellTr, ...homeTr, ...accountTr, ...playersTr, ...archetypeTr },
+  en: { ...legacyEn, ...shellEn, ...homeEn, ...accountEn, ...playersEn, ...archetypeEn, ...pages3bEn },
+  tr: { ...legacyTr, ...shellTr, ...homeTr, ...accountTr, ...playersTr, ...archetypeTr, ...pages3bTr },
 };

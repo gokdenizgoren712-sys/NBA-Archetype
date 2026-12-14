@@ -32,11 +32,6 @@ const ARCH_ANCHORS = {
   Spacer:       { x: 0.10, y: 0.82 },
 };
 
-const INFO = {
-  en: { xLeft: "Off-ball specialist", xRight: "Ball-dominant / Creator", yBottom: "Interior / Big", yTop: "Perimeter / Wing" },
-  tr: { xLeft: "Off-ball / Rol oyuncusu", xRight: "Topla dominant / Yaratıcı", yBottom: "İç saha / Büyük", yTop: "Dış hat / Kanat" },
-};
-
 function playerPos(player) {
   const primary = player.primary_arch;
   const pAnchor = ARCH_ANCHORS[primary] || { x: 0.5, y: 0.5 };
@@ -74,8 +69,7 @@ const initials = (n = "") => n.split(" ").filter(Boolean).slice(0, 2).map(w => w
 
 export default function ExploreContent() {
   const currentSeason = useCurrentSeason();
-  const { lang } = useLang();
-  const info = INFO[lang] || INFO.en;
+  const { t, lang, fmtNumber } = useLang();
   const navigate = useNavigate();
 
   const [players, setPlayers]   = useState([]);
@@ -238,25 +232,25 @@ export default function ExploreContent() {
   const moved = zoom !== 1 || pan.x !== 0 || pan.y !== 0;
 
   return (
-    <div className="ex-page fill">
+    <div className="ex-page fill" lang={lang}>
       <div className="ex-inner">
         <ExploreHeader active="map" aside={
           <>
             <label className="ex-search" style={{ "--tint": tint }}>
               <PaIcon name="search" size={16} color="var(--text-muted)" />
               <input value={searchQ} onChange={e => setSearchQ(e.target.value)}
-                placeholder={lang === "tr" ? "Oyuncu ara" : "Search player"} aria-label="Search player" />
+                placeholder={t("map.search")} aria-label={t("map.search")} />
             </label>
-            <span className="ex-count">{loading ? "Loading…" : `${matchCount} players · ${currentSeason}`}</span>
+            <span className="ex-count">{loading ? t("ui.loading_dots") : t("map.count", { n: fmtNumber(matchCount), season: currentSeason })}</span>
           </>
         } />
 
-        <div className={`ex-legend${filter ? " filtered" : ""}`} role="radiogroup" aria-label="Filter by archetype">
+        <div className={`ex-legend${filter ? " filtered" : ""}`} role="radiogroup" aria-label={t("map.filter_arch")}>
           {CORE.map(arch => (
             <button key={arch} role="radio" aria-checked={filter === arch}
               className={`ex-chip${filter === arch ? " on" : ""}`} style={{ "--c": ARCH_COLORS[arch] }}
               onClick={() => setFilter(f => (f === arch ? "" : arch))}>
-              <i />{arch}
+              <i /><span lang="en">{arch}</span>
             </button>
           ))}
         </div>
@@ -264,10 +258,10 @@ export default function ExploreContent() {
         <div className="ex-map-grid">
           <div ref={mapWrapRef} className="ex-map"
             onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
-            <span className="ex-axis top">{info.yTop}</span>
-            <span className="ex-axis bottom">{info.yBottom}</span>
-            <span className="ex-axis left">← {info.xLeft}</span>
-            <span className="ex-axis right">{info.xRight} →</span>
+            <span className="ex-axis top">{t("map.y_top")}</span>
+            <span className="ex-axis bottom">{t("map.y_bottom")}</span>
+            <span className="ex-axis left">← {t("map.x_left")}</span>
+            <span className="ex-axis right">{t("map.x_right")} →</span>
 
             {!loading && (
               <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet"
@@ -318,29 +312,29 @@ export default function ExploreContent() {
 
             {hover && hover.PLAYER_NAME !== selected?.PLAYER_NAME && (
               <div className="ex-tip">
-                <b>{hover.PLAYER_NAME}</b>
+                <b lang="en">{hover.PLAYER_NAME}</b>
                 <span>
                   <span style={{ color: ARCH_COLORS[hover.primary_arch] }}>{hover.primary_arch}</span>
                   {" · "}{hover.TEAM_ABBREVIATION}
-                  {hover.overall_score != null && ` · Overall ${Math.round(hover.overall_score * 100)}`}
+                  {hover.overall_score != null && t("map.overall", { n: Math.round(hover.overall_score * 100) })}
                 </span>
               </div>
             )}
-            {moved && <button className="pa-btn-secondary ex-reset" onClick={resetView}>Reset view</button>}
+            {moved && <button className="pa-btn-secondary ex-reset" onClick={resetView}>{t("map.reset")}</button>}
           </div>
 
           <aside className="ex-side">
             {selected ? (
               <>
-                <span className="lbl">Selected</span>
+                <span className="lbl">{t("map.selected")}</span>
                 <PlayerCard player={{ ...selected, overall_tier: selected.overall_tier || "" }} expandable />
                 {nearest.length > 0 && (
                   <div className="ex-panel ex-near" style={{ "--pc": selColor }}>
-                    <span className="ex-muted" style={{ fontSize: 12, marginBottom: 4 }}>Closest profiles</span>
+                    <span className="ex-muted" style={{ fontSize: 12, marginBottom: 4 }}>{t("map.closest")}</span>
                     {nearest.map(({ p, s }) => (
                       <button key={p.PLAYER_NAME} className="ex-near-row" style={{ "--c": ARCH_COLORS[p.primary_arch] }}
                         onClick={() => setSelected(p)}>
-                        <i /><span>{p.PLAYER_NAME}</span><b>{Math.round(((s + 1) / 2) * 100)}%</b>
+                        <i /><span lang="en">{p.PLAYER_NAME}</span><b>{Math.round(((s + 1) / 2) * 100)}%</b>
                       </button>
                     ))}
                   </div>
@@ -348,8 +342,8 @@ export default function ExploreContent() {
               </>
             ) : (
               <div className="ex-empty-side">
-                <b>Pick a player</b>
-                <p className="ex-muted">Click any dot, or search a name. Nearby dots share a role profile across all 12 archetype scores.</p>
+                <b>{t("map.pick")}</b>
+                <p className="ex-muted">{t("map.pick_body")}</p>
               </div>
             )}
           </aside>
@@ -361,8 +355,8 @@ export default function ExploreContent() {
           onClick={() => navigate(`/basketball/players/${encodeURIComponent(selected.PLAYER_NAME)}`)}>
           <span className="av">{initials(selected.PLAYER_NAME)}</span>
           <span className="tx">
-            <b>{selected.PLAYER_NAME}</b>
-            <span><em>{selected.primary_arch}</em>{nearest[0] ? ` · nearest ${nearest[0].p.PLAYER_NAME.split(" ").slice(-1)[0]}` : ""}</span>
+            <b lang="en">{selected.PLAYER_NAME}</b>
+            <span><em lang="en">{selected.primary_arch}</em>{nearest[0] ? t("map.nearest", { name: nearest[0].p.PLAYER_NAME.split(" ").slice(-1)[0] }) : ""}</span>
           </span>
           {selected.overall_score != null && <span className="ov">{Math.round(selected.overall_score * 100)}</span>}
         </button>
