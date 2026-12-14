@@ -598,10 +598,12 @@ def test_rotation_bir_takimin_verisi_yoksa_source_missing_ve_empty_durumu():
 
 
 def test_rotation_eksik_takim_ve_gercek_sorun_birlikte_mismatch_kalir():
-    rot = _rot([(1, p, 0.0, 6000.0) for p in range(1, 5)])             # takım 1 sadece 4 kişi + takım 2 yok
-    box = _box([(1, p, 10.0) for p in range(1, 6)] + [(2, p, 10.0) for p in range(11, 16)])
+    # takım 1: önce 4 sonra 6 kişi (gerçek sorun: n>5 var, dakikalar kutuyla uyumlu); takım 2 yok
+    rot = _rot([(1, p, 0.0, 3000.0) for p in range(1, 5)] + [(1, p, 3000.0, 6000.0) for p in range(1, 7)])
+    box = _box([(1, p, 10.0) for p in range(1, 5)] + [(1, p, 5.0) for p in range(5, 7)] + [(2, p, 10.0) for p in range(11, 16)])
     chk = va.check_rotation(rot, box)
     assert not chk.ok and not chk.source_missing and va.status_of(chk) == "mismatch"
+    assert any(x.startswith("source_missing:2") for x in chk.problems)
 
 
 def test_source_missing_sayaci_ve_requeue(tmp_path):
@@ -661,3 +663,18 @@ def test_source_missing_kinds_ayri_sayar(tmp_path):
                                          {"game_id": "b", "status": "empty", "note": "source_missing_out:1"},
                                          {"game_id": "c", "status": "empty", "note": "no rows"}])
     assert store.source_missing_kinds() == {"team": 1, "out": 1}
+
+
+def test_rotation_bir_takim_kaynak_sorunluysa_oteki_takimin_eksik_donemleri_de_kaynak():
+    t2 = [(2, p, 0.0, 28800.0) for p in range(11, 15)]                    # takım 2: hep 4 kişi (n<5)
+    rot = _rot(t2)                                                        # takım 1 hiç yok → eksik
+    box = _box([(1, p, 40.0) for p in range(1, 6)] + [(2, p, 48.0) for p in range(11, 16)])
+    chk = va.check_rotation(rot, box)
+    assert chk.source_missing and chk.problems == ["source_missing:1,2"]
+
+
+def test_rotation_tek_basina_n_5ten_azsa_kaynak_sorunu_yoksa_mismatch_kalir():
+    rot = _rot([(2, p, 0.0, 28800.0) for p in range(11, 15)] + [(1, p, 0.0, 28800.0) for p in range(1, 6)])
+    box = _box([(1, p, 48.0) for p in range(1, 6)] + [(2, p, 48.0) for p in range(11, 16)])
+    chk = va.check_rotation(rot, box)
+    assert not chk.ok and not chk.source_missing and va.status_of(chk) == "mismatch"

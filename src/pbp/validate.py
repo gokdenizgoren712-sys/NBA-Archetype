@@ -29,7 +29,7 @@ from .derive import lineup_stints, merge_overlaps, player_minutes, ON_COURT
 
 # Mutabakat kurallarının sürümü: kurallar değişince artırılır → sunucudaki otomatik revalidate/requeue
 # işaretleri (store._auto.json) bu değerle eşleşmezse yeniden çalışır (her deploy'da değil, kural değişince).
-RULES_VERSION = "7"
+RULES_VERSION = "8"
 MINUTES_TOLERANCE = 1.0
 SOURCE_MISSING_RATIO = 0.6        # takımın rotasyon dakikası < kutunun %60'ı → kaynak verisi eksik (iki takım için ayrı uygulanır)
 MAX_EXAMPLES = 5                  # kural başına gösterilen oyuncu sayısı
@@ -256,6 +256,15 @@ def check_rotation(rotation: pd.DataFrame, box: pd.DataFrame | None = None) -> C
         box = box[~box["TEAM_ID"].isin(bad_out)] if "TEAM_ID" in box.columns else box
         stints = lineup_stints(rotation)
     bad = stints[stints["N_ON_COURT"] != ON_COURT]
+    # Aynı maçta bir takım zaten kaynak sorunlu yakalandıysa ve öteki takımda YALNIZ eksik (n<5, hiç n>5 yok) dönemler varsa,
+    # o da satır eksikliğidir (canlı: 0022300503, 0022400236) → o takım da kaynak sınıfı. Tek başına n<5 (kaynak sorunu yoksa) mismatch kalır.
+    if (missing or bad_out) and len(bad) and not (bad["N_ON_COURT"] > ON_COURT).any():
+        low = sorted(set(int(t) for t in bad["TEAM_ID"]))
+        missing = sorted(set(missing) | set(low))
+        rotation = rotation[~rotation["TEAM_ID"].isin(low)]
+        box = box[~box["TEAM_ID"].isin(low)] if (box is not None and "TEAM_ID" in box.columns) else box
+        stints = lineup_stints(rotation)
+        bad = stints[stints["N_ON_COURT"] != ON_COURT]
     detail: dict = {"table": "rotation", "rows": int(raw_rows), "rows_after_merge": int(len(rotation)), "stints": int(len(stints))}
     if missing:
         detail["source_missing_teams"] = missing
