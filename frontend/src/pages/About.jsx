@@ -14,6 +14,13 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.18", date: "December 2026",
+    label: "Cap Space",
+    items: [
+      "Cap Space, a new daily game: pick any five of 25 players across five salary tiers under one budget, then see how your lineup plays against the day's house team",
+    ],
+  },
+  {
     version: "v2.7.17", date: "December 2026",
     label: "Türkçe: explore and compare",
     items: [

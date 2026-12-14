@@ -29,7 +29,7 @@ export const NAV = {
   games: [
     { title: "Play", items: [
       { to: "/basketball/game",    icon: "game",    label: "Lineup Builder",
-        exclude: ["/basketball/game/higher-lower", "/basketball/game/chemistry", "/basketball/game/daily-player", "/basketball/game/deal", "/basketball/game/predictions", "/basketball/game/predictions/mine", "/basketball/game/predictions/community"] },
+        exclude: ["/basketball/game/higher-lower", "/basketball/game/chemistry", "/basketball/game/daily-player", "/basketball/game/deal", "/basketball/game/cap-space", "/basketball/game/predictions", "/basketball/game/predictions/mine", "/basketball/game/predictions/community"] },
       { to: "/leaderboard",        icon: "trophy",  label: "Leaderboard" },
     ] },
     { title: "Daily games", items: [
@@ -37,6 +37,7 @@ export const NAV = {
       { to: "/basketball/game/chemistry", icon: "chem", label: "Chemistry Puzzle" },
       { to: "/basketball/game/daily-player", icon: "dplayer", label: "Daily Player" },
       { to: "/basketball/game/deal", icon: "deal", label: "Deal or Dunk" },
+      { to: "/basketball/game/cap-space", icon: "capspace", label: "Cap Space" },
     ] },
     { title: "Predictions", items: [
       { to: "/basketball/game/predictions", icon: "podium", label: "Predictions",
@@ -132,6 +133,7 @@ export const CRUMBS = [
   [/^\/basketball\/game\/chemistry$/, ["Daily games", "Chemistry Puzzle"]],
   [/^\/basketball\/game\/daily-player$/, ["Daily games", "Daily Player"]],
   [/^\/basketball\/game\/deal$/, ["Daily games", "Deal or Dunk"]],
+  [/^\/basketball\/game\/cap-space$/, ["Daily games", "Cap Space"]],
   [/^\/basketball\/game\/predictions$/, ["Predictions"]],
   [/^\/basketball\/game\/predictions\/mine/, ["Predictions", "My lists"]],
   [/^\/basketball\/game\/predictions\/community/, ["Predictions", "Community"]],

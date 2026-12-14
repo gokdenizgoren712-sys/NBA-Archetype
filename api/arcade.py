@@ -19,6 +19,7 @@ import hmac
 import json
 import secrets
 import sys
+import threading
 import time
 from functools import lru_cache
 from pathlib import Path
@@ -32,6 +33,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.arcade import capspace as cs  # noqa: E402
 from src.arcade import chemistry as ch  # noqa: E402
 from src.arcade import deal as dl  # noqa: E402
 from src.arcade import daily_player as dpl  # noqa: E402
@@ -44,11 +46,11 @@ from .db import get_conn  # noqa: E402
 
 router = APIRouter(prefix="/api/arcade", tags=["Games"])
 
-GAMES = ("higher-lower", "chemistry", "daily-player", "deal", "deal-lineup")
+GAMES = ("higher-lower", "chemistry", "daily-player", "deal", "deal-lineup", "cap-space")
 RUN_GAMES = ("higher-lower",)      # /runs: seçim listesi (left/right) ile skorlanan oyunlar
 MODES = ("daily", "endless")
-GAME_MODES = {"higher-lower": MODES, "chemistry": ch.MODES, "daily-player": dpl.MODES, "deal": dl.MODES, "deal-lineup": dl.MODES}
-BOARD_DEFAULT_MODE = {"higher-lower": "endless", "chemistry": "practice", "daily-player": "practice", "deal": "practice", "deal-lineup": "practice"}
+GAME_MODES = {"higher-lower": MODES, "chemistry": ch.MODES, "daily-player": dpl.MODES, "deal": dl.MODES, "deal-lineup": dl.MODES, "cap-space": ("daily",)}
+BOARD_DEFAULT_MODE = {"higher-lower": "endless", "chemistry": "practice", "daily-player": "practice", "deal": "practice", "deal-lineup": "practice", "cap-space": "daily"}
 MAX_PICKS = 400
 
 
@@ -657,6 +659,216 @@ def deal_state(session: str = Query(..., max_length=64), user=Depends(get_option
     return _deal_out(deal_pool(), row, json.loads(row["state_json"]))
 
 
+# ── Cap Space (günlük bütçe-beşli) ──────────────────────────────────────────
+# Tahta + puan aralığı gün başına bir kez, AYRI SÜREÇTE hesaplanır (3–40 sn, GIL tutar), DB'ye yazılır. Hesap bitene kadar
+# /capspace/today {ready:false} döner (istek bloklanmaz). Ev sahibi beşlisi, aralık ve stratejiler gönderimden ÖNCE sızmaz.
+CS_BAND_EMOJI = {"bench": "⬜", "rotation": "🟩", "starter": "🟦", "star": "🟪", "superstar": "🟨"}
+CS_STRATEGY_LABEL = {"stars": "Stack the stars", "one-star": "One star + depth", "balanced": "Balanced"}
+CS_RETRY_AFTER = 90.0            # başarısız hesap bu kadar sn sonra yeniden denenir
+_CS_LOCK = threading.Lock()
+_CS_READY: dict = {}             # day -> (board, (lo, hi))
+_CS_BUILDING: set = set()
+_CS_FAILED: dict = {}            # day -> (zaman, mesaj)
+
+
+def _cs_compute(season: str, day: str) -> tuple:
+    """Ayrı süreçte hesapla (testler bunu sahteyle değiştirir). Süreç biter bitmez bellek serbest kalır."""
+    import concurrent.futures as cf
+    import multiprocessing as mp
+    from src.arcade import capspace_job
+    with cf.ProcessPoolExecutor(max_workers=1, mp_context=mp.get_context("spawn")) as ex:
+        return ex.submit(capspace_job.compute, season, day).result()
+
+
+def _cs_json(o):
+    if hasattr(o, "item"):
+        return o.item()
+    raise TypeError(type(o).__name__)
+
+
+def _cs_load(day: str):
+    with get_conn() as conn:
+        row = conn.execute("SELECT board_json, lo, hi FROM capspace_days WHERE day=?", (day,)).fetchone()
+    return (json.loads(row["board_json"]), (float(row["lo"]), float(row["hi"]))) if row else None
+
+
+def _cs_build(day: str) -> None:
+    """Günün tahtasını hesapla + kaydet (tek-uçuş: aynı gün aynı anda tek hesap)."""
+    with _CS_LOCK:
+        if day in _CS_READY or day in _CS_BUILDING:
+            return
+        _CS_BUILDING.add(day)
+    try:
+        got = _cs_load(day)
+        if got is None:
+            season = season_data.current_season()
+            board, (lo, hi) = _cs_compute(season, day)
+            with get_conn() as conn:
+                conn.execute("INSERT OR REPLACE INTO capspace_days(day,season,board_json,lo,hi) VALUES(?,?,?,?,?)",
+                             (day, season, json.dumps(board, default=_cs_json), float(lo), float(hi)))
+                conn.execute("DELETE FROM capspace_days WHERE day < date(?, '-30 days')", (day,))
+            got = (json.loads(json.dumps(board, default=_cs_json)), (float(lo), float(hi)))
+        with _CS_LOCK:
+            _CS_READY[day] = got
+            for d in sorted(_CS_READY)[:-3]:
+                _CS_READY.pop(d, None)
+            _CS_FAILED.pop(day, None)
+    except Exception as e:                      # veri yok / tahta kurulamadı: bir süre sonra yeniden denenir
+        with _CS_LOCK:
+            _CS_FAILED[day] = (time.monotonic(), f"{type(e).__name__}: {e}")
+    finally:
+        with _CS_LOCK:
+            _CS_BUILDING.discard(day)
+
+
+def _cs_get(day: str, start: bool = True):
+    """Hazırsa (tahta, aralık); değilse None ve (start ise) arka planda hesabı başlatır. Asla bloklamaz."""
+    with _CS_LOCK:
+        if day in _CS_READY:
+            return _CS_READY[day]
+        failed = _CS_FAILED.get(day)
+        busy = day in _CS_BUILDING
+    got = _cs_load(day)
+    if got:
+        with _CS_LOCK:
+            _CS_READY[day] = got
+        return got
+    if start and not busy and not (failed and time.monotonic() - failed[0] < CS_RETRY_AFTER):
+        threading.Thread(target=_cs_build, args=(day,), daemon=True, name=f"capspace-{day}").start()
+    return None
+
+
+def _cs_card(c: dict) -> dict:
+    """Kart → istemci: PlayerCard şekli + oyun alanları (fiyat/bant/HÜC/SAV/CHEM). Takım gösterilmez (cards.py kuralı)."""
+    return {"id": c["id"], "name": c["name"], "salary": int(c["salary"]), "band": cs.band_of(c), "pos": c["position"],
+            "arch": c["primary_arch"], "off": c["off"], "dfn": c["dfn"], "chem": c["chem"], "rarity": c["rarity"],
+            "card": {"PLAYER_NAME": c["name"], "POSITION": c["position"], "primary_arch": c["primary_arch"],
+                     "SEASON": c["season"], "overall_pct": c["overall_pct"], "overall_score": c["overall_pct"]}}
+
+
+def _cs_scale(m: float, rng: tuple) -> int:
+    lo, hi = rng
+    return int(round(max(0.0, min(100.0, 100.0 * (m - lo) / (hi - lo))))) if hi > lo else 50
+
+
+def _cs_share(day: str, res: dict, bands: list) -> str:
+    grid = "".join(CS_BAND_EMOJI.get(b, "⬜") for b in bands)
+    return f"Cap Space · {res['score']}/100 · spent ${res['spent']} of ${res['budget']}\n{grid}\n{share_url('cap-space')}"
+
+
+def _cs_result(board: dict, rng: tuple, ids: list, scored: dict) -> dict:
+    by_id = {c["id"]: c for c in board["board"]}
+    bands = [cs.band_of(by_id[i]) for i in ids]
+    strat = sorted(({"key": k, "label": CS_STRATEGY_LABEL.get(k, k), "score": _cs_scale(v, rng)} for k, v in board["strategies"].items()),
+                   key=lambda x: -x["score"])
+    res = {"ids": ids, "score": scored["score"], "margin": scored["margin"], "spent": scored["spent"], "budget": scored["budget"],
+           "strength": scored["strength"], "house": [_cs_card(c) for c in board["house"]], "strategies": strat,
+           "picks": [_cs_card(by_id[i]) for i in ids]}
+    res["share"] = _cs_share(board["day"], res, bands)
+    return res
+
+
+class CsSubmit(BaseModel):
+    ids: list[str] = Field(..., min_length=1, max_length=8)
+
+
+def _cs_identity(request: Request, response: Response, user):
+    uid = int(user["sub"]) if user else None
+    guest = None if uid is not None else _guest_id(request, response)
+    return uid, guest
+
+
+def _cs_existing(conn, day: str, uid, guest):
+    if uid is not None:
+        return conn.execute("SELECT * FROM capspace_entries WHERE user_id=? AND day=?", (uid, day)).fetchone()
+    return conn.execute("SELECT * FROM capspace_entries WHERE guest_id=? AND day=?", (guest, day)).fetchone()
+
+
+def _cs_rank(conn, day: str, score: int) -> dict:
+    better = conn.execute("SELECT COUNT(*) FROM capspace_entries WHERE day=? AND score>?", (day, score)).fetchone()[0]
+    total = conn.execute("SELECT COUNT(*) FROM capspace_entries WHERE day=?", (day,)).fetchone()[0]
+    return {"place": int(better) + 1, "of": int(total)}
+
+
+@router.get("/capspace/today")
+def capspace_today(request: Request, response: Response, user=Depends(get_optional_user)):
+    """Günün 25 kartlık tahtası + bütçe (ev sahibi ve puan aralığı YOK). Hesap sürüyorsa {ready:false}; oynadıysa kayıtlı sonuç."""
+    day = day_key()
+    got = _cs_get(day)
+    if got is None:
+        failed = _CS_FAILED.get(day)
+        return {"ready": False, "day": day, "retry_after": 4, "error": bool(failed)}
+    board, rng = got
+    uid, guest = _cs_identity(request, response, user)
+    out = {"ready": True, "day": day, "budget": board["budget"], "picks": cs.PICKS,
+           "bands": [{"key": b[0], "cards": [_cs_card(c) for c in board["board"] if cs.band_of(c) == b[0]]} for b in cs.BANDS],
+           "played": False, "result": None}
+    with get_conn() as conn:
+        row = _cs_existing(conn, day, uid, guest)
+        if row:
+            det = json.loads(row["detail_json"] or "{}")
+            out.update({"played": True, "result": {**det, "rank": _cs_rank(conn, day, row["score"])}})
+    _cs_get(_next_day(day))                                  # yarının tahtasını arka planda önceden ısıt (hata geri çekilmesi _cs_get'te)
+    return out
+
+
+def _next_day(day: str) -> str:
+    from datetime import date, timedelta
+    return (date.fromisoformat(day) + timedelta(days=1)).isoformat()
+
+
+@router.post("/capspace/submit")
+def capspace_submit(body: CsSubmit, request: Request, response: Response, user=Depends(get_optional_user)):
+    """Günde TEK gönderim (girişlide kullanıcı, misafirde imzalı çerez + IP tavanı). Skoru sunucu hesaplar."""
+    day = day_key()
+    got = _cs_get(day)
+    if got is None:
+        raise HTTPException(503, "Today's board is still being built. Try again in a few seconds.")
+    board, rng = got
+    uid, guest = _cs_identity(request, response, user)
+    iph = _ip_hash(request) if guest else None
+    with get_conn() as conn:
+        row = _cs_existing(conn, day, uid, guest)
+        if row:
+            det = json.loads(row["detail_json"] or "{}")
+            return {**det, "already_played": True, "rank": _cs_rank(conn, day, row["score"])}
+        if guest:
+            n = conn.execute("SELECT COUNT(*) FROM capspace_entries WHERE ip_hash=? AND day=? AND guest_id IS NOT NULL", (iph, day)).fetchone()[0]
+            if n >= GUEST_DAILY_IP_CAP:
+                raise HTTPException(429, "Too many guest games were played from this network today. Sign in to play your own.")
+    try:
+        cs.validate_pick(board, body.ids)
+        scored = cs.score_pick(board, body.ids, rng)
+    except cs.CapSpaceError as e:
+        raise HTTPException(400, str(e))
+    res = _cs_result(board, rng, body.ids, scored)
+    with get_conn() as conn:
+        cur = conn.execute("INSERT OR IGNORE INTO capspace_entries(day,user_id,guest_id,ip_hash,ids_json,score,detail_json) VALUES(?,?,?,?,?,?,?)",
+                           (day, uid, guest, iph, json.dumps(body.ids), res["score"], json.dumps(res)))
+        if cur.rowcount and uid is not None:
+            conn.execute("INSERT OR IGNORE INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
+                         (uid, "cap-space", day, "daily", res["score"], json.dumps({"spent": res["spent"], "budget": res["budget"], "margin": res["margin"]})))
+        if not cur.rowcount:                                   # eşzamanlı ikinci gönderim: kayıtlıyı döndür
+            row = _cs_existing(conn, day, uid, guest)
+            det = json.loads(row["detail_json"] or "{}")
+            return {**det, "already_played": True, "rank": _cs_rank(conn, day, row["score"])}
+        res["rank"] = _cs_rank(conn, day, res["score"])
+    return {**res, "already_played": False}
+
+
+@router.get("/capspace/leaderboard")
+def capspace_leaderboard(day: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"), limit: int = Query(25, ge=1, le=100)):
+    """Günün tablosu (girişli oyuncular). Misafir sonuçları sayıma girer ama listelenmez."""
+    day = day or day_key()
+    with get_conn() as conn:
+        rows = conn.execute("""SELECT u.username, e.score, json_extract(e.detail_json,'$.spent') AS spent, json_extract(e.detail_json,'$.budget') AS budget
+                               FROM capspace_entries e JOIN users u ON u.id = e.user_id WHERE e.day=?
+                               ORDER BY e.score DESC, e.created_at ASC LIMIT ?""", (day, limit)).fetchall()
+        total = conn.execute("SELECT COUNT(*) FROM capspace_entries WHERE day=?", (day,)).fetchone()[0]
+    return {"day": day, "total": int(total),
+            "entries": [{"rank": i + 1, "username": r["username"], "score": r["score"], "spent": r["spent"], "budget": r["budget"]} for i, r in enumerate(rows)]}
+
+
 def warm() -> dict:
     """Soğuk önbellekte ilk oyuncu isteği ~4 sn sürüyordu: sunucu açılışında arka planda önhesapla (best-effort, sessiz).
     Sezon dosyası değişirse `_signature()` önbelleği zaten yeniler."""
@@ -668,4 +880,10 @@ def warm() -> dict:
             done[name] = round(time.perf_counter() - t0, 2)
         except Exception as e:                       # veri yoksa (test/yerel) sessizce geç
             done[name] = f"skipped: {type(e).__name__}"
+    try:                                       # Cap Space: bugünün tahtası (DB'de yoksa ayrı süreçte hesaplanır; bloklar — bu iş zaten arka plan thread'i)
+        t0 = time.perf_counter()
+        _cs_build(day_key())
+        done["cap-space"] = round(time.perf_counter() - t0, 2) if day_key() in _CS_READY else f"skipped: {_CS_FAILED.get(day_key(), ('', 'not ready'))[1]}"
+    except Exception as e:
+        done["cap-space"] = f"skipped: {type(e).__name__}"
     return done

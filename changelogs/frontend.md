@@ -11,6 +11,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.18 — 2026-12-14 (main'e çıktı)
+
+### Kaldırıldı
+- Hiçbir yerde kullanılmayan `RadarProfile`, `RoleBreakdown` ve `PlayerNameInput` bileşenleri silindi (grep: src ve tests içinde import yok).
+
 ## v2.7.17 — 2026-12-14 (main'e çıktı)
 
 ### Eklendi
