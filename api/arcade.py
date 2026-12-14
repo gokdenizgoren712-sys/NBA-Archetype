@@ -19,6 +19,7 @@ import hmac
 import json
 import secrets
 import sys
+import threading
 import time
 from functools import lru_cache
 from pathlib import Path
@@ -35,6 +36,7 @@ if str(ROOT) not in sys.path:
 from src.arcade import cards as bg_cards  # noqa: E402
 from src.arcade import chemistry as ch  # noqa: E402
 from src.arcade import duel as dq  # noqa: E402
+from src.arcade import franchise as fr  # noqa: E402
 from src.arcade import match as bg_match  # noqa: E402
 from src.arcade import deal as dl  # noqa: E402
 from src.arcade import daily_player as dpl  # noqa: E402
@@ -352,6 +354,90 @@ def duel_single_move(match_id: str, body: DuelMoveBody, request: Request, user=D
     except dq.DuelError as e:
         raise _duel_err(e)
     return _duel_out(match_id, rec, new_log, _duel_save(rec, user))
+
+
+# ── Franchise Roguelike (R1 backend) ────────────────────────────────────────────────
+
+_FR_LOCKS: dict = {}
+_FR_LOCKS_GUARD = threading.Lock()
+_FR_HITS: dict = {}
+FR_NEW_BURST, FR_NEW_WINDOW = 10, 600.0          # anahtar başına 10 dk'da en çok 10 yeni koşu
+
+
+def _fr_lock(run_id: str) -> threading.Lock:
+    with _FR_LOCKS_GUARD:
+        return _FR_LOCKS.setdefault(run_id, threading.Lock())
+
+
+def _fr_limited(key: str) -> bool:
+    now = time.monotonic()
+    q = [t for t in _FR_HITS.get(key, []) if now - t < FR_NEW_WINDOW]
+    if len(q) >= FR_NEW_BURST:
+        _FR_HITS[key] = q
+        return True
+    q.append(now)
+    _FR_HITS[key] = q
+    return False
+
+
+def _fr_hash(token: str) -> str:
+    return hashlib.sha256((token or "").encode()).hexdigest()
+
+
+def _fr_load(conn, run_id: str, token: Optional[str], user):
+    """Koşuyu yükle ve sahipliği doğrula: token özeti eşleşir ya da girişli kullanıcı sahibidir. Yoksa/yetkisizse 404 (varlık sızdırmaz)."""
+    row = conn.execute("SELECT * FROM franchise_runs WHERE id=?", (run_id,)).fetchone()
+    owner_ok = bool(row) and user is not None and row["user_id"] is not None and int(user["sub"]) == row["user_id"]
+    if not row or not (owner_ok or (token and hmac.compare_digest(_fr_hash(token), row["token_hash"]))):
+        raise HTTPException(404, "Run not found")
+    return row
+
+
+class FranchiseActBody(BaseModel):
+    action: dict
+    token: Optional[str] = None
+
+
+@router.post("/franchise/new")
+def franchise_new(request: Request, user=Depends(get_optional_user)):
+    if _fr_limited(_duel_key(request, user)):
+        raise HTTPException(429, "Too many new runs — slow down")
+    U = fr._universe()
+    seed = secrets.token_hex(8)
+    st = fr.new_run(U, seed)
+    run_id, token = secrets.token_urlsafe(9), secrets.token_urlsafe(18)
+    with get_conn() as conn:
+        conn.execute("INSERT INTO franchise_runs(id,user_id,token_hash,seed,state_json) VALUES(?,?,?,?,?)",
+                     (run_id, int(user["sub"]) if user else None, _fr_hash(token), seed, json.dumps(st)))
+    return {"run_id": run_id, "token": token, "view": fr.view(U, st)}
+
+
+@router.get("/franchise/{run_id}")
+def franchise_get(run_id: str, token: Optional[str] = Query(None), user=Depends(get_optional_user)):
+    with get_conn() as conn:
+        row = _fr_load(conn, run_id, token, user)
+    return {"run_id": run_id, "view": fr.view(fr._universe(), json.loads(row["state_json"]))}
+
+
+@router.post("/franchise/{run_id}/act")
+def franchise_act(run_id: str, body: FranchiseActBody, user=Depends(get_optional_user)):
+    U = fr._universe()
+    with _fr_lock(run_id):
+        with get_conn() as conn:
+            row = _fr_load(conn, run_id, body.token, user)
+            st = json.loads(row["state_json"])
+            try:
+                fr.act(U, st, body.action)
+            except fr.FranchiseError as e:
+                raise HTTPException(400, {"code": e.code, "message": str(e)})
+            done = st["phase"] == "finished"
+            conn.execute("UPDATE franchise_runs SET state_json=?, updated=datetime('now'), finished=?, score=? WHERE id=?",
+                         (json.dumps(st), int(done), st["score"], run_id))
+            if done and not row["finished"] and row["user_id"] is not None:
+                conn.execute("INSERT INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
+                             (row["user_id"], "franchise", day_key(), "run", st["score"],
+                              json.dumps({"seed": st["seed"], "moves": st["moves"], "history": st["history"]})))
+    return {"run_id": run_id, "view": fr.view(U, st)}
 
 
 @router.get("/status")

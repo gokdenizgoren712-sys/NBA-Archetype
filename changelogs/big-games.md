@@ -98,3 +98,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   (`lobby_action`, `can_start`, `lobby_view`; varsayılan davranış aynı). Ön yüz: Card Duel'de "Play a friend" sekmesi (davet bağlantısı doğrudan açar), lobide deste seçici
   (kayıtlı deste / hazır deste / deste kurucu) + "deck ready" göstergesi, maç ekranı aynı MatchBoard (üstte hamle sayacı + "Opponent is AI-controlled" rozeti).
   Düzeltildi: bağ "Fit NN" etiketleri artık üst üste binmez (`labelPlacements`). Testler: `tests/test_bigg_duel_room.py` (15), `frontend/tests/duel-*.test.mjs`.
+- **Franchise Roguelike backend (R1, İŞ-07):** `src/arcade/franchise.py` — 5 sezonluk tek oyunculu koşu, sunucu-otoriter, durum düz JSON. Lig: oyuncu + 19 AI takım
+  (`teams.team_identity`, uydurma ad/rozet), kadro 8 kart (5 starter + 3 yedek), maaş tavanı `FRANCHISE_CAP=80`; oyuncu zayıf başlar (bench/rotation, tavanın ~%70'i), AI takımları
+  1983+ tüm sezon kartlarından zayıftan güçlüye. Sezon: draft (3 çaylak sezon kartı + comparables ipucu, gerçek gelişim gizli) → kadro tahtası → 82 maç (oyuncunun maçları
+  GERÇEK motorla — starter + yorgunlukta yedek rotasyonu, AI-vs-AI hızlı lojistik model, 10 maçlık bloklar) → playoff (16 takım, 1v16, best-of-7; oyuncunun serileri gerçek motor,
+  seri başına 1 taktik) → sezon sonu yaşlanma (gerçek sonraki sezon kartı, yoksa yaş eğrisi, yoksa emeklilik). Skor: şampiyonluk×100 + playoff turu×15. Hızlı model `SCALE=5.0`,
+  gerçek motor sonuçlarına lojistik uyumla kalibre (`calibrate`). `replay(tohum, hamleler)` aynı sonucu verir; tohum koşu bitince açılır. API: `POST /api/arcade/franchise/new`,
+  `GET /franchise/{id}?token=`, `POST /franchise/{id}/act` (draft_pick | set_roster | sim_block | series_tactic | next_season); yeni tablo `franchise_runs`; girişli bitişte
+  `arcade_runs` (game=`franchise`, mode=`run`). Testler: `tests/test_bigg_franchise.py`. Motor notu: 8 kartlık kadroda faul cezası 4+ kartı oturtursa motor beşli kuramıyordu →
+  çağıran tarafta cezalı kartlar geri döner (`_unbench_if_thin`).
