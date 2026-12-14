@@ -110,7 +110,10 @@ test("contentLang: çevrilmiş rotada seçili dil, çevrilmemişte en (noktalı 
   assert.equal(contentLang("/", "tr"), "tr");
   assert.equal(contentLang("/settings", "tr"), "tr");
   assert.equal(contentLang("/login/", "tr"), "tr");
-  assert.equal(contentLang("/basketball/players", "tr"), "en", "henüz çevrilmedi");
+  assert.equal(contentLang("/basketball/players", "tr"), "tr");
+  assert.equal(contentLang("/basketball/players/Nikola%20Jokic", "tr"), "tr");
+  assert.equal(contentLang("/basketball/ncaa", "tr"), "tr");
+  assert.equal(contentLang("/basketball/compare", "tr"), "en", "henüz çevrilmedi");
   assert.equal(contentLang("/basketball/fantasy/rankings", "tr"), "en");
   assert.equal(contentLang("/settings", "en"), "en");
   assert.ok(TRANSLATED_ROUTES.every((re) => re instanceof RegExp));
@@ -126,8 +129,10 @@ const TRANSLATED_FILES = [
   ["components", "shell", "Sidebar.jsx"], ["components", "shell", "MobileDrawer.jsx"], ["components", "shell", "PageBar.jsx"],
   ["components", "shell", "Avatar.jsx"], ["components", "shell", "NotFound.jsx"], ["components", "shell", "ErrorBoundary.jsx"],
   ["components", "shell", "Maintenance.jsx"],
+  ["pages", "Players.jsx"], ["pages", "LeaguePlayers.jsx"], ["pages", "PlayerProfile.jsx"],
+  ["components", "PlayerCard.jsx"], ["components", "listing", "Listing.jsx"], ["components", "states", "States.jsx"],
 ];
-const ALLOW_TEXT = new Set(["PRIMARY ARCH", "Yahoo Fantasy", "Google", "PRIMARY", "ARCH", "Admin", "Primary Arch", "RankIt", "EN", "TR"]);
+const ALLOW_TEXT = new Set(["PRIMARY ARCH", "Yahoo Fantasy", "Google", "PRIMARY", "ARCH", "Admin", "Primary Arch", "RankIt", "EN", "TR", "NBA", "PTS", "REB", "AST", "STL", "BLK", "GP", "BPM"]);
 test("çevrilmiş dosyalarda sabit İngilizce JSX metni yok", () => {
   const bad = [];
   for (const f of TRANSLATED_FILES) {
@@ -136,4 +141,11 @@ test("çevrilmiş dosyalarda sabit İngilizce JSX metni yok", () => {
     for (const m of code.matchAll(/\b(?:label|title|placeholder|hint|aria-label|error)="([A-Z][^"]{2,})"/g)) if (!ALLOW_TEXT.has(m[1])) bad.push(`${f.join("/")}: ${m[0]}`);
   }
   assert.deepEqual(bad, []);
+});
+
+// Arketip kısa tanımları: İngilizce sözlük constants/archetypeColors.js ile aynı kalmalı (kopya sapmasın).
+test("arch.blurb EN, ARCHETYPE_BLURB ile aynı", async () => {
+  const { ARCHETYPE_BLURB } = await import("../src/constants/archetypeColors.js");
+  const { archetypeEn } = await import("../src/i18n/archetype.en.js");
+  for (const [k, v] of Object.entries(ARCHETYPE_BLURB)) assert.equal(archetypeEn[`arch.blurb.${k}`], v, k);
 });

@@ -6,6 +6,7 @@ export const TRANSLATED_ROUTES = [
   /^\/(login|register|forgot-password|reset-password|confirm-email)$/,
   /^\/(settings|profile)$/,
   /^\/account\/delete$/,
+  /^\/basketball\/(players|players\/[^/]+|gleague|ncaa|euroleague)$/,   // Players, PlayerProfile, lig listeleri
 ];
 
 const clean = (p) => p.replace(/\/+$/, "") || "/";
