@@ -11,6 +11,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Düzeltildi
+- **Rotation kaynak sınıfları canlı örneklere göre sıkılaştırıldı (40 maç).** (B) "takım verisi eksik" eşiği %10 → %60 (takımın rotasyon dakikası < kutunun %60'ı),
+  iki takım için ayrı uygulanır; iki takım da eksikse maç komple kaynak sınıfı. (A) Yeni "kaynak OUT hatası": bir takımda aynı anda 5'ten fazla kişi görünüyor
+  VE aynı takımda oyuncu rotasyon dakikası kutudan fazla (OUT zamanı maç sonuna uzamış, 48.0'da tıkanır) → mismatch değil, `empty` + not `source_missing_out:<takım>`;
+  tahminle OUT zamanı kırpılmadı. `sync-health.pbp.source_missing_kinds` {team, out} ayrı sayar. `RULES_VERSION` "7". Canlıya karşı çalıştırılmadı.
+
 ## v2.7.12 — 2026-12-14 (main'e çıktı)
 
 ### Düzeltildi
