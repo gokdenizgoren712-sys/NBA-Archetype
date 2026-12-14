@@ -5,13 +5,13 @@ import GameCard from "./GameCard";
 import TeamBadge from "./TeamBadge";
 import {
   TACTICS, TACTIC_BEATS, LINEUP_SIZE, selectReducer, initialSelect, canSubmit, stageOf, nameMap, logLine, openAttackers, openDefenders, isLocked,
-  lastQuarter, resultOf, fatigueFor, pairsFor,
+  lastQuarter, resultOf, fatigueFor, pairsFor, labelPlacements,
 } from "./duelModel";
 
 const TACTIC_KEY = { pace_space: "Pace & Space", zone: "Zone", post_up: "Post-up", switch: "Switch" };
 const ARCH_COLOR = { Engine: "#fb923c", Ecosystem: "#4ade80", Hub: "#2dd4bf", Connector: "#c084fc", Creator: "#fb7185", Anchor: "#60a5fa", Spacer: "#22d3ee", Finisher: "#a3e635", Force: "#f87171", Initiator: "#FFB11B", Stopper: "#d1d5db", "Rim Runner": "#34d399" };
 
-export default function MatchBoard({ view, opponent, onMove, onStrength, busy, error, onAgain, onEdit }) {
+export default function MatchBoard({ view, opponent, onMove, onStrength, busy, error, onAgain, onEdit, banner = null }) {
   const { t } = useLang();
   const mobile = useMediaQuery("(max-width: 640px)");
   const [stRaw, setStRaw] = useState({ ...initialSelect(), q: view.quarter });
@@ -68,6 +68,7 @@ export default function MatchBoard({ view, opponent, onMove, onStrength, busy, e
         <div className="duel-team opp"><span className="duel-pts">{view.score[1 - me]}</span><b>{opponent?.name}</b><TeamBadge team={opponent} size={34} /></div>
       </header>
 
+      {banner}
       <div className="duel-grid">
         {!mobile && <SynergyPanel strength={strength} lq={lq} me={me} pairs={pairFit} names={names} t={t} />}
 
@@ -154,18 +155,18 @@ function BondLayer({ rowRef, pairs, lineupIds, byId, t }) {
     ro?.observe(row); window.addEventListener("resize", measure);
     return () => { ro?.disconnect(); window.removeEventListener("resize", measure); };
   }, [key, rowRef]);
-  const drawn = pairs.filter((p) => boxes.pos[p.a] && boxes.pos[p.b]).slice(0, 3);
+  const drawn = labelPlacements(pairs.slice(0, 3), boxes.pos);
   if (!drawn.length || !boxes.w) return null;
   return (
     <svg className="duel-bonds" width={boxes.w} height={boxes.h} style={{ top: 0 }} aria-hidden="true">
-      {drawn.map((p, i) => {
-        const a = boxes.pos[p.a]; const b = boxes.pos[p.b]; const y = a.y + 2; const mid = (a.x + b.x) / 2; const lift = 9 + Math.abs(a.x - b.x) * 0.06;   // yay kartların ÜST kenarında (isim/istatistik okunur kalır)
+      {drawn.map((d, i) => {
+        const { pair: p, a, b } = d;
         const ca = ARCH_COLOR[byId[p.a]?.primary_arch] || "#999"; const cb = ARCH_COLOR[byId[p.b]?.primary_arch] || "#999";
         return (
           <g key={`${p.a}-${p.b}`}>
             <defs><linearGradient id={`bond-${i}`} gradientUnits="userSpaceOnUse" x1={a.x} x2={b.x} y1="0" y2="0"><stop offset="0" stopColor={ca} /><stop offset="1" stopColor={cb} /></linearGradient></defs>
-            <path d={`M${a.x} ${y} Q${mid} ${y - lift} ${b.x} ${y}`} fill="none" stroke={`url(#bond-${i})`} strokeWidth="3" strokeLinecap="round" opacity=".95" />
-            <g transform={`translate(${mid} ${y - lift / 2 - 3})`}>
+            <path d={`M${a.x} ${d.y0} Q${d.cx} ${d.cy} ${b.x} ${d.y0}`} fill="none" stroke={`url(#bond-${i})`} strokeWidth="3" strokeLinecap="round" opacity=".95" />
+            <g transform={`translate(${d.x} ${d.y - 3})`}>
               <rect x="-26" y="-9" width="52" height="16" rx="8" fill="rgba(0,0,0,.78)" /><text x="0" y="3" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff" fontFamily="inherit">{t("duel_pair_fit")} {Math.round(p.affinity * 100)}</text>
             </g>
           </g>

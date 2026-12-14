@@ -9,7 +9,7 @@ const writeNick = (n) => { try { localStorage.setItem(NICK_KEY, n); } catch { /*
 
 /** Oda kapısı + lobi. Oyun başlayınca `children({ room, send, msLeft })` çizilir (M1-M4 oyun arayüzleri).
  *  game: sunucudaki oda oyunu adı, path: oyunun sayfa yolu (davet bağlantısı için). */
-export default function RoomLobby({ game, title, path, children }) {
+export default function RoomLobby({ game, title, path, children, lobbyExtra, startReady, hideReady = false }) {
   const [code, setCode] = useState(() => codeFromSearch(globalThis.location?.search));
   const [session, setSession] = useState(() => { const c = codeFromSearch(globalThis.location?.search); return c ? loadSession(c) : null; });
   const [nick, setNick] = useState(readNick);
@@ -55,11 +55,11 @@ export default function RoomLobby({ game, title, path, children }) {
     );
   }
 
-  return <Room key={code} code={code} session={session} game={game} title={title} path={path} toast={toast} setToast={setToast}
+  return <Room key={code} code={code} session={session} game={game} title={title} path={path} toast={toast} setToast={setToast} lobbyExtra={lobbyExtra} startReady={startReady} hideReady={hideReady}
     onLeft={() => { clearSession(code); setSession(null); setCode(""); const u = new URL(globalThis.location.href); u.searchParams.delete("room"); globalThis.history.replaceState(null, "", u); }}>{children}</Room>;
 }
 
-function Room({ code, session, title, path, toast, setToast, onLeft, children }) {
+function Room({ code, session, title, path, toast, setToast, onLeft, children, lobbyExtra, startReady, hideReady }) {
   const { room, status, error, send, msLeft } = useRoom(code, session.token);
   useEffect(() => { if (status === "closed") onLeft(); }, [status]);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -76,7 +76,7 @@ function Room({ code, session, title, path, toast, setToast, onLeft, children })
   const me = room.players.find((p) => p.pid === room.you);
   const others = room.players.filter((p) => !p.host);
   const everyoneReady = others.every((p) => p.ready || !p.connected);
-  const canStart = room.is_host && room.players.filter((p) => p.connected).length >= room.min_players && everyoneReady;
+  const canStart = room.is_host && room.players.filter((p) => p.connected).length >= room.min_players && everyoneReady && (!startReady || startReady(room));
   async function copy() {
     const r = await shareText(inviteUrl(path, code));
     setToast(r === "copied" ? "Invite link copied" : r === "shared" ? "Shared" : "Could not copy — select the link manually");
@@ -98,14 +98,15 @@ function Room({ code, session, title, path, toast, setToast, onLeft, children })
         ))}
         {Array.from({ length: Math.max(0, room.max_players - room.players.length) }, (_, i) => <li key={`e${i}`} className="empty"><span>Waiting for player…</span></li>)}
       </ul>
+      {lobbyExtra?.({ room, send, me })}
       {!room.available && <p className="ax-note">This game is coming soon — rooms open when it launches.</p>}
       {error && <p className="ax-note" role="alert">{error.message}</p>}
       <div className="ax-actions">
-        {!room.is_host && <button type="button" className="ax-btn" aria-pressed={!!me?.ready} onClick={() => send({ t: "ready", v: !me?.ready })}>{me?.ready ? "Not ready" : "Ready"}</button>}
+        {!room.is_host && !hideReady && <button type="button" className="ax-btn" aria-pressed={!!me?.ready} onClick={() => send({ t: "ready", v: !me?.ready })}>{me?.ready ? "Not ready" : "Ready"}</button>}
         {room.is_host && <button type="button" className="ax-btn" disabled={!canStart || !room.available} onClick={() => send({ t: "start" })}>Start game</button>}
         <button type="button" className="ax-btn ghost" onClick={() => { send({ t: "leave" }); onLeft(); }}>Leave</button>
       </div>
-      <p className="ax-note">{room.is_host ? `Needs ${room.min_players}–${room.max_players} players, everyone ready.` : "The host starts the game when everyone is ready."}</p>
+      <p className="ax-note">{room.is_host ? (room.min_players === room.max_players ? `Needs exactly ${room.min_players} players, everyone ready.` : `Needs ${room.min_players}–${room.max_players} players, everyone ready.`) : "The host starts the game when everyone is ready."}</p>
     </section>
   );
 }

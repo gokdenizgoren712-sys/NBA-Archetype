@@ -19,7 +19,7 @@ function Row({ c, onAdd, reason, inDeck }) {
 }
 
 export default function DeckBuilder({ seasons, season, onSeason, pool, loading, deck, onAdd, onRemove, onClear, cap, minSalary, presets, onPreset, level, onLevel,
-  strength, onStart, starting, error }) {
+  strength, onStart, starting, error, startLabel, hideLevel = false }) {
   const { t } = useLang();
   const mobile = useMediaQuery("(max-width: 640px)");
   const [group, setGroup] = useState(""); const [rarity, setRarity] = useState(""); const [q, setQ] = useState("");
@@ -89,12 +89,12 @@ export default function DeckBuilder({ seasons, season, onSeason, pool, loading, 
             </button>
           ))}
         </div>
-        <div className="duel-level" role="group" aria-label={t("duel_difficulty")}>
+        {!hideLevel && <div className="duel-level" role="group" aria-label={t("duel_difficulty")}>
           {LEVELS.map((l) => <button key={l} type="button" className={level === l ? "on" : ""} aria-pressed={level === l} onClick={() => onLevel(l)}>{t(`duel_level_${l}`)}</button>)}
-        </div>
+        </div>}
         {error && <p className="duel-err" role="alert">{error}</p>}
         <div className="ax-actions">
-          <button type="button" className="ax-btn" disabled={!ready || starting} onClick={onStart}>{starting ? t("duel_starting") : t("duel_start")}</button>
+          <button type="button" className="ax-btn" disabled={!ready || starting} onClick={onStart}>{starting ? t("duel_starting") : (startLabel || t("duel_start"))}</button>
           <button type="button" className="ax-btn ghost" disabled={!deck.length} onClick={onClear}>{t("duel_clear")}</button>
         </div>
         {!ready && deck.length > 0 && <p className="ax-note">{problems.includes("size") ? `${t("duel_need")} ${DECK_SIZE - deck.length} ${t("duel_more")}` : t("duel_over_cap")}</p>}

@@ -78,6 +78,10 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   sınıf-ağır 0.38/0.49/0.41/0.53, Efsane 0.20, dönem farkı 0.24; süre ~6 dk.
 - Maç görünümüne (`match.view`) iki salt-okunur alan: `fatigue_now` (sahadaki beşlinin şu anki yorgunluk çarpanı) ve
   `pair_fit` (beşlinin en uyumlu ≤3 ikilisi, öncül uyum matrisinden) — ön yüz bağ çizgileri ve yorgunluk göstergesi için.
+- **Düello ön yüzü yerleşim düzeltmeleri (İŞ-05b):** deste kurucu ızgarası 4–5 sütun, sayfa içinde doğal akış (sabit yükseklik/taşma kalktı); maç sahası masaüstünde
+  1280×850'de kaydırmasız (başlık gizli, solda sinerji + sağda log yan sütunları, ortada saha, altta yatay el şeridi; ≥1440'ta ortalı); mobilde rakip beşli ilk ekranda.
+  Bağ çizgileri sunucu `pair_fit`'inden (≤3 ikili, "Fit NN"), sinerji paneline "Best pairs" listesi, yorgunluk pill'i aktif çeyrekte `fatigue_now`'dan
+  (lineup fazında "sonraki çeyrek" uyarısı `fatigue`'den). AI destesi insanın oyuncularını seçmez; `/duel/strength` yanıtına `pair_fit`.
 - **Değişti — yorgunluk birikimsiz:** üst üste 2.+ çeyrek oynayan kart −%10 (plan metni; önce Q4'te ×0.73'e birikiyordu ve
   yıldız/Efsane destelerini aşırı cezalandırıyordu). Ölçüm (4000 maç): yaslanma 0.48/0.52/0.50/0.57, sınıf-ağır
   0.35/0.50/0.41/0.54, Efsane vs uyumlu Rotasyon 0.20 → 0.36. Tarihsel rozetlerle birlikte tarihsel sezonlarda Efsane 0.02 → 0.17–0.29.
@@ -86,3 +90,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   1280×850'de kaydırmasız (başlık gizli, solda sinerji + sağda log yan sütunları, ortada saha, altta yatay el şeridi; ≥1440'ta ortalı); mobilde rakip beşli ilk ekranda.
   Bağ çizgileri sunucu `pair_fit`'inden (≤3 ikili, "Fit NN"), sinerji paneline "Best pairs" listesi, yorgunluk pill'i aktif çeyrekte `fatigue_now`'dan
   (lineup fazında "sonraki çeyrek" uyarısı `fatigue`'den). AI destesi insanın oyuncularını seçmez; `/duel/strength` yanıtına `pair_fit`.
+- **Düello online 1v1 özel oda (D2, İŞ-06):** `src/arcade/duel_room.py` `CardDuelDriver` (oda oyunu `card-duel`, tam 2 oyuncu): lobide her oyuncu destesini gönderir
+  (`{"t":"action","v":{"type":"deck","cards":[12 id]}}`, sunucuda card_by_id + validate_deck; desteler maç boyunca rakipten gizli), host başlatır
+  (`match.new_match`, tohum sunucuda, taraf = katılım sırası). Hamleler `match.act`; her bekleyen hamle için 30 sn sayaç → süre dolunca orta AI o hamleyi oynar;
+  60 sn içinde dönmeyen (ya da ayrılan) oyuncunun tarafı kalıcı AI'ya geçer (`ai_controlled`). dump/load ile sunucu yeniden başlatmasına dayanıklı. Biten oda girişli
+  oyuncular için `arcade_runs` (game=`duel`, mode=`room`, tohum + hamle kaydı + iki destenin kart anlık görüntüsü; replay ile doğrulanır). `rooms.Driver`a lobi kancaları
+  (`lobby_action`, `can_start`, `lobby_view`; varsayılan davranış aynı). Ön yüz: Card Duel'de "Play a friend" sekmesi (davet bağlantısı doğrudan açar), lobide deste seçici
+  (kayıtlı deste / hazır deste / deste kurucu) + "deck ready" göstergesi, maç ekranı aynı MatchBoard (üstte hamle sayacı + "Opponent is AI-controlled" rozeti).
+  Düzeltildi: bağ "Fit NN" etiketleri artık üst üste binmez (`labelPlacements`). Testler: `tests/test_bigg_duel_room.py` (15), `frontend/tests/duel-*.test.mjs`.

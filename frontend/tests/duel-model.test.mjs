@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   toCardProps, salaryBar, canAdd, deckProblems, classMix, filterCards, parseSavedDeck, logLine, nameMap, fatigueLabel,
-  selectReducer, initialSelect, canSubmit, fatigueFor, pairsFor, openAttackers, openDefenders, isLocked, stageOf, resultOf, lastQuarter,
+  selectReducer, initialSelect, canSubmit, fatigueFor, pairsFor, labelPlacements, deckMessage, moveMessage, onlineBanner, openAttackers, openDefenders, isLocked, stageOf, resultOf, lastQuarter,
 } from "../src/game/duel/duelModel.js";
 
 const card = (i, o = {}) => ({ id: `${i}:2025-26`, player_id: i, name: `P${i}`, season: "2025-26", team: "XXX", position: "PG", primary_arch: "Hub",
@@ -113,4 +113,24 @@ test("fatigue: lineup phase warns about next quarter, later phases use the live 
   assert.deepEqual(pairsFor({ ...v, phase: "matchup" }, null), v.pair_fit);
   assert.equal(pairsFor(v, null).length, 0);
   assert.equal(pairsFor({ phase: "matchup", pair_fit: [1, 2, 3, 4, 5].map((i) => ({ a: `${i}`, b: "z", affinity: 0.5 })) }).length, 3);
+});
+
+test("pair labels never overlap, even when all pairs share the same midpoint", () => {
+  const pos = { a: { x: 100, y: 50 }, b: { x: 500, y: 50 }, c: { x: 200, y: 50 }, d: { x: 400, y: 50 }, e: { x: 250, y: 50 }, f: { x: 350, y: 50 } };
+  const pairs = [{ a: "a", b: "b", affinity: 0.8 }, { a: "c", b: "d", affinity: 0.8 }, { a: "e", b: "f", affinity: 0.8 }];   // hepsinin orta noktası x=300
+  const out = labelPlacements(pairs, pos);
+  assert.equal(out.length, 3);
+  for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+    const dx = Math.abs(out[i].x - out[j].x), dy = Math.abs(out[i].y - out[j].y);
+    assert.ok(dx >= 56 || dy >= 15, `labels ${i}/${j} overlap (${dx.toFixed(0)}, ${dy.toFixed(0)})`);
+  }
+  assert.deepEqual(labelPlacements([{ a: "a", b: "zzz", affinity: 0.5 }], pos), []);           // ölçülmemiş kart atlanır
+});
+
+test("room messages and online banner", () => {
+  assert.deepEqual(deckMessage(["a:1", "b:1"]), { t: "action", v: { type: "deck", cards: ["a:1", "b:1"] } });
+  assert.deepEqual(moveMessage({ type: "assign", defender: "x", attacker: "y" }), { t: "action", v: { type: "assign", defender: "x", attacker: "y" } });
+  const v = { phase: "lineup", room: { my_deadline: true, opp_ai: true, you_ai: false, opponent: { name: "Deniz", connected: false } } };
+  assert.deepEqual(onlineBanner(v, 12400), { secs: 13, mine: true, oppAi: true, youAi: false, oppName: "Deniz", oppOnline: false });
+  assert.equal(onlineBanner({ phase: "done", room: {} }, 5000).secs, null); assert.equal(onlineBanner({ phase: "lineup" }, null).secs, null);
 });

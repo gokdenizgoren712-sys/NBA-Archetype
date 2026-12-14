@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { SEO } from "../../hooks/useSEO";
 import { useLang } from "../../contexts/LanguageContext";
 import { arcadeReq } from "../../lib/arcade";
+import { codeFromSearch } from "../../lib/rooms";
+import RoomLobby from "./RoomLobby";
+import { DeckPicker, OnlineMatch } from "../../game/duel/OnlineDuel";
 import DeckBuilder from "../../game/duel/DeckBuilder";
 import MatchBoard from "../../game/duel/MatchBoard";
 import { DECK_SIZE, canAdd, parseSavedDeck } from "../../game/duel/duelModel";
@@ -18,6 +21,10 @@ const msg = (e, fb) => (e?.message && !/^Request failed/.test(e.message) ? e.mes
 export default function CardDuel() {
   const { t } = useLang();
   const [stage, setStage] = useState("build");
+  // davet bağlantısı (?room=KOD) doğrudan "Play a friend" sekmesini açar
+  const [mode, setMode] = useState(() => (codeFromSearch(globalThis.location?.search) ? "friend" : "ai"));
+  const [editing, setEditing] = useState(false);           // friend: deste kurucuya git (oda arkada kalır, ?room= adreste)
+  const [roomChoice, setRoomChoice] = useState("mine");
   const [seasons, setSeasons] = useState([]); const [season, setSeason] = useState("");
   const [cap, setCap] = useState(0);
   const [pool, setPool] = useState([]); const [poolSeason, setPoolSeason] = useState("");
@@ -94,22 +101,42 @@ export default function CardDuel() {
 
   const previewStrength = useCallback((ids) => arcadeReq("POST", "/duel/strength", { body: { card_ids: ids } }), []);
 
+  const tabs = (
+    <div className="ax-tabs" role="group" aria-label={t("duel_mode")}>
+      <button type="button" aria-pressed={mode === "ai"} onClick={() => { setMode("ai"); setEditing(false); }}>{t("duel_tab_ai")}</button>
+      <button type="button" aria-pressed={mode === "friend"} onClick={() => setMode("friend")}>{t("duel_tab_friend")}</button>
+    </div>
+  );
+  const friend = mode === "friend";
+  const builder = (
+    <DeckBuilder seasons={seasons} season={season} onSeason={setSeason} pool={pool} loading={loading} deck={deck} onAdd={add} onRemove={remove}
+      onClear={() => { setDeck([]); setErr(""); }} cap={cap} minSalary={minSalary} presets={presets} onPreset={loadPreset} level={level} onLevel={setLevel}
+      strength={strength} onStart={friend ? () => { setEditing(false); setRoomChoice("mine"); } : start} starting={!friend && busy} error={err}
+      startLabel={friend ? t("duel_use_deck") : undefined} hideLevel={friend} />
+  );
   return (
-    <div className={`ax duel${stage === "play" ? " duel-play" : ""}`}>
-      <SEO title="Card Duel — NBA card battle" description="Build a 12-card deck under the salary cap and play a four-quarter tactical duel against an AI coach. Every card value comes from real player data." path={PATH} />
+    <div className={`ax duel${stage === "play" && !friend ? " duel-play" : ""}`}>
+      <SEO title="Card Duel — NBA card battle" description="Build a 12-card deck under the salary cap and play a four-quarter tactical duel against an AI coach or a friend. Every card value comes from real player data." path={PATH} />
       <div className="ax-head">
         <div>
           <p className="ax-eyebrow">{t("duel_eyebrow")}</p>
           <h1>{t("duel_title")}</h1>
-          <p className="ax-sub">{stage === "build" ? t("duel_sub_build") : t("duel_sub_play")}</p>
+          <p className="ax-sub">{friend ? t("duel_sub_friend") : stage === "build" ? t("duel_sub_build") : t("duel_sub_play")}</p>
         </div>
+        {stage === "build" && tabs}
       </div>
-      {stage === "build"
-        ? <DeckBuilder seasons={seasons} season={season} onSeason={setSeason} pool={pool} loading={loading} deck={deck} onAdd={add} onRemove={remove}
-            onClear={() => { setDeck([]); setErr(""); }} cap={cap} minSalary={minSalary} presets={presets} onPreset={loadPreset} level={level} onLevel={setLevel}
-            strength={strength} onStart={start} starting={busy} error={err} />
-        : match && <MatchBoard view={match.view} opponent={match.opponent} onMove={move} onStrength={previewStrength} busy={busy} error={err}
-            onAgain={start} onEdit={() => { setStage("build"); setMatch(null); setErr(""); }} />}
+      {friend
+        ? (editing ? builder : (
+          <RoomLobby game="card-duel" title={t("duel_title")} path={PATH} hideReady
+            startReady={(room) => Object.values(room.game_view?.deck_ready || {}).filter(Boolean).length >= 2}
+            lobbyExtra={({ room, send }) => <DeckPicker room={room} send={send} deck={deck} presets={presets} choice={roomChoice} onChoice={setRoomChoice} cap={cap}
+              onEdit={() => setEditing(true)} />}>
+            {({ room, send, msLeft }) => <OnlineMatch room={room} send={send} msLeft={msLeft} path={PATH} />}
+          </RoomLobby>))
+        : stage === "build"
+          ? builder
+          : match && <MatchBoard view={match.view} opponent={match.opponent} onMove={move} onStrength={previewStrength} busy={busy} error={err}
+              onAgain={start} onEdit={() => { setStage("build"); setMatch(null); setErr(""); }} />}
     </div>
   );
 }

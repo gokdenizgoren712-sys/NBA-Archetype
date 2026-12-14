@@ -39,7 +39,7 @@ STALE_SECONDS = 15.0         # kalp atışı (ping) atan istemci bu kadar sessiz
 RESTORE_GRACE = 240          # yeniden başlatma sonrası: istemcilerin dönmesi için boşta-temizlik payı (sn)
 RESTORE_MIN_LEFT = 20.0      # geri yüklenen oyunda süreli turun en az kalan süresi (kesinti oyuncuya yazılmasın)
 RESTORE_MAX_AGE = 30 * 60    # bundan eski kayıt geri yüklenmez (sn, duvar saati)
-ROOM_GAMES = ("chemistry-draft", "hl-race", "daily-duel", "deal-showdown")
+ROOM_GAMES = ("chemistry-draft", "hl-race", "daily-duel", "deal-showdown", "card-duel")
 
 
 def _np_scalar(o):
@@ -153,6 +153,17 @@ class Driver:
 
     def on_leave(self, room: Room, player: Player, now: float) -> None:
         pass
+
+    # Lobi kancaları (isteğe bağlı; varsayılan davranış eskisiyle aynı): lobide oyuncu verisi (ör. deste) gönderme,
+    # başlamadan önce kadro/veri doğrulaması, lobide oyuncuya özel görünüm.
+    def lobby_action(self, room: Room, player: Player, msg: dict, now: float) -> None:
+        raise RoomError("No game in progress", "not_playing")
+
+    def can_start(self, room: Room) -> None:                  # başlatmayı reddetmek için RoomError fırlat
+        return None
+
+    def lobby_view(self, room: Room, player: Player) -> dict:
+        return {}
 
     # Kalıcılık: sunucu yeniden başlayınca oda geri gelsin. Varsayılan `room.data` olduğu gibi (enc/dec ile) saklanır;
     # mutlak saat değeri tutan ya da yeniden üretilebilen büyük/serileştirilemeyen alanı olan sürücü ezer.
@@ -323,9 +334,13 @@ class Manager:
         elif t == "leave":
             self.leave(room, player)
         elif t == "action":
+            driver = self.drivers.get(room.game)
+            if room.state == "lobby" and driver:
+                driver.lobby_action(room, player, msg, now)      # lobi eylemi (varsayılan: reddet)
+                room.rev += 1
+                return
             if room.state not in ("playing", "round_reveal"):
                 raise RoomError("No game in progress", "not_playing")
-            driver = self.drivers.get(room.game)
             if not driver:
                 raise RoomError("This game is not available yet", "not_available")
             before = (room.state, room.round_no)
@@ -349,6 +364,7 @@ class Manager:
             raise RoomError(f"Need at least {max(MIN_PLAYERS, driver.min_players)} players", "not_enough_players")
         if any(not p.ready for p in live if p.token != room.host_token):
             raise RoomError("Everyone has to be ready", "not_ready")
+        driver.can_start(room)                    # sürücü reddedebilir (ör. eksik deste); durum henüz değişmedi
         room.players = live                       # bağlantısızlar lobiden düşer (oyun başlarken sabit kadro)
         room.state, room.round_no, room.deadline = "playing", 1, None
         driver.start(room, now)
@@ -423,7 +439,7 @@ class Manager:
             "available": driver is not None,
             "players": [{"pid": p.pid, "name": p.name, "ready": p.ready or p.token == room.host_token,
                          "connected": p.connected, "host": p.token == room.host_token, "score": p.score} for p in room.players],
-            "game_view": driver.view(room, player) if driver and room.state != "lobby" else {},
+            "game_view": (driver.view(room, player) if room.state != "lobby" else driver.lobby_view(room, player)) if driver else {},
         }
 
     def snapshot(self, room: Room) -> dict:

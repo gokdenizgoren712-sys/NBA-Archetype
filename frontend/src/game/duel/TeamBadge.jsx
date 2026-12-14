@@ -1,6 +1,6 @@
 // Uydurma takım rozeti (SVG): shape + monogram + 2 renk + şerit. Gerçek logo yok (teams.py kimliği).
 export default function TeamBadge({ team, size = 40 }) {
-  if (!team) return null;
+  if (!team || !team.colors) return null;   // online rakipte uydurma takım kimliği yok (yalnız ad)
   const [c1, c2] = team.colors || ["#555", "#ddd"];
   const { shape, monogram, stripe } = team.badge || {};
   const path = shape === "circle" ? null

@@ -26,6 +26,7 @@ from src.arcade import rooms as rm  # noqa: E402
 from src.arcade.draft import ChemistryDraft  # noqa: E402
 from src.arcade.deal_showdown import DealShowdown  # noqa: E402
 from src.arcade.dp_duel import DPDuel  # noqa: E402
+from src.arcade.duel_room import CardDuelDriver  # noqa: E402
 from src.arcade.hl_race import HLRace  # noqa: E402
 
 from .auth import get_optional_user  # noqa: E402
@@ -61,6 +62,15 @@ def _deal_source():
 
 rm.DRIVERS["daily-duel"] = DPDuel(_dp_source)
 rm.DRIVERS["deal-showdown"] = DealShowdown(_deal_source)
+
+
+def _card_lookup(card_id: str):
+    """Kart Düellosu odası: deste kart id'leri sunucuda çözülür (serbest havuz). Testlerde monkeypatch edilir."""
+    from src.arcade import cards as _cards
+    return _cards.card_by_id(card_id)
+
+
+rm.DRIVERS["card-duel"] = CardDuelDriver(_card_lookup)
 MANAGER = rm.Manager()
 CONNS: dict[str, dict[str, WebSocket]] = {}          # oda kodu -> {token: ws}
 MAX_FRAME = 4000
@@ -99,6 +109,32 @@ def _persist(room: rm.Room) -> None:
     except Exception:
         pass       # özet yazılamasa da oyun sürer
     _save_state(room)
+    if room.game == "card-duel" and room.state == "finished":
+        _record_duel(room)
+
+
+def _record_duel(room: rm.Room) -> None:
+    """Biten Kart Düellosu odası: girişli oyuncular için arcade_runs (game='duel', mode='room'), tek seferlik.
+    detail_json replay ile doğrulanabilir: tohum + hamle kaydı + iki destenin KART ANLIK GÖRÜNTÜSÜ + kazanan."""
+    d = room.data
+    if not d or d.get("saved") or "match" not in d:
+        return
+    st = d["match"]
+    d["saved"] = True            # önce işaretle: yazma başarısız olsa bile tekrar tekrar denenmez
+    try:
+        from src.arcade.common import day_key
+        decks = [list(st["sides"][i]["deck"].values()) for i in (0, 1)]
+        with get_conn() as c:
+            for i, p in enumerate(room.players):
+                if p.user_id is None:
+                    continue
+                detail = {"seed": st["seed"], "moves": st["moves"], "deck_cards": decks[i], "opp_deck_cards": decks[1 - i],
+                          "deck": [x["id"] for x in decks[i]], "opp_deck": [x["id"] for x in decks[1 - i]], "side": i,
+                          "winner": st["winner"], "room": room.code, "ai_controlled": d["ai"][i]}
+                c.execute("INSERT INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
+                          (p.user_id, "duel", day_key(), "room", st["score"][i] - st["score"][1 - i], json.dumps(detail)))
+    except Exception:
+        pass
 
 
 def _save_state(room: rm.Room) -> None:
