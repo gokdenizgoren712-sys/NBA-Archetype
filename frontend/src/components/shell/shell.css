@@ -260,3 +260,13 @@
   .pa-signin { min-height: var(--touch); border-radius: var(--radius); }
 }
 .pa-signin { border: 1px solid var(--panel-border); border-radius: var(--radius); }
+
+/* Dil düğmesi (EN · TR) — .pa-sport segmentinin üst çubuk / mobil menü varyantı */
+.pa-lang { margin: 0; grid-template-columns: 1fr 1fr; }
+.pa-lang .pa-sport-btn { height: 28px; min-width: 38px; font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+.pa-bar-end { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.pa-bar .pa-bar-end .pa-lang { display: none; }
+@media (min-width: 768px) { .pa-bar .pa-bar-end .pa-lang { display: grid; } }
+.pa-bar.home .pa-bar-end .pa-lang { display: grid; }
+.pa-drawer .pa-lang { margin: 10px 0 18px; }
+.pa-drawer .pa-lang .pa-sport-btn { height: 40px; font-size: 13px; }
