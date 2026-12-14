@@ -551,8 +551,9 @@ def _set_roster(U, st, order) -> None:
     if st["phase"] != "roster":
         raise FranchiseError("Not the roster phase", "bad_phase")
     owned = st["teams"][0]["roster"]
-    if (not isinstance(order, list) or len(order) != ROSTER or len(set(order)) != ROSTER or any(i not in owned for i in order)):
-        raise FranchiseError(f"Pick exactly {ROSTER} of your players (first {STARTERS} start)", "bad_roster")
+    # 5–8 kart: en az bir beşli. Yaşlanmayla maaşlar artınca 8 kart tavana sığmayabilir; oyuncu daha az kartla devam edebilsin (kilitlenme yok).
+    if (not isinstance(order, list) or not STARTERS <= len(order) <= ROSTER or len(set(order)) != len(order) or any(i not in owned for i in order)):
+        raise FranchiseError(f"Keep {STARTERS}–{ROSTER} of your players (first {STARTERS} start)", "bad_roster")
     cards = _cards(U, st, order)
     if _salary(cards) > FRANCHISE_CAP:
         raise FranchiseError(f"Over the salary cap (${_salary(cards)} / ${FRANCHISE_CAP})", "over_cap")

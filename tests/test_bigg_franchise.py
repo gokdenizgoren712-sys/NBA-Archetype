@@ -135,7 +135,7 @@ def test_kadro_kurallari_tavan_ve_8_kart(U):
     owned = st["teams"][0]["roster"]
     assert len(owned) == F.ROSTER + 1 and st["phase"] == "roster"
     bad = lambda order: pytest.raises(F.FranchiseError) if False else None
-    for order in (owned, owned[:7], owned[:7] + [owned[0]], owned[:7] + ["zzz"]):                # 9, 7, tekrar, sahip olunmayan
+    for order in (owned, owned[:4], owned[:7] + [owned[0]], owned[:7] + ["zzz"]):                # 9, 4, tekrar, sahip olunmayan
         with pytest.raises(F.FranchiseError) as e: F.act(U, st, {"type": "set_roster", "order": order})
         assert e.value.code == "bad_roster"
     rich = sorted(F._cards(U, st, owned), key=lambda c: -c["salary"])
@@ -147,6 +147,11 @@ def test_kadro_kurallari_tavan_ve_8_kart(U):
     st["teams"][0]["roster"] = owned
     F.act(U, st, {"type": "set_roster", "order": owned[1:]})                                    # 1 kartı bırak, 8 kaldı
     assert st["phase"] == "regular" and st["teams"][0]["roster"] == owned[1:]
+    st2 = F.new_run(U, "s2b")                                                                    # tavan baskısında 5 kartlık kadro da geçerli (kilitlenme yok)
+    F.act(U, st2, {"type": "draft_pick", "id": st2["draft"]["ids"][0]})
+    five = sorted(st2["teams"][0]["roster"], key=lambda i: F._card(U, st2, i)["salary"])[:F.STARTERS]
+    F.act(U, st2, {"type": "set_roster", "order": five})
+    assert st2["phase"] == "regular" and len(st2["teams"][0]["roster"]) == F.STARTERS
 
 
 # ── yaşlanma ────────────────────────────────────────────────────────────────────
