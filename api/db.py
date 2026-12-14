@@ -136,6 +136,21 @@ def init_db():
         CREATE UNIQUE INDEX IF NOT EXISTS ux_arcade_daily ON arcade_runs(user_id, game, day) WHERE mode = 'daily';
         CREATE INDEX IF NOT EXISTS ix_arcade_board ON arcade_runs(game, mode, day, score DESC);
 
+        -- Franchise Roguelike koşuları (src/arcade/franchise.py + api/arcade.py /franchise/*): durum düz JSON, sunucu-otoriter.
+        -- Girişsiz de oynanır: koşu id'si + gizli token (yalnız SHA-256 özeti saklanır). Tohum bitene dek istemciye gitmez.
+        CREATE TABLE IF NOT EXISTS franchise_runs (
+            id          TEXT PRIMARY KEY,
+            user_id     INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            token_hash  TEXT NOT NULL,
+            seed        TEXT NOT NULL,
+            state_json  TEXT NOT NULL,
+            created     TEXT DEFAULT (datetime('now')),
+            updated     TEXT DEFAULT (datetime('now')),
+            finished    INTEGER NOT NULL DEFAULT 0,
+            score       REAL NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS ix_franchise_user ON franchise_runs(user_id, finished);
+
         -- Çok oyunculu oda özetleri (api/arcade_rooms.py): canlı durum bellekte, burası yalnız denetim/anlık görüntü.
         -- Token ve gizli oyun verisi BURAYA YAZILMAZ. Sunucu açılışında bitmemiş odalar 'abandoned' olur.
         CREATE TABLE IF NOT EXISTS arcade_rooms (
