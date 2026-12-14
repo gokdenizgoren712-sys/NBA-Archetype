@@ -314,6 +314,7 @@ def health() -> dict:
             if (v["verified"] + v["mismatch"]) else None) for t, v in ver.items()}
     out["verification"] = ver
     out["source_missing"] = store.source_missing_count()      # kaynağın eksik döndürdüğü maçlar (mismatch_pct dışı)
+    out["source_missing_kinds"] = store.source_missing_kinds()   # team: takım verisi eksik · out: OUT zamanı hatalı
     if out["mismatch"]:
         out["mismatch_rules"] = store.mismatch_rule_counts()      # {tbl: {PTS: maç, FGA: maç, REB: maç, not5…}}
         out["mismatch_samples"] = store.mismatch_samples(limit=6)

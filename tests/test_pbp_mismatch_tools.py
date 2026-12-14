@@ -635,3 +635,29 @@ def test_startup_gorevi_hata_verirse_sync_healthte_gorunur(boot, monkeypatch):
     monkeypatch.setattr(job, "startup_tasks", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
     job.run_once(client=F.FakeClient(), cfg=cfg(limit=1))
     assert "boom" in job.health()["startup_error"]["error"]
+
+
+def test_rotation_out_zamani_hatali_takim_kaynak_out_sinifi():
+    """Canlı 0022300324 deseni: bazı oyuncuların OUT'u maç sonuna (48 dk) uzar → 6-7 kişi + dakika kutudan fazla."""
+    ok_team = [(2, p, 0.0, 28800.0) for p in range(11, 16)]                        # takım 2 sağlam (48 dk × 5)
+    team1 = [(1, p, 0.0, 14400.0) for p in range(1, 6)] + [(1, p, 14400.0, 28800.0) for p in range(6, 11)]
+    team1 = [(t, p, i, 28800.0 if p in (1, 2) else o) for t, p, i, o in team1]      # 1 ve 2 numaralı oyuncuların OUT'u yanlış
+    rot = _rot(team1 + ok_team)
+    box = _box([(1, p, 24.0) for p in range(1, 11)] + [(2, p, 48.0) for p in range(11, 16)])
+    chk = va.check_rotation(rot, box)
+    assert chk.source_missing and va.status_of(chk) == "empty" and chk.problems == ["source_missing_out:1"]
+
+
+def test_rotation_takimin_dakikasi_kutunun_yuzde_60indan_azsa_eksik_iki_takim_da_olabilir():
+    rot = _rot([(1, 1, 0.0, 6000.0), (1, 2, 0.0, 3000.0), (2, 11, 0.0, 6000.0)])   # her takımda 1-2 oyuncu
+    box = _box([(1, p, 30.0) for p in range(1, 6)] + [(2, p, 30.0) for p in range(11, 16)])
+    chk = va.check_rotation(rot, box)
+    assert chk.source_missing and chk.problems == ["source_missing:1,2"] and va.status_of(chk) == "empty"
+
+
+def test_source_missing_kinds_ayri_sayar(tmp_path):
+    store = st.Store(str(tmp_path))
+    store.mark_many(NEWEST, "rotation", [{"game_id": "a", "status": "empty", "note": "source_missing:2"},
+                                         {"game_id": "b", "status": "empty", "note": "source_missing_out:1"},
+                                         {"game_id": "c", "status": "empty", "note": "no rows"}])
+    assert store.source_missing_kinds() == {"team": 1, "out": 1}
