@@ -14,6 +14,13 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.17", date: "December 2026",
+    label: "Türkçe: explore and compare",
+    items: [
+      "Explore, Compare, Affinity, Lineups, Glossary, Methodology and the Leaderboard are now available in Turkish",
+    ],
+  },
+  {
     version: "v2.7.15", date: "December 2026",
     label: "Türkçe: players",
     items: [

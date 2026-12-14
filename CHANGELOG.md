@@ -9,6 +9,11 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.17 — 2026-12-14
+
+### Eklendi (frontend)
+- Türkçe arayüz Faz 3b: Explore, Compare, Affinity, Lineups (+RoleImpactChart), Fundamentals/Glossary/About, Methodology, Leaderboard iki dilde; 6 NBA dönemi için Türkçe etiket ve özet. About'taki sürüm geçmişi İngilizce kalır.
+
 ## v2.7.16 — 2026-12-14
 
 ### Düzeltildi (basketball)
