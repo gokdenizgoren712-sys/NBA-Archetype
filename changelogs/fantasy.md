@@ -12,6 +12,13 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi — i18n (Faz 4 backend): asistan ve Yahoo `lang`
+- **`POST /api/fantasy-assistant/chat`** opsiyonel `lang` ("en" | "tr", varsayılan "en"; büyük/küçük harf ve ilk 2 harf, bilinmeyen/boş → en). `llm.chat_system(lang)`: sistem isteminde "plain English" yerine TR için
+  "Answer in Turkish (natural, casual 'sen' tone; keep player names, stat abbreviations and archetype names in English)". Dil farklıysa sistem bloğu farklı → önbellek öneki ayrı (bağlam bloğu aynı). Boş-yanıt yedek
+  mesajı da dile göre ("Bir cevap oluşturamadım — soruyu biraz farklı sorabilir misin?"). Araç açıklamaları/model girdileri İngilizce kalır.
+- **`GET /api/fantasy/yahoo/connect?lang=`**: Yahoo authorize `language` = `en-us` | `tr-tr` (bilinmeyen → `en-us`).
+- Testler +4 (TR talimatı + ayrı önbellek öneki, bilinmeyen dil → EN, yerelleştirilmiş yedek mesaj, authorize dili). Ağ/LLM çağrısı yok. `pages/fantasy/*` UI metinlerine dokunulmadı (frontend dalı çeviriyor).
+
 ## v2.7.8 — 2026-12-13 (main'e çıktı)
 
 ### Düzeltildi — Yahoo 403 kök nedeni: Fantasy API erişimi ayrı onay ister + guid yedeği
