@@ -136,6 +136,31 @@ def init_db():
         CREATE UNIQUE INDEX IF NOT EXISTS ux_arcade_daily ON arcade_runs(user_id, game, day) WHERE mode = 'daily';
         CREATE INDEX IF NOT EXISTS ix_arcade_board ON arcade_runs(game, mode, day, score DESC);
 
+        -- Cap Space (günlük bütçe-beşli): gün tahtası + aralığı bir kez hesaplanıp saklanır (hesap 3–40 sn; yeniden başlatmada kaybolmasın).
+        -- capspace_entries: günde TEK gönderim — girişlide kullanıcı, misafirde imzalı çerez kimliği. Girişliler ayrıca arcade_runs'a yazılır.
+        CREATE TABLE IF NOT EXISTS capspace_days (
+            day        TEXT PRIMARY KEY,
+            season     TEXT NOT NULL,
+            board_json TEXT NOT NULL,
+            lo         REAL NOT NULL,
+            hi         REAL NOT NULL,
+            created_at TEXT DEFAULT (datetime('now'))
+        );
+        CREATE TABLE IF NOT EXISTS capspace_entries (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            day        TEXT NOT NULL,
+            user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
+            guest_id   TEXT,
+            ip_hash    TEXT,
+            ids_json   TEXT NOT NULL,
+            score      INTEGER NOT NULL,
+            detail_json TEXT,
+            created_at TEXT DEFAULT (datetime('now'))
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_capspace_user ON capspace_entries(user_id, day) WHERE user_id IS NOT NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_capspace_guest ON capspace_entries(guest_id, day) WHERE guest_id IS NOT NULL;
+        CREATE INDEX IF NOT EXISTS ix_capspace_ip ON capspace_entries(ip_hash, day);
+
         -- Çok oyunculu oda özetleri (api/arcade_rooms.py): canlı durum bellekte, burası yalnız denetim/anlık görüntü.
         -- Token ve gizli oyun verisi BURAYA YAZILMAZ. Sunucu açılışında bitmemiş odalar 'abandoned' olur.
         CREATE TABLE IF NOT EXISTS arcade_rooms (

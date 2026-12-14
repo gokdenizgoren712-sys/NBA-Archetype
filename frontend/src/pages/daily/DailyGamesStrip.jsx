@@ -8,6 +8,7 @@ const DAILY_GAMES = [
   { to: "/basketball/game/daily-player", title: "Daily Player", desc: "One hidden player a day. Eight guesses, seven clues per guess.", tag: "Daily · Practice" },
   { to: "/basketball/game/predictions", title: "Predictions", desc: "MVP ladder, All-Star and All-NBA teams, award races — our model's picks, updated daily.", tag: "Updated daily" },
   { to: "/basketball/game/deal", title: "Deal or Dunk", desc: "26 hidden player-seasons. Keep your box or take the banker's offer.", tag: "Daily · Practice" },
+  { to: "/basketball/game/cap-space", title: "Cap Space", desc: "25 cards, five salary tiers, one budget. Pick any five and take on the house team.", tag: "Daily" },
 ];
 
 export default function DailyGamesStrip() {
