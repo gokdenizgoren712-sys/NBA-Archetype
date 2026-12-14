@@ -10,7 +10,7 @@ Son güncelleme: 2026-12-12.
 ## DURAKLATILDI (2.) — 2026-12-14 14:38 (Gökdeniz kararı; devam emri dispatcher üzerinden)
 
 - Bitti: G0 (kart, motor+AI, denge testi yeşil), D1 Düello single, D2 online 1v1 oda, R1 Franchise 5 sezon (backend + ön yüz + düzeltmeler).
-- Yarım: İŞ-09 D3a (dereceli Elo + turnuva) — işçi `big-games-dev`'de WIP commit'ledi; big-games'e ALINMADI.
+- Yarım: İŞ-09 D3a — big-games-dev 67e60cd: yalnız altyapı (src/arcade/duel_run.py ortak koşucu + izleyici public_view, duel_room taşındı, online rakip rozeti); Elo/kuyruk/cup sürücüsü/ön yüz YOK; big-games.e ALINMADI.
 - Kalan kuyruk: İŞ-09 bitir → İŞ-10 D3b (günlük meydan okuma + Tarih modu: şampiyonlar nba_hist_playoffs son maçından türetilir)
   → R2 (joker kartlar, pazar, takas, karar anları) → R3 (10 sezon, meta ağaç, günlük koşu; roguelike zorluk kalibrasyonu)
   → R4 (Ortak Draft Ligi, Aynı Tohum) → QA.
