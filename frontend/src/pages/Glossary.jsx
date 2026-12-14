@@ -28,10 +28,13 @@ const MODIFIER_HEX = {
 };
 const colorOf = (c) => (c.type === "Core" ? CORE_HEX[c.name] : MODIFIER_HEX[c.name]) || "#9ca3af";
 
+const thLabel = (th, t) => { const m = /^Top (\d+)%$/.exec(th || ""); return m ? t("gl.top", { pct: m[1] }) : th; };
+
 function GlossCard({ comp, lang, onTop }) {
+  const { t } = useLang();
   const isCore = comp.type === "Core";
   const c = colorOf(comp);
-  const blurb = isCore ? (lang === "tr" && comp.desc_tr ? comp.desc_tr : ARCHETYPE_BLURB[comp.name] || comp.desc)
+  const blurb = isCore ? (t(`arch.blurb.${comp.name}`) || ARCHETYPE_BLURB[comp.name] || comp.desc)
     : (lang === "tr" && comp.desc_tr ? comp.desc_tr : comp.desc);
   const metrics = [...(comp.metrics || [])].sort((a, b) => b.w - a.w).slice(0, 4);
   return (
@@ -39,14 +42,14 @@ function GlossCard({ comp, lang, onTop }) {
       onClick={isCore ? onTop : undefined} role={isCore ? "link" : undefined} tabIndex={isCore ? 0 : undefined}
       onKeyDown={isCore ? (e) => e.key === "Enter" && onTop() : undefined}>
       <i className="glow" />
-      <div className="top"><span>{comp.type}</span><b>{comp.threshold}</b></div>
+      <div className="top"><span>{t(`gl.type.${comp.type}`)}</span><b>{thLabel(comp.threshold, t)}</b></div>
       {isCore ? <img className="art" src={archetypeArt(comp.name)} alt="" loading="lazy" /> : (
         <div className="fg-metrics">
           {metrics.map(m => {
             const meta = METRIC_LABELS[m.key] || { label: m.key };
             return (
               <div key={m.key}>
-                <span>{lang === "tr" && meta.label_tr ? meta.label_tr : meta.label}{m.higher === false && <em> (lower)</em>}</span>
+                <span>{lang === "tr" && meta.label_tr ? meta.label_tr : meta.label}{m.higher === false && <em>{t("gl.lower")}</em>}</span>
                 <div className="tr"><i style={{ width: `${Math.round(m.w * 100)}%` }} /></div>
                 <b>{Math.round(m.w * 100)}%</b>
               </div>
@@ -54,15 +57,16 @@ function GlossCard({ comp, lang, onTop }) {
           })}
         </div>
       )}
-      <h3>{comp.name}</h3>
+      <h3 lang="en">{comp.name}</h3>
       <p>{blurb}</p>
-      {isCore && <span className="cta">Top players →</span>}
+      {isCore && <span className="cta">{t("gl.top_players")}</span>}
     </article>
   );
 }
 
 /* Mobil akordeon satırı (21b) */
 function AccRow({ comp, count, lang, open, onToggle }) {
+  const { t } = useLang();
   const c = colorOf(comp);
   const [ex, setEx] = useState(null);
   useEffect(() => {
@@ -73,15 +77,15 @@ function AccRow({ comp, count, lang, open, onToggle }) {
   return (
     <div className={`fg-acc-row${open ? " open" : ""}`} style={{ "--c": c }}>
       <button onClick={onToggle} aria-expanded={open}>
-        <i /><span>{comp.name}</span>
+        <i /><span lang="en">{comp.name}</span>
         {count != null && <em>{count}</em>}
         <PaIcon name="chevron" size={14} color="var(--text-faint)" />
       </button>
       {open && (
         <div className="body">
-          <p>{lang === "tr" && comp.desc_tr ? comp.desc_tr : comp.desc}</p>
-          {comp.type === "Core" && <span>Example: <b>{ex || "…"}</b></span>}
-          {comp.type !== "Core" && <span>{comp.threshold} of players</span>}
+          <p>{lang === "tr" ? (comp.type === "Core" ? t(`arch.blurb.${comp.name}`) : comp.desc_tr || comp.desc) : comp.desc}</p>
+          {comp.type === "Core" && <span>{t("gl.example")} <b lang="en">{ex || "…"}</b></span>}
+          {comp.type !== "Core" && <span>{t("gl.of_players", { threshold: thLabel(comp.threshold, t) })}</span>}
         </div>
       )}
     </div>
@@ -97,7 +101,8 @@ function seasonsInEra(gameEra) {
   return out;
 }
 
-function EraCard({ era, lang }) {
+function EraCard({ era }) {
+  const { t } = useLang();
   const [open, setOpen] = useState(false);
   const [lineup, setLineup] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -130,26 +135,26 @@ function EraCard({ era, lang }) {
   return (
     <div className={`fg-era${open ? " open" : ""}`} style={{ "--c": era.color }}>
       <button className="head" onClick={toggle} aria-expanded={open}>
-        <span className="badge">{era.short}</span>
+        <span className="badge" lang="en">{era.short}</span>
         <span className="txt">
-          <span className="t"><b>{era.label}</b><em>{era.years}</em></span>
-          <span className="m">{era.meta}</span>
+          <span className="t"><b>{t(`era.${era.short}.label`)}</b><em>{era.years.replace("present", t("era.until"))}</em></span>
+          <span className="m">{t(`era.${era.short}.meta`)}</span>
         </span>
         <PaIcon name="chevron" size={16} color="var(--text-muted)" />
       </button>
-      <p className="desc">{era.desc}</p>
+      <p className="desc">{t(`era.${era.short}.desc`)}</p>
       {open && (
         <div className="body">
           <div className="grp">
-            <span className="lbl">{lang === "tr" ? "Meta arketipler" : "Meta archetypes"}</span>
+            <span className="lbl">{t("gl.meta_archs")}</span>
             <div className="chips">
-              {era.top.map(t => <span key={t} className="up">{t}</span>)}
-              {era.low?.map(t => <span key={t} className="down">{t}</span>)}
+              {era.top.map(x => <span key={x} lang="en" className="up">{x}</span>)}
+              {era.low?.map(x => <span key={x} lang="en" className="down">{x}</span>)}
             </div>
           </div>
           {champions.length > 0 && (
             <div className="grp">
-              <span className="lbl">{lang === "tr" ? "Gerçek şampiyonlar" : "Real champions"}</span>
+              <span className="lbl">{t("gl.champions")}</span>
               <div className="chips">
                 {champions.map(c => (
                   <span key={c.team} className="champ"><PaIcon name="trophy" size={14} color="#FFB11B" />{c.team}<em>×{c.count}</em></span>
@@ -158,15 +163,13 @@ function EraCard({ era, lang }) {
             </div>
           )}
           <div className="grp">
-            <span className="lbl">{lang === "tr" ? "Era'yı tanımlayan oyuncular" : "Era-defining players"}</span>
+            <span className="lbl">{t("gl.defining")}</span>
             <p className="note">
-              {lang === "tr"
-                ? "Bu dönemin sezonları arasında en yüksek overall'a sahip 5 gerçek oyuncu, her biri kendi zirve sezonunda. Birlikte oynamadılar."
-                : "The five real players with the highest overall across this era's seasons, each at their own peak. They never played together."}
+              {t("gl.defining_note")}
             </p>
-            {loading ? <p className="note">Loading…</p> : lineup?.map(p => (
+            {loading ? <p className="note">{t("ui.loading_dots")}</p> : lineup?.map(p => (
               <div key={p.PLAYER_NAME} className="pl">
-                <span>{p.PLAYER_NAME}<em>{p.TEAM_ABBREVIATION} · <i style={{ color: CORE_HEX[p.primary_arch] }}>{p.primary_arch}</i> · {p._season}</em></span>
+                <span lang="en">{p.PLAYER_NAME}<em>{p.TEAM_ABBREVIATION} · <i style={{ color: CORE_HEX[p.primary_arch] }}>{p.primary_arch}</i> · {p._season}</em></span>
                 <b>{Math.round(p.overall_score * 100)}</b>
               </div>
             ))}
@@ -178,7 +181,7 @@ function EraCard({ era, lang }) {
 }
 
 export default function GlossaryContent() {
-  const { lang } = useLang();
+  const { t, lang } = useLang();
   const navigate = useNavigate();
   const [kind, setKind] = useState("core");
   const [openAcc, setOpenAcc] = useState(null);
@@ -190,27 +193,23 @@ export default function GlossaryContent() {
 
   const comps = kind === "core" ? CORE_COMPONENTS : kind === "modifier" ? MODIFIER_COMPONENTS : [];
   const tint = openAcc ? colorOf([...CORE_COMPONENTS, ...MODIFIER_COMPONENTS].find(c => c.name === openAcc) || {}) : "#FFB11B";
-  const KINDS = [["core", lang === "tr" ? "Temel" : "Core"], ["modifier", "Modifiers"], ["eras", lang === "tr" ? "NBA era'ları" : "NBA eras"]];
+  const KINDS = ["core", "modifier", "eras"];
 
   return (
-    <div className="fg-page">
+    <div className="fg-page" lang={lang}>
       <div className="fg-inner">
         <ExploreHeader title="Fundamentals" active="glossary" tabs={FUNDAMENTALS_TABS} aside={
-          <div className="fg-kinds" role="radiogroup" aria-label="Show">
-            {KINDS.map(([k, l]) => (
-              <button key={k} role="radio" aria-checked={kind === k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>{l}</button>
+          <div className="fg-kinds" role="radiogroup" aria-label={t("gl.show")}>
+            {KINDS.map((k) => (
+              <button key={k} role="radio" aria-checked={kind === k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>{t(`gl.kind.${k}`)}</button>
             ))}
           </div>
         } />
 
         {kind === "eras" ? (
           <div className="fg-eras">
-            {ERAS.map(era => <EraCard key={era.short} era={era} lang={lang} />)}
-            <p className="fg-note">
-              Era weights follow observable NBA trends: pace, three-point attempt rate, championship roster construction and rule changes.
-              The Spacer weight rises from ×0.45 (Magic/Bird) to ×1.35 (Small Ball), tracking the three-point rate's growth from about 3 to about 35 attempts per team per game.
-              The weights are deliberately coarse — directional, not a regression model.
-            </p>
+            {ERAS.map(era => <EraCard key={era.short} era={era} />)}
+            <p className="fg-note">{t("gl.era_note")}</p>
           </div>
         ) : (
           <>

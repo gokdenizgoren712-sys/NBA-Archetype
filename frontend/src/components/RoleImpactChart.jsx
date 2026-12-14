@@ -4,6 +4,10 @@
  */
 import { useState, useEffect } from "react";
 import { api } from "../api";
+import { useLang } from "../contexts/LanguageContext";
+
+// "12" → EN "12%", TR "%12"
+const fmtPctN = (n, lang) => (lang === "tr" ? `%${n}` : `${n}%`);
 
 const ROLE_SHORT = {
   "Primary Creation":     "PRI",
@@ -30,6 +34,7 @@ const corrHex = (v) => {
 };
 
 export default function RoleImpactChart() {
+  const { t, lang } = useLang();
   const [data, setData]     = useState(null);
   const [sort, setSort]     = useState("impact"); // "impact" | "coverage" | "avg"
   const [open, setOpen]     = useState(false);
@@ -62,8 +67,8 @@ export default function RoleImpactChart() {
         onMouseLeave={e => e.currentTarget.style.background = "transparent"}
       >
         <div className="flex items-center gap-3">
-          <span className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>Season Role Impact</span>
-          <span className="text-xs" style={{ color: "var(--text-muted)" }}>{data.season} · {data.n_qualified} players</span>
+          <span className="font-semibold text-sm" style={{ color: "var(--text-primary)" }}>{t("lu.ri.title")}</span>
+          <span className="text-xs" style={{ color: "var(--text-muted)" }}>{t("lu.ri.sub", { season: data.season, n: data.n_qualified })}</span>
           {/* Mini preview — top 3 rolls */}
           {!open && (
             <div className="flex gap-1.5 ml-2">
@@ -76,7 +81,7 @@ export default function RoleImpactChart() {
                   </span>
                 );
               })}
-              <span className="text-[10px] self-center" style={{ color: "var(--text-faint)" }}>→ wins</span>
+              <span className="text-[10px] self-center" style={{ color: "var(--text-faint)" }}>{t("lu.ri.wins")}</span>
             </div>
           )}
         </div>
@@ -87,25 +92,25 @@ export default function RoleImpactChart() {
         <div className="px-4 pb-4">
           {/* Insight text */}
           <div className="text-xs rounded-[8px] p-3 mb-4 leading-relaxed" style={{ color: "var(--text-muted)", background: "var(--bg-elevated)" }}>
-            <span className="font-medium" style={{ color: "#60a5fa" }}>This season's winning formula: </span>
-            {data.by_impact[0]} (r={roles.find(r=>r.slot===data.by_impact[0])?.net_corr.toFixed(2)}) and{" "}
-            {data.by_impact[1]} (r={roles.find(r=>r.slot===data.by_impact[1])?.net_corr.toFixed(2)})
-            {" "}are the roles most strongly correlated with winning.{" "}
-            <span style={{ color: "var(--text-primary)" }}>Floor Spacing</span>, meanwhile, is only present in{" "}
+            <span className="font-medium" style={{ color: "#60a5fa" }}>{t("lu.ri.formula")}</span>
+            {t(`lu.slot.${data.by_impact[0]}`)} (r={roles.find(r=>r.slot===data.by_impact[0])?.net_corr.toFixed(2)}) {t("lu.ri.and")}{" "}
+            {t(`lu.slot.${data.by_impact[1]}`)} (r={roles.find(r=>r.slot===data.by_impact[1])?.net_corr.toFixed(2)})
+            {" "}{t("lu.ri.are")}{" "}
+            <span style={{ color: "var(--text-primary)" }}>{t("lu.ri.spacing_pre")}</span>{t("lu.ri.spacing_mid")}{" "}
             <span className="text-yamabuki">
-              {(data.roles.find(r=>r.slot==="Floor Spacing")?.coverage_rate * 100).toFixed(0)}%
-            </span> of the league — which is why even the best theoretical lineups show a red spacing slot.
+              {fmtPctN((data.roles.find(r=>r.slot==="Floor Spacing")?.coverage_rate * 100).toFixed(0), lang)}
+            </span> {t("lu.ri.spacing_post")}
           </div>
 
           {/* Sort buttons */}
           <div className="flex gap-1 mb-3">
-            {[["impact","Win Correlation"],["coverage","League Coverage"],["avg","Avg Score"]].map(([k,l])=>(
+            {["impact","coverage","avg"].map((k)=>(
               <button key={k} onClick={() => setSort(k)}
                 className={`text-[10px] px-2 py-1 rounded transition-colors ${
                   sort === k
                     ? "bg-[var(--accent)] text-[var(--bg-base)]"
                     : "bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                }`}>{l}</button>
+                }`}>{t(`lu.ri.sort.${k}`)}</button>
             ))}
           </div>
 
@@ -119,17 +124,17 @@ export default function RoleImpactChart() {
                 : r.avg_score * 100;
 
               const secondary = sort === "impact"
-                ? `${(r.coverage_rate * 100).toFixed(0)}% cov · ${r.n_players} players`
+                ? t("lu.ri.cov", { pct: (r.coverage_rate * 100).toFixed(0), n: r.n_players })
                 : sort === "coverage"
-                ? `win corr ${r.net_corr > 0 ? "+" : ""}${r.net_corr.toFixed(2)}`
-                : `win corr ${r.net_corr > 0 ? "+" : ""}${r.net_corr.toFixed(2)}`;
+                ? t("lu.ri.corr", { v: `${r.net_corr > 0 ? "+" : ""}${r.net_corr.toFixed(2)}` })
+                : t("lu.ri.corr", { v: `${r.net_corr > 0 ? "+" : ""}${r.net_corr.toFixed(2)}` });
 
               return (
                 <div key={r.slot} className="flex items-center gap-2">
                   <span className="w-6 text-[9px] font-mono shrink-0" style={{ color: "var(--text-faint)" }}>
                     {ROLE_SHORT[r.slot]}
                   </span>
-                  <span className="w-32 text-[10px] shrink-0 truncate" style={{ color: "var(--text-muted)" }}>{r.slot}</span>
+                  <span className="w-32 text-[10px] shrink-0 truncate" style={{ color: "var(--text-muted)" }}>{t(`lu.slot.${r.slot}`)}</span>
                   <div className="flex-1 h-3 rounded-full overflow-hidden" style={{ background: "var(--bg-elevated)" }}>
                     <div
                       className="h-full rounded-full transition-all"
@@ -140,7 +145,7 @@ export default function RoleImpactChart() {
                     {sort === "impact"
                       ? `+${r.net_corr.toFixed(2)}`
                       : sort === "coverage"
-                      ? `${(r.coverage_rate*100).toFixed(0)}%`
+                      ? fmtPctN((r.coverage_rate*100).toFixed(0), lang)
                       : (r.avg_score*100).toFixed(0)}
                   </span>
                   <span className="w-28 text-[9px] shrink-0" style={{ color: "var(--text-faint)" }}>{secondary}</span>

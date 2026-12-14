@@ -35,6 +35,7 @@ function edgeStyle(v) {
 }
 
 function NetworkGraph({ archs, matrix, sampleCounts, hoveredArch, setHoveredArch, selectedNode, setSelectedNode, onEdgeClick }) {
+  const { t, fmtNumber } = useLang();
   const W = 620, H = 560, R = 210, CX = W / 2, CY = H / 2 - 6;
   const nodes = archs.map((a, i) => {
     const angle = (i / archs.length) * Math.PI * 2 - Math.PI / 2;
@@ -98,10 +99,9 @@ function NetworkGraph({ archs, matrix, sampleCounts, hoveredArch, setHoveredArch
             opacity={(dim ? opacity * 0.15 : touchesActive ? Math.min(1, opacity * 1.5) : opacity) * (m === 0 ? 0.6 : 1)}
             style={{ cursor: "pointer", transition: "opacity 0.25s ease, stroke-width 0.25s ease" }}
             onClick={() => onEdgeClick(a, b)}>
-            <title>{a} + {b} · {Math.round(v * 100)}
-              {m === 0
-                ? " · no shared lineup this season — model prior only"
-                : ` · ${Math.round(m)} lineup-min · ${Math.round(alpha * 100)}% observed`}</title>
+            <title>{m === 0
+              ? t("af.tip_prior", { a, b, v: Math.round(v * 100) })
+              : t("af.tip_obs", { a, b, v: Math.round(v * 100), m: fmtNumber(Math.round(m)), pct: Math.round(alpha * 100) })}</title>
           </line>
         );
       })}
@@ -122,7 +122,7 @@ function NetworkGraph({ archs, matrix, sampleCounts, hoveredArch, setHoveredArch
             <circle cx={n.x} cy={n.y} r={isActive ? 10 : 7} fill={col} opacity={dim ? 0.35 : 1}
               stroke={selectedNode === n.arch ? "#fff" : "none"} strokeWidth={2}
               style={{ transition: "r 0.25s ease, opacity 0.25s ease" }} />
-            <text x={labelX} y={labelY} fill={dim ? "#5a5650" : col}
+            <text lang="en" x={labelX} y={labelY} fill={dim ? "#5a5650" : col}
               fontSize={isActive ? 15 : 14} fontWeight={isActive ? 700 : 600}
               textAnchor="middle" dominantBaseline="middle"
               style={{ pointerEvents: "none", transition: "fill 0.25s ease" }}>
@@ -136,31 +136,30 @@ function NetworkGraph({ archs, matrix, sampleCounts, hoveredArch, setHoveredArch
 }
 
 /* Seçili çiftin gerçek lineup'ları */
-function Drill({ cell, data, loading, onBack, lang }) {
+function Drill({ cell, data, loading, onBack }) {
+  const { t, tp } = useLang();
   return (
     <div className="af-drill">
-      <button className="af-back" onClick={onBack}>← Best pairs</button>
+      <button className="af-back" onClick={onBack}>{t("af.back")}</button>
       <div className="af-drill-head">
-        <span className="af-pill" style={{ "--c": ARCH_COLOR[cell.archA] }}>{cell.archA}</span>
+        <span className="af-pill" lang="en" style={{ "--c": ARCH_COLOR[cell.archA] }}>{cell.archA}</span>
         <span className="plus">+</span>
-        <span className="af-pill" style={{ "--c": ARCH_COLOR[cell.archB] }}>{cell.archB}</span>
+        <span className="af-pill" lang="en" style={{ "--c": ARCH_COLOR[cell.archB] }}>{cell.archB}</span>
       </div>
       {data && (
         <p className="ex-muted">
           {data.total === 0
-            ? (lang === "tr" ? "Bu sezon ortak lineup yok." : "No shared lineup this season.")
-            : `${data.total} ${lang === "tr" ? "lineup" : data.total === 1 ? "lineup" : "lineups"}`}
+            ? t("af.no_shared")
+            : tp("af.lineups", data.total)}
           {data.avg_net != null && (
-            <> · average net rating <b style={{ color: data.avg_net >= 0 ? GOOD : BAD }}>{data.avg_net > 0 ? "+" : ""}{data.avg_net.toFixed(1)}</b></>
+            <>{t("af.avg_net")}<b style={{ color: data.avg_net >= 0 ? GOOD : BAD }}>{data.avg_net > 0 ? "+" : ""}{data.avg_net.toFixed(1)}</b></>
           )}
         </p>
       )}
-      {loading && <p className="ex-muted">Loading lineups…</p>}
+      {loading && <p className="ex-muted">{t("af.loading")}</p>}
       {!loading && data?.total === 0 && (
         <p className="ex-muted af-prior">
-          {lang === "tr"
-            ? "Bu iki arketip bu sezon hiçbir 5'li dizilimde birlikte sahaya çıkmadı. Buradaki sayı gözlemden değil, elle yazılmış arketip-uyum öncülünden geliyor."
-            : "These two archetypes never shared a 5-man lineup this season. The number comes from the hand-written affinity prior, not from observation."}
+          {t("af.prior_note")}
         </p>
       )}
       {!loading && data?.lineups?.map((lu, i) => {
@@ -171,13 +170,13 @@ function Drill({ cell, data, loading, onBack, lang }) {
           <div key={i} className="af-lu">
             <div className="names">
               {players.map((p, j) => (
-                <span key={j} style={{ "--c": ARCH_COLOR[archetypes[j]] || "#8b857e" }}><i />{p}</span>
+                <span key={j} lang="en" style={{ "--c": ARCH_COLOR[archetypes[j]] || "#8b857e" }}><i />{p}</span>
               ))}
             </div>
             <div className="meta">
-              <span>{Math.round(lu.MIN || 0)} min together</span>
-              {lu.fit_score != null && <span>Fit <b>{Math.round(lu.fit_score * 100)}</b></span>}
-              {net != null && <span>Net <b style={{ color: net >= 0 ? GOOD : BAD }}>{net > 0 ? "+" : ""}{net.toFixed(1)}</b></span>}
+              <span>{t("af.min_together", { n: Math.round(lu.MIN || 0) })}</span>
+              {lu.fit_score != null && <span>{t("af.fit")} <b>{Math.round(lu.fit_score * 100)}</b></span>}
+              {net != null && <span>{t("af.net")} <b style={{ color: net >= 0 ? GOOD : BAD }}>{net > 0 ? "+" : ""}{net.toFixed(1)}</b></span>}
             </div>
           </div>
         );
@@ -187,7 +186,7 @@ function Drill({ cell, data, loading, onBack, lang }) {
 }
 
 export default function AffinityContent() {
-  const { lang } = useLang();
+  const { t, lang, fmtNumber } = useLang();
   const [matrix, setMatrix]             = useState({});
   const [archs, setArchs]               = useState([]);
   const [sampleCounts, setSampleCounts] = useState({});
@@ -237,13 +236,13 @@ export default function AffinityContent() {
   const hv = hoverCell ? val(hoverCell.a, hoverCell.b) : null;
 
   return (
-    <div className="ex-page">
+    <div className="ex-page" lang={lang}>
       <div className="ex-inner">
         <ExploreHeader active="affinity" aside={
           <div className="ex-seg" role="tablist">
-            {[["grid", "Grid"], ["network", "Network"]].map(([k, l]) => (
+            {["grid", "network"].map((k) => (
               <button key={k} role="tab" aria-selected={view === k} className={view === k ? "on" : ""}
-                onClick={() => setView(k)}>{l}</button>
+                onClick={() => setView(k)}>{t(`af.view.${k}`)}</button>
             ))}
           </div>
         } />
@@ -254,10 +253,10 @@ export default function AffinityContent() {
           <div className="af-grid">
             <section className="af-left">
               <div className="ex-h">
-                <span>Pair affinity</span>
+                <span>{t("af.pair_title")}</span>
                 <em>{hoverCell
-                  ? `${hoverCell.a} + ${hoverCell.b} · ${hv != null ? Math.round(hv * 100) : "—"}${mins(hoverCell.a, hoverCell.b) ? ` · ${Math.round(mins(hoverCell.a, hoverCell.b))} lineup-min` : " · model prior only"}`
-                  : "Real lineups blended with the model prior · 50 is neutral"}</em>
+                  ? t("af.hover", { a: hoverCell.a, b: hoverCell.b, v: hv != null ? Math.round(hv * 100) : "—", tail: mins(hoverCell.a, hoverCell.b) ? t("af.hover_obs", { m: fmtNumber(Math.round(mins(hoverCell.a, hoverCell.b))) }) : t("af.hover_prior") })
+                  : t("af.sub")}</em>
               </div>
 
               {view === "grid" ? (
@@ -265,13 +264,13 @@ export default function AffinityContent() {
                   <div className="af-heat" style={{ gridTemplateColumns: `112px repeat(${archs.length}, var(--cell))` }}>
                     <span />
                     {archs.map(a => (
-                      <span key={a} className={`hd${hoverCell?.b === a ? " on" : ""}`} title={a}>
+                      <span key={a} lang="en" className={`hd${hoverCell?.b === a ? " on" : ""}`} title={a}>
                         <i style={{ background: ARCH_COLOR[a], boxShadow: `0 0 8px ${ARCH_COLOR[a]}` }} />
                       </span>
                     ))}
                     {archs.map(a => (
                       <div key={a} className="af-heat-row" style={{ display: "contents" }}>
-                        <span className={`rl${hoverCell?.a === a ? " on" : ""}`}><i style={{ background: ARCH_COLOR[a] }} />{a}</span>
+                        <span lang="en" className={`rl${hoverCell?.a === a ? " on" : ""}`}><i style={{ background: ARCH_COLOR[a] }} />{a}</span>
                         {archs.map(b => {
                           const v = val(a, b);
                           const self = a === b;
@@ -280,8 +279,8 @@ export default function AffinityContent() {
                           return (
                             <button key={b} className={`cell${self ? " self" : ""}${prior ? " prior" : ""}${sel ? " sel" : ""}`}
                               style={{ background: heat(v), boxShadow: v != null && Math.abs(v - 0.5) > 0.2 ? `0 0 12px -4px ${v > 0.5 ? GOOD : BAD}` : undefined }}
-                              title={`${a} + ${b} · ${v != null ? Math.round(v * 100) : "—"}${prior ? " · model prior only" : ""}`}
-                              aria-label={`${a} with ${b}: ${v != null ? Math.round(v * 100) : "no value"}`}
+                              title={t("af.cell_title", { a, b, v: v != null ? Math.round(v * 100) : "—", tail: prior ? t("af.cell_prior") : "" })}
+                              aria-label={t("af.cell_aria", { a, b, v: v != null ? Math.round(v * 100) : t("af.no_value") })}
                               disabled={self}
                               onMouseEnter={() => setHoverCell({ a, b })} onMouseLeave={() => setHoverCell(null)}
                               onFocus={() => setHoverCell({ a, b })} onBlur={() => setHoverCell(null)}
@@ -292,8 +291,8 @@ export default function AffinityContent() {
                     ))}
                   </div>
                   <div className="af-scale">
-                    <span>Clashes</span><i /><span>Wins together</span>
-                    <span className="prior-key"><b />No shared lineup — model prior</span>
+                    <span>{t("af.clashes")}</span><i /><span>{t("af.wins")}</span>
+                    <span className="prior-key"><b />{t("af.prior_key")}</span>
                   </div>
                 </div>
               ) : (
@@ -303,7 +302,7 @@ export default function AffinityContent() {
                     selectedNode={selectedNode} setSelectedNode={setSelectedNode}
                     onEdgeClick={openDrill} />
                   <p className="ex-muted af-net-note">
-                    Line colour is each end's archetype, thickness is strength. Dashed lines have no shared lineup this season. Click a line for its lineups.
+                    {t("af.net_note")}
                   </p>
                 </div>
               )}
@@ -311,18 +310,18 @@ export default function AffinityContent() {
 
             <aside className="af-right">
               {drillCell ? (
-                <Drill cell={drillCell} data={drillData} loading={drillLoading} lang={lang}
+                <Drill cell={drillCell} data={drillData} loading={drillLoading}
                   onBack={() => { setDrillCell(null); setDrillData(null); }} />
               ) : (
                 <>
-                  <div className="ex-h"><span>Best pairs</span></div>
+                  <div className="ex-h"><span>{t("af.best_pairs")}</span></div>
                   {bestPairs.map((p, i) => (
                     <button key={`${p.a}-${p.b}`} className="af-pair" onClick={() => openDrill(p.a, p.b)}>
                       <span className="rk">{i + 1}</span>
-                      <span className="af-pill" style={{ "--c": ARCH_COLOR[p.a] }}>{p.a}</span>
+                      <span className="af-pill" lang="en" style={{ "--c": ARCH_COLOR[p.a] }}>{p.a}</span>
                       <span className="plus">+</span>
-                      <span className="af-pill" style={{ "--c": ARCH_COLOR[p.b] }}>{p.b}</span>
-                      <span className="n">{p.m ? `${Math.round(p.m).toLocaleString("en-US")} min` : "prior only"}</span>
+                      <span className="af-pill" lang="en" style={{ "--c": ARCH_COLOR[p.b] }}>{p.b}</span>
+                      <span className="n">{p.m ? t("af.min", { n: fmtNumber(Math.round(p.m)) }) : t("af.prior_only")}</span>
                       <b>{Math.round(p.v * 100)}</b>
                     </button>
                   ))}

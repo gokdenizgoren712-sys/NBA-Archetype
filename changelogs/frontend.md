@@ -11,6 +11,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **Türkçe arayüz — Faz 3b (araçlar ve öğrenme sayfaları)**: Explore (harita), Compare, Affinity, Lineups (Sezon rol etkisi dahil), Glossary
+  (12 çekirdek arketip, modlar ve 6 NBA dönemi), About, Methodology ve Leaderboard iki dilde. Sözlük `i18n/pages3b.*`.
+  Explore/Fundamentals sekme başlıkları dile göre. About'taki sürüm geçmişi bilerek İngilizce.
+
 ## v2.7.15 — 2026-12-14 (main'e çıktı)
 
 ### Eklendi
