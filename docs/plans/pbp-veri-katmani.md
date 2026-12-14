@@ -219,3 +219,7 @@ için kural eklenmedi: yeniden çekim (`requeue-mismatch`) sonucuna bakılacak, 
 **Ek 5 (2026-12-14, RULES_VERSION=7):** v6 canlıda 40 rotation maçından hiçbirini düzeltmedi. Ayrıntılar: (A) 0022300324/380: birleştirmeden sonra hâlâ 6-7 kişi, rotasyon
 dakikası 48.0'da tıkanıyor → çift satır değil, bazı oyuncuların OUT zamanı eksik/yanlış (stint maç sonuna uzuyor); (B) 0022300501/503: takımda 1-4 oyuncu var, kalanı 0.0 → %10 eşiği
 yakalamadı. Çözüm: B için eşik %60 ve iki takım ayrı; A için `source_missing_out` sınıfı (OUT'u tahminle kırpmak yerine kaynak hatası olarak ayır). Sayaçlar `sync-health.pbp.source_missing_kinds`.
+
+**Ek 6 (2026-12-14, RULES_VERSION=8):** v7 canlıda 40 → 11 rotation mismatch (source_missing_kinds team 24 / out 10; PTS mismatch 0). Kalan 11'in deseni: bir takım kaynak sorunlu yakalanmış, öteki takımda n=2-4
+(5'ten az, hiç fazla yok) ama dakika toplamı %60 eşiğinin üstünde → satır eksikliği; aynı maçta kaynak sorunlu takım varsa o da kaynak sınıfına alınır. 0022500620 (tek takım, n 3-4, min 4, maçta başka kaynak sorunu yok)
+bu kuralla düşmez; gerçek mismatch mi kaynak mı, örneğine bakılacak.

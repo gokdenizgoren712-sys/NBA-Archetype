@@ -9,6 +9,11 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.16 — 2026-12-14
+
+### Düzeltildi (basketball)
+- PBP rotation v8: maçta bir takım zaten kaynak sorunlu ise ve öteki takımın bozuk dönemleri yalnız n<5 ise o takım da kaynak verisi eksik sayılır. Tek başına n<5 hâlâ mismatch. RULES_VERSION=8.
+
 ## v2.7.15 — 2026-12-14
 
 ### Eklendi (frontend)
