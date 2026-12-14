@@ -117,3 +117,4 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   Testler: `frontend/tests/franchise-model.test.mjs`, `franchise-page.test.mjs`, `tests/test_bigg_franchise.py` (+2).
 - **Franchise ön yüz düzeltmeleri (İŞ-08b):** draft edilen yeni kart artık yedeğe girer (bırakma tepsisi yalnız kullanıcının bıraktıklarıyla dolar; "need to cut 1" uyarısı aynı); mobilde koşu haritası aktif ekranlarda
   kompakt tek satır (~50px), tam liste yalnız sezon sonu/koşu sonunda; takım kısaltmaları koşu içinde benzersiz (çakışan 3. harf rakama döner), oyuncu takımı "YOU".
+- **D3a (İŞ-09) — yarım, duraklatıldı:** `src/arcade/duel_run.py` ortak maç koşucusu (hamle sayacı → orta AI, kalıcı AI devri, dump/load, izleyici `public_view`); `duel_room.py` buna taşındı (davranış aynı, online rakip için `team_identity` rozeti `room.opponent.team`). Henüz YOK: Elo/kuyruk/`duel_ratings`, `card-duel-cup` sürücüsü, ranked/cup API ve ön yüz.
