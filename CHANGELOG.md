@@ -9,6 +9,11 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.14 — 2026-12-14
+
+### Düzeltildi (basketball)
+- PBP rotation v7: takım verisi eksik eşiği %60 (iki takım ayrı; ikisi de eksikse maç komple kaynak sınıfı). Yeni "kaynak OUT hatası" sınıfı (aynı anda >5 kişi + dakika kutudan fazla, 48'de tıkanma). Sayaçlar `sync-health.pbp.source_missing_kinds {team, out}`. RULES_VERSION=7.
+
 ## v2.7.13 — 2026-12-14
 
 ### Eklendi (frontend)

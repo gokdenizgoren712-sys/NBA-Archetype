@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.14 — 2026-12-14 (main'e çıktı)
+
 ### Düzeltildi
 - **Rotation kaynak sınıfları canlı örneklere göre sıkılaştırıldı (40 maç).** (B) "takım verisi eksik" eşiği %10 → %60 (takımın rotasyon dakikası < kutunun %60'ı),
   iki takım için ayrı uygulanır; iki takım da eksikse maç komple kaynak sınıfı. (A) Yeni "kaynak OUT hatası": bir takımda aynı anda 5'ten fazla kişi görünüyor
