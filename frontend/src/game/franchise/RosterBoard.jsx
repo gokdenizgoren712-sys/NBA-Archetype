@@ -3,7 +3,7 @@ import { useLang } from "../../contexts/LanguageContext";
 import useMediaQuery from "../../hooks/useMediaQuery";
 import GameCard from "../duel/GameCard";
 import BondLayer from "../duel/BondLayer";
-import { initialBoard, boardReducer, boardCheck, STARTERS, ROSTER } from "./franchiseModel";
+import { initialBoard, boardReducer, boardCheck, boardLayout, STARTERS, ROSTER } from "./franchiseModel";
 
 /** Kadro tahtası: 5 starter + 3 yedek (+ fazla/bırakılan kartlar tepsisi). Masaüstü sürükle-bırak, mobil dokun-seç — aynı reducer.
  *  Maaş çubuğu (tavan API'den), anlık güç önizlemesi (sunucu), pair_fit bağları (≤3). */
@@ -14,9 +14,7 @@ export default function RosterBoard({ view, onConfirm, onStrength, busy, error }
   const cards = view.roster;
   const byId = useMemo(() => Object.fromEntries(cards.map((c) => [c.id, c])), [cards]);
   const chk = boardCheck(st, cards, view.cap);
-  const starters = chk.kept.slice(0, STARTERS);
-  const bench = chk.kept.slice(STARTERS, ROSTER);
-  const extra = chk.kept.slice(ROSTER);
+  const { starters, bench } = boardLayout(st);
   const key = starters.join("|");
   const [prev, setPrev] = useState({ key: "", v: null });
   useEffect(() => {
@@ -51,11 +49,10 @@ export default function RosterBoard({ view, onConfirm, onStrength, busy, error }
         </div>
         <p className="ax-eyebrow">{t("fr_bench")}</p>
         <div className="fr-row bench">{bench.map((id) => cell(id, "xs", "bench"))}</div>
-        {(extra.length > 0 || st.released.length > 0) && (
+        {st.released.length > 0 && (
           <>
             <p className="ax-eyebrow">{t("fr_release_tray")}</p>
             <div className="fr-row tray">
-              {extra.map((id) => cell(id, "xs", "extra"))}
               {st.released.map((id) => <div key={id} className="fr-cell released"><GameCard card={byId[id]} size="xs" disabled selected={st.sel === id} onClick={() => tap(id)} tag={t("fr_released")} /></div>)}
             </div>
           </>

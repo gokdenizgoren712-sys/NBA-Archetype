@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { SEO } from "../../hooks/useSEO";
 import { useLang } from "../../contexts/LanguageContext";
 import { arcadeReq } from "../../lib/arcade";
+import useMediaQuery from "../../hooks/useMediaQuery";
 import { RunMap, StartScreen, RunEnd } from "../../game/franchise/RunScreens";
 import DraftScreen from "../../game/franchise/DraftScreen";
 import RosterBoard from "../../game/franchise/RosterBoard";
@@ -27,6 +28,7 @@ export default function Franchise() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const loop = useRef(false);
+  const mobile = useMediaQuery("(max-width: 640px)");
 
   useEffect(() => {                                       // girişliyse sunucudan devam eden koşu (token'sız, sahip kimliğiyle)
     let live = true;
@@ -90,7 +92,7 @@ export default function Franchise() {
       </div>
       {!view ? <StartScreen onNew={newRun} onResume={resume} resume={resumeInfo} busy={busy} error={err} /> : (
         <>
-          <RunMap view={view} />
+          <RunMap view={view} compact={mobile && ["draft", "roster", "regular", "playoffs"].includes(view.phase)} />
           {err && <p className="duel-err" role="alert">{err}</p>}
           {view.phase === "draft" && <DraftScreen key={`d${view.season}`} view={view} busy={busy} onPick={(id) => act({ type: "draft_pick", id })} />}
           {view.phase === "roster" && <RosterBoard key={`r${view.season}:${view.roster.length}`} view={view} busy={busy} error="" onStrength={previewStrength}

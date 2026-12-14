@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   resultLabel, seasonMap, runSummary, standingsRows, blockSummary, progressPct, teamMap, bracketColumns, userSeries,
-  initialDraft, draftReducer, initialBoard, boardReducer, boardCheck, keptOf, parseSavedRun, agingRow,
+  initialDraft, draftReducer, initialBoard, boardReducer, boardCheck, boardLayout, keptOf, parseSavedRun, agingRow,
 } from "../src/game/franchise/franchiseModel.js";
 
 const hist = (season, o = {}) => ({ season, record: [50, 32], champion: 3, champion_name: "Red Mesa Tides", made_playoffs: true, rounds_won: 1, title: false, points: 15, ...o });
@@ -103,4 +103,14 @@ test("saved run parsing and aging rows", () => {
   assert.equal(r.label, "Projected"); assert.deepEqual(r.delta, { off: 3, dfn: 1, chem: 1, salary: 2 });
   const ret = agingRow({ before: { name: "B" }, after: null, how: "retired" }); assert.equal(ret.label, "Retired"); assert.equal(ret.delta, null);
   assert.equal(agingRow({ before: { name: "C" }, after: {}, how: "real" }).label, "Real next season");
+});
+
+test("a freshly drafted card lands on the bench; the release tray stays empty until the user releases someone", () => {
+  const nine = Array.from({ length: 9 }, (_, i) => ({ id: `c${i}`, salary: 5 }));      // c8 = yeni draft edilen
+  let b = initialBoard({ roster: nine });
+  let l = boardLayout(b);
+  assert.deepEqual(l.starters, ["c0", "c1", "c2", "c3", "c4"]); assert.deepEqual(l.bench, ["c5", "c6", "c7", "c8"]); assert.deepEqual(l.tray, []);
+  assert.deepEqual(boardCheck(b, nine, 100).problems, ["too_many"]);                                                                   // "need to cut 1" uyarısı aynen
+  b = boardReducer(b, { type: "release", id: "c6" }); l = boardLayout(b);
+  assert.deepEqual(l.tray, ["c6"]); assert.deepEqual(l.bench, ["c5", "c7", "c8"]); assert.equal(boardCheck(b, nine, 100).ok, true);
 });

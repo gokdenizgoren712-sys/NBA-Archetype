@@ -265,8 +265,27 @@ def new_run(U: Universe, seed: str) -> dict:
         ros = _pick_roster(U, ri, pool, cap_i, taken)
         taken |= {fold(c["name"]) for c in ros}
         st["teams"].append({"i": i, "ident": team_identity(f"{seed}:{i}"), "roster": [c["id"] for c in ros], "w": 0, "l": 0})
+    _unique_shorts(st)
     _open_draft(U, st)
     return st
+
+
+def _unique_shorts(st: dict) -> None:
+    """Koşu içinde takım kısaltmaları benzersiz: oyuncu "YOU"; çakışan AI kısaltması deterministik olarak 3. harf yerine rakam alır (A→A2…A9, sonra 2. harf de)."""
+    st["teams"][0]["ident"]["short"] = "YOU"
+    taken = {"YOU"}
+    for t in st["teams"][1:]:
+        sh = t["ident"]["short"]
+        if sh in taken:
+            for a in sh[:2], sh[:1] + "X":
+                alt = next((a + str(k) for k in range(2, 10) if (a + str(k)) not in taken), None)
+                if alt:
+                    sh = alt
+                    break
+            else:
+                sh = next(f"T{k:02d}" for k in range(100) if f"T{k:02d}" not in taken)
+        t["ident"]["short"] = sh
+        taken.add(sh)
 
 
 def _open_draft(U: Universe, st: dict) -> None:
