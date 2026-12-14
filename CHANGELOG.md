@@ -9,6 +9,11 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.15 — 2026-12-14
+
+### Eklendi (frontend)
+- Türkçe arayüz Faz 3a: Oyuncular, oyuncu profili, G-League/NCAA/EuroLeague oyuncu listeleri ve oyuncu kartı iki dilde; 12 çekirdek arketip için Türkçe kısa tanım (`i18n/archetype.tr.js`). Sunucudan gelen metinler (prospect güçlü/zayıf yanlar, hata mesajları) Faz 6'ya kadar İngilizce.
+
 ## v2.7.14 — 2026-12-14
 
 ### Düzeltildi (basketball)

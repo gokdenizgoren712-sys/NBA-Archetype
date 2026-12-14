@@ -13,6 +13,14 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.15", date: "December 2026",
+    label: "Türkçe: players",
+    items: [
+      "Player lists, player profiles and player cards are now available in Turkish, including the G League, NCAA and EuroLeague lists",
+      "Short Turkish descriptions for all 12 core archetypes",
+    ],
+  },
+  {
     version: "v2.7.13", date: "December 2026",
     label: "Türkçe: home and account",
     items: [

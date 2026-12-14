@@ -9,6 +9,9 @@ import { Button } from "../components/ui";
 import { ARCHETYPE_COLOR } from "../constants/archetypeColors";
 import { getAwardBadges } from "../game/awards";
 import { useCurrentSeason } from "../hooks/useCurrentSeason";
+import { useLang } from "../contexts/LanguageContext";
+import { rich } from "../i18n/rich";
+import En from "../components/En";
 import "./player-profile.css";
 
 // ── Oyuncu profili (handoff 9a / mobil 19c) ─────────────────────────────────
@@ -21,11 +24,11 @@ const CORE = ["Engine","Ecosystem","Hub","Connector","Creator","Anchor","Spacer"
 const AWARD = {
   MVP:   { c: "#facc15", l: (n) => `${n}× MVP` },
   DPOY:  { c: "#38bdf8", l: (n) => `${n}× DPOY` },
-  RING:  { c: "#fbbf24", l: (n) => `${n}× Champion` },
-  FMVP:  { c: "#fb923c", l: (n) => `${n}× Finals MVP` },
-  SIXTH: { c: "#f97316", l: () => "Sixth Man" },
+  RING:  { c: "#fbbf24", l: (n, t) => t("pp.award_champion", { n }) },
+  FMVP:  { c: "#fb923c", l: (n, t) => t("pp.award_fmvp", { n }) },
+  SIXTH: { c: "#f97316", l: (_n, t) => t("pp.award_sixth") },
 };
-const TABS = [["overview", "Overview"], ["archetype", "Archetype"], ["seasons", "Seasons"], ["similar", "Similar"]];
+const TABS = [["overview", "pp.tab_overview"], ["archetype", "pp.tab_archetype"], ["seasons", "pp.tab_seasons"], ["similar", "pp.tab_similar"]];
 
 const fmt1 = (v) => (v == null ? "—" : Number(v).toFixed(1));
 // Arama substring ile eşleşiyor ("Gary Payton" → "Gary Payton II" de gelir):
@@ -35,7 +38,8 @@ const pickRow = (list, n) =>
 
 /* Kariyer grafiği: overall (0–100) çizgisi, noktada değer, altta yıl + arketip */
 function CareerChart({ seasons, tint }) {
-  if (!seasons.length) return <p className="pp-muted">No earlier seasons on record.</p>;
+  const { t } = useLang();
+  if (!seasons.length) return <p className="pp-muted">{t("pp.no_earlier")}</p>;
   const vals = seasons.map(s => Math.round((s.overall_score || 0) * 100));
   const lo = Math.max(0, Math.min(...vals) - 8), hi = Math.min(100, Math.max(...vals) + 8);
   const n = seasons.length;
@@ -69,7 +73,7 @@ function CareerChart({ seasons, tint }) {
           görüneceğine sütun genişliği karar verir (dense sınıfı / mobil CSS) */}
       <div className={`pp-chart-x${dense ? " dense" : ""}`} style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
         {seasons.map(s => (
-          <div key={s.season} title={`${s.season} · ${s.team || ""} · ${s.primary_arch || ""}`}>
+          <div key={s.season} lang="en" title={`${s.season} · ${s.team || ""} · ${s.primary_arch || ""}`}>
             <span className="full">{s.season}</span>
             <span className="short">{`'${s.season.slice(2, 4)}`}</span>
             <em style={{ color: ARCHETYPE_COLOR[s.primary_arch] || "var(--text-muted)" }}>{s.primary_arch || "—"}</em>
@@ -82,6 +86,7 @@ function CareerChart({ seasons, tint }) {
 }
 
 export default function PlayerProfile() {
+  const { t, lang, fmtPct } = useLang();
   const CURRENT = useCurrentSeason();
   const { name: rawName } = useParams();
   const navigate = useNavigate();
@@ -147,21 +152,22 @@ export default function PlayerProfile() {
   }, [career, detail, CURRENT]);
 
   if (loading) return (
-    <div className="pp-page"><div className="pp-skel" aria-busy="true" aria-label="Loading" /></div>
+    <div className="pp-page"><div className="pp-skel" aria-busy="true" aria-label={t("ui.loading")} /></div>
   );
 
   if (notFound || !detail) return (
-    <EmptyState title="Player not found"
-      body={`Nobody called "${name}" in the ${CURRENT} season. The name may be spelled differently in the data.`}
-      actions={[{ label: "Back to NBA players", primary: true, onClick: () => navigate("/basketball/players") }]} />
+    <EmptyState title={t("pp.not_found")}
+      body={t("pp.not_found_body", { name, season: CURRENT })}
+      actions={[{ label: t("pp.back"), primary: true, onClick: () => navigate("/basketball/players") }]} />
   );
 
   const pts = detail.pts, reb = detail.reb, ast = detail.ast, gp = detail.gp ?? null;
   const overall = detail.overall_score != null ? Math.round(detail.overall_score * 100) : null;
   const topPct = detail.overall_pct != null ? Math.round((1 - detail.overall_pct) * 100) : null;
-  const topLabel = topPct == null ? null : topPct < 1 ? "top <1%" : `top ${topPct}%`;
+  const topLabel = topPct == null ? null
+    : t("pp.top_label", { pct: topPct < 1 ? `<${fmtPct(0.01)}` : fmtPct(topPct / 100) });
 
-  const seoDesc = `${name} (${arch})${pts != null ? `: ${fmt1(pts)} PTS · ${fmt1(reb)} REB · ${fmt1(ast)} AST` : ""}${overall != null ? ` · Overall: ${overall}` : ""}. Archetype scores, career timeline, and similar players.`;
+  const seoDesc = `${name} (${arch})${pts != null ? `: ${fmt1(pts)} PTS · ${fmt1(reb)} REB · ${fmt1(ast)} AST` : ""}${overall != null ? ` · ${t("pp.seo_overall", { n: overall })}` : ""}. ${t("pp.seo_tail")}`;
 
   const cardPlayer = row ? { ...row, overall_tier: row.overall_tier || "" } : {
     PLAYER_NAME: detail.name || name, TEAM_ABBREVIATION: detail.team, POSITION: detail.pos5,
@@ -169,12 +175,12 @@ export default function PlayerProfile() {
     PTS: pts, REB: reb, AST: ast, GP: gp,
   };
 
-  const awards = getAwardBadges(detail.name || name).map(({ key, count }) => ({ key, c: AWARD[key].c, l: AWARD[key].l(count) }));
+  const awards = getAwardBadges(detail.name || name).map(({ key, count }) => ({ key, c: AWARD[key].c, l: AWARD[key].l(count, t) }));
   const bpm = detail.bpm;
   const quick = [
-    { v: fmt1(pts), l: "Points" }, { v: fmt1(reb), l: "Rebounds" }, { v: fmt1(ast), l: "Assists" },
+    { v: fmt1(pts), l: t("pp.q_points") }, { v: fmt1(reb), l: t("pp.q_rebounds") }, { v: fmt1(ast), l: t("pp.q_assists") },
     { v: bpm == null ? "—" : `${bpm > 0 ? "+" : ""}${fmt1(bpm)}`, l: "BPM", c: bpm == null ? null : bpm >= 0 ? "#4ade80" : "#f87171" },
-    { v: gp ?? "—", l: "Games" },
+    { v: gp ?? "—", l: t("pp.q_games") },
   ];
   const scores = detail.scores || {};
   const archRows = CORE.filter(a => scores[a] != null).map(a => ({ a, v: Math.round(scores[a] * 100) }));
@@ -184,36 +190,36 @@ export default function PlayerProfile() {
   return (
     <>
       <SEO title={name} description={seoDesc} path={`/basketball/players/${encodeURIComponent(name)}`} />
-      <div className="pp-page" style={{ "--tint": tint }}>
+      <div className="pp-page" lang={lang} style={{ "--tint": tint }}>
         <div className="pp-inner">
           <div className="pp-top">
             <div className="pp-card">
               <PlayerCard player={cardPlayer} expandable />
-              {detail.lineup_count != null && <p className="pp-cap">Found in {detail.lineup_count} lineups · {detail.lineup_season || CURRENT}</p>}
+              {detail.lineup_count != null && <p className="pp-cap">{t("pp.found_in", { n: detail.lineup_count, season: detail.lineup_season || CURRENT })}</p>}
             </div>
 
             <header className="pp-head">
-              <span className="eyebrow">{["NBA", detail.team, detail.pos5, detail.age != null ? `Age ${detail.age}` : CURRENT].filter(Boolean).join(" · ")}</span>
-              <h1>{detail.name || name}</h1>
+              <span className="eyebrow">{[<En key="n">NBA</En>, detail.team && <En key="t">{detail.team}</En>, detail.pos5 && <En key="p">{detail.pos5}</En>, detail.age != null ? t("pp.age", { n: detail.age }) : CURRENT].filter(Boolean).flatMap((x, i) => (i ? [" · ", x] : [x]))}</span>
+              <h1 lang="en">{detail.name || name}</h1>
               <div className="pp-stats">
-                <div className="hot"><span>Rating</span><b>{overall ?? "—"}</b></div>
-                <div><span>{detail.rank != null ? "Rank" : "Top"}</span><b>{detail.rank != null ? detail.rank : topPct == null ? "—" : `${Math.max(1, topPct)}%`}</b></div>
-                <div><span>Games</span><b>{gp ?? "—"}</b></div>
+                <div className="hot"><span>{t("pp.rating")}</span><b>{overall ?? "—"}</b></div>
+                <div><span>{detail.rank != null ? t("pp.rank") : t("pp.top")}</span><b>{detail.rank != null ? detail.rank : topPct == null ? "—" : fmtPct(Math.max(1, topPct) / 100)}</b></div>
+                <div><span>{t("pp.games")}</span><b>{gp ?? "—"}</b></div>
               </div>
               <div className="pp-actions">
-                <Button variant="outline" size={34} onClick={share}>{copied ? "Link copied" : "Share"}</Button>
+                <Button variant="outline" size={34} onClick={share}>{copied ? t("pp.link_copied") : t("pp.share")}</Button>
                 {isLoggedIn && arch && (
                   <Button variant="outline" size={34}
                     onClick={() => { setFlagOpen(true); setFlagArch(""); setFlagNote(""); setFlagStatus(null); }}>
-                    Suggest a different archetype
+                    {t("pp.suggest")}
                   </Button>
                 )}
               </div>
             </header>
 
-            <nav className="pp-tabs" role="tablist" aria-label="Profile sections">
+            <nav className="pp-tabs" role="tablist" aria-label={t("pp.sections")}>
               {TABS.map(([k, l]) => (
-                <button key={k} role="tab" aria-selected={mtab === k} className={mtab === k ? "on" : ""} onClick={() => setMtab(k)}>{l}</button>
+                <button key={k} role="tab" aria-selected={mtab === k} className={mtab === k ? "on" : ""} onClick={() => setMtab(k)}>{t(l)}</button>
               ))}
             </nav>
 
@@ -221,18 +227,26 @@ export default function PlayerProfile() {
               <section className={sec("overview")}>
                 {arch && (
                   <div className="pp-panel pp-about">
-                    <span className="pp-chip" style={{ "--c": tint }}><i />{arch}</span>
+                    <span className="pp-chip" style={{ "--c": tint }}><i /><En>{arch}</En></span>
                     <div className="pp-about-copy">
                       {detail.role_text
                         ? <p>{detail.role_text}</p>
-                        : <p><b>{detail.name || name}</b> reads as a{/^[AEIOU]/i.test(arch) ? "n" : ""} {arch}{overall != null && <> with an overall rating of {overall}{topLabel && <>, {topLabel}{pool ? ` of ${pool} qualified players` : ""}</>} this season</>}.</p>}
+                        : <p>{rich(t("pp.about"), {
+                            name: <b lang="en">{detail.name || name}</b>,
+                            a: lang === "tr" ? "bir" : /^[AEIOU]/i.test(arch) ? "an" : "a",
+                            arch: <En>{arch}</En>,
+                            tail: overall != null ? t("pp.about_tail", {
+                              overall,
+                              top: topLabel ? (pool ? t("pp.about_top", { label: topLabel, pool }) : t("pp.about_top_nopool", { label: topLabel })) : "",
+                            }) : "",
+                          })}</p>}
                       {(detail.strengths?.length > 0 || detail.weaknesses?.length > 0) && (
                         <div className="pp-evidence">
-                          {(detail.strengths || []).map(m => <span key={m.key} className="pp-ev good"><i>{m.label}</i><b>{m.value}</b><em>{m.percentile}th</em></span>)}
-                          {(detail.weaknesses || []).map(m => <span key={m.key} className="pp-ev bad"><i>{m.label}</i><b>{m.value}</b><em>{m.percentile}th</em></span>)}
+                          {(detail.strengths || []).map(m => <span key={m.key} className="pp-ev good"><i>{m.label}</i><b>{m.value}</b><em>{t("pp.pctile", { n: m.percentile })}</em></span>)}
+                          {(detail.weaknesses || []).map(m => <span key={m.key} className="pp-ev bad"><i>{m.label}</i><b>{m.value}</b><em>{t("pp.pctile", { n: m.percentile })}</em></span>)}
                         </div>
                       )}
-                      {detail.confidence && <p className="pp-fine">{detail.confidence === "solid" ? "Played enough games, so the read is solid." : "Early read: few games played so far."}</p>}
+                      {detail.confidence && <p className="pp-fine">{detail.confidence === "solid" ? t("pp.conf_solid") : t("pp.conf_early")}</p>}
                     </div>
                   </div>
                 )}
@@ -250,10 +264,10 @@ export default function PlayerProfile() {
 
               {detail.recent_seasons?.length > 0 && (
                 <section className={`${sec("seasons")} pp-panel`}>
-                  <div className="pp-h"><span>Last three seasons</span><em>Per game</em></div>
+                  <div className="pp-h"><span>{t("pp.last3")}</span><em>{t("pp.per_game")}</em></div>
                   <div className="pp-scroll">
                     <table className="pp-table">
-                      <thead><tr><th>Season</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>3PM</th></tr></thead>
+                      <thead><tr><th>{t("ui.season")}</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>3PM</th></tr></thead>
                       <tbody>
                         {detail.recent_seasons.map(r => (
                           <tr key={r.season}><td>{r.season}</td><td>{fmt1(r.pts)}</td><td>{fmt1(r.reb)}</td><td>{fmt1(r.ast)}</td><td>{fmt1(r.stl)}</td><td>{fmt1(r.blk)}</td><td>{fmt1(r.fg3m)}</td></tr>
@@ -265,13 +279,13 @@ export default function PlayerProfile() {
               )}
 
               <section className={`${sec("archetype")} pp-panel`}>
-                <div className="pp-h"><span>Archetype profile</span><em>Percentile within the season</em></div>
+                <div className="pp-h"><span>{t("pp.arch_profile")}</span><em>{t("pp.pct_in_season")}</em></div>
                 <div className="pp-bars">
                   {archRows.map(r => {
                     const on = r.a === arch;
                     return (
                       <div key={r.a} className={on ? "on" : ""} style={{ "--c": ARCHETYPE_COLOR[r.a] }}>
-                        <span>{r.a}</span>
+                        <span lang="en">{r.a}</span>
                         <div className="track"><i style={{ width: `${r.v}%` }} /></div>
                         <b>{r.v}</b>
                       </div>
@@ -283,21 +297,21 @@ export default function PlayerProfile() {
           </div>
 
           <section className={`${sec("seasons")} pp-panel pp-career`}>
-            <div className="pp-h"><span>Career trajectory</span><em>Overall by season · primary archetype under each point</em></div>
+            <div className="pp-h"><span>{t("pp.career")}</span><em>{t("pp.career_sub")}</em></div>
             {career == null ? <div className="pp-skel sm" /> : <CareerChart seasons={seasons} tint={tint} />}
           </section>
 
           <section className={`${sec("similar")} pp-panel pp-similar`}>
-            <div className="pp-h"><span>Plays like</span><em>Closest by archetype and production</em></div>
+            <div className="pp-h"><span>{t("pp.plays_like")}</span><em>{t("pp.plays_like_sub")}</em></div>
             {similar == null ? <div className="pp-skel sm" /> : similar.length === 0 ? (
-              <p className="pp-muted">No close match this season.</p>
+              <p className="pp-muted">{t("pp.no_match")}</p>
             ) : (
               <div className="pp-sim-row">
                 {similar.map(s => (
                   <Link key={s.name} to={`/basketball/players/${encodeURIComponent(s.name)}`} className="pp-sim">
-                    <b>{s.name}</b>
-                    {s.row.primary_arch && <span className="pp-chip" style={{ "--c": ARCHETYPE_COLOR[s.row.primary_arch] }}><i />{s.row.primary_arch}</span>}
-                    <strong>{(s.similarity * 100).toFixed(0)}%<small>MATCH</small></strong>
+                    <b lang="en">{s.name}</b>
+                    {s.row.primary_arch && <span className="pp-chip" style={{ "--c": ARCHETYPE_COLOR[s.row.primary_arch] }}><i /><En>{s.row.primary_arch}</En></span>}
+                    <strong>{(s.similarity * 100).toFixed(0)}%<small>{t("pp.match")}</small></strong>
                   </Link>
                 ))}
               </div>
@@ -308,30 +322,30 @@ export default function PlayerProfile() {
 
       {/* Arketip düzeltme önerisi */}
       {flagOpen && (
-        <div className="pp-modal" role="dialog" aria-modal="true" aria-label="Suggest a different archetype">
+        <div className="pp-modal" role="dialog" aria-modal="true" aria-label={t("pp.suggest")}>
           <div className="pp-modal-scrim" onClick={() => setFlagOpen(false)} />
           <div className="pp-modal-box">
             <div className="pp-modal-head">
-              <span>Suggest a different archetype</span>
-              <button onClick={() => setFlagOpen(false)} aria-label="Close">×</button>
+              <span>{t("pp.suggest")}</span>
+              <button onClick={() => setFlagOpen(false)} aria-label={t("ui.close")}>×</button>
             </div>
-            <p className="pp-muted">Currently <b style={{ color: tint }}>{arch}</b>. An admin reviews every suggestion before anything changes.</p>
+            <p className="pp-muted">{rich(t("pp.modal_current"), { arch: <b lang="en" style={{ color: tint }}>{arch}</b> })}</p>
             <label className="pp-field">
-              <span>Suggested archetype</span>
+              <span>{t("pp.suggested")}</span>
               <select value={flagArch} onChange={e => setFlagArch(e.target.value)} className="aura-select" style={{ width: "100%" }}>
-                <option value="">Choose one</option>
+                <option value="">{t("pp.choose")}</option>
                 {CORE.filter(a => a !== arch).map(a => <option key={a} value={a}>{a}</option>)}
               </select>
             </label>
             <label className="pp-field">
-              <span>Why? (optional)</span>
+              <span>{t("pp.why")}</span>
               <textarea value={flagNote} onChange={e => setFlagNote(e.target.value)} rows={2}
-                placeholder="What does the data miss about how they play?" className="aura-ghost-input w-full resize-none" />
+                placeholder={t("pp.why_ph")} className="aura-ghost-input w-full resize-none" />
             </label>
-            {flagStatus === "ok" && <p className="pp-msg ok">Sent. Thanks — an admin will review it.</p>}
-            {flagStatus === "err" && <p className="pp-msg err">That didn't send. Check your connection and try again.</p>}
+            {flagStatus === "ok" && <p className="pp-msg ok">{t("pp.sent_ok")}</p>}
+            {flagStatus === "err" && <p className="pp-msg err">{t("pp.sent_err")}</p>}
             <div className="pp-modal-actions">
-              <Button variant="outline" onClick={() => setFlagOpen(false)}>Cancel</Button>
+              <Button variant="outline" onClick={() => setFlagOpen(false)}>{t("pp.cancel")}</Button>
               <Button variant="primary"
                 disabled={!flagArch || flagStatus === "sending" || flagStatus === "ok"}
                 onClick={async () => {
@@ -352,7 +366,7 @@ export default function PlayerProfile() {
                     setFlagStatus("err");
                   }
                 }}>
-                {flagStatus === "sending" ? "Sending…" : "Send suggestion"}
+                {flagStatus === "sending" ? t("pp.sending") : t("pp.send")}
               </Button>
             </div>
           </div>
