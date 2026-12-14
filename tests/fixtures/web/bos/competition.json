@@ -16,7 +16,7 @@
    "stage": "Matchday 3",
    "provider": "fotmob",
    "status": "live",
-   "starts_at": "2026-12-11T20:19:21Z",
+   "starts_at": "2026-12-13T14:45:04Z",
    "date_only": false,
    "live_minute": "73'",
    "live_updated_at": null,
@@ -78,7 +78,7 @@
    "stage": "Matchday 3",
    "provider": "fotmob",
    "status": "upcoming",
-   "starts_at": "2026-12-14T20:19:21Z",
+   "starts_at": "2026-12-16T14:45:04Z",
    "date_only": false,
    "live_minute": null,
    "live_updated_at": null,
@@ -219,22 +219,22 @@
    "stage": "Matchday 1",
    "matches": 2,
    "finished": 2,
-   "first_at": "2026-11-21T20:19:21Z",
-   "last_at": "2026-11-21T20:19:21Z"
+   "first_at": "2026-11-23T14:45:04Z",
+   "last_at": "2026-11-23T14:45:04Z"
   },
   {
    "stage": "Matchday 2",
    "matches": 2,
    "finished": 2,
-   "first_at": "2026-11-28T20:19:21Z",
-   "last_at": "2026-11-28T20:19:21Z"
+   "first_at": "2026-11-30T14:45:04Z",
+   "last_at": "2026-11-30T14:45:04Z"
   },
   {
    "stage": "Matchday 3",
    "matches": 2,
    "finished": 0,
-   "first_at": "2026-12-11T20:19:21Z",
-   "last_at": "2026-12-14T20:19:21Z"
+   "first_at": "2026-12-13T14:45:04Z",
+   "last_at": "2026-12-16T14:45:04Z"
   }
  ]
 }

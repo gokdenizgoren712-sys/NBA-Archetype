@@ -24,6 +24,7 @@ export const shellTr = {
   "nav.chemistry_puzzle": "Uyum Bulmacası",
   "nav.daily_player": "Günün Oyuncusu",
   "nav.deal_or_dunk": "Deal or Dunk",
+  "nav.cap_space": "Cap Space",
   "nav.season_picks": "Sezon tahminleri",
   "nav.fantasy_basketball": "Fantezi Basketbol",
   "nav.home": "Ana sayfa",

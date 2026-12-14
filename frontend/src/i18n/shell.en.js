@@ -24,6 +24,7 @@ export const shellEn = {
   "nav.chemistry_puzzle": "Chemistry Puzzle",
   "nav.daily_player": "Daily Player",
   "nav.deal_or_dunk": "Deal or Dunk",
+  "nav.cap_space": "Cap Space",
   "nav.season_picks": "Season picks",
   "nav.fantasy_basketball": "Fantasy Basketball",
   "nav.home": "Home",

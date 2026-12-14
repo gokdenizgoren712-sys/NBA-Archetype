@@ -47,6 +47,9 @@ M2–M4 + QA turu v2.6.2'de çıkacak (dispatcher).
 | bc94be2 | Deal or Dunk misafir günlük tek oturum (imzalı çerez + IP tavanı) |
 | (bu commit) | Daily boy verisi (B-Ref dizini) + önbellek ısıtma |
 
+## Cap Space (12-13)
+Günlük bütçe-beşli oyunu: 25 kart (5 maaş bandı × 5), serbest 5 seçim, Big Games motoruyla ev sahibine karşı 0–100. Motor dosyaları big-games'ten dosya düzeyinde alındı (cards/match/match_ai/capspace) ve burada değiştirilmez. Tahta ayrı süreçte hesaplanır + `capspace_days`'e yazılır. Ayrıntı: changelogs/games.md.
+
 ## Kararlar / kurallar
 
 - Sabit GP eşiği yok; havuz/uygunluk persantil ve sezon-göreli.

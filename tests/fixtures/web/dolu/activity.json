@@ -4,7 +4,7 @@
   {
    "kind": "entry",
    "id": "e82",
-   "at": "2026-12-12 20:19:20",
+   "at": "2026-12-14 14:45:04",
    "entry_id": 82,
    "user": {
     "id": 2,
@@ -13,7 +13,7 @@
    "match": {
     "id": 1,
     "status": "finished",
-    "starts_at": "2026-11-21T20:19:20Z",
+    "starts_at": "2026-11-23T14:45:03Z",
     "sport": "Football",
     "stage": "Matchday 1",
     "competition": "Premier League",
