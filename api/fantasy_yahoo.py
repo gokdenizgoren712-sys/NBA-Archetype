@@ -216,7 +216,7 @@ def status(user=Depends(get_optional_user)):
 
 
 @router.get("/connect")
-def connect(user=Depends(get_current_user)):
+def connect(lang: str = Query("en", max_length=8), user=Depends(get_current_user)):
     """Yahoo yetkilendirme adresini döner (tarayıcı gezintisi Authorization başlığı taşıyamadığı için istemci {url}'ye kendisi gider)."""
     _require()
     uid = _uid(user)
@@ -227,7 +227,7 @@ def connect(user=Depends(get_current_user)):
         conn.execute("INSERT INTO yahoo_oauth_pending (nonce, user_id, verifier, expires_at) VALUES (?,?,?,?)", (nonce, uid, verifier, _now() + Y.STATE_TTL))
         conn.commit()
     state = Y.sign_state(SECRET_KEY, nonce, uid)
-    return {"url": Y.authorize_url(os.environ["YAHOO_CLIENT_ID"].strip(), redirect_uri(), state, challenge)}
+    return {"url": Y.authorize_url(os.environ["YAHOO_CLIENT_ID"].strip(), redirect_uri(), state, challenge, lang)}
 
 
 @router.get("/callback")

@@ -432,6 +432,7 @@ class ChatBody(BaseModel):
     league_id: int
     message: str = Field(..., min_length=1, max_length=1000)
     history: list[ChatMsg] = Field(default_factory=list, max_length=20)
+    lang: str = Field("en", max_length=8)             # "en" | "tr"; bilinmeyen → en
 
 
 def _cats(scoring: str):
@@ -539,9 +540,10 @@ def chat(body: ChatBody, user=Depends(get_current_user)):
             _bill(conn, uid, "chat", SONNET, resp, counts=calls["n"] == 0)
             calls["n"] += 1
 
+        lang = llm.norm_lang((body.lang or "en").strip().lower()[:2])
         answer = _call_llm(lambda: llm.chat_answer(
             client, ctx, body.message.strip(), [m.model_dump() for m in body.history],
             run_tool=lambda n, a: trades.run_tool(desk, n, a), on_response=bill,
-            before_call=lambda: _gate(conn, uid, "chat", quota=False)))      # araç turları da bütçe/günlük sınıra tabi
-        return {"answer": answer or "I couldn't put together an answer — please try rephrasing.",
+            before_call=lambda: _gate(conn, uid, "chat", quota=False), lang=lang))      # araç turları da bütçe/günlük sınıra tabi
+        return {"answer": answer or llm.EMPTY_ANSWER[lang],
                 "user_quota_left": budget.user_quota_left(conn, uid), "month_spend_pct": budget.month_spend_pct(conn)}

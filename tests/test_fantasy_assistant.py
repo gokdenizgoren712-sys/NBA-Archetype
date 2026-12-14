@@ -738,3 +738,37 @@ def test_run_tool_never_raises_and_unknown_tool_errors():
     assert "error" in trades.run_tool(d, "evaluate_trade", {"give": [], "get": []})
     assert "error" in trades.run_tool(d, "evaluate_trade", "garbage")
     assert "trades" in trades.run_tool(d, "find_trades", {"position_or_category": "BLK"})
+
+
+# ── Dil (lang) ──────────────────────────────────────────────────────────────
+
+def _chat(client, lid, **extra):
+    return client.post("/api/fantasy-assistant/chat", json={"league_id": lid, "message": "hi", **extra})
+
+
+def test_chat_lang_tr_adds_turkish_instruction_and_separate_cache_prefix(client, monkeypatch):
+    fake = use(monkeypatch, FakeClient(reply({"answer": "Tamam"}, usage(i=10)), reply({"answer": "OK"}, usage(i=10))))
+    lid = seeded_league(client)
+    assert _chat(client, lid, lang="tr").json()["answer"] == "Tamam"
+    assert _chat(client, lid).status_code == 200
+    tr_sys, en_sys = fake.calls[0]["system"][0]["text"], fake.calls[1]["system"][0]["text"]
+    assert "Answer in Turkish (natural, casual 'sen' tone; keep player names, stat abbreviations and archetype names in English)" in tr_sys
+    assert "plain English" in en_sys and "Turkish" not in en_sys and "{STYLE}" not in tr_sys + en_sys
+    assert tr_sys != en_sys and fake.calls[0]["system"][1] == fake.calls[1]["system"][1]        # bağlam bloğu (önbellek noktası) aynı
+
+
+def test_chat_unknown_or_missing_lang_falls_back_to_english(client, monkeypatch):
+    fake = use(monkeypatch, FakeClient(*[reply({"answer": "x"}, usage(i=10)) for _ in range(4)]))
+    lid = seeded_league(client)
+    for extra in ({}, {"lang": "fr"}, {"lang": ""}, {"lang": "TR-extra"}):
+        assert _chat(client, lid, **extra).status_code == 200
+    texts = [c["system"][0]["text"] for c in fake.calls]
+    assert all("plain English" in x for x in texts[:3]) and "Turkish" in texts[3]               # "TR-extra" → "tr" (ilk 2 harf, küçük harf)
+    assert llm.norm_lang("fr") == "en" and llm.norm_lang(None) == "en" and llm.norm_lang("tr") == "tr"
+
+
+def test_empty_answer_fallback_is_localized(client, monkeypatch):
+    use(monkeypatch, FakeClient(reply({"answer": ""}, usage(i=10)), reply({"answer": ""}, usage(i=10))))
+    lid = seeded_league(client)
+    assert "please try rephrasing" in _chat(client, lid).json()["answer"]
+    assert "Bir cevap oluşturamadım" in _chat(client, lid, lang="tr").json()["answer"]
