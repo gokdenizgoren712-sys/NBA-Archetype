@@ -3225,6 +3225,19 @@ from .rankit_live_sync import background_jobs_enabled as _rankit_jobs_on
 if _rankit_jobs_on():
     _threading.Thread(target=_rankit_logo_backfill_worker, daemon=True).start()
 
+
+def _franchise_warm_worker():
+    """Franchise Roguelike: kart evreni + comparables havuzu arka planda ısınır (ilk koşu beklemesin). Testlerde kapalı."""
+    try:
+        from src.arcade import franchise as _fr
+        print(f"[startup] Franchise warm-up: {_fr.warm()}", flush=True)
+    except Exception as _e:
+        print(f"[startup] Franchise warm-up failed: {_e}", flush=True)
+
+
+if _rankit_jobs_on():
+    _threading.Thread(target=_franchise_warm_worker, daemon=True).start()
+
 try:
     from .rankit_live_sync import start_rankit_live_sync as _start_rankit_live_sync
     _start_rankit_live_sync()
