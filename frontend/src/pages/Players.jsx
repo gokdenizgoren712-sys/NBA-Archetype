@@ -8,19 +8,22 @@ import {
   ListingPage, FilterGroup, UnderSelect, UnderSearch, PillSet, FacetList,
   ListingHero, LoadMore, CardGrid,
 } from "../components/listing/Listing";
-import { ARCHETYPE_COLOR, ARCHETYPE_BLURB, archetypeArt } from "../constants/archetypeColors";
+import { ARCHETYPE_COLOR, archetypeArt } from "../constants/archetypeColors";
 import { useCurrentSeason } from "../hooks/useCurrentSeason";
+import { useLang } from "../contexts/LanguageContext";
+import En from "../components/En";
 
 // Handoff 3b / 19b. Filtreler artık sunucuda (tarihsel sezonlar dahil —
 // önceden ilk 200 satıra istemcide uygulanıyordu, sayılar yanlıştı).
 // Sayfalama offset'li "Load more"; arketip sayıları API'nin arch_counts'u.
 const CORE = ["Engine","Ecosystem","Hub","Connector","Creator","Anchor","Spacer","Finisher","Force","Initiator","Stopper","Rim Runner"];
-const POSITIONS = [["", "All"], ["PG","PG"], ["SG","SG"], ["SF","SF"], ["PF","PF"], ["C","C"]];
+const POSITIONS = [["", ""], ["PG","PG"], ["SG","SG"], ["SF","SF"], ["PF","PF"], ["C","C"]];
 const TIERS = ["Elite", "Star", "Starter", "Role Player"];
 const PAGE = 24;
 const GOLD = "#FFB11B";
 
 export default function Players() {
+  const { t, fmtNumber } = useLang();
   // ?arch=Engine — Glossary'deki "Top players →" bu filtreyle açılır
   const [params] = useSearchParams();
   const initialArch = CORE.includes(params.get("arch")) ? params.get("arch") : "";
@@ -129,46 +132,47 @@ export default function Players() {
   const filterCount = [pos, arch, team, tier, minGp].filter(Boolean).length;
 
   const tint = arch ? ARCHETYPE_COLOR[arch] : GOLD;
-  const facets = CORE.map(n => ({ key: n, name: n, color: ARCHETYPE_COLOR[n], count: meta.arch_counts[n] || 0 }));
+  const facets = CORE.map(n => ({ key: n, name: <En>{n}</En>, color: ARCHETYPE_COLOR[n], count: meta.arch_counts[n] || 0 }));
   const teams = isCurrent ? teamList : histTeams;
   const seasonOpts = [CURRENT, ...seasons.filter(s => s !== CURRENT)];
 
   const sortSelect = (
-    <UnderSelect label="Sort" value={sortBy} onChange={setSortBy}
+    <UnderSelect label={t("ui.sort")} value={sortBy} onChange={setSortBy}
       options={[
-        { value: "overall_score", label: "Overall" }, { value: "PTS", label: "Points" },
-        { value: "REB", label: "Rebounds" }, { value: "AST", label: "Assists" },
-        ...(isCurrent ? [{ value: "BPM", label: "BPM" }] : []), { value: "GP", label: "Games" },
+        { value: "overall_score", label: t("ui.sort.overall") }, { value: "PTS", label: t("ui.sort.points") },
+        { value: "REB", label: t("ui.sort.rebounds") }, { value: "AST", label: t("ui.sort.assists") },
+        ...(isCurrent ? [{ value: "BPM", label: "BPM" }] : []), { value: "GP", label: t("ui.sort.games") },
       ]} />
   );
 
   const secondary = (
     <>
-      <FilterGroup label="Team">
-        <UnderSelect label="Team" value={team} onChange={setTeam} options={teams} placeholder="Any team" />
+      <FilterGroup label={t("ui.team")}>
+        <UnderSelect label={t("ui.team")} value={team} onChange={setTeam} options={teams} placeholder={t("ui.any_team")} />
       </FilterGroup>
       {isCurrent && (
-        <FilterGroup label="Tier">
-          <UnderSelect label="Tier" value={tier} onChange={setTier} options={TIERS} placeholder="Any tier" />
+        <FilterGroup label={t("ui.tier")}>
+          <UnderSelect label={t("ui.tier")} value={tier} onChange={setTier}
+            options={TIERS.map(v => ({ value: v, label: t(`tier.${v}`) }))} placeholder={t("ui.any_tier")} />
         </FilterGroup>
       )}
-      <FilterGroup label="Minimum games">
-        <UnderSelect label="Minimum games" value={minGp} onChange={setMinGp}
-          options={["10", "20", "40", "60"].map(v => ({ value: v, label: `${v}+ games` }))} placeholder="Any" />
+      <FilterGroup label={t("ui.min_games")}>
+        <UnderSelect label={t("ui.min_games")} value={minGp} onChange={setMinGp}
+          options={["10", "20", "40", "60"].map(v => ({ value: v, label: t("ui.n_games", { v }) }))} placeholder={t("ui.any")} />
       </FilterGroup>
     </>
   );
 
   const filters = (
     <>
-      <FilterGroup label="Season">
-        <UnderSelect big label="Season" value={season} onChange={changeSeason} options={seasonOpts} />
+      <FilterGroup label={t("ui.season")}>
+        <UnderSelect big label={t("ui.season")} value={season} onChange={changeSeason} options={seasonOpts} />
       </FilterGroup>
       <UnderSearch value={searchInput} onChange={onSearch} />
-      <FilterGroup label="Position">
-        <PillSet value={pos} onChange={setPos} options={POSITIONS} />
+      <FilterGroup label={t("ui.position")}>
+        <PillSet value={pos} onChange={setPos} options={POSITIONS.map(([v, l]) => [v, l || t("ui.all")])} />
       </FilterGroup>
-      <FilterGroup label="Archetype">
+      <FilterGroup label={t("ui.archetype")}>
         <FacetList items={facets} value={arch} onChange={setArch} allCount={meta.arch_total} />
       </FilterGroup>
       {secondary}
@@ -177,39 +181,39 @@ export default function Players() {
 
   const sheetFilters = (
     <>
-      <FilterGroup label="Season">
-        <UnderSelect big label="Season" value={season} onChange={changeSeason} options={seasonOpts} />
+      <FilterGroup label={t("ui.season")}>
+        <UnderSelect big label={t("ui.season")} value={season} onChange={changeSeason} options={seasonOpts} />
       </FilterGroup>
-      <FilterGroup label="Archetype">
+      <FilterGroup label={t("ui.archetype")}>
         <FacetList chips items={facets} value={arch} onChange={setArch} />
       </FilterGroup>
-      <FilterGroup label="Position">
+      <FilterGroup label={t("ui.position")}>
         <PillSet grid value={pos} onChange={setPos} options={POSITIONS.slice(1)} />
       </FilterGroup>
       {secondary}
-      <FilterGroup label="Sort">{sortSelect}</FilterGroup>
+      <FilterGroup label={t("ui.sort")}>{sortSelect}</FilterGroup>
     </>
   );
 
   const chips = [
-    arch && { key: "arch", label: arch, color: ARCHETYPE_COLOR[arch], onClear: () => setArch("") },
+    arch && { key: "arch", label: <En>{arch}</En>, aria: arch, color: ARCHETYPE_COLOR[arch], onClear: () => setArch("") },
     pos && { key: "pos", label: pos, onClear: () => setPos("") },
     team && { key: "team", label: team, onClear: () => setTeam("") },
-    tier && { key: "tier", label: tier, onClear: () => setTier("") },
-    minGp && { key: "gp", label: `${minGp}+ games`, onClear: () => setMinGp("") },
+    tier && { key: "tier", label: t(`tier.${tier}`), onClear: () => setTier("") },
+    minGp && { key: "gp", label: t("ui.n_games", { v: minGp }), onClear: () => setMinGp("") },
   ].filter(Boolean);
 
   const blurb = arch
-    ? ARCHETYPE_BLURB[arch]
-    : meta.pool ? `Every archetype score is a percentile against the ${meta.pool.toLocaleString("en-US")} players in the ${season} pool.` : null;
+    ? t(`arch.blurb.${arch}`)
+    : meta.pool ? t("players.pool_blurb", { n: fmtNumber(meta.pool), season }) : null;
 
   const cardPlayers = useMemo(() => players.map(p => ({ ...p, overall_tier: p.overall_tier || "" })), [players]);
 
   return (
     <>
       <SEO
-        title="NBA Players — Archetype Profiles"
-        description="Browse every NBA player from 1983 to 2026 with their archetype classification, percentile scores, and modifier tags. Filter by position, archetype, or season."
+        title={t("players.seo_title")}
+        description={t("players.seo_desc")}
         path="/basketball/players"
       />
       <ListingPage
@@ -219,27 +223,27 @@ export default function Players() {
         filterCount={filterCount}
         onReset={clearFilters}
         chips={chips}
-        summary={loading ? null : `Showing ${players.length.toLocaleString("en-US")} of ${meta.total.toLocaleString("en-US")}`}
-        resultLabel={loading ? "Show players" : `Show ${meta.total.toLocaleString("en-US")} players`}
+        summary={loading ? null : t("ui.showing_of", { shown: fmtNumber(players.length), total: fmtNumber(meta.total) })}
+        resultLabel={loading ? t("ui.show_players") : t("ui.show_n", { n: fmtNumber(meta.total) })}
         search={<UnderSearch filled value={searchInput} onChange={onSearch}
-          placeholder={meta.pool ? `Search ${meta.pool} players` : "Search players"} />}
+          placeholder={meta.pool ? t("ui.search_n", { n: meta.pool }) : t("ui.search_players")} />}
       >
         <ListingHero
           art={arch ? archetypeArt(arch) : null}
-          eyebrow={arch ? `Archetype · ${meta.total} players` : `${season} season`}
-          title={arch || "NBA players"}
+          eyebrow={arch ? t("players.arch_eyebrow", { n: meta.total }) : t("players.season_eyebrow", { season })}
+          title={arch ? <En>{arch}</En> : t("players.title")}
           blurb={blurb}
-          aside={<><span className="pa-flabel">Sort</span>{sortSelect}</>}
+          aside={<><span className="pa-flabel">{t("ui.sort")}</span>{sortSelect}</>}
         />
 
         {error ? (
           <ErrorState onRetry={load} />
         ) : loading ? (
-          <SkeletonGrid count={6} height={380} label={`Loading ${season} players…`} />
+          <SkeletonGrid count={6} height={380} label={t("ui.loading_players", { season })} />
         ) : players.length === 0 ? (
-          <EmptyState tint={tint} title="No players match"
-            body={search ? `Nobody called "${search}" with these filters in ${season}.` : `No ${season} player fits all of these filters.`}
-            actions={[{ label: "Clear filters", primary: true, onClick: clearFilters }]} />
+          <EmptyState tint={tint} title={t("ui.no_match")}
+            body={search ? t("ui.no_match_search", { q: search, season }) : t("ui.no_match_body", { season })}
+            actions={[{ label: t("ui.clear_filters"), primary: true, onClick: clearFilters }]} />
         ) : (
           <>
             <CardGrid>

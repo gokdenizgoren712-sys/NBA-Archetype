@@ -11,6 +11,15 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **Türkçe arayüz — Faz 3a (oyuncu listeleri ve profil)**: Players, PlayerProfile, PlayerCard, G League / NCAA / EuroLeague listeleri
+  iki dilde; ortak `Listing` ve `States` bileşenleri artık dile göre (kendi kökünde `lang` taşır, çevrilmemiş sayfalarda da doğru görünür).
+  Sözlükler `i18n/players.*` ve `i18n/archetype.*` (12 arketip kısa tanımı TR; EN tarafı `ARCHETYPE_BLURB` ile aynı olmak zorunda, test denetler).
+- Prospect kademeleri, genel kademeler ve oyuncu çıktı etiketleri (Superstar, Rotation…) Türkçe görünür; API değerleri değişmedi.
+
+### Değişti
+- Sayılar ve yüzdeler dile göre biçimlenir ("ilk %5" / "top 5%"); `toLocaleString("en-US")` kaldırıldı.
+
 ## v2.7.13 — 2026-12-14 (main'e çıktı)
 
 ### Eklendi

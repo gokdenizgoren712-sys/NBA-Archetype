@@ -2,12 +2,14 @@
 // paylaştığı parçalar. Önceden yükleniyor/boş/hata çoğu yerde tek satır soluk
 // metindi; burada her biri ne olduğunu ve ne yapılacağını söylüyor.
 import { Button } from "../ui";
+import { useLang } from "../../contexts/LanguageContext";
 
 /** Kart ızgarası için yükleniyor iskeleti — kademeli gecikmeli shimmer. */
 export function SkeletonGrid({ count = 6, height = 250, min = 280, label }) {
+  const { t, lang } = useLang();
   return (
-    <div className="pa-skel-grid" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))` }}
-      aria-busy="true" aria-label={label || "Loading"}>
+    <div className="pa-skel-grid" lang={lang} style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))` }}
+      aria-busy="true" aria-label={label || t("ui.loading")}>
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="pa-skel-item">
           <div className="pa-skel" style={{ height, animationDelay: `${i * 0.12}s` }} />
@@ -22,8 +24,9 @@ export function SkeletonGrid({ count = 6, height = 250, min = 280, label }) {
 
 /** Satır listesi iskeleti. */
 export function SkeletonRows({ count = 6, height = 44 }) {
+  const { t } = useLang();
   return (
-    <div className="pa-skel-rows" aria-busy="true" aria-label="Loading">
+    <div className="pa-skel-rows" aria-busy="true" aria-label={t("ui.loading")}>
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="pa-skel" style={{ height, animationDelay: `${i * 0.08}s` }} />
       ))}
@@ -32,11 +35,12 @@ export function SkeletonRows({ count = 6, height = 44 }) {
 }
 
 /** Boş sonuç (v3 L7): mono etiket, büyük başlık, işe yarar açıklama. Eski `tint` artık yok sayılır. */
-export function EmptyState({ title = "Nothing here", body, eyebrow = "Empty · No results", actions = [] }) {
+export function EmptyState({ title, body, eyebrow, actions = [] }) {
+  const { t, lang } = useLang();
   return (
-    <div className="pa-sys">
-      <p className="pa-eyebrow">{eyebrow}</p>
-      <h2 className="pa-sys-title">{title}</h2>
+    <div className="pa-sys" lang={lang}>
+      <p className="pa-eyebrow">{eyebrow ?? t("ui.empty_eyebrow")}</p>
+      <h2 className="pa-sys-title">{title ?? t("ui.nothing_here")}</h2>
       {body && <p className="pa-sys-body">{body}</p>}
       {actions.length > 0 && (
         <div className="pa-sys-actions">
@@ -50,15 +54,16 @@ export function EmptyState({ title = "Nothing here", body, eyebrow = "Empty · N
 }
 
 /** Hata + yeniden dene (v3 L7): kırmızı değil, düz panel dili; kod ve saat mono satırda. */
-export function ErrorState({ title = "Couldn't load this page", body = "The server didn't answer. Your filters are kept.", onRetry, code }) {
-  const at = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+export function ErrorState({ title, body, onRetry, code }) {
+  const { t, lang, locale } = useLang();
+  const at = new Date().toLocaleTimeString(locale || "en-GB", { hour: "2-digit", minute: "2-digit" });
   return (
-    <div className="pa-sys" role="alert">
-      <p className="pa-eyebrow">Error · Something broke</p>
-      <h2 className="pa-sys-title">{title}</h2>
-      <p className="pa-sys-body">{body}</p>
-      {onRetry && <div className="pa-sys-actions"><Button variant="outline" onClick={onRetry}>Try again</Button></div>}
-      <p className="pa-eyebrow">{code ? `Error ${code} · ` : ""}{at}</p>
+    <div className="pa-sys" role="alert" lang={lang}>
+      <p className="pa-eyebrow">{t("ui.error_eyebrow")}</p>
+      <h2 className="pa-sys-title">{title ?? t("ui.error_title")}</h2>
+      <p className="pa-sys-body">{body ?? t("ui.error_body")}</p>
+      {onRetry && <div className="pa-sys-actions"><Button variant="outline" onClick={onRetry}>{t("ui.try_again")}</Button></div>}
+      <p className="pa-eyebrow">{code ? t("ui.error_code", { code, time: at }) : at}</p>
     </div>
   );
 }
