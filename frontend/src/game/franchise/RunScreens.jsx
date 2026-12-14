@@ -2,15 +2,15 @@ import { useLang } from "../../contexts/LanguageContext";
 import { seasonMap, runSummary, PHASE_LABEL } from "./franchiseModel";
 
 /** Koşu haritası: 5 sezon zaman şeridi (masaüstü yatay, mobil dikey liste); her sezonda sonuç + puan. */
-export function RunMap({ view }) {
+export function RunMap({ view, compact = false }) {
   const { t } = useLang();
   const m = seasonMap(view);
   return (
-    <ol className="fr-map" aria-label={t("fr_run_map")}>
+    <ol className={`fr-map${compact ? " compact" : ""}`} aria-label={t("fr_run_map")}>
       {m.map((s) => (
         <li key={s.season} className={`${s.status}${s.title ? " champ" : ""}`} aria-current={s.status === "current" ? "step" : undefined}>
           <span className="fr-node" aria-hidden="true">{s.title ? "★" : s.season}</span>
-          <div>
+          <div className="fr-map-text">
             <b>{t("fr_season")} {s.season}</b>
             {s.status === "done" && <small>{s.record[0]}–{s.record[1]} · {s.label} · +{s.points}</small>}
             {s.status === "current" && <small>{PHASE_LABEL[view.phase]}</small>}

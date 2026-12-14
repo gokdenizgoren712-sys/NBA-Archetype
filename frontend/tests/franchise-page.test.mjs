@@ -62,3 +62,9 @@ test("Duel bond component is shared, not copied", () => {
   assert.match(read("game", "duel", "MatchBoard.jsx"), /from "\.\/BondLayer"/);
   assert.match(read("game", "franchise", "SeasonScreens.jsx"), /from "\.\.\/duel\/TeamBadge"/);
 });
+
+test("mobile run map goes compact on active screens only", () => {
+  const page = read("pages", "daily", "Franchise.jsx");
+  assert.match(page, /compact=\{mobile && \["draft", "roster", "regular", "playoffs"\]\.includes\(view\.phase\)\}/);
+  assert.match(readFileSync(join(SRC, "game", "franchise", "franchise.css"), "utf8"), /\.fr-map\.compact li \{[^}]*min-height: 48px/);
+});

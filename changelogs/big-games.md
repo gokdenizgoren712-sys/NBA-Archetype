@@ -115,3 +115,5 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
   kullanıldı), sezon simü (Sim 10 games / Sim to end, canlı W-L, 20 takımlık standings, son maç sonuçları), playoff (16'lık ağaç, seri başına taktik), sezon sonu (yaşlanma önce/sonra, "Real next season /
   Projected / Retired"), koşu sonu (toplam skor, sezon dökümü, tohum). Backend: `franchise.warm()` arka plan ısıtma (api/main.py, testlerde kapalı), `POST /franchise/{id}/strength`, `GET /franchise/mine`.
   Testler: `frontend/tests/franchise-model.test.mjs`, `franchise-page.test.mjs`, `tests/test_bigg_franchise.py` (+2).
+- **Franchise ön yüz düzeltmeleri (İŞ-08b):** draft edilen yeni kart artık yedeğe girer (bırakma tepsisi yalnız kullanıcının bıraktıklarıyla dolar; "need to cut 1" uyarısı aynı); mobilde koşu haritası aktif ekranlarda
+  kompakt tek satır (~50px), tam liste yalnız sezon sonu/koşu sonunda; takım kısaltmaları koşu içinde benzersiz (çakışan 3. harf rakama döner), oyuncu takımı "YOU".

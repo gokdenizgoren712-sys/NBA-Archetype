@@ -117,6 +117,21 @@ def test_baslangic_zayif_kadro_ve_lig(U):
     assert max(pw.values()) > min(pw.values())                                       # güç dağılımı çeşitli
 
 
+def test_kisaltmalar_benzersiz_ve_oyuncu_you(U):
+    for seed in ("a1", "a2", "a3", "a4", "a5", "a6"):
+        st = F.new_run(U, seed)
+        shorts = [t["ident"]["short"] for t in st["teams"]]
+        assert shorts[0] == "YOU" and len(set(shorts)) == F.TEAMS and all(1 <= len(s) <= 3 for s in shorts)
+        assert F.new_run(U, seed)["teams"][3]["ident"]["short"] == shorts[3]                     # deterministik
+    st = F.new_run(U, "dup")                                                                    # çakışmayı zorla: aynı kısaltma + YOU
+    for t in st["teams"][1:6]:
+        t["ident"]["short"] = "ABC"
+    st["teams"][7]["ident"]["short"] = "YOU"
+    F._unique_shorts(st)
+    s2 = [t["ident"]["short"] for t in st["teams"]]
+    assert len(set(s2)) == F.TEAMS and s2[0] == "YOU" and s2[1] == "ABC" and s2[2:6] == ["AB2", "AB3", "AB4", "AB5"] and s2[7] != "YOU"
+
+
 def test_draft_uc_caylak_ve_ipucu(U):
     st = F.new_run(U, "s1")
     cand = F._cards(U, st, st["draft"]["ids"])

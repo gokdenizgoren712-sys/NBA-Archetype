@@ -134,6 +134,12 @@ function swap(state, a, b) {
   return { ...state, order };
 }
 
+/** Tahta yerleşimi: ilk 5 starter, KALANI yedek (yeni draft edilen kart yedeğe girer); tepsi yalnız kullanıcının bıraktıkları (kendiliğinden dolmaz). */
+export function boardLayout(state) {
+  const kept = keptOf(state);
+  return { starters: kept.slice(0, STARTERS), bench: kept.slice(STARTERS), tray: state.released.slice() };
+}
+
 /** Kadro onayı kontrolü: 5–8 kart, tavan (API'den). Döner: {kept, spent, over, problems:[], ok}. */
 export function boardCheck(state, cards, cap) {
   const byId = Object.fromEntries(cards.map((c) => [c.id, c]));

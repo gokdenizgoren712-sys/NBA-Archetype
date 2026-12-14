@@ -75,4 +75,12 @@
   .fr-standings th:nth-child(5), .fr-standings td:nth-child(5), .fr-standings th:nth-child(6), .fr-standings td:nth-child(6) { display: none; } .fr-team b { max-width: 140px; }
   .fr-tactics button { flex: 1 1 44%; } .fr-aging li { grid-template-columns: auto auto auto 1fr; gap: 6px; }
 }
+/* Mobilde aktif ekranlarda koşu haritası kompakt: tek satır, 5 nokta/rozet (~48px); tam liste yalnız sezon sonu/koşu sonu ekranlarında */
+@media (max-width: 640px) {
+  .fr-map.compact { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .fr-map.compact li { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 2px; min-height: 48px; text-align: center; box-sizing: border-box; }
+  .fr-map.compact .fr-node { width: 24px; height: 24px; font-size: 12px; }
+  .fr-map.compact .fr-map-text { display: none; } .fr-map.compact li.current .fr-map-text { display: block; position: static; } .fr-map.compact li.current .fr-map-text b { display: none; }
+  .fr-map.compact li.current small { font-size: 10px; }
+}
 @media (prefers-reduced-motion: reduce) { .fr-face, .fr-progress i, .fr-flip-in, .fr-in { transition: none; animation: none; } }
