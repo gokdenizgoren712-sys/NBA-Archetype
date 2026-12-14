@@ -4,7 +4,10 @@ import { useAuth } from "../contexts/AuthContext";
 import { SEO } from "../hooks/useSEO";
 import { safeNextPath } from "../lib/safeNext";
 import GoogleSignIn from "../components/GoogleSignIn";
-import { passwordProblem, PASSWORD_HINT } from "../lib/passwordRules";
+import { passwordProblem, PASSWORD_MIN, PASSWORD_MAX } from "../lib/passwordRules";
+import { useLang } from "../contexts/LanguageContext";
+import { rich } from "../i18n/rich.jsx";
+import En from "../components/En";
 import AuthLayout, { AuthField } from "../components/auth/AuthLayout";
 
 const BASE = "/api";
@@ -13,6 +16,7 @@ const BASE = "/api";
 // yazdıkça yeşile döner ya da kırmızı uyarıya; eşleşmeyen onay altında söylenir.
 export default function Register() {
   const { login } = useAuth();
+  const { t, tl } = useLang();
   const navigate   = useNavigate();
   const [searchParams] = useSearchParams();
   const nextPath = safeNextPath(searchParams.get("next"));
@@ -31,7 +35,7 @@ export default function Register() {
     e.preventDefault();
     setError(""); setTried(true);
     if (pwProblem || form.password !== form.confirm) return;
-    if (!agreed) { setError("Agree to the Terms of Service and Community Guidelines to continue."); return; }
+    if (!agreed) { setError(t("auth.register.agree_err")); return; }
     setLoading(true);
     try {
       const res = await fetch(`${BASE}/auth/register`, {
@@ -40,7 +44,7 @@ export default function Register() {
         body: JSON.stringify({ email: form.email, username: form.username, password: form.password, accept_terms: true }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "The account wasn't created. Try again in a moment.");
+      if (!res.ok) throw new Error(data.detail || t("auth.register.fail"));
       login(data.token, data.user);
       navigate(nextPath || (data.user.role === "admin" ? "/admin/articles" : "/profile"));
     } catch (e) {
@@ -51,32 +55,37 @@ export default function Register() {
   };
 
   const signin = nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : "/login";
+  const pwLim = { min: PASSWORD_MIN, max: PASSWORD_MAX };
+  const pwHint = t("auth.pw_hint", pwLim);
+  const pwMsg = pwProblem ? t("auth.pw_problem", pwLim) : "";
   const pwShowErr = form.password && pwProblem && (tried || form.password.length > 18);
 
   return (
     <>
-      <SEO title="Create account" description="Create your Primary Arch account." path="/register" noindex />
-      <AuthLayout eyebrow="Join Primary Arch" title="Create your account" sub="Save rosters and squads, and climb the leaderboards."
-        foot={<>Already have one? <Link to={signin}>Sign in</Link></>}>
+      <SEO title={tl("Create account")} description={t("auth.register.desc")} path="/register" noindex />
+      <AuthLayout eyebrow={rich(t("auth.register.eyebrow"), { brand: <En>Primary Arch</En> })} title={t("auth.register.title")} sub={t("auth.register.sub")}
+        foot={rich(t("auth.register.foot"), { link: <Link to={signin}>{tl("Sign in")}</Link> })}>
         <form onSubmit={submit} className="au-form">
-          <AuthField label="Email" type="email" required autoComplete="email" value={form.email} onChange={set("email")} />
-          <AuthField label="Username" required autoComplete="username" value={form.username} onChange={set("username")} />
-          <AuthField label="Password" type="password" required autoComplete="new-password" value={form.password} onChange={set("password")}
-            hint={PASSWORD_HINT} ok={!!form.password && !pwProblem} error={pwShowErr ? pwProblem : ""} />
-          <AuthField label="Confirm password" type="password" required autoComplete="new-password" value={form.confirm} onChange={set("confirm")}
-            error={mismatch && (tried || form.confirm.length >= form.password.length) ? "Passwords don't match" : ""} />
+          <AuthField label={t("auth.email")} type="email" required autoComplete="email" value={form.email} onChange={set("email")} />
+          <AuthField label={t("auth.username")} required autoComplete="username" value={form.username} onChange={set("username")} />
+          <AuthField label={t("auth.password")} type="password" required autoComplete="new-password" value={form.password} onChange={set("password")}
+            hint={pwHint} ok={!!form.password && !pwProblem} error={pwShowErr ? pwMsg : ""} />
+          <AuthField label={t("auth.confirm_password")} type="password" required autoComplete="new-password" value={form.confirm} onChange={set("confirm")}
+            error={mismatch && (tried || form.confirm.length >= form.password.length) ? t("auth.mismatch") : ""} />
 
           <label className="au-check">
             <input type="checkbox" required checked={agreed} onChange={e => setAgreed(e.target.checked)} />
             <span>
-              I agree to the <Link to="/terms-of-service" target="_blank">Terms of Service</Link> and{" "}
-              <Link to="/community-guidelines" target="_blank">Community Guidelines</Link>, including zero tolerance for abusive content.
+              {rich(t("auth.register.agree"), {
+                tos: <Link to="/terms-of-service" target="_blank">{t("auth.register.tos")}</Link>,
+                guidelines: <Link to="/community-guidelines" target="_blank">{t("auth.register.guidelines")}</Link>,
+              })}
             </span>
           </label>
 
           {error && <p className="au-error" role="alert">{error}</p>}
           <button type="submit" disabled={loading} className="pa-btn primary s54 block au-cta">
-            {loading ? "Creating account…" : "Create account"}
+            {loading ? t("auth.register.busy") : tl("Create account")}
           </button>
         </form>
         <GoogleSignIn successPath={nextPath} />
