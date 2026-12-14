@@ -13,6 +13,14 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.12", date: "December 2026",
+    label: "Türkçe, first steps",
+    items: [
+      "New EN · TR switch in the top bar and the mobile menu; the site follows your browser language the first time",
+      "Menus, navigation, footer and error pages now come in Turkish; the pages themselves follow step by step",
+    ],
+  },
+  {
     version: "v2.7.6", date: "December 2026",
     label: "Yahoo across Fantasy",
     items: [

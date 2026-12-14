@@ -11,6 +11,22 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.12 — 2026-12-14 (main'e çıktı)
+
+### Eklendi
+- **Türkçe arayüz — Faz 1 (altyapı + kabuk)** (`docs/plans/i18n.md`): kalıcı EN · TR düğmesi (üst çubuk ve mobil menü),
+  varsayılan dil kayıtlı seçim > tarayıcı dili (`tr*`) > EN, `<html lang>` dile göre güncelleniyor. Menü, breadcrumb, üst
+  çubuk, hesap menüsü, alt bilgi, 404, 500, bakım sayfası ve şartlar bandı Türkçe. `t(key, vars)`, çoğul (`tp`), sayı/yüzde/tarih
+  biçimleyicileri (`fmtNumber/fmtPct/fmtDate`). Sözlükler alana göre bölündü (`i18n/shell.{en,tr}.js`, `core.js`, `index.js`).
+- `tests/i18n-parity.test.mjs` (12 test): EN/TR anahtar eşliği, boş değer ve yer tutucu denetimi, menü etiketlerinin kapsamı.
+
+### Değişti
+- `LanguageContext`: bilinmeyen dil kodu artık EN'e düşüyor (eskiden TR'ye düşüyordu); eksik anahtar geliştirmede bir kez uyarıyor.
+- Sayfa içeriği henüz çevrilmedi (Faz 2–5): Türkçe seçiliyken İngilizce kalan metinde CSS büyük harf "İ" noktalı çıkabilir, sayfa çevrilince düzelir.
+
+### Düzeltildi
+- Mobil menüde kullanıcı kartına dokunmak `navigate is not defined` hatası veriyordu.
+
 ## v2.7.3 — 2026-12-13 (main'e çıktı)
 
 ### Değişti

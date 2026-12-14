@@ -610,3 +610,28 @@ def test_source_missing_sayaci_ve_requeue(tmp_path):
                                          {"game_id": "b", "status": "empty", "note": "no rows"}])
     assert store.source_missing_count() == {"rotation": 1}
     assert store.requeue("rotation", "empty", None, None, note_prefix="source_missing") == 1
+
+
+def test_auto_revalidate_kural_surumu_degisince_detaylar_dolu_olsa_da_kosar(boot, monkeypatch):
+    """Regresyon (2026-12-13): koşul 'ayrıntısız mismatch var mı' idi → ayrıntılar dolunca v5/v6 revalidate hiç koşmadı."""
+    job = boot
+    ids = F.FakeClient().ids(NEWEST, "Regular Season")
+    job.run_once(client=F.FakeClient(bad_pbp={ids[0]}), cfg=cfg(limit=3))
+    store = job._store()
+    assert store.mismatches_without_detail() == 0 and store.mismatch_total() == 1      # ayrıntı dolu
+    store.write_auto({"auto_revalidate": {"rules_version": "old"}})
+    calls = []
+    real = rv.revalidate
+    monkeypatch.setattr(rv, "revalidate", lambda *a, **k: calls.append(1) or real(*a, **k))
+    job.run_once(client=F.FakeClient(), cfg=cfg(limit=3))
+    assert len(calls) == 1
+    assert job.health()["auto_revalidate"]["rules_version"] == va.RULES_VERSION
+    job.run_once(client=F.FakeClient(), cfg=cfg(limit=3))                               # aynı sürüm → tekrar etmez
+    assert len(calls) == 1
+
+
+def test_startup_gorevi_hata_verirse_sync_healthte_gorunur(boot, monkeypatch):
+    job = boot
+    monkeypatch.setattr(job, "startup_tasks", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
+    job.run_once(client=F.FakeClient(), cfg=cfg(limit=1))
+    assert "boom" in job.health()["startup_error"]["error"]
