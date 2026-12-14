@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.12 — 2026-12-14 (main'e çıktı)
+
 ### Eklendi
 - **Türkçe arayüz — Faz 1 (altyapı + kabuk)** (`docs/plans/i18n.md`): kalıcı EN · TR düğmesi (üst çubuk ve mobil menü),
   varsayılan dil kayıtlı seçim > tarayıcı dili (`tr*`) > EN, `<html lang>` dile göre güncelleniyor. Menü, breadcrumb, üst

@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.12 — 2026-12-14 (main'e çıktı)
+
 ### Düzeltildi
 - **Açılışta otomatik revalidate kural sürümü değişince koşmuyordu (v5/v6 hiç koşmadı).** Koşul "ayrıntısız mismatch var mı" idi; ayrıntılar bir kez
   dolunca kural değişse bile atlanıyordu. Artık sürüm değişince mismatch varsa HER ZAMAN yeniden doğrulanır; mismatch yoksa sürüm işlenir.

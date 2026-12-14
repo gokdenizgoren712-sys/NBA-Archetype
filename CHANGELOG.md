@@ -9,6 +9,15 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.12 — 2026-12-14
+
+### Eklendi (frontend)
+- Türkçe arayüz Faz 1: EN·TR düğmesi (üst çubuk + mobil menü), varsayılan dil kayıtlı seçim > tarayıcı > EN, `<html lang>`; `t(key, vars)`, çoğul, `fmtNumber/fmtPct/fmtDate`; kabuk (Sidebar, MobileDrawer, PageBar, Footer, 404, hata ekranları, TermsBanner) Türkçe. EN/TR anahtar eşliği testi. Plan: `docs/plans/i18n.md`.
+
+### Düzeltildi
+- (frontend) MobileDrawer'da kullanıcı kartına tıklama `navigate` tanımsız olduğu için patlıyordu.
+- (basketball) PBP: kural sürümü değişince açılıştaki revalidate artık koşar (v5/v6 atlanıyordu); açılış hatası `sync-health.pbp.startup_error`'da görünür.
+
 ## v2.7.11 — 2026-12-13
 
 ### Düzeltildi (basketball)
