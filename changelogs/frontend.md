@@ -12,7 +12,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## [Yayınlanmamış]
 
 ### Eklendi
-- **Türkçe arayüz — Faz 4a (Fantasy, KISMİ)**: ortak Fantasy bileşenleri (format/projeksiyon çubuğu, bayraklar, hata/uyarı notları, sezon durumu), Fantasy ana sayfası, Lig Ayarları, RosterSourceBar, Yahoo kartı, Lig Asistanı ve `lib/fantasyAssistant.js` yardımcıları EN/TR (`i18n/fantasy.{en,tr}.js`, `fz.` öneki). Asistan sohbet gövdesine `lang`, Yahoo bağlan çağrısına `?lang=` eklendi. Kalan Fantasy sayfaları (Rankings, Adp, Player, DraftPlan, Mock, Simulator, Trade, Week, Schedule, Saved, Methodology, Assistant) henüz İngilizce; rota `TRANSLATED_ROUTES`'a bu yüzden eklenmedi.
+- **Türkçe arayüz — Faz 4 (Fantasy, TAMAM)**: tüm `pages/fantasy/*` sayfaları EN/TR — Rankings, ADP, Oyuncu, Draft planı, Mock (tek kişilik + arkadaşlarla), Simülatör, Takas, Bu hafta, Fikstür, Kayıtlı, Yöntem (tam metin), Draft asistanı ve 4a'daki ortak parçalar (`i18n/fantasy.{en,tr}.js`, `fz.` öneki). `/basketball/fantasy/*` artık `TRANSLATED_ROUTES`'ta; tüm Fantasy dosyaları parite testinin sabit-metin korumasında; `ordinal` TR'de `3.` biçiminde. Sunucudan gelen metinler (takas gerekçesi, kadro notları, doğrulama uyarıları, `detail` hataları) Faz 6'daki backend hata/metin kodlarına kadar İngilizce kalır; plan etiketleri anahtara göre çevrilir. Arketip adları İngilizce.
 
 ## v2.7.18 — 2026-12-14 (main'e çıktı)
 
