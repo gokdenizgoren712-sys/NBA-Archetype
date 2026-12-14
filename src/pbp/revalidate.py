@@ -68,7 +68,7 @@ def revalidate(store: st.Store, *, season: str | None = None, tables=st.GAME_TAB
                     continue
                 box_g = box_by_game.get(gid)
                 check = (validate.reconcile_pbp(g, box_g) if tbl == "pbp" else validate.check_rotation(g, box_g))
-                new = "done" if check.ok else "mismatch"
+                new = validate.status_of(check)
                 detail = ""
                 # Ayrıntısı zaten dolu mismatch maçlar yeni kuralla YENİLENİR (bütçeden sayılmaz); yeni ayrıntı bütçeyle sınırlı
                 if not check.ok and (gid in had_detail or store.detail_budget() - pending > 0):
@@ -82,12 +82,12 @@ def revalidate(store: st.Store, *, season: str | None = None, tables=st.GAME_TAB
                 if new == old:
                     out["unchanged"] += 1
                     stats["unchanged"] += 1
-                    if not (new == "mismatch" and detail):
+                    if not (new in ("mismatch", "empty") and detail):
                         continue                       # değişiklik yok; yalnız yeni ayrıntı varsa satır yazılır
                 else:
-                    key = "to_done" if new == "done" else "to_mismatch"
-                    out[key] += 1
-                    stats[key] += 1
+                    key = {"done": "to_done", "empty": "to_source_missing"}.get(new, "to_mismatch")
+                    out[key] = out.get(key, 0) + 1
+                    stats[key] = stats.get(key, 0) + 1
                 marks.append({"game_id": gid, "status": new, "note": check.note(), "detail": detail})
             store.mark_many(sn, tbl, marks)
             touched = touched or bool(marks)

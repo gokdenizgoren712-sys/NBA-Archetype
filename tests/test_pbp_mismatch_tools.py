@@ -548,3 +548,65 @@ def test_mismatch_samples_her_kuraldan_ornek_koyar(tmp_path):
     store.mark_many(NEWEST, "rotation", items[5:])
     got = store.mismatch_samples(limit=2)
     assert {g["table"] for g in got} == {"pbp", "rotation"}
+
+
+def test_pbp_mismatch_detayi_tekrar_ve_en_kotu_oyuncunun_puan_satirlarini_icerir():
+    from tests.pbp_fakes import game_id, make_pbp, LINE
+    pbp = make_pbp(game_id(1))
+    pbp = pd.concat([pbp, pbp.iloc[[0]]], ignore_index=True)               # tekrar eden satır
+    box = pd.DataFrame({"PLAYER_ID": list(LINE), "PTS": [v + 2 for v in va.event_totals(pbp)["PTS"].reindex(list(LINE)).fillna(0)],
+                        "FGA": va.event_totals(pbp)["FGA"].reindex(list(LINE)).fillna(0).astype(int),
+                        "REB": va.event_totals(pbp)["REB"].reindex(list(LINE)).fillna(0).astype(int)})
+    chk = va.reconcile_pbp(pbp, box)
+    assert not chk.ok and chk.detail["duplicate_action_numbers"] == 1
+    assert chk.detail["worst_player_scoring_rows"] and "desc" in chk.detail["worst_player_scoring_rows"][0]
+    json.loads(chk.detail_json())
+
+
+def test_rotation_mismatch_detayi_tani_alanlari_tasir():
+    rot = pd.DataFrame([dict(GAME_ID="g", TEAM_ID=1, PERSON_ID=p, IN_TIME_REAL=0.0, OUT_TIME_REAL=600.0, SIDE="home") for p in range(1, 5)])
+    chk = va.check_rotation(rot, None)                                     # 4 oyuncu → not5
+    assert not chk.ok
+    d = chk.detail
+    assert d["rows_by_side"] == {"home": 4} and d["n_on_court_dist"] == {"4": 1} and d["not5_by_team"] == {"1": 1}
+    assert d["not5_examples"][0]["players"] == [1, 2, 3, 4]
+    json.loads(chk.detail_json())
+
+
+# ── Rotation: çift satır birleştirme + kaynak verisi eksik sınıfı (2023-24 Kas–Ara) ─────────────────
+def _rot(rows):
+    return pd.DataFrame([dict(GAME_ID="g", TEAM_ID=t, PERSON_ID=p, IN_TIME_REAL=i, OUT_TIME_REAL=o, SIDE="home") for t, p, i, o in rows])
+
+
+def _box(rows):
+    return pd.DataFrame([dict(PLAYER_ID=p, TEAM_ID=t, MIN=m) for t, p, m in rows])
+
+
+def test_rotation_cift_ve_ortusen_satirlar_birlestirilir():
+    five = [(1, p, 0.0, 600.0) for p in range(1, 6)]
+    dup = five + [(1, 1, 0.0, 600.0), (1, 2, 300.0, 600.0)]          # aynı oyuncu için tekrar + örtüşme
+    chk = va.check_rotation(_rot(dup), _box([(1, p, 1.0) for p in range(1, 6)]))
+    assert chk.ok, chk.problems
+
+
+def test_rotation_bir_takimin_verisi_yoksa_source_missing_ve_empty_durumu():
+    rot = _rot([(1, p, 0.0, 6000.0) for p in range(1, 6)])             # takım 2 hiç yok
+    box = _box([(1, p, 10.0) for p in range(1, 6)] + [(2, p, 10.0) for p in range(11, 16)])
+    chk = va.check_rotation(rot, box)
+    assert chk.source_missing and not chk.ok and chk.problems == ["source_missing:2"]
+    assert va.status_of(chk) == "empty"
+
+
+def test_rotation_eksik_takim_ve_gercek_sorun_birlikte_mismatch_kalir():
+    rot = _rot([(1, p, 0.0, 6000.0) for p in range(1, 5)])             # takım 1 sadece 4 kişi + takım 2 yok
+    box = _box([(1, p, 10.0) for p in range(1, 6)] + [(2, p, 10.0) for p in range(11, 16)])
+    chk = va.check_rotation(rot, box)
+    assert not chk.ok and not chk.source_missing and va.status_of(chk) == "mismatch"
+
+
+def test_source_missing_sayaci_ve_requeue(tmp_path):
+    store = st.Store(str(tmp_path))
+    store.mark_many(NEWEST, "rotation", [{"game_id": "a", "status": "empty", "note": "source_missing:2"},
+                                         {"game_id": "b", "status": "empty", "note": "no rows"}])
+    assert store.source_missing_count() == {"rotation": 1}
+    assert store.requeue("rotation", "empty", None, None, note_prefix="source_missing") == 1
