@@ -114,8 +114,9 @@ test("contentLang: çevrilmiş rotada seçili dil, çevrilmemişte en (noktalı 
   assert.equal(contentLang("/basketball/players/Nikola%20Jokic", "tr"), "tr");
   assert.equal(contentLang("/basketball/ncaa", "tr"), "tr");
   assert.equal(contentLang("/basketball/compare", "tr"), "tr");
-  assert.equal(contentLang("/basketball/fantasy/rankings", "tr"), "en");
-  assert.equal(contentLang("/basketball/fantasy/rankings", "tr"), "en");
+  assert.equal(contentLang("/basketball/fantasy/rankings", "tr"), "tr");
+  assert.equal(contentLang("/basketball/fantasy", "tr"), "tr");
+  assert.equal(contentLang("/rankit", "tr"), "en");   // kapsam dışı
   assert.equal(contentLang("/settings", "en"), "en");
   assert.ok(TRANSLATED_ROUTES.every((re) => re instanceof RegExp));
 });
@@ -135,6 +136,7 @@ const TRANSLATED_FILES = [
   ["pages", "ExploreHub.jsx"], ["pages", "FundamentalsHub.jsx"], ["pages", "Methodology.jsx"], ["pages", "Leaderboard.jsx"],
   ["pages", "Lineups.jsx"], ["pages", "Compare.jsx"], ["pages", "Explore.jsx"], ["pages", "Affinity.jsx"],
   ["pages", "Glossary.jsx"], ["pages", "About.jsx"], ["components", "RoleImpactChart.jsx"], ["components", "explore", "ExploreHeader.jsx"],
+  ["pages", "fantasy", "FantasyAdp.jsx"], ["pages", "fantasy", "FantasyAssistant.jsx"], ["pages", "fantasy", "FantasyDraftPlan.jsx"], ["pages", "fantasy", "FantasyHome.jsx"], ["pages", "fantasy", "FantasyLayout.jsx"], ["pages", "fantasy", "FantasyLeagueAssistant.jsx"], ["pages", "fantasy", "FantasyMethodology.jsx"], ["pages", "fantasy", "FantasyMock.jsx"], ["pages", "fantasy", "FantasyPlayer.jsx"], ["pages", "fantasy", "FantasyRankings.jsx"], ["pages", "fantasy", "FantasySaved.jsx"], ["pages", "fantasy", "FantasySchedule.jsx"], ["pages", "fantasy", "FantasySimulator.jsx"], ["pages", "fantasy", "FantasyTrade.jsx"], ["pages", "fantasy", "FantasyWeek.jsx"], ["pages", "fantasy", "LeagueSettings.jsx"], ["pages", "fantasy", "RosterSourceBar.jsx"], ["pages", "fantasy", "YahooCard.jsx"], ["pages", "fantasy", "ui.jsx"], ["pages", "fantasy", "useFantasy.jsx"],
 ];
 const ALLOW_TEXT = new Set(["PRIMARY ARCH", "Yahoo Fantasy", "Google", "PRIMARY", "ARCH", "Admin", "Primary Arch", "RankIt", "EN", "TR", "NBA", "Fundamentals", "PTS", "REB", "AST", "STL", "BLK", "GP", "BPM"]);
 test("çevrilmiş dosyalarda sabit İngilizce JSX metni yok", () => {

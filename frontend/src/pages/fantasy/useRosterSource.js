@@ -7,6 +7,7 @@
 // Sezon içindeyken (meta.rest_of_season_from_week) `scope` (kalan sezon | tam sezon) ve isteğe bağlı `records`
 // (takım → şimdiye kadarki H2H galibiyeti) da body'ye girer; değişince ctxKey değişir, eski sonuç boşa düşer.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLang } from "../../contexts/LanguageContext";
 import { fa } from "../../lib/fantasyAssistant";
 import { fz } from "./fantasyApi";
 
@@ -18,6 +19,7 @@ function readJson(store, key) {
 }
 
 export function useRosterSource(f, isLoggedIn) {
+  const { t } = useLang();
   const [srcPick, setSrcPick] = useState(null);
   const [saved, setSaved] = useState(null);
   const [savedId, setSavedId] = useState(null);
@@ -52,10 +54,10 @@ export function useRosterSource(f, isLoggedIn) {
   const assistOk = assist.length === f.rosterSize;
 
   const sources = [
-    { k: "mock", l: "Latest mock", ok: mockOk, hint: "Finish a mock draft first" },
-    { k: "assistant", l: "Assistant", ok: assistOk, hint: "Fill your roster in the assistant first" },
-    { k: "saved", l: "Saved draft", ok: true },
-    ...(yahoo ? [{ k: "yahoo", l: "Yahoo roster", ok: yahooOk, hint: yahoo.short ? `Only ${yahoo.players.length} of ${f.rosterSize} Yahoo players could be matched` : "Import a Yahoo league first" }] : []),
+    { k: "mock", l: t("fz.rs.src.mock"), ok: mockOk, hint: t("fz.rs.src.mock_hint") },
+    { k: "assistant", l: t("fz.rs.src.assistant"), ok: assistOk, hint: t("fz.rs.src.assistant_hint") },
+    { k: "saved", l: t("fz.rs.src.saved"), ok: true },
+    ...(yahoo ? [{ k: "yahoo", l: t("fz.rs.src.yahoo"), ok: yahooOk, hint: yahoo.short ? t("fz.rs.src.yahoo_short", { n: yahoo.players.length, size: f.rosterSize }) : t("fz.rs.src.yahoo_import") }] : []),
   ];
 
   // Varsayılan kaynak: kullanılabilir ilki
