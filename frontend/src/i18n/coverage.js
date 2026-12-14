@@ -1,0 +1,18 @@
+// Hangi rotaların içeriği çevrildi? Çevrilmemiş rotada <main lang="en"> verilir: içerik gerçekten
+// İngilizce olduğu için tarayıcı CSS büyük harfte "i" → "I" yapar (lang="tr" iken "İ" olurdu:
+// "FİLTERS"). Her faz çevirdiği rotayı buraya ekler; parity testi şablonu denetler.
+export const TRANSLATED_ROUTES = [
+  /^\/$/,                                                   // Home
+  /^\/(login|register|forgot-password|reset-password|confirm-email)$/,
+  /^\/(settings|profile)$/,
+  /^\/account\/delete$/,
+];
+
+const clean = (p) => p.replace(/\/+$/, "") || "/";
+
+/** İçerik alanının dili: çevrilmiş rotada seçili dil, değilse "en". */
+export function contentLang(pathname, lang) {
+  if (lang === "en") return "en";
+  const p = clean(pathname);
+  return TRANSLATED_ROUTES.some((re) => re.test(p)) ? lang : "en";
+}

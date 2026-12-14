@@ -4,6 +4,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { SEO } from "../hooks/useSEO";
 import { EmptyState, ErrorState } from "../components/states/States";
 import { ARCHETYPE_COLOR } from "../constants/archetypeColors";
+import { useLang } from "../contexts/LanguageContext";
 import "./profile.css";
 
 // ── Profil (handoff 11d) ────────────────────────────────────────────────────
@@ -20,12 +21,15 @@ function authFetch(path, token, opts = {}) {
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...opts.headers },
   });
 }
-const fmtDate = (d, day = true) => new Date(d).toLocaleDateString("en-US", day ? { year: "numeric", month: "short", day: "numeric" } : { year: "numeric", month: "long" });
+// Tarih biçimi dile göre: useLang().fmtDate ile (day=false → ay + yıl).
+const DAY = { year: "numeric", month: "short", day: "numeric" };
+const MONTH = { year: "numeric", month: "long" };
 const fitHex = (v) => (v >= 80 ? "#4ade80" : v >= 65 ? "#facc15" : v >= 50 ? "#fb923c" : "#f87171");
-const SOURCE = { single: "Single Player", same_screen: "Same Screen", with_a_friend: "With a Friend" };
+const SOURCE = { single: "Single player", same_screen: "Same Screen", with_a_friend: "With a Friend" };   // tl() ile çevrilir
 
 function Row({ title, meta, dots = [], mode, modeC, grade, score, scoreLabel, onRemove, children }) {
   const [confirm, setConfirm] = useState(false);
+  const { t } = useLang();
   return (
     <div className="pf-row">
       <div className="nm"><b>{title}</b>{meta && <span>{meta}</span>}{children}</div>
@@ -38,11 +42,11 @@ function Row({ title, meta, dots = [], mode, modeC, grade, score, scoreLabel, on
       </span>
       {onRemove && (confirm ? (
         <span className="rm">
-          <button className="yes" onClick={onRemove}>Delete</button>
-          <button onClick={() => setConfirm(false)}>Keep</button>
+          <button className="yes" onClick={onRemove}>{t("profile.delete")}</button>
+          <button onClick={() => setConfirm(false)}>{t("profile.keep")}</button>
         </span>
       ) : (
-        <button className="x" onClick={() => setConfirm(true)} aria-label={`Delete ${title}`}>×</button>
+        <button className="x" onClick={() => setConfirm(true)} aria-label={t("profile.delete_aria", { title })}>×</button>
       ))}
     </div>
   );
@@ -51,6 +55,7 @@ function Row({ title, meta, dots = [], mode, modeC, grade, score, scoreLabel, on
 export default function Profile() {
   const { token, isLoggedIn, logout } = useAuth();
   const navigate = useNavigate();
+  const { t, tp, tl, fmtDate } = useLang();
   const [data, setData]   = useState(null);
   const [board, setBoard] = useState(null);   // /api/leaderboard/me (B9)
   const [tab, setTab]     = useState("bb");
@@ -75,44 +80,44 @@ export default function Profile() {
   };
 
   if (loading) return <div className="pf-page"><div className="pf-inner"><div className="pa-skel" style={{ height: 84, width: 420, borderRadius: 42 }} /></div></div>;
-  if (error || !data) return <ErrorState title="Your profile didn't load" body="The server didn't answer. Try again in a moment." onRetry={load} />;
+  if (error || !data) return <ErrorState title={t("profile.err_title")} body={t("profile.err_body")} onRetry={load} />;
 
   const rosters = data.saved_rosters || [];
   const bb = rosters.filter(r => (r.sport || "basketball") === "basketball");
   const u = data.user || {};
 
   const TABS = [
-    ["bb", "Rosters", bb.length],
-    ["lineups", "Lineups", data.saved_lineups.length], ["players", "Players", data.saved_players.length],
-    ["comments", "Comments", data.comments.length],
+    ["bb", t("profile.tab_rosters"), bb.length],
+    ["lineups", tl("Lineups"), data.saved_lineups.length], ["players", t("profile.tab_players"), data.saved_players.length],
+    ["comments", t("profile.tab_comments"), data.comments.length],
   ];
   // "Runs" ve "Rank on the board": /api/leaderboard/me (B9).
   const best = bb.reduce((m, r) => (r.overall_pct != null ? Math.max(m, Math.round(r.overall_pct)) : m), 0);
   const STATS = [
-    { v: bb.length, l: "Saved rosters" }, { v: best || "—", l: "Best rating" },
-    { v: data.saved_lineups.length, l: "Saved lineups" },
+    { v: bb.length, l: t("profile.stat_rosters") }, { v: best || "—", l: t("profile.stat_best") },
+    { v: data.saved_lineups.length, l: t("profile.stat_lineups") },
     ...(board ? [
-      { v: board.runs ?? 0, l: "Runs" },
-      { v: board.rank != null ? `#${board.rank}${board.total ? ` of ${board.total}` : ""}` : "—", l: "Rank on the board" },
+      { v: board.runs ?? 0, l: t("profile.stat_runs") },
+      { v: board.rank != null ? (board.total ? t("profile.rank_of", { rank: board.rank, total: board.total }) : `#${board.rank}`) : "—", l: t("profile.stat_rank") },
     ] : []),
   ];
 
   return (
     <>
-      <SEO title="Profile" path="/profile" noindex />
+      <SEO title={tl("Profile")} path="/profile" noindex />
       <div className="pf-page">
         <div className="pf-inner">
           <header className="pf-head">
             <span className="av" aria-hidden="true">{(u.username || "?")[0].toUpperCase()}</span>
             <div className="who">
-              <p className="pa-eyebrow">Profile · Member since {fmtDate(u.created_at, false)}{u.role === "admin" ? " · Admin" : ""}</p>
+              <p className="pa-eyebrow">{t("profile.eyebrow", { date: fmtDate(u.created_at, MONTH) })}{u.role === "admin" ? " · Admin" : ""}</p>
               <h1>{u.username}</h1>
             </div>
             <div className="pf-actions">
-              <Link to="/settings" className="pa-btn outline s44">Edit profile</Link>
-              <Link to="/leaderboard" className="pa-btn quiet s44">Leaderboard</Link>
-              {u.role === "admin" && <Link to="/admin/articles" className="pa-btn quiet s44">Admin panel</Link>}
-              <button type="button" className="pa-btn quiet s44" onClick={() => { logout(); navigate("/"); }}>Sign out</button>
+              <Link to="/settings" className="pa-btn outline s44">{t("profile.edit")}</Link>
+              <Link to="/leaderboard" className="pa-btn quiet s44">{tl("Leaderboard")}</Link>
+              {u.role === "admin" && <Link to="/admin/articles" className="pa-btn quiet s44">{t("profile.admin_panel")}</Link>}
+              <button type="button" className="pa-btn quiet s44" onClick={() => { logout(); navigate("/"); }}>{tl("Sign out")}</button>
             </div>
           </header>
           <div className="pf-tiles">
@@ -132,37 +137,37 @@ export default function Profile() {
               const score = r.overall_pct != null ? Math.round(r.overall_pct) : null;
               return (
                 <Row key={r.id} title={r.name}
-                  meta={[fmtDate(r.created_at), SOURCE[r.source_mode] || null, r.sim_era ? `${r.sim_era} era` : null].filter(Boolean).join(" · ")}
+                  meta={[fmtDate(r.created_at, DAY), SOURCE[r.source_mode] ? tl(SOURCE[r.source_mode]) : null, r.sim_era ? t("profile.era", { era: r.sim_era }) : null].filter(Boolean).join(" · ")}
                   dots={(r.roster || []).slice(0, 9).map(p => ({ a: `${p.PLAYER_NAME} · ${p.primary_arch || ""}`, c: ARCHETYPE_COLOR[p.primary_arch] || "#5a5650" }))}
-                  mode={r.mode === "salarycap" ? "Salary Cap" : "Classic"} modeC={r.mode === "salarycap" ? "#FFB11B" : "#60a5fa"}
-                  grade={r.grade} score={score} scoreLabel="Lineup Fit"
+                  mode={r.mode === "salarycap" ? t("profile.mode_cap") : t("profile.mode_classic")} modeC={r.mode === "salarycap" ? "#FFB11B" : "#60a5fa"}
+                  grade={r.grade} score={score} scoreLabel={t("profile.fit")}
                   onRemove={() => remove(`/rosters/${r.id}`, "saved_rosters", r.id)} />
               );
-            }) : <EmptyState title="No saved rosters yet" body="Draft a roster in the game and save it from the result screen."
-                    actions={[{ label: "Play the game", primary: true, onClick: () => navigate("/basketball/game") }]} />)}
+            }) : <EmptyState title={t("profile.empty_rosters")} body={t("profile.empty_rosters_body")}
+                    actions={[{ label: t("profile.play"), primary: true, onClick: () => navigate("/basketball/game") }]} />)}
 
             {tab === "lineups" && (data.saved_lineups.length ? data.saved_lineups.map(l => {
               const score = l.pct != null ? Math.round(l.pct) : null;
               return (
-                <Row key={l.id} title={l.label || l.players.join(" · ")} meta={fmtDate(l.created_at)}
-                  mode={`${l.players.length} players`} grade={l.grade} score={score} scoreLabel="Lineup Fit"
+                <Row key={l.id} title={l.label || l.players.join(" · ")} meta={fmtDate(l.created_at, DAY)}
+                  mode={tp("profile.players", l.players.length)} grade={l.grade} score={score} scoreLabel={t("profile.fit")}
                   onRemove={() => remove(`/profile/saved-lineups/${l.id}`, "saved_lineups", l.id)} />
               );
-            }) : <EmptyState title="No saved lineups yet" body="Build a five on the Lineups page and save it."
-                    actions={[{ label: "Open Lineups", primary: true, onClick: () => navigate("/basketball/lineups") }]} />)}
+            }) : <EmptyState title={t("profile.empty_lineups")} body={t("profile.empty_lineups_body")}
+                    actions={[{ label: t("profile.open_lineups"), primary: true, onClick: () => navigate("/basketball/lineups") }]} />)}
 
             {tab === "players" && (data.saved_players.length ? data.saved_players.map(p => (
               <Row key={p.id} title={<Link to={`/basketball/players/${encodeURIComponent(p.player_name)}`}>{p.player_name}</Link>}
                 meta={p.season} onRemove={() => remove(`/profile/saved-players/${p.id}`, "saved_players", p.id)} />
-            )) : <EmptyState title="No saved players yet" body="Open a player card and use the bookmark to keep it here." />)}
+            )) : <EmptyState title={t("profile.empty_players")} body={t("profile.empty_players_body")} />)}
 
             {tab === "comments" && (data.comments.length ? data.comments.map(c => (
               <div key={c.id} className="pf-comment">
                 <Link to={`/blog/${c.article_slug}`}>{c.article_title}</Link>
                 <p>{c.content}</p>
-                <span>{fmtDate(c.created_at)}</span>
+                <span>{fmtDate(c.created_at, DAY)}</span>
               </div>
-            )) : <EmptyState title="No comments yet" body="Comments you leave on blog posts show up here." />)}
+            )) : <EmptyState title={t("profile.empty_comments")} body={t("profile.empty_comments_body")} />)}
           </section>
         </div>
       </div>

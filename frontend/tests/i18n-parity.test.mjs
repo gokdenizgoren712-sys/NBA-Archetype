@@ -96,3 +96,44 @@ test("splitTemplate: değişkenler tek indekste, sıra dile göre serbest", () =
   assert.deepEqual(splitTemplate("A {x} B {y}"), ["A ", "x", " B ", "y", ""]);
   assert.deepEqual(splitTemplate("{y} sonra {x}"), ["", "y", " sonra ", "x", ""]);
 });
+
+// ── Kapsam: çevrilen rotalar ve sabit metin bekçisi ─────────────────────────
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { contentLang, TRANSLATED_ROUTES } from "../src/i18n/coverage.js";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const read = (...p) => readFileSync(join(here, "..", "src", ...p), "utf8");
+
+test("contentLang: çevrilmiş rotada seçili dil, çevrilmemişte en (noktalı İ'yi önler)", () => {
+  assert.equal(contentLang("/", "tr"), "tr");
+  assert.equal(contentLang("/settings", "tr"), "tr");
+  assert.equal(contentLang("/login/", "tr"), "tr");
+  assert.equal(contentLang("/basketball/players", "tr"), "en", "henüz çevrilmedi");
+  assert.equal(contentLang("/basketball/fantasy/rankings", "tr"), "en");
+  assert.equal(contentLang("/settings", "en"), "en");
+  assert.ok(TRANSLATED_ROUTES.every((re) => re instanceof RegExp));
+});
+
+// Çevrilmiş sayfalarda JSX içinde sabit İngilizce metin kalmasın (yeni sabit metin eklemek yasak).
+// Sezgisel: "> Büyük harfle başlayan metin <" ve label/title/placeholder/hint/aria-label="Metin".
+const TRANSLATED_FILES = [
+  ["pages", "Home.jsx"], ["pages", "Login.jsx"], ["pages", "Register.jsx"], ["pages", "ForgotPassword.jsx"],
+  ["pages", "ResetPassword.jsx"], ["pages", "ConfirmEmail.jsx"], ["pages", "Settings.jsx"], ["pages", "Profile.jsx"],
+  ["pages", "AccountDelete.jsx"], ["components", "auth", "AuthLayout.jsx"], ["components", "GoogleSignIn.jsx"],
+  ["components", "TermsBanner.jsx"], ["components", "Footer.jsx"],
+  ["components", "shell", "Sidebar.jsx"], ["components", "shell", "MobileDrawer.jsx"], ["components", "shell", "PageBar.jsx"],
+  ["components", "shell", "Avatar.jsx"], ["components", "shell", "NotFound.jsx"], ["components", "shell", "ErrorBoundary.jsx"],
+  ["components", "shell", "Maintenance.jsx"],
+];
+const ALLOW_TEXT = new Set(["PRIMARY ARCH", "Yahoo Fantasy", "Google", "PRIMARY", "ARCH", "Admin", "Primary Arch", "RankIt", "EN", "TR"]);
+test("çevrilmiş dosyalarda sabit İngilizce JSX metni yok", () => {
+  const bad = [];
+  for (const f of TRANSLATED_FILES) {
+    const code = read(...f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+    for (const m of code.matchAll(/>\s*([A-Z][A-Za-z' ,.!?·—-]{2,})\s*</g)) if (!ALLOW_TEXT.has(m[1].trim())) bad.push(`${f.join("/")}: >${m[1]}<`);
+    for (const m of code.matchAll(/\b(?:label|title|placeholder|hint|aria-label|error)="([A-Z][^"]{2,})"/g)) if (!ALLOW_TEXT.has(m[1])) bad.push(`${f.join("/")}: ${m[0]}`);
+  }
+  assert.deepEqual(bad, []);
+});
