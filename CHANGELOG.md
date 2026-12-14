@@ -9,6 +9,11 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.19 — 2026-12-14
+
+### Eklendi (frontend)
+- Türkçe arayüz Faz 4: Fantasy'nin tamamı (ana ekran, League Assistant, Rankings, ADP, oyuncu, Draft Plan, Mock, Simulator, Trade, Week, Schedule, Saved, Methodology) iki dilde. Asistan isteği ve Yahoo bağlantısı seçili dili taşır, asistan Türkçe cevap verir. Sunucu metinleri (takas gerekçesi, roster notları, hata detail'leri) Faz 6'ya kadar İngilizce.
+
 ## v2.7.18 — 2026-12-14
 
 ### Eklendi

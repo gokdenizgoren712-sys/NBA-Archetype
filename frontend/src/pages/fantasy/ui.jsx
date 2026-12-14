@@ -4,8 +4,10 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import PaIcon from "../../components/shell/PaIcon";
 import { ARCHETYPE_COLOR } from "../../constants/archetypeColors";
 import { useAuth } from "../../contexts/AuthContext";
+import { useLang } from "../../contexts/LanguageContext";
+import { rich } from "../../i18n/rich.jsx";
 import { fz } from "./fantasyApi";
-import { FORMATS, useFantasy } from "./useFantasy";
+import { FORMATS, PROJECTIONS, useFantasy } from "./useFantasy";
 
 export const GOOD = "#4ade80";
 export const BAD = "#f87171";
@@ -14,7 +16,9 @@ const MUTED = "#8a8a8a";
 export const sgn = (v, nd = 1) => (v == null ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(nd)}`);
 export const fmt1 = (v, nd = 1) => (v == null ? "–" : Number(v).toFixed(nd));
 export const pct = (v) => (v == null ? "–" : `${Math.round(v * 100)}%`);
-export function ordinal(n) {
+// TR: "3." (sıra sayısı eki); EN: 1st/2nd/3rd.
+export function ordinal(n, lang = "en") {
+  if (lang === "tr") return `${n}.`;
   const s = ["th", "st", "nd", "rd"], v = n % 100;
   return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
 }
@@ -26,47 +30,37 @@ export function ArchChip({ arch }) {
 }
 
 export const FLAGS = {
-  rookie:           { l: "Rookie",          d: "No NBA history yet. Projected from earlier draft classes picked in the same range." },
-  new_team:         { l: "New team",        d: "Changed teams since last season, so the role can shift." },
-  injury_risk:      { l: "Injury risk",     d: "Played under 65% of games over the last three seasons.", bad: true },
-  limited_history:  { l: "Limited history", d: "Only one NBA season in the projection window." },
-  age_decline:      { l: "Age 33+",         d: "Our age curve expects some decline from here." },
-  unknown_position: { l: "Util only",       d: "No position listed yet. Can only fill Util slots." },
-  rising:           { l: "Rising",          d: "Production per 36 minutes has been climbing over the last seasons.", good: true },
-  steady:           { l: "Steady",          d: "Production per 36 minutes has been flat over the last seasons.", quiet: true },
-  declining:        { l: "Declining",       d: "Production per 36 minutes has been falling over the last seasons.", bad: true },
+  rookie: {}, new_team: {}, injury_risk: { bad: true }, limited_history: {}, age_decline: {}, unknown_position: {},
+  rising: { good: true }, steady: { quiet: true }, declining: { bad: true },
 };
-export const ENGINE_NOTE = {
-  world: "Played on the team simulation: for every NBA team, injuries, rotation minutes and who shares the ball are drawn game by game.",
-  legacy: "Using the simpler engine for now: the team simulation is not available right now, so teammates are treated as independent.",
-};
-/** Genel "Projeksiyon" seçici: üç bakış. Harman = %25 simülasyon + %75 model. */
-export const PROJECTION_INFO = {
-  model: { l: "Model", d: "Our projection from each player's last three seasons, adjusted for his new team. The version tested against past drafts." },
-  sim: { l: "Simulation", d: "Plays every team through 100 seasons of 82 games (injuries, rotation minutes, shared usage) and averages each player." },
-  blend: { l: "Blend", d: "25% simulation, 75% model. In our test the mix beat either one alone on stat error." },
-};
+// Metinler sözlükte: fz.flag.<anahtar>.l / .d (çağıran t'yi verir).
+export const flagL = (t, k) => t(`fz.flag.${k}.l`);
+export const flagD = (t, k) => t(`fz.flag.${k}.d`);
+/** Genel "Projeksiyon" seçici: üç bakış (PROJECTIONS). Harman = %25 simülasyon + %75 model. Metin: fz.proj.<k>.l/.d */
+export const projL = (t, k) => t(`fz.proj.${k}.l`);
+export const projD = (t, k) => t(`fz.proj.${k}.d`);
 // Seçicinin işe yaradığı sayfalar: sezon simülatörü, takas ve Bu hafta zaten her zaman takım simülasyonunda çalışır.
 const PROJECTION_PAGES = /\/fantasy\/(rankings|player\/|draft-plan|mock|assistant)/;
-export const TREND_NOTE = "Direction over the last 2-4 seasons, already built into our projection. It describes the path, it is not a separate forecast.";
 
 export function FlagChips({ flags = [] }) {
+  const { t } = useLang();
   return flags.filter((f) => FLAGS[f] && !FLAGS[f].quiet).map((f) => (
-    <span key={f} className={`fz-flag${FLAGS[f].bad ? " bad" : FLAGS[f].good ? " good" : ""}`} title={FLAGS[f].d}>{FLAGS[f].l}</span>
+    <span key={f} className={`fz-flag${FLAGS[f].bad ? " bad" : FLAGS[f].good ? " good" : ""}`} title={flagD(t, f)}>{flagL(t, f)}</span>
   ));
 }
 
 export function PlayerMeta({ p, gap = false }) {
-  const pos = p.eligible?.length ? p.eligible.join(",") : "Util";
+  const { t } = useLang();
+  const pos = p.eligible?.length ? p.eligible.join(",") : t("fz.util");
   return (
     <div className="fz-pmeta">
-      <span className="tp">{p.team} · {pos}</span>
+      <span className="tp" lang="en">{p.team} · {pos}</span>
       <ArchChip arch={p.archetype} />
       <FlagChips flags={p.flags} />
       {gap && p.sim_delta != null && (
         <span className={`fz-flag ${p.sim_delta > 0 ? "good" : "bad"}`}
-          title={`Simulation ${fmt1(p.fp_sim)} vs model ${fmt1(p.fp_model)} fantasy points per game`}>
-          Sim {sgn(p.sim_delta)} FP
+          title={t("fz.sim_vs", { sim: fmt1(p.fp_sim), model: fmt1(p.fp_model) })}>
+          {t("fz.sim_chip", { d: sgn(p.sim_delta) })}
         </span>
       )}
     </div>
@@ -143,13 +137,14 @@ const placeTip = (pref) => (el) => {
   if (r.left < lo) side("left"); else if (r.right > hi) side("right");
 };
 
-export function InfoTip({ title, children, label = "What is this?", align = "right" }) {
+export function InfoTip({ title, children, label, align = "right" }) {
+  const { t } = useLang();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const ref = useOutside(open, close);
   return (
     <span ref={ref} className="fz-infowrap" onMouseEnter={() => setOpen(true)} onMouseLeave={close}>
-      <button type="button" className="fz-info" aria-label={label} aria-expanded={open} onFocus={() => setOpen(true)}
+      <button type="button" className="fz-info" aria-label={label ?? t("fz.info.what")} aria-expanded={open} onFocus={() => setOpen(true)}
         onClick={(e) => { e.stopPropagation(); setOpen(true); }}>i</button>
       {open && (
         <span className="fz-tip" role="tooltip" ref={placeTip(align)}>
@@ -180,12 +175,13 @@ export function heatStyle(n, mode) {
 }
 
 export function HeatCell({ w, mode = "g", height }) {
+  const { t } = useLang();
   const n = mode === "g" ? w.games_expected : mode === "b2b" ? w.back_to_backs : w.light_day_games;
   const pending = mode === "g" && (w.pending_expected || 0) > 0.01;
   const txt = mode === "g" ? (pending ? n.toFixed(1) : String(Math.round(n))) : n === 0 ? "–" : String(n);
   return (
     <div className={`fz-heat${pending ? " dotted" : ""}`} style={{ ...heatStyle(n, mode), ...(height ? { height } : {}) }}
-      title={pending ? "Includes undated NBA Cup games (expected value)" : undefined}>
+      title={pending ? t("fz.heat_cup") : undefined}>
       {txt}
       {mode === "g" && w.back_to_backs > 0 && <span className="b2b"><i /><i /></span>}
     </div>
@@ -194,8 +190,9 @@ export function HeatCell({ w, mode = "g", height }) {
 
 // ── Durumlar ──────────────────────────────────────────────────────────────
 export function SkeletonList({ rows = 8, height = 52 }) {
+  const { t } = useLang();
   return (
-    <div aria-busy="true" aria-label="Loading">
+    <div aria-busy="true" aria-label={t("fz.loading")}>
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="fz-row" style={{ display: "grid", gridTemplateColumns: "36px minmax(0,1fr) 60px", gap: 12, alignItems: "center", height }}>
           <span className="fz-skel" style={{ height: 12 }} />
@@ -214,6 +211,7 @@ export function SkeletonList({ rows = 8, height = 52 }) {
 // Sakin ton (nötr nokta), ilk ekranda görünür; Simülasyon/Harman'dayken "Switch to Model" eylemi vardır. Bakış başına, kapatılmaz.
 export function ValidationNotice({ v, compact = false }) {
   const f = useFantasy();
+  const { t } = useLang();
   const { pathname } = useLocation();
   if (!v || v.status === "validated") return null;
   const canSwitch = f.simAvailable && f.projection !== "model" && PROJECTION_PAGES.test(pathname);
@@ -224,7 +222,7 @@ export function ValidationNotice({ v, compact = false }) {
         <span style={{ fontWeight: 600 }}>{v.title}</span>
         {!compact && <span className="fz-sub" style={{ fontSize: 13, lineHeight: 1.45 }}>{v.body}</span>}
       </span>
-      {canSwitch && <button type="button" className="fz-btn sm" onClick={() => f.setProjection("model")}>Switch to Model</button>}
+      {canSwitch && <button type="button" className="fz-btn sm" onClick={() => f.setProjection("model")}>{t("fz.switch_model")}</button>}
     </div>
   );
 }
@@ -232,20 +230,20 @@ export function ValidationNotice({ v, compact = false }) {
 /** Sayfanın hangi bakışı gösterdiğini başlığın yanında söyler (çubuktaki seçici kolay gözden kaçar). Simülasyon yoksa hiçbir şey çizmez. */
 export function ProjectionTag() {
   const f = useFantasy();
+  const { t } = useLang();
   if (!f.simAvailable) return null;
-  const o = PROJECTION_INFO[f.projection];
   return (
     <span className="fz-projtag">
-      <span className="fz-meta">Projection</span>
-      <span className="fz-seg sm" role="group" aria-label="Projection view">
-        {Object.entries(PROJECTION_INFO).map(([k, v]) => (
-          <button key={k} type="button" aria-pressed={f.projection === k} className={f.projection === k ? "on" : ""} onClick={() => f.setProjection(k)}>{v.l}</button>
+      <span className="fz-meta">{t("fz.projection")}</span>
+      <span className="fz-seg sm" role="group" aria-label={t("fz.projection_view")}>
+        {PROJECTIONS.map((k) => (
+          <button key={k} type="button" aria-pressed={f.projection === k} className={f.projection === k ? "on" : ""} onClick={() => f.setProjection(k)}>{projL(t, k)}</button>
         ))}
       </span>
-      <InfoTip label="Which numbers these are" title={`${o.l} projection`}>
-        <p>{o.d}</p>
-        <p>Change it from the Projection menu at the top. Simulation is the default.</p>
-        <p><Link to={`/basketball/fantasy/methodology${f.query}`}>How the three views work</Link></p>
+      <InfoTip label={t("fz.proj_which")} title={t("fz.proj_title", { name: projL(t, f.projection) })}>
+        <p>{projD(t, f.projection)}</p>
+        <p>{t("fz.proj_menu_note")}</p>
+        <p><Link to={`/basketball/fantasy/methodology${f.query}`}>{t("fz.proj_how")}</Link></p>
       </InfoTip>
     </span>
   );
@@ -261,52 +259,55 @@ function useSlow(active, ms = 3000) {
   }, [active, ms]);
   return active && slow;
 }
-const WARMUP_COPY = "Warming up the league simulation, this can take up to half a minute after an update.";
 export function WarmupNote({ active }) {
+  const { t } = useLang();
   const slow = useSlow(active);
   if (!active || !slow) return null;
-  return <span className="fz-meta" role="status" style={{ lineHeight: 1.5 }}>{WARMUP_COPY}</span>;
+  return <span className="fz-meta" role="status" style={{ lineHeight: 1.5 }}>{t("fz.warmup")}</span>;
 }
 
 /** Takvimli araçlar (Simulator, Trade, This week) her zaman takım simülasyonunda koşar; `legacy` = yedek motor. */
 export function TeamSimLabel({ engine, onRetry }) {
+  const { t } = useLang();
   if (!engine) return null;
   return (
     <span className="fz-projtag">
       {engine === "legacy"
-        ? <span className="fz-flag bad">Simpler model</span>
-        : <span className="fz-flag">Team simulation</span>}
-      <InfoTip label="About the team simulation" title="Team simulation" align="left">
-        <p>Plays every team through 100 seasons of 82 games, with injuries, rotation minutes and shared usage, and averages each player. Injuries are drawn at random.</p>
-        <p>Nobody is added or dropped in season: a player who is out only shows up as missed games.</p>
-        <p><Link to="/basketball/fantasy/methodology">How it works</Link></p>
+        ? <span className="fz-flag bad">{t("fz.ts.simpler")}</span>
+        : <span className="fz-flag">{t("fz.ts.team_sim")}</span>}
+      <InfoTip label={t("fz.ts.about")} title={t("fz.ts.team_sim")} align="left">
+        <p>{t("fz.ts.p1")}</p>
+        <p>{t("fz.ts.p2")}</p>
+        <p><Link to="/basketball/fantasy/methodology">{t("fz.ts.how")}</Link></p>
       </InfoTip>
       {engine === "legacy" && (
         <span className="fz-meta" role="status">
-          We used a simpler model this time because the team simulation was not ready.
-          {onRetry && <> <button type="button" className="fz-link" onClick={onRetry}>Try again</button></>}
+          {t("fz.ts.fallback")}
+          {onRetry && <> <button type="button" className="fz-link" onClick={onRetry}>{t("ui.try_again")}</button></>}
         </span>
       )}
     </span>
   );
 }
 
-export function ErrorNote({ error, onRetry, what = "projections" }) {
+export function ErrorNote({ error, onRetry, what }) {
+  const { t } = useLang();
   return (
     <div className="fz-state" role="alert">
-      <span className="t err">Couldn't load {what}</span>
-      <span className="b">{error?.message || "The server didn't answer."}</span>
-      {onRetry && <button className="fz-link" onClick={onRetry}>Try again</button>}
+      <span className="t err">{t("fz.err.title", { what: what ?? t("fz.what.projections") })}</span>
+      <span className="b">{error?.message || t("fz.err.no_answer")}</span>
+      {onRetry && <button className="fz-link" onClick={onRetry}>{t("ui.try_again")}</button>}
     </div>
   );
 }
 
-export function SignInPrompt({ text = "Sign in to save leagues and drafts.", next = null }) {
+export function SignInPrompt({ text, next = null }) {
   const navigate = useNavigate();
+  const { t } = useLang();
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-      <span className="fz-sub" style={{ flex: 1, fontSize: 13 }}>{text}</span>
-      <button className="fz-btn sm" onClick={() => navigate(next ? `/login?next=${encodeURIComponent(next)}` : "/login")}>Sign in</button>
+      <span className="fz-sub" style={{ flex: 1, fontSize: 13 }}>{text ?? t("fz.signin.text")}</span>
+      <button className="fz-btn sm" onClick={() => navigate(next ? `/login?next=${encodeURIComponent(next)}` : "/login")}>{t("fz.sign_in")}</button>
     </div>
   );
 }
@@ -325,35 +326,37 @@ function useOutside(open, close) {
   return ref;
 }
 
-export function seasonStatus(meta) {
+export function seasonStatus(meta, t, fmtDate) {
   if (!meta) return "";
+  const short = (d) => fmtDate(d, { month: "short", day: "numeric" });
   const opening = new Date(`${meta.opening_night}T00:00:00`);
   const now = new Date();
   if (now >= opening) {
     const week = Math.max(1, Math.floor((now - opening) / 6048e5) + 1);
-    const through = meta.inseason_as_of ? new Date(`${meta.inseason_as_of}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : null;
-    return `Week ${week} · in season${through ? ` · data through ${through}` : ""}`;
+    const through = meta.inseason_as_of ? short(new Date(`${meta.inseason_as_of}T00:00:00`)) : null;
+    return `${t("fz.season.in", { week })}${through ? t("fz.season.through", { date: through }) : ""}`;
   }
   const built = meta.built_at ? new Date(meta.built_at) : null;
-  return `Pre-season${built ? ` · projections ${built.toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : ""}`;
+  return `${t("fz.season.pre")}${built ? t("fz.season.proj", { date: short(built) }) : ""}`;
 }
 
 function FormatMenu({ onPick, onCustom }) {
   const f = useFantasy();
+  const { t } = useLang();
   return (
     <div className="fz-pop" role="menu">
       {FORMATS.map((o) => {
         const on = !f.isCustom && f.f === o.k;
         return (
           <button key={o.k} role="menuitemradio" aria-checked={on} className={`fz-pop-item${on ? " on" : ""}`} onClick={() => onPick(o.k)}>
-            <span className="t">{o.label}{on && <span className="cur">Current</span>}</span>
-            <span className="d">{o.d}</span>
+            <span className="t">{t(`fz.fmt.${o.k}.label`)}{on && <span className="cur">{t("fz.current")}</span>}</span>
+            <span className="d">{t(`fz.fmt.${o.k}.d`)}</span>
           </button>
         );
       })}
       <div className="fz-pop-sep" />
       <button className="fz-pop-item" style={{ minHeight: 40 }} onClick={onCustom}>
-        <span style={{ fontSize: 14 }}>{f.isCustom ? `Edit ${f.fmtInfo.label}…` : "Custom league…"}</span>
+        <span style={{ fontSize: 14 }}>{f.isCustom ? t("fz.fmt.edit", { name: f.fmtInfo.label }) : t("fz.fmt.custom_open")}</span>
       </button>
     </div>
   );
@@ -361,12 +364,13 @@ function FormatMenu({ onPick, onCustom }) {
 
 function ProjectionMenu({ onPick }) {
   const f = useFantasy();
+  const { t } = useLang();
   return (
     <div className="fz-pop" role="menu">
-      {Object.entries(PROJECTION_INFO).map(([k, o]) => (
+      {PROJECTIONS.map((k) => (
         <button key={k} role="menuitemradio" aria-checked={f.projection === k} className={`fz-pop-item${f.projection === k ? " on" : ""}`} onClick={() => onPick(k)}>
-          <span className="t">{o.l}{f.projection === k && <span className="cur">Current</span>}</span>
-          <span className="d">{o.d}</span>
+          <span className="t">{projL(t, k)}{f.projection === k && <span className="cur">{t("fz.current")}</span>}</span>
+          <span className="d">{projD(t, k)}</span>
         </button>
       ))}
     </div>
@@ -389,24 +393,25 @@ function Pop({ label, value, txt, chevron = true, children, name }) {
 
 function TeamsSlotControls({ compact = false }) {
   const f = useFantasy();
+  const { t } = useLang();
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14, padding: compact ? 0 : 10 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
-        <span className="fz-sub" style={{ fontSize: 13 }}>Teams</span>
+        <span className="fz-sub" style={{ fontSize: 13 }}>{t("fz.slots.teams")}</span>
         <div className="fz-stepper">
-          <button aria-label="Fewer teams" disabled={f.t <= 6} onClick={() => f.set({ t: f.t - 1 })}>−</button>
+          <button aria-label={t("fz.slots.fewer")} disabled={f.t <= 6} onClick={() => f.set({ t: f.t - 1 })}>−</button>
           <span className="v">{f.t}</span>
-          <button aria-label="More teams" disabled={f.t >= 16} onClick={() => f.set({ t: f.t + 1 })}>+</button>
+          <button aria-label={t("fz.slots.more")} disabled={f.t >= 16} onClick={() => f.set({ t: f.t + 1 })}>+</button>
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <span className="fz-sub" style={{ fontSize: 13 }}>Your draft slot</span>
+        <span className="fz-sub" style={{ fontSize: 13 }}>{t("fz.slots.slot")}</span>
         <div className="fz-slots">
           {Array.from({ length: f.t }, (_, i) => i + 1).map((n) => (
             <button key={n} className={n === f.s ? "on" : ""} aria-pressed={n === f.s} onClick={() => f.set({ s: n })}>{n}</button>
           ))}
         </div>
-        <span className="fz-meta">Snake · your picks <span style={{ color: "#e5e5e5" }}>{f.picks.slice(0, 4).join(", ")}…</span></span>
+        <span className="fz-meta">{rich(t("fz.slots.snake"), { picks: <span style={{ color: "#e5e5e5" }}>{f.picks.slice(0, 4).join(", ")}</span> })}</span>
       </div>
     </div>
   );
@@ -441,9 +446,10 @@ export async function applySavedLeague(f, id) {
 
 export function FantasyBar() {
   const f = useFantasy();
+  const { t, fmtDate } = useLang();
   const [sheet, setSheet] = useState(false);
   const { leagues, isLoggedIn } = useSavedLeagues();
-  const status = seasonStatus(f.meta);
+  const status = seasonStatus(f.meta, t, fmtDate);
   const pickFormat = (k) => f.set({ f: k });
   const { pathname } = useLocation();
   const showProj = f.simAvailable && PROJECTION_PAGES.test(pathname);
@@ -452,41 +458,43 @@ export function FantasyBar() {
     <>
       <div className="fz-bar">
         <div style={{ flex: 1 }} />
-        <Pop label="Format" value={f.fmtInfo.label} name="Change format">
+        <Pop label={t("fz.bar.format")} value={f.fmtInfo.label} name={t("fz.bar.change_format")}>
           {(close) => <FormatMenu onPick={(k) => { pickFormat(k); close(); }} onCustom={() => { close(); f.openSettings(); }} />}
         </Pop>
         {showProj && (
-          <Pop label="Projection" value={PROJECTION_INFO[f.projection].l} txt name="Change projection">
+          <Pop label={t("fz.projection")} value={projL(t, f.projection)} txt name={t("fz.bar.change_projection")}>
             {(close) => <ProjectionMenu onPick={(k) => { f.setProjection(k); close(); }} />}
           </Pop>
         )}
-        <Pop label="Teams" value={f.t} chevron={false} name="Change league size">
+        <Pop label={t("fz.bar.teams")} value={f.t} chevron={false} name={t("fz.bar.change_size")}>
           {() => <div className="fz-pop" style={{ minWidth: 340 }}><TeamsSlotControls /></div>}
         </Pop>
-        <Pop label="Your slot" value={f.s} chevron={false} name="Change draft slot">
+        <Pop label={t("fz.bar.your_slot")} value={f.s} chevron={false} name={t("fz.bar.change_slot")}>
           {() => <div className="fz-pop" style={{ minWidth: 340 }}><TeamsSlotControls /></div>}
         </Pop>
-        <Pop label="League" value={f.league?.name || "Quick setup"} txt name="Pick a saved league">
+        <Pop label={t("fz.bar.league")} value={f.league?.name || t("fz.bar.quick")} txt name={t("fz.bar.pick_league")}>
           {(close) => (
             <div className="fz-pop">
               <button className={`fz-pop-item${!f.league ? " on" : ""}`} onClick={() => { f.set({ league: null }); close(); }}>
-                <span className="t">Quick setup</span><span className="d">Format, teams and slot picked by hand</span>
+                <span className="t">{t("fz.bar.quick")}</span><span className="d">{t("fz.bar.quick_d")}</span>
               </button>
               {leagues.map((l) => (
                 <button key={l.id} className={`fz-pop-item${f.league?.id === l.id ? " on" : ""}`}
                   onClick={() => { applySavedLeague(f, l.id).catch(() => {}); close(); }}>
                   <span className="t">{l.name}</span>
-                  <span className="d">{l.format_label || "Custom"} · {l.teams} teams{l.slot ? ` · slot ${l.slot}` : ""}</span>
+                  <span className="d">{l.slot
+                    ? t("fz.bar.league_d_slot", { label: l.format_label || t("fz.fmt.custom.label"), teams: l.teams, slot: l.slot })
+                    : t("fz.bar.league_d", { label: l.format_label || t("fz.fmt.custom.label"), teams: l.teams })}</span>
                 </button>
               ))}
               <div className="fz-pop-sep" />
               <div style={{ padding: "6px 12px 8px", fontSize: 13, color: MUTED }}>
-                {isLoggedIn ? "Save a league from League settings." : "Sign in to save leagues."}
+                {isLoggedIn ? t("fz.bar.save_hint") : t("fz.bar.signin_hint")}
               </div>
             </div>
           )}
         </Pop>
-        <button className="fz-icon-btn" title="League settings" aria-label="League settings" onClick={f.openSettings}>
+        <button className="fz-icon-btn" title={t("fz.bar.settings")} aria-label={t("fz.bar.settings")} onClick={f.openSettings}>
           <PaIcon name="sliders" size={18} color={MUTED} />
         </button>
         {status && <><span className="fz-bar-sep" /><span className="fz-meta">{status}</span></>}
@@ -494,7 +502,7 @@ export function FantasyBar() {
 
       <div className="fz-bar-phone">
         <span className="status">{status}</span>
-        <button className="fz-fmtchip" onClick={() => setSheet(true)} aria-label="Change format and league">
+        <button className="fz-fmtchip" onClick={() => setSheet(true)} aria-label={t("fz.bar.change_fl")}>
           <span className="f">{f.fmtInfo.short}</span><span className="m">{f.t} · #{f.s}</span>
           <PaIcon name="chevron" size={13} color={MUTED} />
         </button>
@@ -502,29 +510,29 @@ export function FantasyBar() {
 
       {sheet && (
         <div className="fz-sheet-root" onClick={() => setSheet(false)}>
-          <div className="fz-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Format and league">
+          <div className="fz-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t("fz.bar.dialog")}>
             <span className="fz-grip" />
-            <span className="fz-h3">Format</span>
+            <span className="fz-h3">{t("fz.bar.format")}</span>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {FORMATS.map((o) => (
-                <button key={o.k} className={`fz-btn${!f.isCustom && f.f === o.k ? " light" : ""}`} onClick={() => pickFormat(o.k)}>{o.label}</button>
+                <button key={o.k} className={`fz-btn${!f.isCustom && f.f === o.k ? " light" : ""}`} onClick={() => pickFormat(o.k)}>{t(`fz.fmt.${o.k}.label`)}</button>
               ))}
             </div>
             <span className="fz-sub" style={{ fontSize: 13, lineHeight: 1.45 }}>{f.fmtInfo.d}</span>
             {showProj && (
               <>
-                <span className="fz-h3">Projection</span>
+                <span className="fz-h3">{t("fz.projection")}</span>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {Object.entries(PROJECTION_INFO).map(([k, o]) => (
-                    <button key={k} className={`fz-btn${f.projection === k ? " light" : ""}`} onClick={() => f.setProjection(k)}>{o.l}</button>
+                  {PROJECTIONS.map((k) => (
+                    <button key={k} className={`fz-btn${f.projection === k ? " light" : ""}`} onClick={() => f.setProjection(k)}>{projL(t, k)}</button>
                   ))}
                 </div>
-                <span className="fz-sub" style={{ fontSize: 13, lineHeight: 1.45 }}>{PROJECTION_INFO[f.projection].d}</span>
+                <span className="fz-sub" style={{ fontSize: 13, lineHeight: 1.45 }}>{projD(t, f.projection)}</span>
               </>
             )}
             <TeamsSlotControls compact />
-            <button className="fz-btn" onClick={() => { setSheet(false); f.openSettings(); }}>League settings…</button>
-            <button className="fz-btn light" onClick={() => setSheet(false)}>Done</button>
+            <button className="fz-btn" onClick={() => { setSheet(false); f.openSettings(); }}>{t("fz.bar.settings_dots")}</button>
+            <button className="fz-btn light" onClick={() => setSheet(false)}>{t("fz.done")}</button>
           </div>
         </div>
       )}

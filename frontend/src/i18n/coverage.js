@@ -9,6 +9,7 @@ export const TRANSLATED_ROUTES = [
   /^\/basketball\/(explore|compare|affinity|glossary|about|methodology|lineups)$/,   // 3b: araçlar ve öğrenme sayfaları
   /^\/leaderboard$/,
   /^\/basketball\/(players|players\/[^/]+|gleague|ncaa|euroleague)$/,   // Players, PlayerProfile, lig listeleri
+  /^\/basketball\/fantasy(\/.*)?$/,                          // Faz 4: Fantasy (tüm alt sayfalar)
 ];
 
 const clean = (p) => p.replace(/\/+$/, "") || "/";
