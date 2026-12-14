@@ -125,7 +125,7 @@ export function isActive(item, pathname) {
 
 /* ── Breadcrumb ─────────────────────────────────────────────────────
    Masaüstünde sayfanın ilk satırı, mobilde üst barın başlığı (son parça). */
-const CRUMBS = [
+export const CRUMBS = [
   [/^\/basketball\/guess(\/.+)?$/,      ["Predictions", "Season picks"]],
   [/^\/basketball\/game\/predictions\/guess(\/.+)?$/, ["Predictions", "Season picks"]],
   [/^\/basketball\/game$/,            ["Lineup Builder"]],

@@ -103,7 +103,7 @@ def test_mismatch_pct_is_per_game_and_excludes_empty_and_unverified(tmp_path, mo
     assert h["mismatch_games"] == 7 and h["verified_games"] == 8          # rotation ilk maçı doğruladı
     assert h["mismatch_pct"] == round(100 * 7 / 8, 2)
     assert h["mismatch"] == 7                                             # birim sayısı (geri uyumluluk)
-    assert len(h["mismatch_samples"]) == 2                                # sync-health'te örnekler
+    assert 2 <= len(h["mismatch_samples"]) <= 6                                # sync-health'te örnekler
     assert h["mismatch_rules"] == {"pbp": {"REB": 7}}                     # hangi kural, kaç maçta
 
 
@@ -427,3 +427,254 @@ def test_startup_task_failure_never_blocks_the_round(boot, monkeypatch):
     c = F.FakeClient()
     out = job.run_once(client=c, cfg=cfg())
     assert out["state"] == "complete" and c.count("pbp") == 8
+
+
+# ── PTS kuralı: pointsTotal maç skorudur, oyuncu puanı değil (2026-12-13 canlı bulgu) ──────────────
+def _pts_expected():
+    from tests.pbp_fakes import LINE
+    return {p: 2 * (fgm - tpm) + 3 * tpm + ftm for p, (fga, fgm, tpm, ftm, reb) in LINE.items()}
+
+
+def test_event_points_shotvalue_ve_kacan_serbest_atis():
+    from src.pbp.validate import event_totals
+    from tests.pbp_fakes import game_id, make_pbp
+    tot = event_totals(make_pbp(game_id(1)))
+    for p, pts in _pts_expected().items():
+        assert tot.loc[p, "PTS"] == pts
+
+
+def test_event_points_shotvalue_yoksa_skor_farki_yedegi():
+    from src.pbp.validate import event_totals
+    from tests.pbp_fakes import game_id, make_pbp
+    a = event_totals(make_pbp(game_id(1), with_shot_value=True))
+    b = event_totals(make_pbp(game_id(1), with_shot_value=False))
+    assert (a["PTS"] == b["PTS"]).all()
+
+
+def test_event_points_pointstotal_yanlis_olsa_da_etkilemez():
+    from src.pbp.validate import event_totals
+    from tests.pbp_fakes import game_id, make_pbp
+    df = make_pbp(game_id(1))
+    df["pointsTotal"] = 999
+    assert (event_totals(df)["PTS"] == event_totals(make_pbp(game_id(1)))["PTS"]).all()
+
+
+def test_event_points_skor_sutunlari_string_ve_bosken_de_calisir():
+    from src.pbp.validate import event_totals
+    from tests.pbp_fakes import game_id, make_pbp
+    df = make_pbp(game_id(1), with_shot_value=False)
+    df["scoreHome"] = df["scoreHome"].map(lambda v: None if pd.isna(v) else str(int(v)))
+    df["scoreAway"] = df["scoreAway"].map(lambda v: None if pd.isna(v) else str(int(v)))
+    assert (event_totals(df)["PTS"] == event_totals(make_pbp(game_id(1)))["PTS"]).all()
+
+
+# ── Gerçek ham sütunlarla (shotValue YOK, skorlar float) PTS türetme — dağıtıcı bildirimi 2026-12-13 ───
+def _real_cols_frame():
+    """Canlı depolanmış 29 maçın sütun listesi: shotValue yok, scoreHome/Away float, FT'de shotResult boş."""
+    nan = float("nan")
+    rows = [
+        # (actionType, personId, teamId, isFG, shotResult, description)
+        ("Made Shot", 1, 10, 1, "Made", "A 26' 3PT Jump Shot (3 PTS)"),          # 3
+        ("Made Shot", 1, 10, 1, "Made", "A Driving Layup (5 PTS)"),               # 2
+        ("Missed Shot", 1, 10, 1, "Missed", "MISS A 3PT Jump Shot"),              # 0
+        ("Free Throw", 1, 10, 0, "", "A Free Throw 1 of 2 (6 PTS)"),               # 1 (and-one / normal)
+        ("Free Throw", 1, 10, 0, "", "MISS A Free Throw 2 of 2"),                  # 0
+        ("Free Throw", 2, 20, 0, "", "B Technical Free Throw (1 PTS)"),            # 1 (teknik)
+        ("Heave", 2, 20, 1, "Made", "B 60' Heave (3 PTS)"),                        # 3 (Heave)
+        ("Heave", 2, 20, 1, "Missed", "MISS B 60' Heave"),                         # 0
+        ("Made Shot", 2, 20, 1, "Made", "B Putback Dunk (7 PTS)"),                 # 2 (goaltending sonrası da Made Shot)
+        ("Rebound", 2, 20, 0, "", "B REBOUND (Off:0 Def:1)"),
+        ("Turnover", 1, 10, 0, "", "A Bad Pass Turnover"),
+    ]
+    df = pd.DataFrame([dict(gameId="0022600001", actionNumber=i + 1, personId=p, teamId=t, actionType=a, isFieldGoal=fg,
+                            shotResult=sr, description=d, subType="", scoreHome=nan, scoreAway=nan, pointsTotal=nan)
+                       for i, (a, p, t, fg, sr, d) in enumerate(rows)])
+    df["scoreHome"] = [3.0, 5.0, nan, 6.0, nan, nan, 9.0, nan, 11.0, nan, nan]       # float, yalnız skor satırlarında dolu
+    df["scoreAway"] = [0.0, 0.0, nan, 0.0, nan, 1.0, 0.0, nan, 0.0, nan, nan]        # (bilerek tutarsız: skor farkına güvenilmez)
+    df["pointsTotal"] = [3.0, 5.0, nan, 6.0, nan, 7.0, 9.0, nan, 11.0, nan, nan]     # maç skoru, oyuncu puanı değil
+    assert "shotValue" not in df.columns
+    return df
+
+
+def test_event_points_gercek_sutunlarla_shotvalue_olmadan():
+    df = _real_cols_frame()
+    pts = va.event_points(df)
+    assert list(pts) == [3, 2, 0, 1, 0, 1, 3, 0, 2, 0, 0]
+    tot = va.event_totals(df)
+    assert tot.loc[1, "PTS"] == 6 and tot.loc[2, "PTS"] == 6
+
+
+def test_revalidate_unchanged_mismatch_detayini_yeni_kuralla_yeniler(tmp_path):
+    bads = set(F.FakeClient().ids(NEWEST, "Regular Season")[:2])
+    store, _ = go(tmp_path, F.FakeClient(bad_pbp=bads))
+    assert store.detail_count() > 0
+    store.mark_many(NEWEST, "pbp", [{"game_id": g, "status": "mismatch", "note": "eski", "detail": '{"old": true}'} for g in bads])
+    out = rv.revalidate(store, log=lambda *_: None)
+    assert out["unchanged"] == 2 and out["to_done"] == 0
+    with store._conn() as c:
+        rows = c.execute("SELECT note, detail FROM pbp_backfill WHERE tbl='pbp' AND status='mismatch'").fetchall()
+    assert rows and all(r["note"] != "eski" and "old" not in r["detail"] for r in rows)
+
+
+def test_revalidate_detay_butcesi_dolu_olsa_da_mevcut_ayrintilar_yenilenir(tmp_path, monkeypatch):
+    bads = set(F.FakeClient().ids(NEWEST, "Regular Season")[:3])
+    store, _ = go(tmp_path, F.FakeClient(bad_pbp=bads))
+    monkeypatch.setattr(st, "MAX_DETAILS", store.detail_count())          # bütçe tam dolu
+    store.mark_many(NEWEST, "pbp", [{"game_id": g, "status": "mismatch", "note": "eski", "detail": '{"old": 1}'} for g in bads])
+    rv.revalidate(store, log=lambda *_: None)
+    with store._conn() as c:
+        rows = c.execute("SELECT detail FROM pbp_backfill WHERE tbl='pbp' AND status='mismatch'").fetchall()
+    assert all(r["detail"] and "old" not in r["detail"] for r in rows)
+
+
+def test_event_points_soyadi_miss_ile_baslayan_oyuncu_puan_alir():
+    """Yves Missi: 'Missi 5' Layup' açıklaması 'MISS' ile başlar ama kaçan atış değildir (canlı mismatch kök nedeni)."""
+    nan = float("nan")
+    rows = [("Made Shot", 7, 10, 1, "Made", "Missi 5' Driving Layup (2 PTS)", 2),
+            ("Free Throw", 7, 10, 0, "", "Missi Free Throw 1 of 2 (3 PTS)", 0),
+            ("Free Throw", 7, 10, 0, "", "MISS Missi Free Throw 2 of 2", 0),
+            ("Missed Shot", 7, 10, 1, "Missed", "MISS Missi 3PT Jump Shot", 3)]
+    df = pd.DataFrame([dict(gameId="g", actionNumber=i, personId=p, teamId=t, actionType=a, isFieldGoal=fg, shotResult=sr,
+                            description=d, shotValue=sv, scoreHome=nan, scoreAway=nan, pointsTotal=nan)
+                       for i, (a, p, t, fg, sr, d, sv) in enumerate(rows)])
+    assert list(va.event_points(df)) == [2, 1, 0, 0]
+
+
+def test_mismatch_samples_her_kuraldan_ornek_koyar(tmp_path):
+    store = st.Store(str(tmp_path))
+    items = [{"game_id": f"00{i}", "status": "mismatch", "note": "PTS: x", "detail": '{"a":1}'} for i in range(5)]
+    items.append({"game_id": "009", "status": "mismatch", "note": "not5: y", "detail": '{"a":2}'})
+    store.mark_many(NEWEST, "pbp", items[:5])
+    store.mark_many(NEWEST, "rotation", items[5:])
+    got = store.mismatch_samples(limit=2)
+    assert {g["table"] for g in got} == {"pbp", "rotation"}
+
+
+def test_pbp_mismatch_detayi_tekrar_ve_en_kotu_oyuncunun_puan_satirlarini_icerir():
+    from tests.pbp_fakes import game_id, make_pbp, LINE
+    pbp = make_pbp(game_id(1))
+    pbp = pd.concat([pbp, pbp.iloc[[0]]], ignore_index=True)               # tekrar eden satır
+    box = pd.DataFrame({"PLAYER_ID": list(LINE), "PTS": [v + 2 for v in va.event_totals(pbp)["PTS"].reindex(list(LINE)).fillna(0)],
+                        "FGA": va.event_totals(pbp)["FGA"].reindex(list(LINE)).fillna(0).astype(int),
+                        "REB": va.event_totals(pbp)["REB"].reindex(list(LINE)).fillna(0).astype(int)})
+    chk = va.reconcile_pbp(pbp, box)
+    assert not chk.ok and chk.detail["duplicate_action_numbers"] == 1
+    assert chk.detail["worst_player_scoring_rows"] and "desc" in chk.detail["worst_player_scoring_rows"][0]
+    json.loads(chk.detail_json())
+
+
+def test_rotation_mismatch_detayi_tani_alanlari_tasir():
+    rot = pd.DataFrame([dict(GAME_ID="g", TEAM_ID=1, PERSON_ID=p, IN_TIME_REAL=0.0, OUT_TIME_REAL=600.0, SIDE="home") for p in range(1, 5)])
+    chk = va.check_rotation(rot, None)                                     # 4 oyuncu → not5
+    assert not chk.ok
+    d = chk.detail
+    assert d["rows_by_side"] == {"home": 4} and d["n_on_court_dist"] == {"4": 1} and d["not5_by_team"] == {"1": 1}
+    assert d["not5_examples"][0]["players"] == [1, 2, 3, 4]
+    json.loads(chk.detail_json())
+
+
+# ── Rotation: çift satır birleştirme + kaynak verisi eksik sınıfı (2023-24 Kas–Ara) ─────────────────
+def _rot(rows):
+    return pd.DataFrame([dict(GAME_ID="g", TEAM_ID=t, PERSON_ID=p, IN_TIME_REAL=i, OUT_TIME_REAL=o, SIDE="home") for t, p, i, o in rows])
+
+
+def _box(rows):
+    return pd.DataFrame([dict(PLAYER_ID=p, TEAM_ID=t, MIN=m) for t, p, m in rows])
+
+
+def test_rotation_cift_ve_ortusen_satirlar_birlestirilir():
+    five = [(1, p, 0.0, 600.0) for p in range(1, 6)]
+    dup = five + [(1, 1, 0.0, 600.0), (1, 2, 300.0, 600.0)]          # aynı oyuncu için tekrar + örtüşme
+    chk = va.check_rotation(_rot(dup), _box([(1, p, 1.0) for p in range(1, 6)]))
+    assert chk.ok, chk.problems
+
+
+def test_rotation_bir_takimin_verisi_yoksa_source_missing_ve_empty_durumu():
+    rot = _rot([(1, p, 0.0, 6000.0) for p in range(1, 6)])             # takım 2 hiç yok
+    box = _box([(1, p, 10.0) for p in range(1, 6)] + [(2, p, 10.0) for p in range(11, 16)])
+    chk = va.check_rotation(rot, box)
+    assert chk.source_missing and not chk.ok and chk.problems == ["source_missing:2"]
+    assert va.status_of(chk) == "empty"
+
+
+def test_rotation_eksik_takim_ve_gercek_sorun_birlikte_mismatch_kalir():
+    # takım 1: önce 4 sonra 6 kişi (gerçek sorun: n>5 var, dakikalar kutuyla uyumlu); takım 2 yok
+    rot = _rot([(1, p, 0.0, 3000.0) for p in range(1, 5)] + [(1, p, 3000.0, 6000.0) for p in range(1, 7)])
+    box = _box([(1, p, 10.0) for p in range(1, 5)] + [(1, p, 5.0) for p in range(5, 7)] + [(2, p, 10.0) for p in range(11, 16)])
+    chk = va.check_rotation(rot, box)
+    assert not chk.ok and not chk.source_missing and va.status_of(chk) == "mismatch"
+    assert any(x.startswith("source_missing:2") for x in chk.problems)
+
+
+def test_source_missing_sayaci_ve_requeue(tmp_path):
+    store = st.Store(str(tmp_path))
+    store.mark_many(NEWEST, "rotation", [{"game_id": "a", "status": "empty", "note": "source_missing:2"},
+                                         {"game_id": "b", "status": "empty", "note": "no rows"}])
+    assert store.source_missing_count() == {"rotation": 1}
+    assert store.requeue("rotation", "empty", None, None, note_prefix="source_missing") == 1
+
+
+def test_auto_revalidate_kural_surumu_degisince_detaylar_dolu_olsa_da_kosar(boot, monkeypatch):
+    """Regresyon (2026-12-13): koşul 'ayrıntısız mismatch var mı' idi → ayrıntılar dolunca v5/v6 revalidate hiç koşmadı."""
+    job = boot
+    ids = F.FakeClient().ids(NEWEST, "Regular Season")
+    job.run_once(client=F.FakeClient(bad_pbp={ids[0]}), cfg=cfg(limit=3))
+    store = job._store()
+    assert store.mismatches_without_detail() == 0 and store.mismatch_total() == 1      # ayrıntı dolu
+    store.write_auto({"auto_revalidate": {"rules_version": "old"}})
+    calls = []
+    real = rv.revalidate
+    monkeypatch.setattr(rv, "revalidate", lambda *a, **k: calls.append(1) or real(*a, **k))
+    job.run_once(client=F.FakeClient(), cfg=cfg(limit=3))
+    assert len(calls) == 1
+    assert job.health()["auto_revalidate"]["rules_version"] == va.RULES_VERSION
+    job.run_once(client=F.FakeClient(), cfg=cfg(limit=3))                               # aynı sürüm → tekrar etmez
+    assert len(calls) == 1
+
+
+def test_startup_gorevi_hata_verirse_sync_healthte_gorunur(boot, monkeypatch):
+    job = boot
+    monkeypatch.setattr(job, "startup_tasks", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
+    job.run_once(client=F.FakeClient(), cfg=cfg(limit=1))
+    assert "boom" in job.health()["startup_error"]["error"]
+
+
+def test_rotation_out_zamani_hatali_takim_kaynak_out_sinifi():
+    """Canlı 0022300324 deseni: bazı oyuncuların OUT'u maç sonuna (48 dk) uzar → 6-7 kişi + dakika kutudan fazla."""
+    ok_team = [(2, p, 0.0, 28800.0) for p in range(11, 16)]                        # takım 2 sağlam (48 dk × 5)
+    team1 = [(1, p, 0.0, 14400.0) for p in range(1, 6)] + [(1, p, 14400.0, 28800.0) for p in range(6, 11)]
+    team1 = [(t, p, i, 28800.0 if p in (1, 2) else o) for t, p, i, o in team1]      # 1 ve 2 numaralı oyuncuların OUT'u yanlış
+    rot = _rot(team1 + ok_team)
+    box = _box([(1, p, 24.0) for p in range(1, 11)] + [(2, p, 48.0) for p in range(11, 16)])
+    chk = va.check_rotation(rot, box)
+    assert chk.source_missing and va.status_of(chk) == "empty" and chk.problems == ["source_missing_out:1"]
+
+
+def test_rotation_takimin_dakikasi_kutunun_yuzde_60indan_azsa_eksik_iki_takim_da_olabilir():
+    rot = _rot([(1, 1, 0.0, 6000.0), (1, 2, 0.0, 3000.0), (2, 11, 0.0, 6000.0)])   # her takımda 1-2 oyuncu
+    box = _box([(1, p, 30.0) for p in range(1, 6)] + [(2, p, 30.0) for p in range(11, 16)])
+    chk = va.check_rotation(rot, box)
+    assert chk.source_missing and chk.problems == ["source_missing:1,2"] and va.status_of(chk) == "empty"
+
+
+def test_source_missing_kinds_ayri_sayar(tmp_path):
+    store = st.Store(str(tmp_path))
+    store.mark_many(NEWEST, "rotation", [{"game_id": "a", "status": "empty", "note": "source_missing:2"},
+                                         {"game_id": "b", "status": "empty", "note": "source_missing_out:1"},
+                                         {"game_id": "c", "status": "empty", "note": "no rows"}])
+    assert store.source_missing_kinds() == {"team": 1, "out": 1}
+
+
+def test_rotation_bir_takim_kaynak_sorunluysa_oteki_takimin_eksik_donemleri_de_kaynak():
+    t2 = [(2, p, 0.0, 28800.0) for p in range(11, 15)]                    # takım 2: hep 4 kişi (n<5)
+    rot = _rot(t2)                                                        # takım 1 hiç yok → eksik
+    box = _box([(1, p, 40.0) for p in range(1, 6)] + [(2, p, 48.0) for p in range(11, 16)])
+    chk = va.check_rotation(rot, box)
+    assert chk.source_missing and chk.problems == ["source_missing:1,2"]
+
+
+def test_rotation_tek_basina_n_5ten_azsa_kaynak_sorunu_yoksa_mismatch_kalir():
+    rot = _rot([(2, p, 0.0, 28800.0) for p in range(11, 15)] + [(1, p, 0.0, 28800.0) for p in range(1, 6)])
+    box = _box([(1, p, 48.0) for p in range(1, 6)] + [(2, p, 48.0) for p in range(11, 16)])
+    chk = va.check_rotation(rot, box)
+    assert not chk.ok and not chk.source_missing and va.status_of(chk) == "mismatch"

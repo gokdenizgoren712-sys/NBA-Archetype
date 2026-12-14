@@ -31,3 +31,4 @@ beautifulsoup4>=4.12
 anthropic>=0.50       # Fantasy Assistant (api/fantasy_assistant.py) — ANTHROPIC_API_KEY yoksa site yine çalışır
 
 # matplotlib: yalnız src/fantasy/matchup.py grafikleri için (API/sunucu gerektirmez) — elle: pip install matplotlib
+cryptography>=42       # Yahoo token şifreleme (src/fantasy_assistant/yahoo.py, Fernet)

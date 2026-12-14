@@ -12,6 +12,82 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.8 — 2026-12-13 (main'e çıktı)
+
+### Düzeltildi — Yahoo 403 kök nedeni: Fantasy API erişimi ayrı onay ister + guid yedeği
+- **Kök neden (Yahoo belgesi, sports.yahoo.com/developer/access)**: Fantasy Sports API erişimi ayrı başvuru ister ("Each application is reviewed by the Yahoo Fantasy Sports team… read access only"); onaysız
+  uygulamanın token'ı çalışır ama `fantasysports.yahooapis.com` 403 verir. Başvuru Gökdeniz'de; onay gelene kadar kullanıcıya dürüst mesaj: "Yahoo hasn't approved this app for Fantasy data yet. Use screenshots meanwhile."
+- **guid yedeği**: `get_token` yanıtındaki `xoauth_yahoo_guid` Yahoo belgesinde "deprecated" → yoksa bağlantı yine kurulur (guid NULL), ilk başarılı `users;use_login=1` yanıtındaki guid benimsenir; başka Primary Arch
+  hesabında bağlıysa bu bağlantı geri alınır (409 "That Yahoo account is already connected to another Primary Arch account."). Testler +1.
+- Not (belge): authorize/get_token belgesinde PKCE ve `scope` parametresi yok (izin uygulama ayarından gelir); token alımı çalıştığı için zararsız, dokunulmadı.
+
+## v2.7.7 — 2026-12-13 (main'e çıktı)
+
+### Düzeltildi — Yahoo canlı log: 403 + "502'yi ağ geçidi yutuyor"
+- **Canlı log**: Yahoo'ya OAuth/token değişimi başarılı, ama `users;use_login=1/games;game_codes=nba;seasons=2026/leagues` çağrısı **403 Forbidden** döndü (`yahoo api status=403 path=users`) → bu bir izin/erişim sorunu,
+  ayrıştırma değil. Önlem: 403'te kullanıcıya eyleme dönük mesaj ("Yahoo refused access (403). … Fantasy Sports → Read … disconnect and reconnect."), Yahoo'nun hata gövdesinin ilk 300 karakteri loglanır
+  (`body=…`), istek başlığından `Accept: application/json` kaldırıldı (yalnız `format=json`), açık `User-Agent` eklendi.
+- **Neden "Request failed (502)" görünüyordu**: uygulamanın 502 yanıtları Railway ağ geçidince kendi sayfasıyla değiştiriliyor (JSON mesaj kayboluyor). Yukarı akış (Yahoo / LLM) hataları artık **424** döner
+  (mesaj istemciye ulaşır); 401 yine 409'a, 429 429'a eşlenir. Asistanın LLM hatası da 502 → 424. Testler güncellendi (+1: 403 mesajı + gövde logu).
+
+### Düzeltildi/Eklendi — Yahoo canlı ilk deneme: 502 teşhisi
+- Canlıda "Yahoo is connected" + lig listesi "Request failed (502)" (gövdesiz 502 = ağ geçidinden; uygulamamızın kendi hataları JSON `detail` taşır). Kök neden LOGSUZ doğrulanamadı; olası: deploy/yeniden başlatma
+  penceresi ya da Yahoo yanıt şeklinin belgeden farklı olması. Önlem: (1) her Yahoo çağrısı `yahoo api status=… path=… ms=…` loglanır (token/kod yok); (2) ayrıştırma hatası artık JSON 502
+  ("Yahoo sent data we couldn't read yet…") döner ve loga yanıtın YALNIZ anahtar yapısı yazılır (`yahoo … not understood: … shape={…}` — değer yok) → canlıda şekil farkı tek bakışta görülür; (3) httpx zaman aşımı 15 sn
+  (bağlanma 5 sn); (4) istemci gövdesiz 502/503/504'te "The server didn't answer … try again in a minute" der; League Assistant'ta "Try loading leagues again" düğmesi. Testler: pytest +2, node güncel.
+
+## v2.7.6 — 2026-12-13 (main'e çıktı)
+
+### Eklendi — Yahoo kapsam eki (ana ekran kartı, dördüncü roster kaynağı, return-to, Ayarlar)
+- **Fantasy ana ekranı** (`/basketball/fantasy`): belirgin `YahooCard` — bağlı değilse "Connect your Yahoo league"; bağlıysa lig adı + son senkron + "Open League Assistant". Anahtarlar yoksa kart hiç görünmez.
+- **"Yahoo roster" kaynağı** (`useRosterSource` / `RosterSourceBar`): Simülatör, Takas ve Bu hafta'da dördüncü kaynak. `GET /api/fantasy/yahoo/roster?size=N` kullanıcının içe aktarılmış takımının eşleşen
+  oyuncularını döner; format kadro boyutundan büyükse DEĞERE göre en iyi N alınır (dışarıda kalanlar çubukta yazar), eşleşen sayısı yetmezse kaynak pasif ("Only k of N Yahoo players could be matched"). Yahoo roster kullanılabilirse varsayılan kaynak odur.
+- **Giriş → otomatik Yahoo onayı (return-to)**: giriş yapmamış biri düğmeye basarsa mevcut giriş/kayıt ekranına `?next=/basketball/fantasy/league-assistant?connect=yahoo` ile gider (güvenli yol, `safeNextPath`); dönünce
+  sayfa `?connect=yahoo`'yu görür, giriş yapılmışsa doğrudan Yahoo onayına yönlendirir (parametre önce temizlenir → döngü yok). "Sign in with Yahoo" ile hesap açma YOK (OpenID izni alınmadı).
+- **Tek Yahoo hesabı ↔ tek Primary Arch hesabı**: `yahoo_connections.guid` benzersiz; başka hesapta bağlı bir Yahoo hesabı bağlanmaya çalışılırsa callback `?yahoo=error&reason=in_use` ("That Yahoo account is already connected to another Primary Arch account."), mevcut bağlantı korunur.
+- **Ayarlar → Connections**: "Connected accounts: Yahoo Fantasy — Disconnect" satırı (bağlı değilse "Connect" → Fantasy ana ekranı). Testler: pytest +2 (guid kuralı, roster ucu), node +1.
+
+## v2.7.5 — 2026-12-13 (main'e çıktı)
+
+### Düzeltildi (sürümde)
+- Hesap silinince `fa_leagues.yahoo_user_id` boşaltılır ve `yahoo_oauth_pending` satırları silinir (`_delete_account`); şema bekçisi testi bunu yakaladı.
+
+### Eklendi — League Assistant: "Connect Yahoo league" (Yahoo Fantasy Sports API, OAuth 2.0, `fspt-r`)
+- Sitenin giriş yöntemi DEĞİL: mevcut hesaba bağlanan bir lig kaynağı; ekran görüntüsü yolu yedek olarak durur. **YAHOO_CLIENT_ID / YAHOO_CLIENT_SECRET yoksa özellik
+  kapalı** (status.configured=false, uçlar 503, düğme gizli, test/CI etkilenmez). Redirect URI varsayılan `https://primaryarch.net/api/fantasy/yahoo/callback`
+  (`YAHOO_REDIRECT_URI` ile değişir; `YAHOO_FRONTEND_URL` dönüş kökü).
+- **Uçlar** (`api/fantasy_yahoo.py`, `/api/fantasy/yahoo/*`): `GET /connect` (giriş gerekli; **{url} döner** — tarayıcı gezintisi Authorization başlığı taşıyamadığından istemci
+  adrese kendisi gider), `GET /callback` (kimlik imzalı state'ten; her sonuç `…/league-assistant?yahoo=connected|error` yönlendirmesi), `GET /status`, `GET /leagues` (güncel sezon
+  Yahoo NBA ligleri), `POST /leagues/import`, `POST /sync/{id}` ("Sync now": 5 dk'dan sık atlanır, `force=true` zorlar; yalnız bağlayan kişi), `GET /leagues/{id}/summary`, `POST /disconnect`.
+- **Güvenlik**: state = HMAC imzalı, kullanıcıya bağlı, 10 dk, tek kullanımlık (DB nonce) + **PKCE S256** (verifier sunucuda). Access/refresh token **Fernet ile şifreli**
+  (`yahoo_connections`; anahtar JWT_SECRET'tan türetilir — sır döndürülürse kullanıcı yeniden bağlanır), süresi dolunca (ya da 401'de) otomatik refresh. Kod/token/secret
+  loglanmaz; uvicorn erişim günlüğü `?code=&state=` değerlerini maskeler (filtre). Yahoo 401'i istemciye 401 olarak DÖNMEZ (409, çünkü site 401'de oturumu kapatır). `cryptography` requirements'a eklendi.
+- **Eşleme**: Yahoo takım/kadro → `fa_teams`/`fa_roster` (ekran görüntüsü akışıyla AYNI biçim; sohbet/trade/waiver mantığı değişmedi), oyuncular mevcut `NameIndex` ile, eşleşmeyenler yanıtta
+  listelenir. Scoring ayarı → `9-cat | 8-cat | roto | points` (özel kategori seti uyarıyla 9-cat). Bağlayan kişinin takımı `my_team_id` olur. Matchup (haftalık), son hareketler, `percent_owned`
+  (`yahoo_pct_owned` günlük anlık görüntü) saklanır; biri başarısız olsa kadro senkronu bozulmaz. Günde bir otomatik yenileme (arka plan işi, tur başına ≤5 lig; `YAHOO_AUTO_SYNC=0` kapatır).
+- **Sohbet**: Yahoo bağlıysa bağlamda `yahoo` bloğu (bu haftanın matchup'ı, son lig hareketleri) ve waiver adaylarında gerçek `owned_pct` / `owned_change_7d`. **Content Studio** "geçen hafta"
+  waiver yükselenleri: Yahoo ownership verisi varsa gerçek değişimle sıralanır (yoksa üretim proxy'si).
+- **Frontend**: "Connect Yahoo league" (İngilizce), Yahoo lig seçici + "Import league", son senkron zamanı, "Sync now", "Disconnect Yahoo", dönüş mesajları (`?yahoo=`), eşleşmeyen oyuncular.
+- **CANLIDA DENENMEDİ**: bulut ortamından api.login.yahoo.com / fantasysports.yahooapis.com'a erişim yok; testler Yahoo'nun belgedeki iç içe JSON şekline göre ELLE yazılmış sahte yanıtlarla
+  (`tests/test_fantasy_yahoo.py` +15, node +3). Doğrulanmamış varsayımlar: JSON ağaç şekilleri (özellikle matchup/transactions/percent_owned), `players;player_keys=…/percent_owned` yolu,
+  PKCE'nin Yahoo'da kabulü, `users;use_login=1/games;game_codes=nba;seasons=2026` sorgusu ve sezon yılı (2026-27 → "2026"). İlk canlı denemede `sync` yanıtındaki `warnings` / `unmatched` bakılmalı.
+
+## v2.7.3 — 2026-12-13 (main'e çıktı)
+
+### Eklendi — Admin Content Studio: Fantasy "geçen hafta" tablosu
+- **`GET /api/admin/content/fantasy-week?week=YYYY-Www[&refresh=1]`** (yalnız admin; `week` yoksa son TAMAMLANMIŞ fantezi haftası, Pzt→Paz ET,
+  `{season}__fantasy_weeks` takvimi; All-Star birleşik hafta iki ISO haftasını da karşılar) ve **`/fantasy-week/weeks`** (seçilebilir haftalar, anlık görüntü var mı).
+  Yanıt genel tablo sözleşmesi: `{title, week, range, generated_at, sections:[{id, title, columns:[{key,label,type}], rows, note?}]}`; kolon tipleri
+  `rank|text|int|num|pct`. LLM çağrısı yok; hesap `src/fantasy/week_table.py` (maç bazlı `{season}__player_gamelogs.parquet`, sunucuda saatlik güncellenir).
+- **Bölümler**: `fp_leaders` (haftanın en çok fantezi puanı — Yahoo H2H puanlama: PTS 1, REB 1.2, AST 1.5, STL 3, BLK 3, TO −1; ESPN'in varsayılanı farklı),
+  `cat_leaders` (haftalık 9-cat değer: rotasyon havuzunda kategori z toplamı, FG%/FT% hacim etkisi, TO ters), `over` / `under` (gerçek puan − taban × oynanan maç;
+  taban = haftadan önceki sezon ortalaması (≥6 maç), yoksa projeksiyon), `risers` (waiver yükselenleri — sahiplik verisi yok → proxy: haftadan önceki puan/maç sırası >100 olup
+  puan/maç ve dakikası en çok artanlar), `schedule` (takım başına bu hafta oynanan maç + sonraki haftanın maç sayısı / B2B / lig ortalamasına göre avantaj).
+- **Pazartesi otomatik anlık görüntü**: `api/fantasy_week.py` arka plan işi (fantasy_live düzeni) son tamamlanmış hafta için Pazartesi 08:00 ET'den sonra (loglar haftanın sonuna
+  ulaştıysa) `fantasy_week_snapshots` tablosuna yazar; tamamlanmış hafta bir kez hesaplanıp saklanır, `refresh=1` yeniden hesaplar; tamamlanmamış hafta saklanmaz. Kapatmak:
+  `FANTASY_WEEK_SNAPSHOTS=0` / `RANKIT_BACKGROUND_JOBS=0`. Testler `tests/test_fantasy_week.py` (+13, sahte veri; stats.nba.com'a erişim yok).
+- Sınırlar: gerçek loglarla bulutta denenemedi (erişim yok); "over/under" tabanı sezon ortalaması olduğundan sezon başında projeksiyona düşer; waiver "yükselen" sahiplik değil üretim proxy'si.
+
 ## v2.6.3 — 2026-12-09 (main'e çıktı)
 
 ### Eklendi — Tek maç simülatörü (NBA Kupa finali videosu)

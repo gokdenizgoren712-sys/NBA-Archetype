@@ -215,6 +215,12 @@ class Store:
         with self._conn() as c:
             return c.execute("SELECT COUNT(*) FROM pbp_backfill WHERE detail != ''").fetchone()[0]
 
+    def games_with_detail(self, table: str) -> set[str]:
+        """Ayrıntısı dolu maçlar (revalidate bunların ayrıntısını yeni kuralla yeniler, bütçeye saymaz)."""
+        with self._conn() as c:
+            return {r["game_id"] for r in c.execute(
+                "SELECT game_id FROM pbp_backfill WHERE tbl=? AND detail != ''", (table,)).fetchall()}
+
     def detail_budget(self) -> int:
         """Yazılabilecek yeni mismatch ayrıntısı sayısı (MAX_DETAILS − dolu olanlar)."""
         return max(MAX_DETAILS - self.detail_count(), 0)
@@ -321,18 +327,24 @@ class Store:
                 "mismatch_pct": round(100.0 * bad / verified, 2) if verified else None}
 
     def mismatch_samples(self, limit: int = 3, tbl: str | None = None) -> list[dict]:
-        """Ayrıntısı kayıtlı mismatch maçları (en yeni önce). detail JSON olarak ayrıştırılır."""
+        """Ayrıntısı kayıtlı mismatch maçları. detail JSON olarak ayrıştırılır.
+        Çeşitli: önce her (tablo, kural) grubundan en yeni örnek, sonra kalan en yeniler (tek kural havuzu kaplamasın)."""
         q = "SELECT game_id,tbl,season,note,detail,updated_at FROM pbp_backfill WHERE status='mismatch' AND detail != ''"
         args: list = []
         if tbl:
             q += " AND tbl=?"
             args.append(tbl)
-        q += " ORDER BY updated_at DESC, game_id LIMIT ?"
-        args.append(int(limit))
+        q += " ORDER BY updated_at DESC, game_id LIMIT 400"
         with self._conn() as c:
             rows = c.execute(q, args).fetchall()
-        out = []
+        seen: set = set()
+        first, rest = [], []
         for r in rows:
+            group = (r["tbl"], (r["note"] or "").split(";")[0].split(":")[0].strip())
+            (rest if group in seen else first).append(r)
+            seen.add(group)
+        out = []
+        for r in (first + rest)[: int(limit)]:
             try:
                 d = json.loads(r["detail"])
             except ValueError:
@@ -356,12 +368,32 @@ class Store:
         with self._conn() as c:
             return [(r["season"], r["game_id"]) for r in c.execute(q, args)]
 
+    def source_missing_count(self) -> dict:
+        """{tbl: maç} — kaynağın eksik döndürdüğü ('empty' + not 'source_missing:…') maçlar."""
+        with self._conn() as c:
+            return {r["tbl"]: r["n"] for r in c.execute(
+                "SELECT tbl, COUNT(*) n FROM pbp_backfill WHERE status='empty' AND note LIKE 'source_missing%' GROUP BY tbl")}
+
+    def source_missing_kinds(self) -> dict:
+        """{tür: maç} — 'team' (takım verisi eksik) / 'out' (OUT zamanı hatalı) / 'other'; yalnız rotation+pbp 'empty' kaynak maçları."""
+        out = {"team": 0, "out": 0}
+        with self._conn() as c:
+            for r in c.execute("SELECT note FROM pbp_backfill WHERE status='empty' AND note LIKE 'source_missing%'"):
+                n = r["note"] or ""
+                out["out" if "source_missing_out" in n else "team"] += 1
+        return out
+
     def requeue(self, tbl: str, status: str = "mismatch", season: str | None = None,
-                limit: int | None = None) -> int:
+                limit: int | None = None, note_prefix: str | None = None) -> int:
         """Durumdaki maçları 'error'a (deneme 0) çevirir → işçi yeniden çeker. Dönüş: kuyruğa alınan sayı.
         fetched_games() terminal durumları sayar, bu yüzden requeue edilen maçlar PBP_BACKFILL_LIMIT'e
         yer açar (yeniden çekim limiti de tüketir — sayaç 'çekilmiş maç'tır)."""
-        rows = self.games_with_status(status, tbl, season, limit)
+        rows = self.games_with_status(status, tbl, season, None if note_prefix else limit)
+        if note_prefix:
+            with self._conn() as c:
+                ok = {r["game_id"] for r in c.execute("SELECT game_id FROM pbp_backfill WHERE tbl=? AND note LIKE ?",
+                                                      (tbl, note_prefix + "%"))}
+            rows = [r for r in rows if r[1] in ok][: limit if limit else None]
         now = _now_iso()
         with self._conn() as c:
             for _season, gid in rows:
@@ -481,6 +513,10 @@ class Store:
         tmp = self.auto_path.with_name("._auto.json.tmp")
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
         os.replace(tmp, self.auto_path)
+
+    def mismatch_total(self) -> int:
+        with self._conn() as c:
+            return c.execute("SELECT COUNT(*) FROM pbp_backfill WHERE status='mismatch' AND tbl IN ('pbp','rotation')").fetchone()[0]
 
     def mismatches_without_detail(self) -> int:
         with self._conn() as c:

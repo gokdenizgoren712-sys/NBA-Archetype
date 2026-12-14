@@ -44,6 +44,7 @@ const Register       = lazy(() => import("./pages/Register"));
 const Profile        = lazy(() => import("./pages/Profile"));
 const ArticleList    = lazy(() => import("./pages/admin/ArticleList"));
 const AdminData      = lazy(() => import("./pages/admin/AdminData"));
+const ContentStudio  = lazy(() => import("./pages/admin/ContentStudio"));
 const ArticleEditor  = lazy(() => import("./pages/admin/ArticleEditor"));
 const UserList       = lazy(() => import("./pages/admin/UserList"));
 const RankItBroadcasts = lazy(() => import("./pages/admin/RankItBroadcasts"));
@@ -92,7 +93,8 @@ const CommunityGuidelines = lazy(() => import("./pages/legal/CommunityGuidelines
 const ContactDisclaimer  = lazy(() => import("./pages/legal/ContactDisclaimer"));
 const AffiliateDisclosure = lazy(() => import("./pages/legal/AffiliateDisclosure"));
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { LanguageProvider } from "./contexts/LanguageContext";
+import { LanguageProvider, useLang } from "./contexts/LanguageContext";
+import { contentLang } from "./i18n/coverage.js";
 import { AuthProvider } from "./contexts/AuthContext";
 
 /* Eski (spor öneki olmayan) URL'ler → /basketball/*. Query ve hash korunur;
@@ -129,6 +131,7 @@ function PageLoading() {
    RankIt uygulaması kendi rayını ve başlığını taşıdığı için orada kabuk çekilir. */
 function Shell({ children }) {
   const { pathname } = useLocation();
+  const { lang } = useLang();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const hidden = shellHidden(pathname);
@@ -140,7 +143,7 @@ function Shell({ children }) {
       <div className="flex-1 min-w-0 flex flex-col">
         {!hidden && !auth && <PageBar onMenu={() => setMenuOpen(true)} />}
         {/* data-sport: sayfanın aksanı sporu izler (handoff kural 6) — bkz. shell.css */}
-        <main className="flex-1 min-h-0 overflow-hidden pa-grid" data-sport={sportOf(pathname) || undefined}><ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary></main>
+        <main lang={contentLang(pathname, lang)} className="flex-1 min-h-0 overflow-hidden pa-grid" data-sport={sportOf(pathname) || undefined}><ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary></main>
         <TermsBanner />
         <Footer />
       </div>
@@ -274,6 +277,7 @@ function AppInner() {
               {/* Admin */}
               <Route path="/admin"                    element={<Navigate to="/admin/data" replace />} />
               <Route path="/admin/data"               element={<AdminData />} />
+              <Route path="/admin/content"            element={<ContentStudio />} />
               <Route path="/admin/articles"           element={<ArticleList />} />
               <Route path="/admin/articles/new"       element={<ArticleEditor />} />
               <Route path="/admin/articles/:id/edit"  element={<ArticleEditor />} />

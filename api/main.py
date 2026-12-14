@@ -152,10 +152,16 @@ app.include_router(_fantasy_router)
 # PBP / maç kaydı geri doldurma — yönetici start/pause uçları (api/pbp_sync.py; PBP_BACKFILL=1 ile açılır)
 from .pbp_sync import router as _pbp_router
 app.include_router(_pbp_router)
+from .content_studio import router as _content_router      # admin Content Studio (/api/admin/content/*)
+app.include_router(_content_router)
 
 # Fantasy Assistant — kullanıcının gerçek ligi için chatbot (ANTHROPIC_API_KEY yoksa 503, site etkilenmez)
 from .fantasy_assistant import router as _fantasy_assistant_router
 app.include_router(_fantasy_assistant_router)
+from .fantasy_week import router as _fantasy_week_router
+app.include_router(_fantasy_week_router)
+from .fantasy_yahoo import router as _fantasy_yahoo_router
+app.include_router(_fantasy_yahoo_router)
 
 # Games — günlük / sınırsız mini oyunlar (Higher/Lower, ...) — api/arcade.py, mantık src/arcade/
 from .arcade import router as _arcade_router
@@ -3238,6 +3244,18 @@ except Exception as _e:
     print(f"[startup] Fantasy live update failed to start: {_e}", flush=True)
 
 try:
+    from .fantasy_yahoo import start_yahoo_sync as _start_yahoo_sync
+    _start_yahoo_sync()
+except Exception as _e:
+    print(f"[startup] Fantasy Yahoo sync failed to start: {_e}", flush=True)
+
+try:
+    from .fantasy_week import start_fantasy_week_snapshots as _start_fantasy_week
+    _start_fantasy_week()
+except Exception as _e:
+    print(f"[startup] Fantasy week snapshots failed to start: {_e}", flush=True)
+
+try:
     from .rankit_catalog_sync import start_rankit_catalog_sync as _start_rankit_catalog_sync
     _start_rankit_catalog_sync()
 except Exception as _e:
@@ -3260,6 +3278,12 @@ try:
     _start_gleague_season_sync()
 except Exception as _e:
     print(f"[startup] G-League season sync failed to start: {_e}", flush=True)
+
+try:
+    from .content_sync import start_content_sync as _start_content_sync   # Content Studio günlük maç kaydı
+    _start_content_sync()
+except Exception as _e:
+    print(f"[startup] Content Studio sync failed to start: {_e}", flush=True)
 
 try:
     from .pbp_sync import start_pbp_sync as _start_pbp_sync       # PBP_BACKFILL=1 yoksa hiçbir şey yapmaz
@@ -4218,6 +4242,9 @@ def _delete_account(conn, uid: int) -> None:
         conn.execute(f"UPDATE game_rooms SET {col}=NULL WHERE {col}=?", (uid,))
     conn.execute("UPDATE game_room_picks SET user_id=NULL WHERE user_id=?", (uid,))
     conn.execute("UPDATE rankit_review_comments SET reply_to_user_id=NULL WHERE reply_to_user_id=?", (uid,))
+    # Yahoo bağı sonradan eklenen sütun (FK yok): başka üyenin ligindeki bağ boşa düşer, otomatik yenileme durur.
+    conn.execute("UPDATE fa_leagues SET yahoo_user_id=NULL WHERE yahoo_user_id=?", (uid,))
+    conn.execute("DELETE FROM yahoo_oauth_pending WHERE user_id=?", (uid,))   # yarım kalmış Yahoo onayı (PKCE verifier)
     for table in ("rankit_follows", "rankit_favorites"):
         conn.execute(f"DELETE FROM {table} WHERE target_type='user' AND target_id=?", (uid,))
     conn.execute("DELETE FROM users WHERE id=?", (uid,))

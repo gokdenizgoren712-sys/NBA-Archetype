@@ -186,3 +186,40 @@ boş mismatch'leri kendiliğinden yeniden doğrular.
 
 **Sıradaki:** release → `PBP_BACKFILL_LIMIT=50` ile yeniden çalıştırma gerekmez (50 maç diskte); doğrudan `sync-health.pbp.mismatch_samples`
 okunur, kural düzeltilir, `POST /api/admin/pbp/revalidate` ile 50 maç `done`a döner. Sonra limit artırılır.
+
+
+## 11. PTS kuralı kök nedeni (2026-12-13)
+
+İlk 50 maçta yalnız PTS kuralı kırıktı (`mismatch_rules {pbp:{PTS:50}}`); FGA/REB birebir tuttu. Neden: **§9'daki varsayım yanlıştı** —
+`pointsTotal` oyuncunun koşan puanı değil, olay anındaki maç toplam skorudur (scoreHome+scoreAway). Ham şema: skorlar string,
+puan olmayan satırlarda boş; Free Throw satırında `shotValue`=0 ve `shotResult` boş (kaçan atış yalnız `description`'da 'MISS ...').
+Düzeltme (`validate.event_points`, `RULES_VERSION="2"`): Made Shot → `shotValue`; Free Throw → description 'MISS' ile başlamıyorsa 1;
+`shotValue` sütunu yoksa skor farkı (ileri doldurulmuş toplam skorun farkı, puanı yapan satırın personId'sine). Açık: and-one/teknik
+serbest atış/goaltending kenar durumları canlı veride görülmedi; yeniden doğrulamada `mismatch_samples` izlenmeli.
+
+**Ek (2026-12-13, RULES_VERSION=3):** İlk düzeltmeden sonra canlıda 21 maç done, 29 maç PTS mismatch kaldı: bunlarda `shotValue` yok ve
+skor-farkı yedeği tutmadı (scoreHome/Away float, yalnız skor satırlarında dolu, ev/deplasman eşlemesi gerekir). Yedek kaldırıldı;
+PTS yalnız olaydan türetilir (atış: shotValue ya da description '3PT'; Heave 3; FT: 'MISS' değilse 1). Revalidate, durumu değişmeyen
+mismatch maçların ayrıntısını da yeniler (ayrıntısı dolu maçlar bütçeden sayılmaz). Hâlâ mismatch kalırsa `mismatch_samples`'taki yeni örneklere bakılır.
+
+**Ek 2 (2026-12-13, RULES_VERSION=4):** Tam geri doldurmada 143 maç yalnız PTS'te mismatch (tek oyuncu: Yves Missi, olaylarda 0). Kök neden
+id eşleşmesi DEĞİL, kaçan-atış tespitiydi: açıklama `.upper()` + 'MISS' önekiyle kontrol edildiği için "Missi …" kaçan atış sayıldı.
+Kural artık büyük harfli "MISS " önekidir. Rotation `not5`/`min` mismatch'leri (19 maç) henüz incelenmedi: `mismatch_samples` artık her kuraldan
+örnek taşıyor, yeniden doğrulamadan sonra o örneğe bakılacak.
+
+**Ek 3 (2026-12-13, RULES_VERSION=5):** v4 sonrası kalan: pbp 1 maç (0022600265, olaylar kutudan 13 puan fazla; FGA/REB tutuyor → tekrar satırı ya da
+sonradan düzeltilen kutu skoru şüphesi) ve rotation 19 maç (2023-24, ID 0022300324–0022300503, Kasım–Aralık 2023 / In-Season Tournament dönemi).
+Kök neden henüz doğrulanmadı; kural DEĞİŞMEDİ, yalnız teşhis eklendi (bkz. changelog). Revalidate sonrası `mismatch_samples`'taki yeni alanlara bakılır.
+
+**Ek 4 (2026-12-13, RULES_VERSION=6):** 19 rotation maçı iki desene ayrıldı (canlı teşhis): (A) bir takımda aynı anda 6-7 oyuncu, rotasyon dakikası kutunun ~2-2.5 katı
+→ kaynak çift/örtüşen satır veriyor: `merge_overlaps` ile oyuncu başına aralıklar birleştirilir, sonra doğrulanır; (B) bir takımın rotasyon dakikası 0 (kutuda 34-40 dk)
+→ kaynak veri eksik: durum `empty` + not `source_missing:<takım>`, mismatch_pct dışı, `sync-health.pbp.source_missing`. PBP maçı 0022600265 (olaylar kutudan fazla)
+için kural eklenmedi: yeniden çekim (`requeue-mismatch`) sonucuna bakılacak, fark sürerse neden `worst_player_scoring_rows`'tan bulunur.
+
+**Ek 5 (2026-12-14, RULES_VERSION=7):** v6 canlıda 40 rotation maçından hiçbirini düzeltmedi. Ayrıntılar: (A) 0022300324/380: birleştirmeden sonra hâlâ 6-7 kişi, rotasyon
+dakikası 48.0'da tıkanıyor → çift satır değil, bazı oyuncuların OUT zamanı eksik/yanlış (stint maç sonuna uzuyor); (B) 0022300501/503: takımda 1-4 oyuncu var, kalanı 0.0 → %10 eşiği
+yakalamadı. Çözüm: B için eşik %60 ve iki takım ayrı; A için `source_missing_out` sınıfı (OUT'u tahminle kırpmak yerine kaynak hatası olarak ayır). Sayaçlar `sync-health.pbp.source_missing_kinds`.
+
+**Ek 6 (2026-12-14, RULES_VERSION=8):** v7 canlıda 40 → 11 rotation mismatch (source_missing_kinds team 24 / out 10; PTS mismatch 0). Kalan 11'in deseni: bir takım kaynak sorunlu yakalanmış, öteki takımda n=2-4
+(5'ten az, hiç fazla yok) ama dakika toplamı %60 eşiğinin üstünde → satır eksikliği; aynı maçta kaynak sorunlu takım varsa o da kaynak sınıfına alınır. 0022500620 (tek takım, n 3-4, min 4, maçta başka kaynak sorunu yok)
+bu kuralla düşmez; gerçek mismatch mi kaynak mı, örneğine bakılacak.

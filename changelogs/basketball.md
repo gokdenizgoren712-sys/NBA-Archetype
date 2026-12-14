@@ -11,6 +11,95 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.16 — 2026-12-14 (main'e çıktı)
+
+### Düzeltildi
+- **Rotation: aynı maçta bir takım kaynak sorunluysa öteki takımın eksik (n<5) dönemleri de kaynak sayılır (v7 sonrası kalan 11 maçın deseni).** Yalnız hiç n>5 dönem yoksa
+  ve maçta zaten kaynak sorunlu takım yakalanmışsa; tek başına n<5 (kaynak sorunu yoksa) hâlâ mismatch. `RULES_VERSION` "8". Canlıya karşı çalıştırılmadı.
+
+## v2.7.14 — 2026-12-14 (main'e çıktı)
+
+### Düzeltildi
+- **Rotation kaynak sınıfları canlı örneklere göre sıkılaştırıldı (40 maç).** (B) "takım verisi eksik" eşiği %10 → %60 (takımın rotasyon dakikası < kutunun %60'ı),
+  iki takım için ayrı uygulanır; iki takım da eksikse maç komple kaynak sınıfı. (A) Yeni "kaynak OUT hatası": bir takımda aynı anda 5'ten fazla kişi görünüyor
+  VE aynı takımda oyuncu rotasyon dakikası kutudan fazla (OUT zamanı maç sonuna uzamış, 48.0'da tıkanır) → mismatch değil, `empty` + not `source_missing_out:<takım>`;
+  tahminle OUT zamanı kırpılmadı. `sync-health.pbp.source_missing_kinds` {team, out} ayrı sayar. `RULES_VERSION` "7". Canlıya karşı çalıştırılmadı.
+
+## v2.7.12 — 2026-12-14 (main'e çıktı)
+
+### Düzeltildi
+- **Açılışta otomatik revalidate kural sürümü değişince koşmuyordu (v5/v6 hiç koşmadı).** Koşul "ayrıntısız mismatch var mı" idi; ayrıntılar bir kez
+  dolunca kural değişse bile atlanıyordu. Artık sürüm değişince mismatch varsa HER ZAMAN yeniden doğrulanır; mismatch yoksa sürüm işlenir.
+- Açılış görevi hata verirse `sync-health.pbp.startup_error`'da görünür (log'a erişim olmadan teşhis). Regresyon testi eklendi. Canlıya karşı çalıştırılmadı.
+
+## v2.7.11 — 2026-12-13 (main'e çıktı)
+
+### Düzeltildi
+- **Rotation: kaynak çift/örtüşen satır verdiğinde mutabakat (2023-24 Kas–Ara, ~19 maçın bir kısmı).** Aynı oyuncunun çakışan giriş/çıkış aralıkları
+  birleştirilir (`derive.merge_overlaps`): aynı anda 6-7 kişi görünmesi ve rotasyon dakikasının kutunun ~2 katı çıkması bitmeli. Meşru veride değişiklik yok.
+- **Kaynak verisi eksik sınıfı.** Kutuda dakikası olup rotasyonda neredeyse hiç karşılığı olmayan takım (< %10) "kaynak verisi eksik" sayılır: durum
+  `empty`, not `source_missing:<takım id>`; `mismatch_pct` dışında; `sync-health.pbp.source_missing` ayrı sayar. Başka gerçek sorun da varsa mismatch kalır.
+  `POST /api/admin/pbp/requeue-mismatch?table=rotation&status=source_missing` bu maçları bir kez yeniden çektirir.
+- `RULES_VERSION` "6": açılışta ağsız revalidate. Revalidate çıktısında `to_source_missing`. Canlıya karşı çalıştırılmadı.
+
+## v2.7.10 — 2026-12-13 (main'e çıktı)
+
+### Eklendi
+- **PBP mismatch teşhisi genişletildi (kalan 1 PTS + 19 rotation maçı için).** pbp detayına tekrar eden `actionNumber`/`actionId` sayısı ve
+  en çok sapan oyuncunun puan getiren olay satırları; rotation detayına SIDE başına satır, boş zaman satırı, azami çıkış zamanı, sahadaki-kişi
+  dağılımı, takım başına not5 sayısı, bozuk dönemdeki oyuncu id'leri ve kutuda olup rotasyonda olmayan oyuncu sayısı. `RULES_VERSION` "5"
+  (kural değişmedi; açılışta ağsız yeniden doğrulama ayrıntıyı yenileyip yeni alanlarla yazar). Kök neden bu örneklerden bulunacak; canlıya karşı çalıştırılmadı.
+
+## v2.7.9 — 2026-12-13 (main'e çıktı)
+
+### Düzeltildi
+- **PBP PTS: soyadı "Miss…" ile başlayan oyuncular (Yves Missi) 0 puan sayılıyordu.** Kaçan atış tespiti açıklamayı `.upper()` yapıp
+  "MISS" önekine bakıyordu; "Missi 5' Layup" de eşleşiyordu. Canlıda 143 maçta (%3.7) tek oyuncu (box 6/5, olaylar 0) mismatch'in kök nedeni.
+  Artık yalnız büyük harfli "MISS " öneki (kaçan atış biçimi) sayılır. `RULES_VERSION` "4": açılışta ağsız yeniden doğrulama.
+- **`mismatch_samples` çeşitli:** her (tablo, kural) grubundan en yeni örnek önce gelir (tek kural havuzu kaplamıyor, rotation not5/min örneği de görünür);
+  sync-health 2 yerine 6 örnek gösterir. Canlıya karşı çalıştırılmadı.
+
+## v2.7.4 — 2026-12-13 (main'e çıktı)
+
+### Düzeltildi
+- **PBP PTS: skor farkı yedeği kaldırıldı (canlıda 29 maç hâlâ mismatch).** Depolanmış maçlarda `shotValue` yok ve skor sütunları
+  float/seyrek; skor farkına güvenilmez. Yeni kural yalnız olaydan türetir: atış (Made Shot ya da isFieldGoal=1 + shotResult 'Made',
+  Heave dahil) → shotValue varsa o, yoksa description'da '3PT' → 3 değilse 2 (Heave 3); Free Throw → 'MISS' ile başlamıyorsa 1.
+  Test, canlı sütun listesiyle (shotValue yok, float skorlar, teknik FT, Heave) kuruldu. `RULES_VERSION` "3": açılışta ağsız yeniden doğrulama.
+- **Revalidate, durumu değişmeyen mismatch maçların ayrıntısını/notunu artık yeniliyor.** Ayrıntı bütçesi (20) dolu olduğundan eski
+  kuralın değerleri (ör. Pritchard box 4 / events 210) sync-health'te kalıyordu; ayrıntısı zaten dolu maçlar bütçeden sayılmadan yenilenir.
+  Canlıya karşı çalıştırılmadı.
+
+## v2.7.3 — 2026-12-13 (main'e çıktı)
+
+### Eklendi
+- **Admin Content Studio (`/admin/content`, yalnız admin).** Alp'in tekrarlanan veri ihtiyaçları Claude token'ı harcamadan
+  sitedeki admin sayfasından: yalnız mevcut veriyi okur, dış istek ve LLM çağrısı yok. Admin sekmelerinde "Studio".
+  - **Last night:** son NBA oyun gününün (ET) skorları, en iyi performanslar (Hollinger oyun skoru sırası; PTS/REB/AST/STL/BLK/3PM,
+    DD/TD, sezon-yüksek işareti "SH"), kategori liderleri, dönüm noktaları; oyuncu arketip rozeti; gün seçilebilir. Tablo + CSV.
+  - **Last week (her Pazar yayın için):** Pazar→Cumartesi (ET oyun günleri; varsayılan son tamamlanmış hafta, herhangi bir
+    tarihle seçilebilir): haftanın en iyi performansları, haftalık ortalama liderleri (min maç şartı sezon-göreli: haftada en
+    çok maç oynayan takımın %60'ı), takım haftalık rekorları (W-L, net), sürprizler (haftalık oyun skoru, oyuncunun haftadan
+    ÖNCEKİ sezon ortalamasının en çok üstünde; sezon-göreli önceki-maç şartı). Tablo + CSV. Her Pazar sunucu son tamamlanmış
+    haftanın donmuş anlık görüntüsünü saklar (`season_data/content/snapshots/`); geçmiş haftalar seçilebilir, `?live=true` canlı hesaplar.
+  - **Fantasy sekmesi:** Fantasy dalının `GET /api/admin/content/fantasy-week` ucunu okur (sözleşme: `docs/plans/social.md`).
+  - Paylaşım kartı (PNG) için bileşen yeri ayrıldı (`components/admin/ShareCard.jsx`, sözleşme dosyada); sonraki tur.
+- `api/content_sync.py`: güncel sezonun oyuncu + takım maç kaydını (leaguegamelog P/T, normal sezon + playoff, 4 istek) sunucuda günde bir
+  çeker, volume'a yazar (`season_data/content/`); tur UTC 09:00'dan sonra, dosya yoksa hemen, hata → 1 saat sonra. NBA sezon işiyle AYNI kilit;
+  PBP işçisi bu turda da bekler. Sütun şeması değişirse ya da maç yoksa hiçbir dosyaya dokunmaz. Yönetici: `POST /api/admin/content/refresh`.
+  `sync-health.providers.content_gamelog`.
+- Testler: `tests/test_content_studio.py` (22; saf tablolar, sahte istemciyle iş, admin uçları), `frontend/tests/content-studio.test.mjs` (5).
+
+### Değişti
+- **Content Studio Fantasy sekmesi gerçek sözleşmeye bağlandı:** `fantasy-week` yanıtının `sections` alanı genel tabloya çevrilir (type'a göre hizalama, `note` tablo altında), hafta seçici `fantasy-week/weeks` ile dolar (tamamlandı/kayıtlı işareti). Canlıda denenmedi.
+
+### Düzeltildi
+- **PBP mutabakatında PTS kuralı (kök neden canlı veriyle bulundu).** `pointsTotal` oyuncu puanı değil, o andaki MAÇ toplam skoru
+  (scoreHome+scoreAway); eski kural oyuncu başına `max(pointsTotal)` aldığı için tüm oyuncular ≈ maç skoru çıkıyor, 50/50 maç
+  `mismatch` oluyordu (FGA ve REB zaten birebir tutuyordu). Yeni kural (`validate.event_points`): `shotValue` varsa Made Shot →
+  shotValue, Free Throw → 'MISS' ile başlamıyorsa 1; `shotValue` yoksa (eski çekimler) skor farkı yedeği. `RULES_VERSION` "2":
+  sunucu açılışta depolanmış maçları yeniden ÇEKMEDEN otomatik yeniden doğrular. Canlıya karşı çalıştırılmadı.
+
 ## v2.7.2 — 2026-12-13 (main'e çıktı)
 
 ### Eklendi

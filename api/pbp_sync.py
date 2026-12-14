@@ -42,6 +42,7 @@ LEASE_MINUTES = 10
 STARTUP_DELAY_SECONDS = 5 * 60
 POLL_SECONDS = 60 * 60
 NBA_SEASON_JOB = "nba_season_build"
+CONTENT_JOB = "content_gamelog"                   # api/content_sync.py
 GLEAGUE_SEASON_JOB = "gleague_season_build"      # api/gleague_season_sync.py: aynı kilit, aynı yol verme
 NBA_SEASON_TIMEOUT_MINUTES = 45
 
@@ -116,11 +117,11 @@ def nba_season_busy() -> bool:
         pass
     with get_conn() as conn:
         row = conn.execute(
-            f"""SELECT 1 FROM rankit_sync_state WHERE job_name IN (?,?)
+            f"""SELECT 1 FROM rankit_sync_state WHERE job_name IN (?,?,?)
                 AND last_attempt IS NOT NULL
                 AND last_attempt > datetime('now','-{NBA_SEASON_TIMEOUT_MINUTES} minutes')
                 AND (last_success IS NULL OR last_success < last_attempt)""",
-            (NBA_SEASON_JOB, GLEAGUE_SEASON_JOB)).fetchone()
+            (NBA_SEASON_JOB, GLEAGUE_SEASON_JOB, CONTENT_JOB)).fetchone()
     return row is not None
 
 
@@ -136,12 +137,18 @@ def startup_tasks(store, log=lambda m: print(f"[pbp] {m}", flush=True)) -> dict:
     did: dict = {}
 
     mark = auto.get("auto_revalidate") or {}
-    if mark.get("rules_version") != ver and store.mismatches_without_detail() > 0:
+    # Kural sürümü değiştiyse (ve mismatch varsa) HER ZAMAN yeniden doğrula. Eskiden koşul "ayrıntısız mismatch var mı"ydı:
+    # ayrıntılar bir kez dolunca kural değişse bile revalidate hiç koşmuyordu (v5/v6 atlandı, 2026-12-13).
+    if mark.get("rules_version") != ver and (store.mismatch_total() > 0 or store.mismatches_without_detail() > 0):
         out = revalidate.revalidate(store, log=log)
         auto["auto_revalidate"] = {"rules_version": ver, "done_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                                   **{k: out[k] for k in ("checked", "to_done", "to_mismatch", "unchanged", "missing_data")}}
+                                   **{k: out.get(k, 0) for k in ("checked", "to_done", "to_mismatch", "to_source_missing", "unchanged", "missing_data")}}
         store.write_auto(auto)
         did["auto_revalidate"] = auto["auto_revalidate"]
+    elif mark.get("rules_version") != ver:               # mismatch yok → sürümü işle, bir sonraki açılışta tekrar bakma
+        auto["auto_revalidate"] = {"rules_version": ver, "done_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                                   "checked": 0, "note": "no mismatches"}
+        store.write_auto(auto)
 
     n = requeue_n()
     mark = auto.get("requeue") or {}
@@ -179,6 +186,13 @@ def run_once(client=None, cfg=None) -> dict | None:
             startup_tasks(store)
         except Exception as exc:                       # noqa: BLE001  (teşhis görevi turu asla durdurmasın)
             print(f"[pbp] startup tasks failed: {type(exc).__name__}: {exc}", flush=True)
+            try:                                       # sync-health'te görünsün (log'a erişim yok)
+                a = store.read_auto()
+                a["startup_error"] = {"error": f"{type(exc).__name__}: {exc}"[:300],
+                                      "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+                store.write_auto(a)
+            except Exception:                          # noqa: BLE001
+                pass
         remaining = limit_remaining(store)
         if remaining == 0:
             snap = store.read_progress() or {}
@@ -299,14 +313,18 @@ def health() -> dict:
         t: (round(100.0 * v["mismatch"] / (v["verified"] + v["mismatch"]), 2)
             if (v["verified"] + v["mismatch"]) else None) for t, v in ver.items()}
     out["verification"] = ver
+    out["source_missing"] = store.source_missing_count()      # kaynağın eksik döndürdüğü maçlar (mismatch_pct dışı)
+    out["source_missing_kinds"] = store.source_missing_kinds()   # team: takım verisi eksik · out: OUT zamanı hatalı
     if out["mismatch"]:
         out["mismatch_rules"] = store.mismatch_rule_counts()      # {tbl: {PTS: maç, FGA: maç, REB: maç, not5…}}
-        out["mismatch_samples"] = store.mismatch_samples(limit=2)
+        out["mismatch_samples"] = store.mismatch_samples(limit=6)
     out["disk"].update(store.size_report())
     out["disk"]["projection"] = _projection(out["disk"], prog)
     out["revalidate"] = _reval_last
     auto = store.read_auto()
     out["auto_revalidate"] = auto.get("auto_revalidate")
+    if auto.get("startup_error"):
+        out["startup_error"] = auto["startup_error"]
     out["requeue"] = auto.get("requeue") or {"n": 0, "env_n": requeue_n() or None, "done_at": None}
     out["failed"] = sum(c.get("failed", 0) for c in counts.values())
     out["last_error"] = store.last_error()
@@ -416,9 +434,11 @@ def admin_revalidate(season: str | None = None, all: bool = False, limit: int | 
 
 @router.post("/requeue-mismatch")
 def admin_requeue(table: str = Query("pbp", pattern="^(pbp|rotation)$"), season: str | None = None,
+                  status: str = Query("mismatch", pattern="^(mismatch|source_missing)$"),
                   limit: int | None = Query(None, ge=1), user=Depends(require_admin)):
     """Mismatch maçları yeniden ÇEKİLMEK üzere kuyruğa alır (veri değiştiyse; kural hatası için revalidate yeter).
     Sayaç 'çekilmiş maç' olduğundan PBP_BACKFILL_LIMIT bunları yeniden çekerken de tüketilir."""
-    n = _store().requeue(table, "mismatch", season, limit)
+    n = (_store().requeue(table, "empty", season, limit, note_prefix="source_missing") if status == "source_missing"
+         else _store().requeue(table, "mismatch", season, limit))
     print(f"ADMIN AUDIT: user {user['sub']} requeued {n} {table} mismatch games", flush=True)
     return {"ok": True, "requeued": n, "next": "POST /api/admin/pbp/start (limit applies)"}

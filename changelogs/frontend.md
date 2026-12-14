@@ -11,6 +11,59 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.17 — 2026-12-14 (main'e çıktı)
+
+### Eklendi
+- **Türkçe arayüz — Faz 3b (araçlar ve öğrenme sayfaları)**: Explore (harita), Compare, Affinity, Lineups (Sezon rol etkisi dahil), Glossary
+  (12 çekirdek arketip, modlar ve 6 NBA dönemi), About, Methodology ve Leaderboard iki dilde. Sözlük `i18n/pages3b.*`.
+  Explore/Fundamentals sekme başlıkları dile göre. About'taki sürüm geçmişi bilerek İngilizce.
+
+## v2.7.15 — 2026-12-14 (main'e çıktı)
+
+### Eklendi
+- **Türkçe arayüz — Faz 3a (oyuncu listeleri ve profil)**: Players, PlayerProfile, PlayerCard, G League / NCAA / EuroLeague listeleri
+  iki dilde; ortak `Listing` ve `States` bileşenleri artık dile göre (kendi kökünde `lang` taşır, çevrilmemiş sayfalarda da doğru görünür).
+  Sözlükler `i18n/players.*` ve `i18n/archetype.*` (12 arketip kısa tanımı TR; EN tarafı `ARCHETYPE_BLURB` ile aynı olmak zorunda, test denetler).
+- Prospect kademeleri, genel kademeler ve oyuncu çıktı etiketleri (Superstar, Rotation…) Türkçe görünür; API değerleri değişmedi.
+
+### Değişti
+- Sayılar ve yüzdeler dile göre biçimlenir ("ilk %5" / "top 5%"); `toLocaleString("en-US")` kaldırıldı.
+
+## v2.7.13 — 2026-12-14 (main'e çıktı)
+
+### Eklendi
+- **Türkçe arayüz — Faz 2 (giriş yolu)**: Home, giriş, kayıt, şifre unuttum/sıfırla, e-posta onayı, Ayarlar (4 sekme), Profil ve
+  Hesap silme sayfaları ile Google girişi iki dilde. Tarihler dile göre. Sözlükler `i18n/home.*`, `i18n/account.*`.
+- Noktalı "İ" sorununa çözüm: çevrilmemiş sayfalarda içerik alanı `lang="en"` alır (`i18n/coverage.js`), çevrilmiş sayfada bilerek
+  İngilizce kalan terimler `<En>` ile sarılır. `i18n/rich.jsx` çevrilmiş cümleye bağlantı gömer.
+- Parity testine çevrilen dosyalarda sabit İngilizce metin bekçisi ve `contentLang` testi eklendi (477 test).
+
+### Değişti
+- `home-sections` ve `moderation-ui` testleri metni kaynak koddan değil İngilizce sözlükten okuyor (metin sözlüğe taşındı).
+
+## v2.7.12 — 2026-12-14 (main'e çıktı)
+
+### Eklendi
+- **Türkçe arayüz — Faz 1 (altyapı + kabuk)** (`docs/plans/i18n.md`): kalıcı EN · TR düğmesi (üst çubuk ve mobil menü),
+  varsayılan dil kayıtlı seçim > tarayıcı dili (`tr*`) > EN, `<html lang>` dile göre güncelleniyor. Menü, breadcrumb, üst
+  çubuk, hesap menüsü, alt bilgi, 404, 500, bakım sayfası ve şartlar bandı Türkçe. `t(key, vars)`, çoğul (`tp`), sayı/yüzde/tarih
+  biçimleyicileri (`fmtNumber/fmtPct/fmtDate`). Sözlükler alana göre bölündü (`i18n/shell.{en,tr}.js`, `core.js`, `index.js`).
+- `tests/i18n-parity.test.mjs` (12 test): EN/TR anahtar eşliği, boş değer ve yer tutucu denetimi, menü etiketlerinin kapsamı.
+
+### Değişti
+- `LanguageContext`: bilinmeyen dil kodu artık EN'e düşüyor (eskiden TR'ye düşüyordu); eksik anahtar geliştirmede bir kez uyarıyor.
+- Sayfa içeriği henüz çevrilmedi (Faz 2–5): Türkçe seçiliyken İngilizce kalan metinde CSS büyük harf "İ" noktalı çıkabilir, sayfa çevrilince düzelir.
+
+### Düzeltildi
+- Mobil menüde kullanıcı kartına dokunmak `navigate is not defined` hatası veriyordu.
+
+## v2.7.3 — 2026-12-13 (main'e çıktı)
+
+### Değişti
+- **Ana giriş sayfası kaydırmasız** (Gökdeniz isteği): üç karttaki çizgi sanatı kaldırıldı, kartın tamamı tıklanır (düğme de
+  duruyor). Kısa ekranda (≤900px yükseklik, masaüstü) özellik açıklamaları ve çipler, telefonda giriş paragrafı ve özellik
+  listesi gizlenir. Ölçüldü: 1440×900, 1280×720 ve 390×844'te `scrollHeight == clientHeight`; karta tıklama doğru sayfaya gider.
+
 ## v2.1.0 — 2026-12-06 (main'e çıktı)
 
 ### Eklendi

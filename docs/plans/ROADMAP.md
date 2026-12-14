@@ -54,6 +54,7 @@ Ayrıntı: `CHANGELOG.md`.
 | Big Games | Franchise Roguelike + Kart Düellosu (plan: https://claude.ai/artifact/JY6BYUdKErpvKR1mjkNgGy) | **Başladı (2026-12-12)**: Opus planlayıcı + Sonnet işçi (`big-games-dev` → `big-games`); bitmeden main'e çıkmaz |
 | Rankit | APK 0.7.2-alpha / 15 derlendi; siteye yükleme | Kullanıcıda |
 | Not panosu | POTM notu | Alp onayı bekleniyor |
+| Social | Alp için salt-okunur veri oturumu açıldı; admin Content Studio önerildi (`docs/plans/social.md`) | Gökdeniz onayı + Alp önceliği bekleniyor |
 | Fantasy | `FA_TEST_ANTHROPIC_KEY` artık gerekmezse Console'dan silinebilir | Kullanıcıda |
 
 ## Kalıcı kararlar
