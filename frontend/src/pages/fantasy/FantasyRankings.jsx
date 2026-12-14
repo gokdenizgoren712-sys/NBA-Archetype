@@ -6,8 +6,9 @@ import { ARCHETYPE_COLOR } from "../../constants/archetypeColors";
 import { SEO } from "../../hooks/useSEO";
 import { fz } from "./fantasyApi";
 import {
-  BAD, ErrorNote, FLAGS, GOOD, InfoTip, MiniCat, PlayerMeta, ProjectionTag, RangeBar, SkeletonList, TierHeader, fmt1, sgn,
+  BAD, ErrorNote, FLAGS, flagL, GOOD, InfoTip, MiniCat, PlayerMeta, ProjectionTag, RangeBar, SkeletonList, TierHeader, fmt1, sgn,
 } from "./ui";
+import { useLang } from "../../contexts/LanguageContext";
 import { FORMATS, useAsync, useFantasy, useIsPhone } from "./useFantasy";
 
 const PAGE = 40;
@@ -71,6 +72,7 @@ function Dropdown({ label, value, options, onPick }) {
 
 export default function FantasyRankings() {
   const f = useFantasy();
+  const { t } = useLang();
   const navigate = useNavigate();
   const phone = useIsPhone();
   const [punt, setPunt] = useState([]);
@@ -160,7 +162,7 @@ export default function FantasyRankings() {
   };
 
   const archOpts = Object.keys(ARCHETYPE_COLOR).map((k) => ({ k, l: k, dot: ARCHETYPE_COLOR[k] }));
-  const flagOpts = Object.entries(FLAGS).map(([k, v]) => ({ k, l: v.l }));
+  const flagOpts = Object.keys(FLAGS).map((k) => ({ k, l: flagL(t, k) }));
   const openPlayer = (p) => navigate(`/basketball/fantasy/player/${p.player_id}`);
 
   // Satırlar bileşen değil düz render fonksiyonu: sayfa içinde tanımlı bileşen
@@ -349,7 +351,7 @@ export default function FantasyRankings() {
           <div className="fz-head-l"><p className="pa-eyebrow">Fantasy · Rankings</p><h1 className="fz-h1">Rankings</h1><span className="fz-sub">{sub}</span><ProjectionTag />{f.meta?.inseason_as_of && <span className="fz-meta">Updated through {new Date(`${f.meta.inseason_as_of}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>}</div>
           <div className={`fz-seg${phone ? " scroll" : ""}`}>
             {FORMATS.map((o) => (
-              <button key={o.k} className={!f.isCustom && f.f === o.k ? "on" : ""} onClick={() => f.set({ f: o.k })}>{o.short}</button>
+              <button key={o.k} className={!f.isCustom && f.f === o.k ? "on" : ""} onClick={() => f.set({ f: o.k })}>{t(`fz.fmt.${o.k}.short`)}</button>
             ))}
             {f.isCustom && <button className="on">{f.fmtInfo.label}</button>}
           </div>
@@ -434,7 +436,7 @@ export default function FantasyRankings() {
           {fresh && !loading && players.length === 0 && (
             <div className="fz-state">
               <span className="t">{disagree ? `Nothing differs by ${f.meta?.disagree_fp ?? 2} or more fantasy points a game` : "No players match"}</span>
-              <span className="b">{[pos !== "All" && pos, flag && FLAGS[flag]?.l, arch, qDeb && `“${qDeb}”`].filter(Boolean).join(" · ")}</span>
+              <span className="b">{[pos !== "All" && pos, flag && FLAGS[flag] && flagL(t, flag), arch, qDeb && `“${qDeb}”`].filter(Boolean).join(" · ")}</span>
               <button className="fz-btn sm" style={{ marginTop: 6 }} onClick={clear}>Clear filters</button>
             </div>
           )}

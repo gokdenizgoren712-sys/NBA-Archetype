@@ -1,9 +1,10 @@
 // Tasarım 5 — Draft sırasına göre plan: pick numaraların ve üç alternatif kurgu.
+import { useLang } from "../../contexts/LanguageContext";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SEO } from "../../hooks/useSEO";
 import { fz } from "./fantasyApi";
-import { ArchChip, ErrorNote, GOOD, BAD, Meter, PROJECTION_INFO, ProbBar, ProjectionTag, ValidationNotice, ordinal, pct } from "./ui";
+import { ArchChip, ErrorNote, GOOD, BAD, Meter, ProbBar, ProjectionTag, ValidationNotice, ordinal, pct, projL } from "./ui";
 import { useAsync, useFantasy, useIsPhone } from "./useFantasy";
 
 const NOTES = {
@@ -128,6 +129,7 @@ function PlanBody({ plan, data, compact }) {
 }
 
 export default function FantasyDraftPlan() {
+  const { t } = useLang();
   const f = useFantasy();
   const navigate = useNavigate();
   const phone = useIsPhone();
@@ -180,7 +182,7 @@ export default function FantasyDraftPlan() {
 
         {loading && !data && (
           <div className="fz-card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <span style={{ fontSize: 14 }}>Building plans for slot {f.s}{f.simAvailable ? ` on the ${PROJECTION_INFO[f.projection].l.toLowerCase()} projection` : ""}…</span>
+            <span style={{ fontSize: 14 }}>Building plans for slot {f.s}{f.simAvailable ? ` on the ${projL(t, f.projection).toLowerCase()} projection` : ""}…</span>
             <div style={{ height: 6, borderRadius: 3, background: "#1f1f1f", overflow: "hidden" }}><div className="fz-skel" style={{ height: "100%" }} /></div>
             <span className="fz-meta">{f.projection !== "model" ? "These plans are computed on request, about 3 seconds the first time, then cached." : "Custom leagues run a fresh set of simulated drafts; this takes a few seconds."}</span>
           </div>

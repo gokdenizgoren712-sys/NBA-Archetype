@@ -6,6 +6,7 @@ import PaIcon from "../../components/shell/PaIcon";
 import { SEO } from "../../hooks/useSEO";
 import { fz } from "./fantasyApi";
 import { BAD, ErrorNote, GOOD, InfoTip, PlayerMeta, SkeletonList, fmt1 } from "./ui";
+import { useLang } from "../../contexts/LanguageContext";
 import { FORMATS, useAsync, useFantasy, useIsPhone } from "./useFantasy";
 
 const PAGE = 100;
@@ -60,6 +61,7 @@ function SummaryCard({ k, n, on, onPick, phone }) {
 
 export default function FantasyAdp() {
   const f = useFantasy();
+  const { t } = useLang();
   const phone = useIsPhone();
   const navigate = useNavigate();
   const [basis, setBasis] = useState("total");
@@ -148,7 +150,7 @@ export default function FantasyAdp() {
           </div>
           <div className={`fz-seg${phone ? " scroll" : ""}`}>
             {FORMATS.map((o) => (
-              <button key={o.k} className={!f.isCustom && f.f === o.k ? "on" : ""} onClick={() => f.set({ f: o.k })}>{o.short}</button>
+              <button key={o.k} className={!f.isCustom && f.f === o.k ? "on" : ""} onClick={() => f.set({ f: o.k })}>{t(`fz.fmt.${o.k}.short`)}</button>
             ))}
           </div>
         </div>

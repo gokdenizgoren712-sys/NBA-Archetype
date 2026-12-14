@@ -1,5 +1,6 @@
 // Tasarım 4 — Oyuncu fantezi profili: kart, projeksiyon aralıkları, kategori
 // katkısı, maç dağılımı ve 2026-27 haftalık program.
+import { useLang } from "../../contexts/LanguageContext";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../../api";
@@ -8,7 +9,7 @@ import { ARCHETYPE_COLOR } from "../../constants/archetypeColors";
 import { SEO } from "../../hooks/useSEO";
 import { fz } from "./fantasyApi";
 import {
-  ArchChip, BAD, CatBar, ErrorNote, FLAGS, GOOD, HeatCell, PROJECTION_INFO, ProjectionTag, RangeBar, SkeletonList, TREND_NOTE, fmt1, sgn,
+  ArchChip, BAD, CatBar, ErrorNote, FLAGS, flagD, flagL, GOOD, HeatCell, ProjectionTag, RangeBar, SkeletonList, fmt1, projL, sgn,
 } from "./ui";
 const MUTED_C = "#8a8a8a";
 import { useAsync, useFantasy } from "./useFantasy";
@@ -59,6 +60,7 @@ function Histogram({ q }) {
 }
 
 export default function FantasyPlayer() {
+  const { t } = useLang();
   const { id } = useParams();
   const f = useFantasy();
   const navigate = useNavigate();
@@ -108,8 +110,8 @@ export default function FantasyPlayer() {
 
   const flags = (p.flags || []).filter((k) => FLAGS[k]);
   const trendKeys = ["rising", "steady", "declining"];
-  const flagText = (k) => (k === "injury_risk" ? `${FLAGS[k].d} We project ${Math.round(p.proj_gp)} games; range ${Math.round(games[0])}–${Math.round(games[1])}.`
-    : trendKeys.includes(k) && p.trend_pct != null ? `${FLAGS[k].d} ${p.trend_pct > 0 ? "+" : p.trend_pct < 0 ? "−" : ""}${Math.abs(p.trend_pct)}% a season. ${TREND_NOTE}` : FLAGS[k].d);
+  const flagText = (k) => (k === "injury_risk" ? `${flagD(t, k)} We project ${Math.round(p.proj_gp)} games; range ${Math.round(games[0])}–${Math.round(games[1])}.`
+    : trendKeys.includes(k) && p.trend_pct != null ? `${flagD(t, k)} ${p.trend_pct > 0 ? "+" : p.trend_pct < 0 ? "−" : ""}${Math.abs(p.trend_pct)}% a season. ${t("fz.trend_note")}` : flagD(t, k));
   const series = data.trend_series ? Object.entries(data.trend_series) : [];
 
   return (
@@ -136,7 +138,7 @@ export default function FantasyPlayer() {
               <span className="fz-h3">Flags</span>
               {flags.map((k) => (
                 <div key={k} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-                  <span className={`fz-flag${FLAGS[k].bad ? " bad" : FLAGS[k].good ? " good" : ""}`} style={{ height: 22, flexShrink: 0 }}>{FLAGS[k].l}</span>
+                  <span className={`fz-flag${FLAGS[k].bad ? " bad" : FLAGS[k].good ? " good" : ""}`} style={{ height: 22, flexShrink: 0 }}>{flagL(t, k)}</span>
                   <span className="fz-sub" style={{ fontSize: 13, lineHeight: 1.45 }}>{flagText(k)}</span>
                 </div>
               ))}
@@ -209,7 +211,7 @@ export default function FantasyPlayer() {
             <div className="fz-grid2" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 40 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                  <span className="fz-h2">Projection per game</span><span className="fz-meta" style={{ textAlign: "right" }}>{f.simAvailable ? `${PROJECTION_INFO[f.projection].l} view · ` : ""}middle 80%</span>
+                  <span className="fz-h2">Projection per game</span><span className="fz-meta" style={{ textAlign: "right" }}>{f.simAvailable ? `${projL(t, f.projection)} view · ` : ""}middle 80%</span>
                 </div>
                 {statRows.map((s) => (
                   <div key={s.l} style={{ display: "grid", gridTemplateColumns: "110px 54px minmax(0,1fr) 92px", gap: 12, alignItems: "center", minHeight: 32 }}>

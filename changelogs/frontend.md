@@ -11,6 +11,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **Türkçe arayüz — Faz 4a (Fantasy, KISMİ)**: ortak Fantasy bileşenleri (format/projeksiyon çubuğu, bayraklar, hata/uyarı notları, sezon durumu), Fantasy ana sayfası, Lig Ayarları, RosterSourceBar, Yahoo kartı, Lig Asistanı ve `lib/fantasyAssistant.js` yardımcıları EN/TR (`i18n/fantasy.{en,tr}.js`, `fz.` öneki). Asistan sohbet gövdesine `lang`, Yahoo bağlan çağrısına `?lang=` eklendi. Kalan Fantasy sayfaları (Rankings, Adp, Player, DraftPlan, Mock, Simulator, Trade, Week, Schedule, Saved, Methodology, Assistant) henüz İngilizce; rota `TRANSLATED_ROUTES`'a bu yüzden eklenmedi.
+
 ### Kaldırıldı
 - Hiçbir yerde kullanılmayan `RadarProfile`, `RoleBreakdown` ve `PlayerNameInput` bileşenleri silindi (grep: src ve tests içinde import yok).
 
