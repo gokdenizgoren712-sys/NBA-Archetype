@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.19 — 2026-12-14 (main'e çıktı)
+
 ### Eklendi
 - **Türkçe arayüz — Faz 4 (Fantasy, TAMAM)**: tüm `pages/fantasy/*` sayfaları EN/TR — Rankings, ADP, Oyuncu, Draft planı, Mock (tek kişilik + arkadaşlarla), Simülatör, Takas, Bu hafta, Fikstür, Kayıtlı, Yöntem (tam metin), Draft asistanı ve 4a'daki ortak parçalar (`i18n/fantasy.{en,tr}.js`, `fz.` öneki). `/basketball/fantasy/*` artık `TRANSLATED_ROUTES`'ta; tüm Fantasy dosyaları parite testinin sabit-metin korumasında; `ordinal` TR'de `3.` biçiminde. Sunucudan gelen metinler (takas gerekçesi, kadro notları, doğrulama uyarıları, `detail` hataları) Faz 6'daki backend hata/metin kodlarına kadar İngilizce kalır; plan etiketleri anahtara göre çevrilir. Arketip adları İngilizce.
 

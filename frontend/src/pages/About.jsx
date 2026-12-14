@@ -14,6 +14,14 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.19", date: "December 2026",
+    label: "Türkçe: Fantasy",
+    items: [
+      "Every Fantasy tool is now available in Turkish, from Rankings and the Mock draft to Trade and This week",
+      "With Turkish selected, the League Assistant answers in Turkish",
+    ],
+  },
+  {
     version: "v2.7.18", date: "December 2026",
     label: "Cap Space",
     items: [
