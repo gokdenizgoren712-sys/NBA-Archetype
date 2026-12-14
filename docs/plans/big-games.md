@@ -7,6 +7,14 @@ Son güncelleme: 2026-12-12.
 **Dağıtım kuralı:** iki oyunun TAMAMI bitmeden main'e çıkmaz. PR yok, main'e merge yok. Main'i ara ara
 `big-games`'e merge ederek güncel tut (çakışmada main'in `api/main.py` lineup düzeltmesi kazanır).
 
+## DURAKLATILDI (2.) — 2026-12-14 14:38 (Gökdeniz kararı; devam emri dispatcher üzerinden)
+
+- Bitti: G0 (kart, motor+AI, denge testi yeşil), D1 Düello single, D2 online 1v1 oda, R1 Franchise 5 sezon (backend + ön yüz + düzeltmeler).
+- Yarım: İŞ-09 D3a (dereceli Elo + turnuva) — işçi `big-games-dev`'de WIP commit'ledi; big-games'e ALINMADI.
+- Kalan kuyruk: İŞ-09 bitir → İŞ-10 D3b (günlük meydan okuma + Tarih modu: şampiyonlar nba_hist_playoffs son maçından türetilir)
+  → R2 (joker kartlar, pazar, takas, karar anları) → R3 (10 sezon, meta ağaç, günlük koşu; roguelike zorluk kalibrasyonu)
+  → R4 (Ortak Draft Ligi, Aynı Tohum) → QA.
+
 ## DURAKLATMA KALKTI — 2026-12-13 20:11 (Gökdeniz: devam). Aşağıdaki not tarihçe olarak kalıyor.
 
 ### (eski) DURAKLATILDI — 2026-12-13
@@ -103,8 +111,8 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 | İŞ-06 D2 CardDuelDriver + 1v1 özel oda | D2 | bd48da8 | Alındı 12-14 |
 | İŞ-07 R1 Franchise backend (5 sezon, motor + API) | R1 | b4bd8ac | Alındı 12-14 |
 | İŞ-08 R1 Franchise ön yüzü | R1 | 156912e | Alındı 12-14 (1280/390 doğrulandı) |
-| İŞ-08b Franchise düzeltmeleri (draft tepsisi, mobil şerit, kısaltmalar) | R1 | — | Gönderildi 12-14 |
-| İŞ-09 D3a dereceli Elo + 3–4 kişi turnuva | D3 | — | Gönderildi 12-14 |
+| İŞ-08b Franchise düzeltmeleri (draft tepsisi, mobil şerit, kısaltmalar) | R1 | 174b689 | Alındı 12-14 |
+| İŞ-09 D3a dereceli Elo + 3–4 kişi turnuva | D3 | big-games-dev (WIP) | DURAKLATILDI — yarım |
 | İŞ-10 D3b günlük meydan okuma + Tarih modu (şampiyon merdiveni) | D3 | — | Kuyrukta |
 | İŞ-04 tarihsel rozet tahmini | G0c | b59e1d6 | Alındı 12-13 (9 modifier, R²≥0.5) |
 | G0b maç motoru + AI | G0b | big-games (planlayıcı) | Bitti 12-12 — prototip kartlarla, maaşı eşit destelerde sınıf oranı 0.46–0.56, maç ~24 ms |
