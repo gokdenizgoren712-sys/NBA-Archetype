@@ -101,8 +101,8 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 | İŞ-05 Düello single ön yüzü | D1b | 9384817 | Alındı 12-13 |
 | İŞ-05b Düello yerleşim düzeltmeleri | D1b | 50b6238 | Alındı 12-13 (1280/390 doğrulandı) |
 | İŞ-06 D2 CardDuelDriver + 1v1 özel oda | D2 | bd48da8 | Alındı 12-14 |
-| İŞ-07 R1 Franchise backend (5 sezon, motor + API) | R1 | — | Gönderildi 12-14 |
-| İŞ-08 R1 Franchise ön yüzü | R1 | — | Kuyrukta |
+| İŞ-07 R1 Franchise backend (5 sezon, motor + API) | R1 | b4bd8ac | Alındı 12-14 |
+| İŞ-08 R1 Franchise ön yüzü | R1 | — | Gönderildi 12-14 |
 | İŞ-04 tarihsel rozet tahmini | G0c | b59e1d6 | Alındı 12-13 (9 modifier, R²≥0.5) |
 | G0b maç motoru + AI | G0b | big-games (planlayıcı) | Bitti 12-12 — prototip kartlarla, maaşı eşit destelerde sınıf oranı 0.46–0.56, maç ~24 ms |
 
@@ -133,6 +133,10 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
   - Big Games içinde de: D3'e Düello günlük varyantı, R3'e "kısıtlı bütçe" koşu modifikatörü olarak yeniden kullanılır.
 
 ## Açık riskler
+
+- **Roguelike zorluğu (R1 ölçümü):** orta bot 5 sezonda şampiyonluk %6.8/sezon (50 koşu: %72 koşu 0 şampiyonluk). R3 hedefi
+  (10 sezonda ort. 1–2, 0 oranı ≤%25) ≈ %12–18/sezon ister → R2 jokerleri/pazar/takas sonrası kalibre edilecek (başlangıç
+  kadrosu %70 tavan, draft nadirlik ağırlıkları, AI güç dağılımı kaldıraçları).
 
 - **Sistem sınıfı (6 Ecosystem süperstar) yaslanma oranı yükselişte** (0.53 → 0.57, güven aralığıyla geçiyor). Fiyat
   değişikliği Cap Space'i etkiler; gerekirse motor tarafında (Ecosystem kullanım payı) ele alınacak.
