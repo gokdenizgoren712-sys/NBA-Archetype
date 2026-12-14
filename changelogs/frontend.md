@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.13 — 2026-12-14 (main'e çıktı)
+
 ### Eklendi
 - **Türkçe arayüz — Faz 2 (giriş yolu)**: Home, giriş, kayıt, şifre unuttum/sıfırla, e-posta onayı, Ayarlar (4 sekme), Profil ve
   Hesap silme sayfaları ile Google girişi iki dilde. Tarihler dile göre. Sözlükler `i18n/home.*`, `i18n/account.*`.

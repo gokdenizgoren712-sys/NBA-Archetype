@@ -9,6 +9,12 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.13 — 2026-12-14
+
+### Eklendi (frontend)
+- Türkçe arayüz Faz 2: Home, giriş/kayıt/şifre/e-posta onayı, Ayarlar (4 sekme), Profil, Hesap silme, Google girişi iki dilde; tarihler dile göre.
+- Çevrilmemiş rotalarda içerik `lang="en"` (TR'de "FİLTERS" gibi noktalı İ biter); `En` ve `rich` yardımcıları; çevrilmiş dosyalarda sabit İngilizce metin bekçisi testi.
+
 ## v2.7.12 — 2026-12-14
 
 ### Eklendi (frontend)
