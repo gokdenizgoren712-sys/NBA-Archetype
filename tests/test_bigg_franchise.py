@@ -416,9 +416,8 @@ def test_ince_kadroda_faul_cezasi_beşliyi_kilitlemez(U):
     m = M.new_match(cards, cards, "x", validate=False, cap=10 ** 6)
     ids = m["sides"][0]["order"]
     m["sides"][0]["benched"] = ids[:4]                              # 4 kart cezalı → yalnız 4 uygun
-    # 12-14: motor artık kendisi korur (match.available <5 ise cezayı o çeyrek kaldırır); franchise kancası yedek kalır
+    # 12-14: motor artık kendisi korur (match.available <5 ise cezayı o çeyrek kaldırır) → franchise kancası etkisiz kalır
     assert len(M.available(m, 0)) == F.ROSTER
-    assert F._unbench_if_thin(m, 0) is True and len(M.available(m, 0)) == F.ROSTER
-    assert F._unbench_if_thin(m, 0) is False                        # yeterliyse dokunmaz
+    assert F._unbench_if_thin(m, 0) is False
     m["phase"] = "matchup"; m["sides"][1]["benched"] = ids[:4]
     assert F._unbench_if_thin(m, 1) is False                        # yalnız lineup fazında
