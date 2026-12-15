@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.20 — 2026-12-15 (main'e çıktı)
+
 ## v2.7.19 — 2026-12-14 (main'e çıktı)
 
 ### Eklendi

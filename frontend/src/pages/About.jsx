@@ -14,6 +14,13 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.20", date: "December 2026",
+    label: "Türkçe: daily games",
+    items: [
+      "All daily games, including Cap Space, Higher/Lower and Deal or Dunk, are now available in Turkish",
+    ],
+  },
+  {
     version: "v2.7.19", date: "December 2026",
     label: "Türkçe: Fantasy",
     items: [

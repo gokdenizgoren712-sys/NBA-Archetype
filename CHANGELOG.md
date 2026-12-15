@@ -9,6 +9,11 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.20 — 2026-12-15
+
+### Eklendi (frontend)
+- Türkçe arayüz Faz 5a: günlük oyunlar (Higher/Lower + Race, Chemistry + Draft, Daily Player + Duel, Deal or Dunk + Showdown, Cap Space), oda lobisi, liderlik tablosu ve günlük oyun şeridi iki dilde. Paylaşım metinleri ve sunucu metinleri Faz 6'ya kadar İngilizce.
+
 ## v2.7.19 — 2026-12-14
 
 ### Eklendi (frontend)
