@@ -265,8 +265,18 @@
 .pa-lang { margin: 0; grid-template-columns: 1fr 1fr; }
 .pa-lang .pa-sport-btn { height: 28px; min-width: 38px; font-size: 12px; font-weight: 600; letter-spacing: .04em; }
 .pa-bar-end { display: flex; align-items: center; gap: 12px; margin-left: auto; }
-.pa-bar .pa-bar-end .pa-lang { display: none; }
-@media (min-width: 768px) { .pa-bar .pa-bar-end .pa-lang { display: grid; } }
-.pa-bar.home .pa-bar-end .pa-lang { display: grid; }
+/* Üst çubuk: mobilde tek kompakt düğme, masaüstünde küre simgeli segment */
+.pa-bar .pa-bar-end { gap: 8px; flex-shrink: 0; }
+.pa-bar .pa-bar-end .pa-lang-seg { display: none; }
+.pa-lang-one { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 10px; border: 1px solid var(--panel-border); border-radius: var(--radius); background: transparent; color: var(--text-primary); font: 600 12px var(--font-sans, inherit); letter-spacing: .04em; cursor: pointer; }
+.pa-lang-one:hover { background: rgba(255, 255, 255, .05); }
+.pa-lang-one:focus-visible { outline: 2px solid var(--yamabuki, #FFB11B); outline-offset: 2px; }
+@media (max-width: 767px) { .pa-lang-one { min-height: var(--touch); padding: 0 12px; } }
+@media (min-width: 768px) {
+  .pa-lang-one { display: none; }
+  .pa-bar .pa-bar-end .pa-lang-seg { display: inline-grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border: 1px solid var(--panel-border); }
+  .pa-bar .pa-bar-end .pa-lang-seg .pa-sport-btn { color: var(--text-secondary); }
+  .pa-bar .pa-bar-end .pa-lang-seg .pa-sport-btn.on { background: color-mix(in srgb, var(--acc, #FFB11B) 22%, #222); color: var(--text-primary); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc, #FFB11B) 55%, transparent); }
+}
 .pa-drawer .pa-lang { margin: 10px 0 18px; }
 .pa-drawer .pa-lang .pa-sport-btn { height: 40px; font-size: 13px; }

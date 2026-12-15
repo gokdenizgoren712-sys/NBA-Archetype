@@ -14,6 +14,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## v2.7.19 — 2026-12-14 (main'e çıktı)
 
 ### Eklendi
+- **Dil düğmesi görünür**: Üst çubukta mobilde her sayfada tek kompakt düğme (🌐 + öteki dilin kodu, tek dokunuşla geçiş); masaüstünde EN · TR segmentine küre simgesi, daha yüksek kontrast ve seçili dil vurgusu eklendi. İlk ziyarette dil seçimi değişmez.
 - **Türkçe arayüz — Faz 5c/2b (Same Screen + Versus bileşenleri)**: Same Screen sayfası ve ortak iki oyunculu bileşenler (`VersusUi`, `VersusBasketball`, `SetupHub`, `EraStep`, `BoardPreview`, çark örtüsü, `PlayerDetailModal`, oyuncu etiketleri) iki dilde (`gm.vs.`/`gm.era.`/`gm.tag.`/`gm.ss.`/`gm.bp.`); `/basketball/game/same-screen` kapsama alındı. With a Friend sayfası da çevrildi (`gm.wf.`) ama bonus paneli (`SeasonSimPanel`) 5c/3'te çevrilene kadar rotası İngilizce kalır.
 - **Türkçe arayüz — Faz 5c/2a (Online Opponent + oda bileşenleri)**: Online Opponent (The Board, Live, eşleşme) ve ortak oda bileşenleri (`RoomUi`: oda kur/katıl, kod paylaşımı, giriş kapısı, koltuklar) iki dilde (`gm.on.`/`gm.room.`). With a Friend ve Same Screen ekranları sıradaki parçada; rotaları kapsama alınana kadar İngilizce.
 - **Türkçe arayüz — Faz 5c/1 (oyun modu seçimi)**: `/basketball/game` (dört mod kartı), mod kuralları penceresi (`ModeAboutModal`, 4 mod × akış/farklar/puanlama) ve `RulesSheet` iki dilde (`gm.sel.`/`gm.about.`/`gm.rs.`). Mod adları (Spin & Build, Same Screen, With a Friend, Online Opponent) ürün adı olarak aynı kalır. Kadro Kurucu oyun ekranları sıradaki parçalarda.
