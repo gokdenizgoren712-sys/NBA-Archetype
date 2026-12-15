@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SEO } from "../../hooks/useSEO";
+import { useLang } from "../../contexts/LanguageContext";
+import { rich } from "../../i18n/rich";
 import { useAuth } from "../../contexts/AuthContext";
 import PlayerCard from "../../components/PlayerCard";
 import { codeFromSearch } from "../../lib/rooms";
@@ -17,29 +19,31 @@ const saveSession = (variant, day, id) => { try { localStorage.setItem(sessionKe
 // Kutu = gerçek PlayerCard (xs). Kapalı kutuda rating "?" (API overall_score'u zaten göndermez); açılınca gerçek rating +
 // altında oyun değeri. Kendi kutun "mine" olarak seçili çerçeveli.
 function Box({ b, onClick, canOpen, canPick }) {
+  const { t } = useLang();
   const act = canOpen || canPick;
   const open = b.state === "opened" || b.value != null;
   return (
     <div className={`dd-slot ${b.state}${open ? " shown" : ""}`}
-      aria-label={`Box ${b.i + 1}: ${b.name}${b.value != null ? `, value ${b.value}` : ", value hidden"}${b.state === "mine" ? ", your box" : ""}`}>
+      aria-label={t("gm.dd.box_aria", { n: b.i + 1, name: b.name, val: b.value != null ? t("gm.dd.box_val", { v: b.value }) : t("gm.dd.box_hidden"), mine: b.state === "mine" ? t("gm.dd.box_mine") : "" })}>
       <PlayerCard size="xs" interactive={false} player={b.card} rank={b.i + 1} hidden={b.card.overall_score == null ? ["rating"] : false}
         selected={b.state === "mine"} onClick={act ? onClick : undefined} />
-      <span className={`dd-val${b.value == null ? " hid" : ""}`}>{b.value != null ? b.value : "?"}{b.state === "mine" ? " · yours" : ""}</span>
+      <span className={`dd-val${b.value == null ? " hid" : ""}`}>{b.value != null ? b.value : "?"}{b.state === "mine" ? t("gm.dd.yours") : ""}</span>
     </div>
   );
 }
 
 export default function DealOrDunk() {
+  const { t } = useLang();
   // Davet bağlantısı (?room=KOD) doğrudan Showdown sekmesini açar.
   const [mode, setMode] = useState(() => (codeFromSearch(globalThis.location?.search) ? "showdown" : "daily"));
   const [variant, setVariant] = useState("classic");
   const [seed, setSeed] = useState(() => newSeed());
   if (mode === "showdown") {
     return <DealShowdown tabs={(
-      <div className="ax-tabs" role="group" aria-label="Mode">
-        <button type="button" aria-pressed={false} onClick={() => setMode("daily")}>Daily</button>
-        <button type="button" aria-pressed={false} onClick={() => { setSeed(newSeed()); setMode("practice"); }}>Practice</button>
-        <button type="button" aria-pressed onClick={() => setMode("showdown")}>Showdown</button>
+      <div className="ax-tabs" role="group" aria-label={t("gm.mode.aria")}>
+        <button type="button" aria-pressed={false} onClick={() => setMode("daily")}>{t("gm.mode.daily")}</button>
+        <button type="button" aria-pressed={false} onClick={() => { setSeed(newSeed()); setMode("practice"); }}>{t("gm.dd.practice")}</button>
+        <button type="button" aria-pressed onClick={() => setMode("showdown")}>{t("gm.dd.showdown")}</button>
       </div>
     )} />;
   }
@@ -47,6 +51,7 @@ export default function DealOrDunk() {
 }
 
 function Run({ mode, variant, seed, setMode, setVariant, setSeed }) {
+  const { t, tp } = useLang();
   const { isLoggedIn } = useAuth();
   const GAME = GAMES[variant];
   const lineup = variant === "lineup";
@@ -92,7 +97,7 @@ function Run({ mode, variant, seed, setMode, setVariant, setSeed }) {
 
   async function share() {
     const r = await shareText(v.share);
-    setToast(r === "copied" ? "Copied to clipboard" : r === "shared" ? "Shared" : "Could not copy — select the text manually");
+    setToast(r === "copied" ? t("gm.copied") : r === "shared" ? t("gm.shared") : t("gm.copy_fail"));
     setTimeout(() => setToast(""), 2500);
   }
 
@@ -101,38 +106,35 @@ function Run({ mode, variant, seed, setMode, setVariant, setSeed }) {
   const opened = v ? v.boxes.filter((b) => b.state === "opened") : [];
   return (
     <div className="ax dd">
-      <SEO title="Deal or Dunk — Daily NBA game" description="Pick a box, open the board, and decide: take the banker's player or dunk on. 26 player-seasons, one best decision." path="/basketball/game/deal" />
+      <SEO title={t("gm.dd.seo_title")} description={t("gm.dd.seo_desc")} path="/basketball/game/deal" />
       <div className="ax-head">
         <div>
-          <p className="ax-eyebrow">Daily games</p>
-          <h1>Deal or Dunk</h1>
-          <p className="ax-sub">{lineup
-            ? "Five short rounds, one per position. Your final score is the lineup's chemistry — not the total value."
-            : "26 boxes, each a player-season — values are hidden. Keep your box or take the banker's offer."}</p>
+          <p className="ax-eyebrow">{t("gm.eyebrow.daily")}</p>
+          <h1>{t("gm.dd.h1")}</h1>
+          <p className="ax-sub">{lineup ? t("gm.dd.sub_lineup") : t("gm.dd.sub_classic")}</p>
         </div>
-        <div className="ax-tabs" role="group" aria-label="Game">
-          <button type="button" aria-pressed={!lineup} onClick={() => setVariant("classic")}>Classic</button>
-          <button type="button" aria-pressed={lineup} onClick={() => setVariant("lineup")}>Lineup</button>
+        <div className="ax-tabs" role="group" aria-label={t("gm.dd.variant_aria")}>
+          <button type="button" aria-pressed={!lineup} onClick={() => setVariant("classic")}>{t("gm.dd.classic")}</button>
+          <button type="button" aria-pressed={lineup} onClick={() => setVariant("lineup")}>{t("gm.dd.lineup")}</button>
         </div>
-        <div className="ax-tabs" role="group" aria-label="Mode">
-          <button type="button" aria-pressed={mode === "daily"} onClick={() => setMode("daily")}>Daily</button>
-          <button type="button" aria-pressed={mode === "practice"} onClick={() => { setSeed(newSeed()); setMode("practice"); }}>Practice</button>
-          <button type="button" aria-pressed={false} onClick={() => setMode("showdown")}>Showdown</button>
+        <div className="ax-tabs" role="group" aria-label={t("gm.mode.aria")}>
+          <button type="button" aria-pressed={mode === "daily"} onClick={() => setMode("daily")}>{t("gm.mode.daily")}</button>
+          <button type="button" aria-pressed={mode === "practice"} onClick={() => { setSeed(newSeed()); setMode("practice"); }}>{t("gm.dd.practice")}</button>
+          <button type="button" aria-pressed={false} onClick={() => setMode("showdown")}>{t("gm.dd.showdown")}</button>
         </div>
       </div>
 
       {lineup && (
-        <p className="dd-warn" role="note">Heads up: in Lineup mode the final score is how well your five players fit together (archetype chemistry), not how
-          valuable they are. Chasing value alone can lose.</p>
+        <p className="dd-warn" role="note">{t("gm.dd.warn")}</p>
       )}
 
       {locked && (
         <div className="ax-result">
-          <p className="ax-eyebrow">Locked</p>
-          <p className="dd-offer-text">Finish today's Classic game to unlock Daily Lineup — or try Practice.</p>
+          <p className="ax-eyebrow">{t("gm.dd.locked")}</p>
+          <p className="dd-offer-text">{t("gm.dd.locked_text")}</p>
           <div className="ax-actions">
-            <button type="button" className="ax-btn" onClick={() => setVariant("classic")}>Play Classic</button>
-            <button type="button" className="ax-btn ghost" onClick={() => { setSeed(newSeed()); setMode("practice"); }}>Practice Lineup</button>
+            <button type="button" className="ax-btn" onClick={() => setVariant("classic")}>{t("gm.dd.play_classic")}</button>
+            <button type="button" className="ax-btn ghost" onClick={() => { setSeed(newSeed()); setMode("practice"); }}>{t("gm.dd.practice_lineup")}</button>
           </div>
         </div>
       )}
@@ -142,74 +144,74 @@ function Run({ mode, variant, seed, setMode, setVariant, setSeed }) {
       {v && phase !== "done" && (
         <div className="ax-bar" aria-live="polite">
           <span>
-            {lineup && v.phase !== "stage_done" && `${v.position} · stage ${v.stage}/${v.stages} · `}
-            {phase === "pick" && "Pick your box"}
-            {phase === "open" && `Round ${v.round}/${v.rounds} · open ${v.left} more ${v.left === 1 ? "box" : "boxes"}`}
-            {phase === "offer" && `Round ${v.round}/${v.rounds} · the banker is calling`}
-            {phase === "final" && "Two boxes left"}
+            {lineup && v.phase !== "stage_done" && t("gm.dd.stage_bar", { pos: v.position, i: v.stage, n: v.stages })}
+            {phase === "pick" && t("gm.dd.pick")}
+            {phase === "open" && tp("gm.dd.open", v.left, { round: v.round, rounds: v.rounds, left: v.left })}
+            {phase === "offer" && t("gm.dd.calling", { round: v.round, rounds: v.rounds })}
+            {phase === "final" && t("gm.dd.two_left")}
           </span>
-          <span>{opened.length} opened</span>
+          <span>{t("gm.dd.opened", { n: opened.length })}</span>
         </div>
       )}
 
       {v && phase === "offer" && v.offer && (
-        <div ref={panel} className="ax-result dd-offer" role="dialog" aria-label="Banker offer">
-          <p className="ax-eyebrow">The Banker</p>
-          <p className="dd-offer-text">The Banker offers <strong>{v.offer.season} {v.offer.name}</strong> — Deal or Dunk?</p>
+        <div ref={panel} className="ax-result dd-offer" role="dialog" aria-label={t("gm.dd.offer_aria")}>
+          <p className="ax-eyebrow">{t("gm.dd.banker")}</p>
+          <p className="dd-offer-text">{rich(t("gm.dd.offers"), { player: <strong>{v.offer.season} {v.offer.name}</strong> })}</p>
           <div className="dd-vault"><PlayerCard size="lg" interactive={false} player={v.offer.card} season={v.offer.season} /></div>
           <div className="ax-score">{v.offer.value}</div>
-          <p className="ax-note">value of the offered player (boxes you opened are shown below)</p>
+          <p className="ax-note">{t("gm.dd.offer_note")}</p>
           <div className="ax-actions">
-            <button type="button" className="ax-btn" disabled={busy} onClick={() => act("deal")}>Deal</button>
-            <button type="button" className="ax-btn ghost" disabled={busy} onClick={() => act("dunk")}>Dunk</button>
+            <button type="button" className="ax-btn" disabled={busy} onClick={() => act("deal")}>{t("gm.dd.deal")}</button>
+            <button type="button" className="ax-btn ghost" disabled={busy} onClick={() => act("dunk")}>{t("gm.dd.dunk")}</button>
           </div>
         </div>
       )}
 
       {v && phase === "stage_done" && v.stage_result && (
         <div ref={panel} className="ax-result dd-offer">
-          <p className="ax-eyebrow">{v.position} done · {v.stage}/{v.stages}</p>
+          <p className="ax-eyebrow">{t("gm.dd.stage_done", { pos: v.position, i: v.stage, n: v.stages })}</p>
           <p className="dd-offer-text">
-            {v.stage_result.route === "deal" ? "You took the deal:" : v.stage_result.route === "swap" ? "You swapped and got:" : "You kept your box:"}{" "}
-            <strong>{v.stage_result.season} {v.stage_result.name}</strong> <span className="ax-note">value {v.stage_result.value}</span>
+            {v.stage_result.route === "deal" ? t("gm.dd.route_deal") : v.stage_result.route === "swap" ? t("gm.dd.route_swap") : t("gm.dd.route_keep")}{" "}
+            <strong>{v.stage_result.season} {v.stage_result.name}</strong> <span className="ax-note">{t("gm.dd.value", { v: v.stage_result.value })}</span>
           </p>
           <div className="dd-vault"><PlayerCard size="sm" interactive={false} player={v.stage_result.card} season={v.stage_result.season} /></div>
-          <div className="ax-actions"><button type="button" className="ax-btn" disabled={busy} onClick={() => act("next")}>Next position →</button></div>
+          <div className="ax-actions"><button type="button" className="ax-btn" disabled={busy} onClick={() => act("next")}>{t("gm.dd.next_pos")}</button></div>
         </div>
       )}
 
       {v && phase === "final" && (
         <div ref={panel} className="ax-result dd-offer">
-          <p className="ax-eyebrow">Last decision</p>
-          <p className="dd-offer-text">Two boxes left — yours and one more. Swap, or keep yours?</p>
+          <p className="ax-eyebrow">{t("gm.dd.last")}</p>
+          <p className="dd-offer-text">{t("gm.dd.last_text")}</p>
           <div className="ax-actions">
-            <button type="button" className="ax-btn" disabled={busy} onClick={() => act("swap")}>Swap</button>
-            <button type="button" className="ax-btn ghost" disabled={busy} onClick={() => act("keep")}>Keep mine</button>
+            <button type="button" className="ax-btn" disabled={busy} onClick={() => act("swap")}>{t("gm.dd.swap")}</button>
+            <button type="button" className="ax-btn ghost" disabled={busy} onClick={() => act("keep")}>{t("gm.dd.keep")}</button>
           </div>
         </div>
       )}
 
       {v && phase === "done" && lineup && (
         <div ref={panel} className="ax-result">
-          <p className="ax-eyebrow">Your lineup</p>
+          <p className="ax-eyebrow">{t("gm.dd.your_lineup")}</p>
           <div className="ax-score">{v.result.score}</div>
-          <p className="ax-note">lineup score (par for these boxes: {v.result.par}) · {v.result.score >= v.result.par ? "above par" : "below par"}</p>
+          <p className="ax-note">{t("gm.dd.lineup_note", { par: v.result.par, rel: v.result.score >= v.result.par ? t("gm.dd.above_par") : t("gm.dd.below_par") })}</p>
           <div className="dd-lineup">
             {v.result.players.map((p) => (
               <div key={p.name + p.season} className="dd-lu">
                 <PlayerCard size="sm" interactive={false} player={p.card} season={p.season} />
-                <span className="ax-note"><strong>{p.pos}</strong> · value {p.value}</span>
+                <span className="ax-note"><strong>{p.pos}</strong> · {t("gm.dd.value", { v: p.value })}</span>
               </div>
             ))}
           </div>
-          <p className="ax-note">Total value {v.result.total_value} — it does not count towards your score.</p>
-          {v.rank_board && <p className="ax-note">Board rank {v.rank_board.place} of {v.rank_board.of}</p>}
-          {v.played && <p className="ax-note">You already played today.</p>}
-          {!v.saved && !v.played && !isLoggedIn && <p className="ax-note">Sign in to put your score on the leaderboard.</p>}
-          {mode === "daily" && g.streak > 0 && <p className="ax-note">🔥 {g.streak}-day streak</p>}
+          <p className="ax-note">{t("gm.dd.total_note", { v: v.result.total_value })}</p>
+          {v.rank_board && <p className="ax-note">{t("gm.dd.board_rank", { p: v.rank_board.place, n: v.rank_board.of })}</p>}
+          {v.played && <p className="ax-note">{t("gm.res.already")}</p>}
+          {!v.saved && !v.played && !isLoggedIn && <p className="ax-note">{t("gm.res.signin")}</p>}
+          {mode === "daily" && g.streak > 0 && <p className="ax-note">{t("gm.res.streak", { n: g.streak })}</p>}
           <div className="ax-actions">
-            <button type="button" className="ax-btn" onClick={share}>Share</button>
-            <button type="button" className="ax-btn ghost" onClick={() => { setSeed(newSeed()); setMode("practice"); }}>{mode === "daily" ? "Practice" : "New game"}</button>
+            <button type="button" className="ax-btn" onClick={share}>{t("gm.share")}</button>
+            <button type="button" className="ax-btn ghost" onClick={() => { setSeed(newSeed()); setMode("practice"); }}>{mode === "daily" ? t("gm.dd.practice") : t("gm.dd.new_game")}</button>
           </div>
           <p className="ax-note" aria-live="polite">{toast}</p>
           <Leaderboard game={GAME} day={v.day} mode={mode} />
@@ -218,18 +220,18 @@ function Run({ mode, variant, seed, setMode, setVariant, setSeed }) {
 
       {v && phase === "done" && !lineup && (
         <div ref={panel} className="ax-result">
-          <p className="ax-eyebrow">{v.result.route === "deal" ? `You took the deal in round ${v.result.round}` : v.result.route === "swap" ? "You swapped boxes" : "You kept your box"}</p>
+          <p className="ax-eyebrow">{v.result.route === "deal" ? t("gm.dd.res_deal", { r: v.result.round }) : v.result.route === "swap" ? t("gm.dd.res_swap") : t("gm.dd.res_keep")}</p>
           <p className="dd-offer-text"><strong>{v.result.season} {v.result.name}</strong></p>
           <div className="dd-vault"><PlayerCard size="lg" interactive={false} player={v.result.card} season={v.result.season} /></div>
           <div className="ax-score">{v.result.score}</div>
-          <p className="ax-note">points · the best box on the board was {v.result.best_box}</p>
-          {v.rank_board && <p className="ax-note">Board rank {v.rank_board.place} of {v.rank_board.of}</p>}
-          {v.played && <p className="ax-note">You already played today.</p>}
-          {!v.saved && !v.played && !isLoggedIn && <p className="ax-note">Sign in to put your score on the leaderboard.</p>}
-          {mode === "daily" && g.streak > 0 && <p className="ax-note">🔥 {g.streak}-day streak</p>}
+          <p className="ax-note">{t("gm.dd.points_note", { best: v.result.best_box })}</p>
+          {v.rank_board && <p className="ax-note">{t("gm.dd.board_rank", { p: v.rank_board.place, n: v.rank_board.of })}</p>}
+          {v.played && <p className="ax-note">{t("gm.res.already")}</p>}
+          {!v.saved && !v.played && !isLoggedIn && <p className="ax-note">{t("gm.res.signin")}</p>}
+          {mode === "daily" && g.streak > 0 && <p className="ax-note">{t("gm.res.streak", { n: g.streak })}</p>}
           <div className="ax-actions">
-            <button type="button" className="ax-btn" onClick={share}>Share</button>
-            <button type="button" className="ax-btn ghost" onClick={() => { setSeed(newSeed()); setMode("practice"); }}>{mode === "daily" ? "Practice" : "New game"}</button>
+            <button type="button" className="ax-btn" onClick={share}>{t("gm.share")}</button>
+            <button type="button" className="ax-btn ghost" onClick={() => { setSeed(newSeed()); setMode("practice"); }}>{mode === "daily" ? t("gm.dd.practice") : t("gm.dd.new_game")}</button>
           </div>
           <p className="ax-note" aria-live="polite">{toast}</p>
           <Leaderboard game={GAME} day={v.day} mode={mode} unit=" pts" />
@@ -237,7 +239,7 @@ function Run({ mode, variant, seed, setMode, setVariant, setSeed }) {
       )}
 
       {v && (
-        <div className="dd-grid" role="group" aria-label="Boxes">
+        <div className="dd-grid" role="group" aria-label={t("gm.dd.boxes_aria")}>
           {v.boxes.map((b) => (
             <Box key={b.i} b={b} canPick={phase === "pick"} canOpen={phase === "open" && b.state === "closed"}
               onClick={() => act(phase === "pick" ? "pick" : "open", b.i)} />

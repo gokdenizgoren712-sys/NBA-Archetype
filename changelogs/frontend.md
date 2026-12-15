@@ -14,6 +14,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## v2.7.19 — 2026-12-14 (main'e çıktı)
 
 ### Eklendi
+- **Türkçe arayüz — Faz 5a (günlük oyunlar)**: Higher/Lower (+Race), Uyum Bulmacası (+Draft), Günün Oyuncusu (+Düello), Deal or Dunk (+Showdown), Cap Space, oda lobisi, skor tabloları ve günlük oyun şeridi iki dilde (`i18n/games.{en,tr}.js`, `gm.` öneki). Bu sayfalar `TRANSLATED_ROUTES`'ta ve parite testinin sabit-metin korumasında; `/basketball/game` (Kadro Kurucu seçimi) 5c'ye kadar İngilizce. Sunucudan gelen soru/ipucu metinleri ve paylaşım metinleri (`lib/arcade.js`) Faz 6'ya kadar İngilizce. Kaynak-metin regex testleri görünen metni artık `games.en.js` sözlüğünde arar.
 - **Türkçe arayüz — Faz 4 (Fantasy, TAMAM)**: tüm `pages/fantasy/*` sayfaları EN/TR — Rankings, ADP, Oyuncu, Draft planı, Mock (tek kişilik + arkadaşlarla), Simülatör, Takas, Bu hafta, Fikstür, Kayıtlı, Yöntem (tam metin), Draft asistanı ve 4a'daki ortak parçalar (`i18n/fantasy.{en,tr}.js`, `fz.` öneki). `/basketball/fantasy/*` artık `TRANSLATED_ROUTES`'ta; tüm Fantasy dosyaları parite testinin sabit-metin korumasında; `ordinal` TR'de `3.` biçiminde. Sunucudan gelen metinler (takas gerekçesi, kadro notları, doğrulama uyarıları, `detail` hataları) Faz 6'daki backend hata/metin kodlarına kadar İngilizce kalır; plan etiketleri anahtara göre çevrilir. Arketip adları İngilizce.
 
 ## v2.7.18 — 2026-12-14 (main'e çıktı)
