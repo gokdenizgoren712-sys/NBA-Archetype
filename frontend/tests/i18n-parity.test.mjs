@@ -116,6 +116,8 @@ test("contentLang: çevrilmiş rotada seçili dil, çevrilmemişte en (noktalı 
   assert.equal(contentLang("/basketball/compare", "tr"), "tr");
   assert.equal(contentLang("/basketball/fantasy/rankings", "tr"), "tr");
   assert.equal(contentLang("/basketball/fantasy", "tr"), "tr");
+  assert.equal(contentLang("/basketball/game/deal", "tr"), "tr");
+  assert.equal(contentLang("/basketball/game/single", "tr"), "en");
   assert.equal(contentLang("/rankit", "tr"), "en");   // kapsam dışı
   assert.equal(contentLang("/settings", "en"), "en");
   assert.ok(TRANSLATED_ROUTES.every((re) => re instanceof RegExp));
@@ -136,9 +138,9 @@ const TRANSLATED_FILES = [
   ["pages", "ExploreHub.jsx"], ["pages", "FundamentalsHub.jsx"], ["pages", "Methodology.jsx"], ["pages", "Leaderboard.jsx"],
   ["pages", "Lineups.jsx"], ["pages", "Compare.jsx"], ["pages", "Explore.jsx"], ["pages", "Affinity.jsx"],
   ["pages", "Glossary.jsx"], ["pages", "About.jsx"], ["components", "RoleImpactChart.jsx"], ["components", "explore", "ExploreHeader.jsx"],
-  ["pages", "fantasy", "FantasyAdp.jsx"], ["pages", "fantasy", "FantasyAssistant.jsx"], ["pages", "fantasy", "FantasyDraftPlan.jsx"], ["pages", "fantasy", "FantasyHome.jsx"], ["pages", "fantasy", "FantasyLayout.jsx"], ["pages", "fantasy", "FantasyLeagueAssistant.jsx"], ["pages", "fantasy", "FantasyMethodology.jsx"], ["pages", "fantasy", "FantasyMock.jsx"], ["pages", "fantasy", "FantasyPlayer.jsx"], ["pages", "fantasy", "FantasyRankings.jsx"], ["pages", "fantasy", "FantasySaved.jsx"], ["pages", "fantasy", "FantasySchedule.jsx"], ["pages", "fantasy", "FantasySimulator.jsx"], ["pages", "fantasy", "FantasyTrade.jsx"], ["pages", "fantasy", "FantasyWeek.jsx"], ["pages", "fantasy", "LeagueSettings.jsx"], ["pages", "fantasy", "RosterSourceBar.jsx"], ["pages", "fantasy", "YahooCard.jsx"], ["pages", "fantasy", "ui.jsx"], ["pages", "fantasy", "useFantasy.jsx"],
+  ["pages", "fantasy", "FantasyAdp.jsx"], ["pages", "fantasy", "FantasyAssistant.jsx"], ["pages", "fantasy", "FantasyDraftPlan.jsx"], ["pages", "fantasy", "FantasyHome.jsx"], ["pages", "fantasy", "FantasyLayout.jsx"], ["pages", "fantasy", "FantasyLeagueAssistant.jsx"], ["pages", "fantasy", "FantasyMethodology.jsx"], ["pages", "fantasy", "FantasyMock.jsx"], ["pages", "fantasy", "FantasyPlayer.jsx"], ["pages", "fantasy", "FantasyRankings.jsx"], ["pages", "fantasy", "FantasySaved.jsx"], ["pages", "fantasy", "FantasySchedule.jsx"], ["pages", "fantasy", "FantasySimulator.jsx"], ["pages", "fantasy", "FantasyTrade.jsx"], ["pages", "fantasy", "FantasyWeek.jsx"], ["pages", "fantasy", "LeagueSettings.jsx"], ["pages", "fantasy", "RosterSourceBar.jsx"], ["pages", "fantasy", "YahooCard.jsx"], ["pages", "fantasy", "ui.jsx"], ["pages", "fantasy", "useFantasy.jsx"], ["pages", "GameModeSelect.jsx"], ["pages", "daily", "ConnPill.jsx"], ["pages", "daily", "Leaderboard.jsx"], ["pages", "daily", "DailyGamesStrip.jsx"], ["pages", "daily", "HigherLower.jsx"], ["pages", "daily", "HLRace.jsx"], ["pages", "daily", "RoomLobby.jsx"], ["pages", "daily", "Chemistry.jsx"], ["pages", "daily", "ChemistryDraft.jsx"], ["pages", "daily", "DailyPlayer.jsx"], ["pages", "daily", "DPDuel.jsx"], ["pages", "daily", "DealOrDunk.jsx"], ["pages", "daily", "DealShowdown.jsx"], ["pages", "daily", "CapSpace.jsx"],
 ];
-const ALLOW_TEXT = new Set(["PRIMARY ARCH", "Yahoo Fantasy", "Google", "PRIMARY", "ARCH", "Admin", "Primary Arch", "RankIt", "EN", "TR", "NBA", "Fundamentals", "PTS", "REB", "AST", "STL", "BLK", "GP", "BPM"]);
+const ALLOW_TEXT = new Set(["PRIMARY ARCH", "Yahoo Fantasy", "Google", "PRIMARY", "ARCH", "Admin", "Primary Arch", "RankIt", "EN", "TR", "NBA", "Fundamentals", "PTS", "REB", "AST", "STL", "BLK", "GP", "BPM", "ABCDE"]);
 test("çevrilmiş dosyalarda sabit İngilizce JSX metni yok", () => {
   const bad = [];
   for (const f of TRANSLATED_FILES) {

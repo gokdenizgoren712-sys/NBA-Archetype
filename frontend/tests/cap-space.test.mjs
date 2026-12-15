@@ -24,7 +24,8 @@ test("menü: Daily games altında ikonlu Cap Space, yolda tek öğe aktif, Lineu
 
 test("rota + ana sayfa kartı + sürükle-bırak yok", () => {
   assert.match(read("src/App.jsx"), /path="\/basketball\/game\/cap-space"\s+element=\{<CapSpace \/>\}/);
-  assert.match(read("src/pages/daily/DailyGamesStrip.jsx"), /to: "\/basketball\/game\/cap-space", title: "Cap Space"/);
+  assert.match(read("src/pages/daily/DailyGamesStrip.jsx"), /to: "\/basketball\/game\/cap-space", k: "cap"/);
+  assert.match(read("src/i18n/games.en.js"), /"gm\.strip\.cap\.title": "Cap Space"/);
 });
 
 test("bütçe: harcanan/kalan/aşım/hazır", async () => {
@@ -44,7 +45,7 @@ test("sayfa: ev sahibi sonuçtan ÖNCE gösterilmez, gönderim sunucuya, 25 kart
   const src = read("src/pages/daily/CapSpace.jsx");
   assert.match(src, /\/capspace\/today/); assert.match(src, /\/capspace\/submit/);
   assert.match(src, /t\?\.ready && !result/);                     // seçim ekranı sonuç yokken
-  assert.ok(src.indexOf("The house five") > src.indexOf("function Result"));   // ev sahibi yalnız Result içinde
+  assert.ok(src.indexOf("gm.cap.house_five") > src.indexOf("function Result"));   // ev sahibi yalnız Result içinde
   assert.doesNotMatch(src.slice(src.indexOf("export default function CapSpace")), /\.house\b/);
   assert.match(src, /bands\.map/);
 });
