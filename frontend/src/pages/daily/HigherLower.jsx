@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SEO } from "../../hooks/useSEO";
 import { useAuth } from "../../contexts/AuthContext";
+import { useLang } from "../../contexts/LanguageContext";
 import PlayerCard from "../../components/PlayerCard";
 import {
   arcadeReq, hlEndlessShareText, hlShareText, newSeed, playedToday, readGame, recordDaily, shareText,
@@ -29,15 +30,16 @@ function Slot({ c, qtype, value, unit, state, onPick, entering }) {
 
 // Mod/tohum değişince Run `key` ile sıfırdan kurulur: durum sıfırlama efekt içinde setState gerektirmez.
 export default function HigherLower() {
+  const { t } = useLang();
   // Davet bağlantısı (?room=KOD) doğrudan Multiplayer sekmesini açar.
   const [mode, setMode] = useState(() => (codeFromSearch(globalThis.location?.search) ? "race" : "daily"));
   const [seed, setSeed] = useState(() => newSeed());
   if (mode === "race") {
     return <HLRace tabs={(
-      <div className="ax-tabs" role="group" aria-label="Mode">
-        <button type="button" aria-pressed={false} onClick={() => setMode("daily")}>Daily</button>
-        <button type="button" aria-pressed={false} onClick={() => { setSeed(newSeed()); setMode("endless"); }}>Endless</button>
-        <button type="button" aria-pressed onClick={() => setMode("race")}>Race</button>
+      <div className="ax-tabs" role="group" aria-label={t("gm.mode.aria")}>
+        <button type="button" aria-pressed={false} onClick={() => setMode("daily")}>{t("gm.mode.daily")}</button>
+        <button type="button" aria-pressed={false} onClick={() => { setSeed(newSeed()); setMode("endless"); }}>{t("gm.mode.endless")}</button>
+        <button type="button" aria-pressed onClick={() => setMode("race")}>{t("gm.mode.race")}</button>
       </div>
     )} />;
   }
@@ -46,6 +48,7 @@ export default function HigherLower() {
 
 function Run({ mode, seed, setMode, setSeed }) {
   const { isLoggedIn } = useAuth();
+  const { t, tp } = useLang();
   const [day, setDay] = useState(null);
   const [total, setTotal] = useState(10);
   const [round, setRound] = useState(null);
@@ -108,7 +111,7 @@ function Run({ mode, seed, setMode, setSeed }) {
       const nxt = await arcadeReq("GET", "/hl/round", { params: params(i + 1) });
       setReveal(null); setEnter(true); setRound(nxt); setI(i + 1);
     } catch (e) {
-      setErr(e.status === 409 ? "A new daily puzzle is available. Reload to play it." : e.message);
+      setErr(e.status === 409 ? t("gm.hl.new_daily") : e.message);
     } finally { busy.current = false; }
   }
 
@@ -116,7 +119,7 @@ function Run({ mode, seed, setMode, setSeed }) {
   async function share() {
     const text = done.mode === "endless" ? hlEndlessShareText(done.score) : hlShareText(done.score, done.results.length || total, done.results);
     const r = await shareText(text);
-    setToast(r === "copied" ? "Copied to clipboard" : r === "shared" ? "Shared" : "Could not copy — select the text manually");
+    setToast(r === "copied" ? t("gm.copied") : r === "shared" ? t("gm.shared") : t("gm.copy_fail"));
     setTimeout(() => setToast(""), 2500);
   }
 
@@ -126,17 +129,17 @@ function Run({ mode, seed, setMode, setSeed }) {
 
   return (
     <div className="ax">
-      <SEO title="Higher / Lower — Daily NBA game" description="Two player-seasons, one question. Who had more? A daily 10-round puzzle plus endless streak mode." path="/basketball/game/higher-lower" />
+      <SEO title={t("gm.hl.seo_title")} description={t("gm.hl.seo_desc")} path="/basketball/game/higher-lower" />
       <div className="ax-head">
         <div>
-          <p className="ax-eyebrow">Daily games</p>
-          <h1>Higher / Lower</h1>
-          <p className="ax-sub">Two player-seasons, one question. Pick the card you think is higher.</p>
+          <p className="ax-eyebrow">{t("gm.eyebrow.daily")}</p>
+          <h1>{t("gm.hl.h1")}</h1>
+          <p className="ax-sub">{t("gm.hl.sub")}</p>
         </div>
-        <div className="ax-tabs" role="group" aria-label="Mode">
-          <button type="button" aria-pressed={mode === "daily"} onClick={() => setMode("daily")}>Daily</button>
-          <button type="button" aria-pressed={mode === "endless"} onClick={() => { setSeed(newSeed()); setMode("endless"); }}>Endless</button>
-          <button type="button" aria-pressed={false} onClick={() => setMode("race")}>Race</button>
+        <div className="ax-tabs" role="group" aria-label={t("gm.mode.aria")}>
+          <button type="button" aria-pressed={mode === "daily"} onClick={() => setMode("daily")}>{t("gm.mode.daily")}</button>
+          <button type="button" aria-pressed={mode === "endless"} onClick={() => { setSeed(newSeed()); setMode("endless"); }}>{t("gm.mode.endless")}</button>
+          <button type="button" aria-pressed={false} onClick={() => setMode("race")}>{t("gm.mode.race")}</button>
         </div>
       </div>
 
@@ -146,9 +149,9 @@ function Run({ mode, seed, setMode, setSeed }) {
         <>
           <div className="ax-bar">
             {mode === "daily"
-              ? <div className="ax-dots" aria-label={`Round ${i + 1} of ${total}`}>{Array.from({ length: total }, (_, k) => <span key={k} className={`ax-dot ${k < results.length ? (results[k] ? "ok" : "bad") : k === i ? "now" : ""}`} />)}</div>
-              : <span>Streak <strong>{streak}</strong></span>}
-            <span>{mode === "daily" ? `${results.filter(Boolean).length}/${total}` : `Best ${g.best || 0}`}</span>
+              ? <div className="ax-dots" aria-label={t("gm.hl.round_aria", { i: i + 1, n: total })}>{Array.from({ length: total }, (_, k) => <span key={k} className={`ax-dot ${k < results.length ? (results[k] ? "ok" : "bad") : k === i ? "now" : ""}`} />)}</div>
+              : <span>{t("gm.hl.streak")} <strong>{streak}</strong></span>}
+            <span>{mode === "daily" ? `${results.filter(Boolean).length}/${total}` : t("gm.hl.best", { n: g.best || 0 })}</span>
           </div>
           <div className="ax-q" role="heading" aria-level={2}>{round.question.text}</div>
           <div className="ax-duel">
@@ -157,23 +160,23 @@ function Run({ mode, seed, setMode, setSeed }) {
             <Slot key={`${i}-${round.right.name}-${round.right.season}`} c={round.right} qtype={round.question.type} entering={enter}
               onPick={reveal ? undefined : () => pick("right")} state={stateOf("right")} value={reveal?.right_value} unit={reveal?.unit} />
           </div>
-          <p className="hl-hint">{reveal ? (reveal.correct ? "Correct!" : "Not this time.") : "Tap the card with the higher value."}</p>
+          <p className="hl-hint">{reveal ? (reveal.correct ? t("gm.hl.correct") : t("gm.hl.wrong")) : t("gm.hl.tap")}</p>
         </>
       )}
 
       {done && (
         <div className="ax-result">
-          <p className="ax-eyebrow">{done.already_played ? "You already played today" : mode === "daily" ? "Daily result" : "Run over"}</p>
+          <p className="ax-eyebrow">{done.already_played ? t("gm.res.already") : mode === "daily" ? t("gm.res.daily") : t("gm.res.over")}</p>
           <div className="ax-score">{mode === "daily" ? `${done.score}/${done.results?.length || total}` : done.score}</div>
-          {mode === "daily" && <div className="ax-grid" aria-label="Round results">{(done.results || []).map((r) => (r ? "🟩" : "🟥")).join("")}</div>}
-          {mode === "endless" && <p className="ax-note">{done.score === 1 ? "1 in a row" : `${done.score} in a row`}</p>}
-          {done.rank && <p className="ax-note">Rank {done.rank.place} of {done.rank.of}</p>}
-          {!done.saved && !isLoggedIn && !done.already_played && <p className="ax-note">Sign in to put your score on the leaderboard.</p>}
-          {done.error && <p className="ax-note" role="alert">Could not save your score: {done.error}</p>}
-          {mode === "daily" && g.streak > 0 && <p className="ax-note">🔥 {g.streak}-day streak</p>}
+          {mode === "daily" && <div className="ax-grid" aria-label={t("gm.res.aria")}>{(done.results || []).map((r) => (r ? "🟩" : "🟥")).join("")}</div>}
+          {mode === "endless" && <p className="ax-note">{tp("gm.res.in_a_row", done.score)}</p>}
+          {done.rank && <p className="ax-note">{t("gm.res.rank", { p: done.rank.place, n: done.rank.of })}</p>}
+          {!done.saved && !isLoggedIn && !done.already_played && <p className="ax-note">{t("gm.res.signin")}</p>}
+          {done.error && <p className="ax-note" role="alert">{t("gm.res.save_fail", { e: done.error })}</p>}
+          {mode === "daily" && g.streak > 0 && <p className="ax-note">{t("gm.res.streak", { n: g.streak })}</p>}
           <div className="ax-actions">
-            <button type="button" className="ax-btn" onClick={share}>Share</button>
-            <button type="button" className="ax-btn ghost" onClick={again}>{mode === "daily" ? "Practice (endless)" : "Play again"}</button>
+            <button type="button" className="ax-btn" onClick={share}>{t("gm.share")}</button>
+            <button type="button" className="ax-btn ghost" onClick={again}>{mode === "daily" ? t("gm.practice") : t("gm.play_again")}</button>
           </div>
           <p className="ax-note" aria-live="polite">{toast}</p>
           {day && <Leaderboard game={GAME} day={day} mode={mode} />}

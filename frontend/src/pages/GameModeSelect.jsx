@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { SEO } from "../hooks/useSEO";
+import { useLang } from "../contexts/LanguageContext";
 import ModeAboutModal from "../game/ModeAboutModal";
 import ModeSelect from "../game/ui/ModeSelect";
 import DailyGamesStrip from "./daily/DailyGamesStrip";
@@ -15,12 +16,13 @@ const MODES = [
 ];
 
 export default function GameModeSelect() {
+  const { t } = useLang();
   const [about, setAbout] = useState(null);
   return (
     <>
       <SEO
-        title="Lineup Builder Game"
-        description="Build the greatest 5-man lineup in NBA history — solo, with a friend, or online."
+        title={t("gm.ms.seo_title")}
+        description={t("gm.ms.seo_desc")}
         path="/basketball/game"
       />
       <ModeSelect sport="basketball" modes={MODES} onRules={setAbout} />

@@ -10,6 +10,7 @@ export const TRANSLATED_ROUTES = [
   /^\/leaderboard$/,
   /^\/basketball\/(players|players\/[^/]+|gleague|ncaa|euroleague)$/,   // Players, PlayerProfile, lig listeleri
   /^\/basketball\/fantasy(\/.*)?$/,                          // Faz 4: Fantasy (tüm alt sayfalar)
+  /^\/basketball\/game\/(higher-lower|chemistry|daily-player|deal|cap-space)$/,   // Faz 5a: günlük oyunlar (/basketball/game = 5c)
 ];
 
 const clean = (p) => p.replace(/\/+$/, "") || "/";
