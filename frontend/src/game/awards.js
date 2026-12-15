@@ -174,16 +174,16 @@ export function getPlayerTags(player, { onBench = false } = {}) {
 
   // abbr = kompakt rozet (baş harf); label = tam ad
   const mvp = MVP_COUNT_NORM[n], dpoy = DPOY_COUNT_NORM[n], rings = RING_COUNT_NORM[n], fmvp = FMVP_COUNT_NORM[n];
-  if (mvp)   tags.push({ key: "MVP",      abbr: "M",  label: `MVP×${mvp}`,    color: "#facc15", detail: `${mvp}× MVP — regular-season rating boost` });
-  if (dpoy)  tags.push({ key: "DPOY",     abbr: "DP", label: `DPOY×${dpoy}`,  color: "#38bdf8", detail: `${dpoy}× DPOY — defensive rating boost` });
-  if (rings) tags.push({ key: "CHAMPION", abbr: "R",  label: `Rings×${rings}`, color: "#fbbf24", detail: `${rings} rings — playoff rating boost` });
-  if (fmvp)  tags.push({ key: "FMVP",     abbr: "FM", label: `FMVP×${fmvp}`,  color: "#fb923c", detail: `${fmvp}× Finals MVP — boost in Finals games` });
-  if (SIXTH_MAN_NORM.has(n)) tags.push({ key: "SIXTH", abbr: "6M", label: "6th Man",              color: "#f97316", detail: onBench ? "6th Man — active: +10% off the bench" : "6th Man — boost only when benched" });
+  if (mvp)   tags.push({ key: "MVP",      abbr: "M",  label: `MVP×${mvp}`, n: mvp,    color: "#facc15", detail: `${mvp}× MVP — regular-season rating boost` });
+  if (dpoy)  tags.push({ key: "DPOY",     abbr: "DP", label: `DPOY×${dpoy}`, n: dpoy,  color: "#38bdf8", detail: `${dpoy}× DPOY — defensive rating boost` });
+  if (rings) tags.push({ key: "CHAMPION", abbr: "R",  label: `Rings×${rings}`, n: rings, color: "#fbbf24", detail: `${rings} rings — playoff rating boost` });
+  if (fmvp)  tags.push({ key: "FMVP",     abbr: "FM", label: `FMVP×${fmvp}`, n: fmvp,  color: "#fb923c", detail: `${fmvp}× Finals MVP — boost in Finals games` });
+  if (SIXTH_MAN_NORM.has(n)) tags.push({ key: "SIXTH", abbr: "6M", label: "6th Man", onBench,             color: "#f97316", detail: onBench ? "6th Man — active: +10% off the bench" : "6th Man — boost only when benched" });
   if (isVersatile(player)) tags.push({ key: "VERSATILE", abbr: "V", label: "Versatile",             color: "#a78bfa", detail: "Versatile — free at secondary spot, only −10% at the next-nearest" });
   if (isTimeless(player)) tags.push({ key: "TIMELESS", abbr: "TL", label: "Timeless",               color: "#c084fc", detail: "Timeless — no era-distance penalty at all" });
 
   const partners = DUOS.filter(d => d.some(p => normalizeName(p) === n)).map(d => d.find(p => normalizeName(p) !== n));
-  if (partners.length) tags.push({ key: "DUO", abbr: "DD", label: "Dynamic Duo", color: "#34d399", detail: `Dynamic Duo — draft ${partners.join(" / ")} too for a boost` });
+  if (partners.length) tags.push({ key: "DUO", abbr: "DD", label: "Dynamic Duo", partners, color: "#34d399", detail: `Dynamic Duo — draft ${partners.join(" / ")} too for a boost` });
 
   return tags;
 }
@@ -191,6 +191,14 @@ export function getPlayerTags(player, { onBench = false } = {}) {
 // PlayerCard.jsx gibi site tarafındaki tüketiciler için — DUO/Versatile/Timeless
 // hariç, yalnızca gerçek kariyer ödülleri (site kapsamı bilinçli olarak dar
 // tutuluyor, bkz. PlayerCard.jsx awardBadges()).
+// Etiketin görünen metni (label/detail) — t = useLang().t. Hesap alanlarına (n, partners, onBench) dokunmaz.
+export function localizeTag(t, tag) {
+  const k = tag.key;
+  const vars = { n: tag.n, partners: (tag.partners || []).join(" / ") };
+  const detailKey = k === "SIXTH" ? (tag.onBench ? "gm.tag.SIXTH.detail_bench" : "gm.tag.SIXTH.detail") : `gm.tag.${k}.detail`;
+  return { label: t(`gm.tag.${k}.label`, vars), detail: t(detailKey, vars) };
+}
+
 export function getAwardBadges(name) {
   const n = normalizeName(name);
   const badges = [];

@@ -1,3 +1,4 @@
+import { useLang } from "../../contexts/LanguageContext";
 import { useEffect } from "react";
 import GameStage from "./GameStage";
 import { sportTheme } from "./sportTheme";
@@ -8,20 +9,21 @@ import "./draft.css";
 const ICONS = { team: "↻", year: "↻", both: "⟳", pick2: "×2", discover: "◎" };
 
 export function ReelOverlay({ flow, entity }) {
+  const { t: tx } = useLang();
   const { overlayOn, locked, go, stripA, stripB, docked } = flow;
   return (
     <div className={`sb-overlay${overlayOn ? " on" : ""}${docked ? " dock" : ""}`} aria-hidden={!overlayOn}>
       <div className="sb-reels">
-        <div><div className="lbl">SEASON</div>
+        <div><div className="lbl">{tx("gm.reel.season")}</div>
           <div className={`sb-reel a${locked ? " lock" : ""}`}>
-            <div className={`strip a${go ? " go" : ""}`}>{stripA.map((t, i) => <div className="it" key={i}>{t}</div>)}</div>
+            <div className={`strip a${go ? " go" : ""}`}>{stripA.map((v, i) => <div className="it" key={i}>{v}</div>)}</div>
           </div></div>
         <div><div className="lbl">{entity}</div>
           <div className={`sb-reel b${locked ? " lock" : ""}`}>
-            <div className={`strip b${go ? " go" : ""}`}>{stripB.map((t, i) => <div className="it" key={i}>{t}</div>)}</div>
+            <div className={`strip b${go ? " go" : ""}`}>{stripB.map((v, i) => <div className="it" key={i}>{v}</div>)}</div>
           </div></div>
       </div>
-      <div className={`sb-stamp${locked ? " on" : ""}`}>LOCKED</div>
+      <div className={`sb-stamp${locked ? " on" : ""}`}>{tx("gm.reel.locked")}</div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLang } from "../../contexts/LanguageContext";
 import GameStage from "./GameStage";
 import "./versus.css";
 
@@ -15,6 +16,7 @@ export function VersusFrame({ sport, className = "", children }) {
 
 // ── Draft başlığı: kimlik | sıra + çekiliş | jokerler ─────────────────────
 export function VersusHead({ title, meta, chip, turn, jokers }) {
+  const { t } = useLang();
   return (
     <header className="sb-vs-head">
       <div className="sb-vs-id">
@@ -26,7 +28,7 @@ export function VersusHead({ title, meta, chip, turn, jokers }) {
         <span className="col grow"><span className={`val season${(turn.season || "").length > 8 ? " md" : ""}`}>{turn.season || "—"}</span><span className="lbl">{turn.seasonLabel}</span></span>
         <span className="col"><span className={`val${(turn.team || "").length > 8 ? " long" : ""}`}>{turn.team || "—"}</span><span className="lbl">{turn.teamLabel}</span></span>
       </div>
-      {jokers.length > 0 && <div className="sb-vs-jokers" role="group" aria-label="Jokers">
+      {jokers.length > 0 && <div className="sb-vs-jokers" role="group" aria-label={t("gm.vs.jokers_aria")}>
         {jokers.map((j) => (
           <button key={j.key} type="button" className="sb-vs-joker" data-state={j.state} disabled={!j.enabled} onClick={j.onClick}>
             <span className="ic" aria-hidden="true">{j.icon}</span><span className="lb">{j.label}</span>
@@ -40,6 +42,7 @@ export function VersusHead({ title, meta, chip, turn, jokers }) {
 // ── Taraf kadro kolonu ─────────────────────────────────────────────────────
 //   rows: [{ key, slot, slotColor, name, arch, archColor, tap, sel, onClick }]
 export function SeatColumn({ seat, name, count, total, sub, rows, active }) {
+  const { t } = useLang();
   return (
     <aside className={`sb-vs-seat ${seatClass(seat)}${active ? " on" : ""}`}>
       <div className="sb-vs-seat-head">
@@ -52,7 +55,7 @@ export function SeatColumn({ seat, name, count, total, sub, rows, active }) {
             style={{ "--p": r.slotColor }} onClick={() => r.tap && r.onClick?.()} tabIndex={r.tap ? 0 : -1}>
             <span className="ps">{r.slot}</span>
             <span style={{ minWidth: 0 }}>
-              <span className="nm">{r.name || "Open"}</span>
+              <span className="nm">{r.name || t("gm.vs.open")}</span>
               {r.name && r.arch && <span className="ar" style={{ color: r.archColor }}>{r.arch}</span>}
             </span>
           </button>
@@ -81,6 +84,7 @@ export function SpinningCenter({ text, sub }) {
 export function PoolTable({
   title, note, sortChips, sortKey, onSort, filters, filterKey, onFilter, columns, rows, banNote, empty, counter,
 }) {
+  const { t } = useLang();
   const cols = columns.length;
   return (
     <>
@@ -88,7 +92,7 @@ export function PoolTable({
         <h2>{title}</h2><span className="note">{note}</span>
         <div className="tools">
           {sortChips && <>
-            <span className="lb">SORT</span>
+            <span className="lb">{t("gm.vs.sort")}</span>
             {sortChips.map((c) => (
               <button key={c.key} type="button" aria-pressed={sortKey === c.key} onClick={() => onSort(c.key)}>{c.label}</button>
             ))}
@@ -101,7 +105,7 @@ export function PoolTable({
       </div>
       {banNote && <div className="sb-vs-ban" role="status">{banNote}</div>}
       <div className="sb-vs-table" style={{ "--cols": cols }}>
-        <div className="sb-vs-th"><span>PLAYER</span>{columns.map((c) => <span key={c.key} className={sortKey === c.key ? "on" : ""}>{c.label}</span>)}</div>
+        <div className="sb-vs-th"><span>{t("gm.vs.player")}</span>{columns.map((c) => <span key={c.key} className={sortKey === c.key ? "on" : ""}>{c.label}</span>)}</div>
         {rows.length === 0 && <div className="sb-vs-empty">{empty}</div>}
         {rows.map((r) => (
           <button key={r.id} type="button" className="sb-vs-tr" disabled={r.disabled} onClick={r.onClick}>
@@ -120,12 +124,13 @@ export function PoolTable({
 
 // ── Karşı-joker şeridi (bekleyen taraf) ────────────────────────────────────
 export function CounterStrip({ who, items, onSkip }) {
+  const { t } = useLang();
   return (
-    <div className="sb-vs-counter" role="group" aria-label="Counter jokers">
-      <p>Counter {who}'s pick? Use a joker on the shared spin before you pick.</p>
+    <div className="sb-vs-counter" role="group" aria-label={t("gm.vs.counter_aria")}>
+      <p>{t("gm.vs.counter_text", { who })}</p>
       <div className="btns">
         {items.map((i) => <button key={i.key} type="button" disabled={!i.enabled} onClick={i.onClick}>{i.label}</button>)}
-        <button type="button" className="no" onClick={onSkip}>No thanks</button>
+        <button type="button" className="no" onClick={onSkip}>{t("gm.vs.no_thanks")}</button>
       </div>
     </div>
   );
@@ -134,6 +139,7 @@ export function CounterStrip({ who, items, onSkip }) {
 // ── Slot seçimi (seçilen oyuncu → hangi yuvaya) ────────────────────────────
 //   slots: [{ key, label, nat, off, note, tone, onClick }]  bench: [{ key, label, onClick }]
 export function PlacePanel({ name, arch, archColor, sub, slots, bench, onCancel, hint }) {
+  const { t } = useLang();
   return (
     <div className="sb-vs-place">
       <div className="top">
@@ -141,7 +147,7 @@ export function PlacePanel({ name, arch, archColor, sub, slots, bench, onCancel,
           <h2>{name}</h2>
           <span className="sub"><b style={{ color: archColor, fontWeight: 600 }}>{arch}</b>{sub ? ` · ${sub}` : ""}</span>
         </div>
-        <button type="button" className="back" onClick={onCancel}>← Back</button>
+        <button type="button" className="back" onClick={onCancel}>{t("gm.vs.back")}</button>
       </div>
       <span className="lab">{hint}</span>
       <div className="grp">
@@ -152,7 +158,7 @@ export function PlacePanel({ name, arch, archColor, sub, slots, bench, onCancel,
         ))}
       </div>
       {bench.length > 0 && <>
-        <span className="lab">Bench</span>
+        <span className="lab">{t("gm.vs.bench")}</span>
         <div className="grp">{bench.map((b) => <button key={b.key} type="button" className="slotbtn bench" onClick={b.onClick}>{b.label}</button>)}</div>
       </>}
     </div>
@@ -177,6 +183,7 @@ export function StatusPill({ children }) { return <span className="sb-vs-status"
 
 //   spots: [{ key, seat, x, y, label, name, tap, sel, onClick }]  bench: [{ seat, name, cells:[{ key, slot, name, tap, sel, onClick }] }]
 export function VersusCourt({ lines, spots, names, scores, bench }) {
+  const { t } = useLang();
   return (
     <section className="sb-panel sb-vs-court">
       <div className="scores">
@@ -189,7 +196,7 @@ export function VersusCourt({ lines, spots, names, scores, bench }) {
         {spots.map((s) => (
           <button key={s.key} type="button" className={`sb-vs-spot ${seatClass(s.seat)}${s.tap ? " tap" : ""}${s.sel ? " sel" : ""}`}
             style={{ left: `${s.x}%`, top: `${s.y}%`, color: s.name ? "var(--sb-text)" : "var(--sb-faint)" }}
-            onClick={() => s.tap && s.onClick?.()} tabIndex={s.tap ? 0 : -1} aria-label={`${s.label} ${s.name || "open"}`}>
+            onClick={() => s.tap && s.onClick?.()} tabIndex={s.tap ? 0 : -1} aria-label={`${s.label} ${s.name || t("gm.vs.open").toLowerCase()}`}>
             <span className="dot">{s.label}</span><span className="nm">{s.name ? last(s.name) : "—"}</span>
           </button>
         ))}
@@ -197,12 +204,12 @@ export function VersusCourt({ lines, spots, names, scores, bench }) {
       <div className="sb-vs-bench">
         {bench.map((b) => (
           <div key={b.seat} className={seatClass(b.seat)}>
-            <div className="lab">{b.name} · Bench</div>
+            <div className="lab">{t("gm.vs.bench_lab", { name: b.name })}</div>
             <div className="cells" style={b.cells.length > 4 ? { gridTemplateColumns: `repeat(${b.cells.length}, minmax(0, 1fr))` } : undefined}>
               {b.cells.map((c) => (
                 <button key={c.key} type="button" className={`sb-vs-bcell${c.name ? "" : " empty"}${c.tap ? " tap" : ""}${c.sel ? " sel" : ""}`}
                   onClick={() => c.tap && c.onClick?.()} tabIndex={c.tap ? 0 : -1}>
-                  <i>{c.slot}</i><b>{c.name ? last(c.name) : "Open"}</b>
+                  <i>{c.slot}</i><b>{c.name ? last(c.name) : t("gm.vs.open")}</b>
                 </button>
               ))}
             </div>
@@ -214,10 +221,11 @@ export function VersusCourt({ lines, spots, names, scores, bench }) {
 }
 
 //   rows: [{ key, ps, name, sub, q, qColor, tap, sel, onClick }]
-export function TeamList({ seat, name, score, scoreLabel = "TEAM SCORE", rows }) {
+export function TeamList({ seat, name, score, scoreLabel, rows }) {
+  const { t } = useLang();
   return (
     <section className={`sb-vs-team ${seatClass(seat)}`}>
-      <div className="h"><b>{name}</b><span>{scoreLabel}<em>{score}</em></span></div>
+      <div className="h"><b>{name}</b><span>{scoreLabel ?? t("gm.vs.team_score")}<em>{score}</em></span></div>
       {rows.map((r) => (
         <button key={r.key} type="button" className={`sb-vs-trow${r.tap ? " tap" : ""}${r.sel ? " sel" : ""}`}
           onClick={() => r.tap && r.onClick?.()} tabIndex={r.tap ? 0 : -1}>
@@ -242,6 +250,7 @@ export function LockedLayout({ court, teams, children }) {
 // ── Koç / menajer sırası ──────────────────────────────────────────────────
 //   seats: [{ seat, name, status, waiting, options: [{ key, name, sub, grades: [[label, grade, color]], raw }], hired }]
 export function VersusHire({ seats, active, onHire, ctaLabel, canAct = true }) {
+  const { t } = useLang();
   const [sel, setSel] = useState(null);
   const cur = seats.find((s) => s.seat === active);
   const pick = sel && cur?.options.find((o) => o.key === sel);
@@ -252,7 +261,7 @@ export function VersusHire({ seats, active, onHire, ctaLabel, canAct = true }) {
         {seats.map((s) => (
           <section key={s.seat} className={`sb-vs-hirecol ${seatClass(s.seat)}`}>
             <div className="h"><span className="dot" /><b>{s.name}</b><span>{s.status}</span></div>
-            {s.waiting ? <div className="wait">{s.waitText || `Waiting for ${seats[0].name} to hire first.`}</div> : s.options.map((o) => {
+            {s.waiting ? <div className="wait">{s.waitText || t("gm.vs.hire_wait", { name: seats[0].name })}</div> : s.options.map((o) => {
               const mine = s.seat === active && canAct;
               const on = mine ? sel === o.key : s.hired === o.key;
               const dim = !on && (mine ? !!sel : !mine && !!s.hired);
@@ -270,7 +279,7 @@ export function VersusHire({ seats, active, onHire, ctaLabel, canAct = true }) {
       {canAct ? <div className="sb-vs-cta">
         <button type="button" className="sb-btn solid cta md" disabled={!pick}
           onClick={() => { if (pick) { setSel(null); onHire(active, pick.raw); } }}>
-          {pick ? (finalSeat ? ctaLabel : `Hire ${pick.name.split(" ").slice(-1)[0]}`) : "Pick one"} →
+          {pick ? (finalSeat ? ctaLabel : t("gm.vs.hire_n", { name: pick.name.split(" ").slice(-1)[0] })) : t("gm.vs.pick_one")} →
         </button>
       </div> : null}
     </>
@@ -281,6 +290,7 @@ export function VersusHire({ seats, active, onHire, ctaLabel, canAct = true }) {
 //   heroes: [{ seat, name, grade, gradeColor, score, coach }]  parts: [{ label, weight, a, b, ac, bc }]
 //   pillars: [{ label, tag, a, b, ac, bc }]  wg: [{ seat, name, weapon, gap }]
 export function VersusMatchup({ eyebrow, title, accent, chip, heroes, parts, pillarsTitle, pillars, wg, seriesLabel, score, btn }) {
+  const { t } = useLang();
   return (
     <>
       <TitleBlock eyebrow={eyebrow} title={title} accent={accent} right={chip && <span className="sb-vs-chip">{chip}</span>} />
@@ -316,7 +326,7 @@ export function VersusMatchup({ eyebrow, title, accent, chip, heroes, parts, pil
           {wg.map((w) => (
             <div key={w.seat} className={seatClass(w.seat)}>
               <b>{w.name}</b>
-              <span className="w">Weapon: {w.weapon}</span> · <span className="g">Gap: {w.gap}</span>
+              <span className="w">{t("gm.vs.weapon", { w: w.weapon })}</span> · <span className="g">{t("gm.vs.gap", { g: w.gap })}</span>
             </div>
           ))}
         </div>
@@ -332,6 +342,7 @@ export function VersusMatchup({ eyebrow, title, accent, chip, heroes, parts, pil
 // ── Seri / maç ekranı ──────────────────────────────────────────────────────
 //   chips: [{ key, label, score, played, cur }]  boxes: [{ seat, name, pts, win, head: [..], rows: [{ key, name, bench, cells: [..] }], total: [..] }]
 export function VersusSeries({ eyebrow, scoreA, scoreB, lead, leadSeat, chips, selected, onSelect, btn, boxTitle, home, boxes, cols, footer }) {
+  const { t } = useLang();
   return (
     <>
       <div className="sb-vs-series">
@@ -355,7 +366,7 @@ export function VersusSeries({ eyebrow, scoreA, scoreB, lead, leadSeat, chips, s
         {boxes.map((b) => (
           <section key={b.seat} className={`sb-vs-box ${seatClass(b.seat)}${b.win ? " win" : ""}`}>
             <div className="h"><b>{b.name}</b><span>{b.pts}</span></div>
-            <div className="sb-vs-bx head" style={{ "--cols": cols }}><span>PLAYER</span>{b.head.map((h) => <span key={h}>{h}</span>)}</div>
+            <div className="sb-vs-bx head" style={{ "--cols": cols }}><span>{t("gm.vs.player")}</span>{b.head.map((h) => <span key={h}>{h}</span>)}</div>
             {b.rows.map((r) => (
               <div key={r.key} className={`sb-vs-bx${r.bench ? " bench" : ""}`} style={{ "--cols": cols }}>
                 <span>{r.bench ? "· " : ""}{r.name}</span>
@@ -372,11 +383,12 @@ export function VersusSeries({ eyebrow, scoreA, scoreB, lead, leadSeat, chips, s
 
 // ── Final ──────────────────────────────────────────────────────────────────
 //   cards: [{ seat, name, score, win, coach, names: [{ n, st }] }]
-export function VersusFinal({ eyebrow, big = "Champions", winner, winnerSeat, summary, cards, onAgain, againLabel = "Play again", onShare, shareLabel = "Share", extra }) {
+export function VersusFinal({ eyebrow, big, winner, winnerSeat, summary, cards, onAgain, againLabel, onShare, shareLabel, extra }) {
+  const { t } = useLang();
   return (
     <div className="sb-vs-final">
       <p className="eye" style={{ color: winnerSeat === 1 ? "var(--seat-1)" : "var(--seat-2)" }}>{eyebrow}</p>
-      <h1>{big}</h1>
+      <h1>{big ?? t("gm.vs.champions")}</h1>
       <h2 className={winnerSeat ? seatClass(winnerSeat) : ""}>{winner}</h2>
       <p className="sum">{summary}</p>
       <div className="sb-vs-finalcards">
@@ -389,8 +401,8 @@ export function VersusFinal({ eyebrow, big = "Champions", winner, winnerSeat, su
         ))}
       </div>
       <div className="cta">
-        <button type="button" className="sb-btn solid cta md" onClick={onAgain}>{againLabel}</button>
-        <button type="button" className="sb-btn ghost cta md" onClick={onShare}>{shareLabel}</button>
+        <button type="button" className="sb-btn solid cta md" onClick={onAgain}>{againLabel ?? t("gm.vs.play_again")}</button>
+        <button type="button" className="sb-btn ghost cta md" onClick={onShare}>{shareLabel ?? t("gm.vs.share")}</button>
       </div>
       {extra}
     </div>
