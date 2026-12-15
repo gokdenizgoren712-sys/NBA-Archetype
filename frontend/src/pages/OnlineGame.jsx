@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { SEO } from "../hooks/useSEO";
 import { useAuth } from "../contexts/AuthContext";
+import { useLang } from "../contexts/LanguageContext";
 import { useGameSocket } from "../hooks/useGameSocket";
 import { ERAS } from "../game/eras";
 import { OnlineBoard, OnlineLive } from "../game/ui/OnlineUi";
@@ -17,9 +18,11 @@ import "../game/game.css";
 
 const SLOTS = ["PG", "SG", "SF", "PF", "C", "B1", "B2", "B3", "B4"];
 const parseRoster = (entry) => (Array.isArray(entry?.roster) ? entry.roster : []);
-const RULES = "Salary cap · shared era · 9 players each · five jokers plus counters · best of 7";
 
 export default function OnlineGame() {
+  const { t } = useLang();
+  const RULES = t("gm.on.rules_line");
+  const sportLabel = t("gm.sel.sport.basketball");
   const { user, isLoggedIn, token } = useAuth();
   const navigate = useNavigate();
 
@@ -62,11 +65,11 @@ export default function OnlineGame() {
       setOpponent(data.opponent || null);
       setQueueState("found");
     } else if (data.type === "error" || data.type === "fatal") {
-      setNotice(data.message || "Matchmaking error");
+      setNotice(data.message || t("gm.on.mm_error"));
       setQueueState("idle");
       clearInterval(tickRef.current);
     }
-  }, []);
+  }, [t]);
 
   const { fatalError: mmFatalError } = useGameSocket(
     queueState !== "idle" ? "/ws/game/matchmaking" : null,
@@ -86,7 +89,7 @@ export default function OnlineGame() {
   }, [mmFatalError]);
 
   const startQueue = useCallback(() => {
-    if (!isLoggedIn) { setNotice("Log in to play against other people."); return; }
+    if (!isLoggedIn) { setNotice(t("gm.on.login_play")); return; }
     setNotice("");
     setQueueState("searching");
     setElapsed(0);
@@ -107,7 +110,7 @@ export default function OnlineGame() {
         setQueueState("idle");
         setNotice(e.message);
       });
-  }, [isLoggedIn, token]);
+  }, [isLoggedIn, token, t]);
 
   const cancelQueue = useCallback(() => {
     clearInterval(tickRef.current);
@@ -125,7 +128,7 @@ export default function OnlineGame() {
 
   const challengeBoard = useCallback(() => {
     if (!selected) return;
-    if (!isLoggedIn) { setNotice("Log in to record the result of your challenge."); return; }
+    if (!isLoggedIn) { setNotice(t("gm.on.login_record")); return; }
     setNotice("");
     setChallenging(true);
     fetch("/api/game/challenge", {
@@ -140,7 +143,7 @@ export default function OnlineGame() {
       })
       .catch(e => setNotice(e.message))
       .finally(() => setChallenging(false));
-  }, [selected, isLoggedIn, token, navigate]);
+  }, [selected, isLoggedIn, token, navigate, t]);
 
   const eraLabel = (e) => (e?.sim_era ? ERAS.find((x) => x.id === e.sim_era)?.label || "" : "");
   const roster = parseRoster(selected).map((p, i) => ({ slot: SLOTS[i], name: p.PLAYER_NAME }));
@@ -155,19 +158,19 @@ export default function OnlineGame() {
     if (pct == null || !Number.isInteger(pct) || pct < 0 || pct > 100) { setLookupEntries(null); return undefined; }
     let alive = true;
     setLookupLoading(true);
-    const t = setTimeout(() => {
+    const tm = setTimeout(() => {
       fetch(`/api/game/board/at-score?pct=${pct}`)
         .then(r => r.json())
         .then(d => { if (alive) setLookupEntries(d.entries || []); })
         .catch(() => { if (alive) setLookupEntries([]); })
         .finally(() => { if (alive) setLookupLoading(false); });
     }, 300);
-    return () => { alive = false; clearTimeout(t); };
+    return () => { alive = false; clearTimeout(tm); };
   }, [lookup]);
 
   const sharedSeo = (
-    <SEO title="Online Opponent — Lineup Builder"
-      description="Get matched with another fan, or draft head-to-head against the 25 best Salary Cap rosters ever submitted."
+    <SEO title={t("gm.on.seo_title")}
+      description={t("gm.on.seo_desc")}
       path="/basketball/game/online" />
   );
 
@@ -175,14 +178,14 @@ export default function OnlineGame() {
     if (!isLoggedIn) {
       return (
         <div className="h-full overflow-y-auto">{sharedSeo}
-          <RoomGate sport="basketball" title="Online" onSignIn={goLogin} onAlt={() => setTab("board")} altLabel="Browse The Board" />
+          <RoomGate sport="basketball" title={t("gm.on.gate_title")} onSignIn={goLogin} onAlt={() => setTab("board")} altLabel={t("gm.on.gate_alt")} />
         </div>
       );
     }
     return (
       <div className="h-full overflow-y-auto">{sharedSeo}
-        <OnlineLive sport="basketball" sportLabel="Basketball" tab={tab} onTab={setTab} state={queueState} elapsed={elapsed} queueSize={queueSize}
-          opponent={opponent} me={user?.username || "You"} rulesLine={RULES} onFind={startQueue} onCancel={cancelQueue} onAccept={acceptMatch}
+        <OnlineLive sport="basketball" sportLabel={sportLabel} tab={tab} onTab={setTab} state={queueState} elapsed={elapsed} queueSize={queueSize}
+          opponent={opponent} me={user?.username || t("gm.on.you_name")} rulesLine={RULES} onFind={startQueue} onCancel={cancelQueue} onAccept={acceptMatch}
           notice={notice} signedIn={isLoggedIn} onSignIn={goLogin} />
       </div>
     );
@@ -191,13 +194,13 @@ export default function OnlineGame() {
   const isFiltering = lookupEntries != null;
   return (
     <div className="h-full overflow-y-auto">{sharedSeo}
-      <OnlineBoard sport="basketball" sportLabel="Basketball" tab={tab} onTab={(t) => { setTab(t); setSelected(null); }}
+      <OnlineBoard sport="basketball" sportLabel={sportLabel} tab={tab} onTab={(k) => { setTab(k); setSelected(null); }}
         lookup={lookup} onLookup={(v) => { setLookup(v); setSelected(null); }}
         entries={isFiltering ? lookupEntries : (entries || [])} loading={entries === null || lookupLoading} isFiltering={isFiltering}
         selected={selected} onSelect={setSelected} eraLabel={eraLabel} roster={roster}
         onChallenge={isLoggedIn ? challengeBoard : goLogin} challenging={challenging}
-        challengeLabel={!selected ? "Pick a roster" : !isLoggedIn ? "Sign in to challenge" : "Challenge this roster"}
-        blindNote="Their lineup is frozen and their era is the era you play in. You draft nine under the same 100% cap: beat the number, not the person."
+        challengeLabel={!selected ? t("gm.on.pick_roster") : !isLoggedIn ? t("gm.on.signin_challenge") : t("gm.on.challenge")}
+        blindNote={t("gm.on.blind")}
         notice={notice} />
     </div>
   );

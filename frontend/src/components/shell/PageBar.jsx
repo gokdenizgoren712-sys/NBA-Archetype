@@ -27,7 +27,7 @@ export default function PageBar({ onMenu }) {
           <Logo size={28} />
           <span className="pa-wordmark"><b className="w">PRIMARY</b> <b className="g">ARCH</b></span>
         </button>
-        <span className="pa-bar-end"><LangSwitch /><Avatar accent={accent} /></span>
+        <span className="pa-bar-end"><LangSwitch bar /><Avatar accent={accent} /></span>
       </header>
     );
   }
@@ -50,7 +50,7 @@ export default function PageBar({ onMenu }) {
         ))}
       </nav>
 
-      <span className="pa-bar-end"><LangSwitch /><Avatar accent={accent} /></span>
+      <span className="pa-bar-end"><LangSwitch bar /><Avatar accent={accent} /></span>
     </header>
   );
 }
