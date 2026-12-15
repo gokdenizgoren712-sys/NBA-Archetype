@@ -9,6 +9,12 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.21 — 2026-12-15
+
+### Eklendi (frontend)
+- Dil düğmesi her yerde: mobil üst çubukta her sayfada 🌐 + öteki dilin kodu (tek dokunuşla geçiş); masaüstünde küre simgeli, yüksek kontrastlı EN·TR.
+- Türkçe arayüz Faz 5b + 5c (kısmi): Predictions, tahmin listeleri, Guess; Lineup oyunu mod seçimi ve kuralları, Online Opponent, Same Screen ve ortak karşılaşma ekranları iki dilde. Tek kişilik/arkadaşla mod ve sezon simülasyonu sonraki sürümde.
+
 ## v2.7.20 — 2026-12-15
 
 ### Eklendi (frontend)

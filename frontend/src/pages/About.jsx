@@ -14,6 +14,14 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.21", date: "December 2026",
+    label: "Language switch everywhere",
+    items: [
+      "The EN · TR switch is now in the top bar on every page, on phones too",
+      "Predictions, Guess and most Lineup game modes are now available in Turkish",
+    ],
+  },
+  {
     version: "v2.7.20", date: "December 2026",
     label: "Türkçe: daily games",
     items: [
