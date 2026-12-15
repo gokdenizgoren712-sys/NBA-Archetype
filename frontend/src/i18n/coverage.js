@@ -11,6 +11,7 @@ export const TRANSLATED_ROUTES = [
   /^\/basketball\/(players|players\/[^/]+|gleague|ncaa|euroleague)$/,   // Players, PlayerProfile, lig listeleri
   /^\/basketball\/fantasy(\/.*)?$/,                          // Faz 4: Fantasy (tüm alt sayfalar)
   /^\/basketball\/game\/(higher-lower|chemistry|daily-player|deal|cap-space)$/,   // Faz 5a: günlük oyunlar
+  /^\/basketball\/game\/online$/,                           // Faz 5c-2: Online Opponent
   /^\/basketball\/game$/,                                   // Faz 5c-1: mod seçimi (kurallar penceresi dahil)
   /^\/basketball\/game\/predictions(\/(mine|community)(\/[^/]+)?|\/list\/[^/]+\/[^/]+|\/guess(\/[^/]+)?)?$/,   // Faz 5b: Tahminler + listeler + Guess
 ];
