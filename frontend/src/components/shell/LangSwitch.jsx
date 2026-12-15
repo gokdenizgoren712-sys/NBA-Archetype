@@ -1,12 +1,16 @@
 import { useLang } from "../../contexts/LanguageContext";
+import PaIcon from "./PaIcon";
 
-// Kalıcı EN · TR düğmesi (kenar çubuğu alt şeridi + mobil menü). Bölüm anahtarıyla aynı
-// segment görünümü; çubuk daralınca iki düğme alt alta (compact).
-export default function LangSwitch({ compact = false }) {
+const LANGS = [["en", "EN", "English"], ["tr", "TR", "Türkçe"]];
+
+// Kalıcı dil düğmesi. Varsayılan: EN · TR segmenti (mobil menü). `bar`: üst çubuk —
+// masaüstünde küre simgeli segment, mobilde tek kompakt düğme (🌐 + öteki dilin kodu).
+export default function LangSwitch({ compact = false, bar = false }) {
   const { lang, setLang, t } = useLang();
-  return (
-    <div className={`pa-sport pa-lang${compact ? " compact" : ""}`} role="group" aria-label={t("shell.language")}>
-      {[["en", "EN", "English"], ["tr", "TR", "Türkçe"]].map(([code, short, full]) => (
+  const seg = (
+    <div className={`pa-sport pa-lang${compact ? " compact" : ""}${bar ? " pa-lang-seg" : ""}`} role="group" aria-label={t("shell.language")}>
+      {bar && <PaIcon name="globe" size={16} color="#b4afa8" />}
+      {LANGS.map(([code, short, full]) => (
         <button key={code} type="button" lang={code} title={full} aria-label={full}
           aria-pressed={lang === code}
           className={`pa-sport-btn${lang === code ? " on" : ""}`}
@@ -15,5 +19,16 @@ export default function LangSwitch({ compact = false }) {
         </button>
       ))}
     </div>
+  );
+  if (!bar) return seg;
+  const [oc, os, of] = LANGS.find(([c]) => c !== lang);
+  return (
+    <>
+      {seg}
+      <button type="button" lang={oc} className="pa-lang-one" title={of} aria-label={`${t("shell.language")}: ${of}`}
+        onClick={() => setLang(oc)}>
+        <PaIcon name="globe" size={16} color="#b4afa8" /><span>{os}</span>
+      </button>
+    </>
   );
 }

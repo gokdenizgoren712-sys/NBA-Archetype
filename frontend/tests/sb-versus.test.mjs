@@ -26,14 +26,15 @@ test("draft: karşı-joker şeridi gerçek karşı-jokerleri (BAN / Force Team /
   assert.match(a, /counter\.onUse\("ban"\)/);
   assert.match(a, /counter\.onUse\("forceTeam"\)/);
   assert.match(a, /counter\.onUse\("forceYear"\)/);
-  assert.match(src("game", "ui", "VersusUi.jsx"), /Use a joker on the shared spin before you pick\./);
+  assert.match(src("i18n", "games.en.js"), /Use a joker on the shared spin before you pick\./);
 });
 
 test("seri: 7 maç çipi, seçilen maçın box score'u, 4 galibiyette 'See result'", () => {
   const a = src("game", "ui", "VersusBasketball.jsx");
   assert.match(a, /Array\.from\(\{ length: 7 \}/);
-  assert.match(a, /label: "See result"/);
-  assert.match(a, /Box score/);
+  assert.match(a, /label: t\("gm\.vs\.see_result"\)/);
+  assert.match(src("i18n", "games.en.js"), /"gm\.vs\.see_result": "See result"/);
+  assert.match(src("i18n", "games.en.js"), /Box score/);
 });
 
 test("iki taraf rengi tek yerde (versus.css), kapsam sport-theme sarmalayıcısında", () => {

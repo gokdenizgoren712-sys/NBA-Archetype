@@ -1,4 +1,5 @@
-import { getPlayerTags } from "./awards";
+import { getPlayerTags, localizeTag } from "./awards";
+import { useLang } from "../contexts/LanguageContext";
 import { StarIcon } from "./GameIcons";
 import "./game.css";
 
@@ -27,6 +28,7 @@ function statVal(player, k) {
 }
 
 export default function PlayerDetailModal({ player, onClose }) {
+  const { t } = useLang();
   if (!player) return null;
   const tags = getPlayerTags(player);
   const pos = player.POSITION || player.POS5 || player._assignedPos || "";
@@ -77,25 +79,28 @@ export default function PlayerDetailModal({ player, onClose }) {
 
         {overall != null && (
           <div className="flex items-center justify-between text-[13px] mt-3.5 px-0.5" style={{ color: "var(--text-muted)" }}>
-            <span>Overall</span>
+            <span>{t("gm.pd.overall")}</span>
             <span className="font-logo text-base font-bold" style={{ color: accent }}>{overall}</span>
           </div>
         )}
 
         <div className="mt-3.5">
-          <div className="g-label mb-2">Tags</div>
+          <div className="g-label mb-2">{t("gm.pd.tags")}</div>
           {tags.length ? (
             <div className="flex flex-wrap gap-1.5">
-              {tags.map(t => (
-                <span key={t.key} title={t.detail}
-                  className="text-[12px] font-semibold px-2 py-1 rounded-full"
-                  style={{ color: t.color, background: t.color + "1a", border: `1px solid ${t.color}55` }}>
-                  {t.label}
-                </span>
-              ))}
+              {tags.map(tg => {
+                const lt = localizeTag(t, tg);
+                return (
+                  <span key={tg.key} title={lt.detail}
+                    className="text-[12px] font-semibold px-2 py-1 rounded-full"
+                    style={{ color: tg.color, background: tg.color + "1a", border: `1px solid ${tg.color}55` }}>
+                    {lt.label}
+                  </span>
+                );
+              })}
             </div>
           ) : (
-            <div className="text-[13px]" style={{ color: "var(--text-faint)" }}>No tags</div>
+            <div className="text-[13px]" style={{ color: "var(--text-faint)" }}>{t("gm.pd.no_tags")}</div>
           )}
         </div>
       </div>

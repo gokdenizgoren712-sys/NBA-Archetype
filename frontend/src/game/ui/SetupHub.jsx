@@ -1,4 +1,5 @@
 import GameStage from "./GameStage";
+import { useLang } from "../../contexts/LanguageContext";
 import BoardPreview from "./BoardPreview";
 
 // Tek oyunculu başlangıç hub'ı (mockup 3a / mobil 12a): başlık, kural seti, START DRAFT,
@@ -7,6 +8,7 @@ export default function SetupHub({
   sport, eyebrow = "SPIN & BUILD · SINGLE PLAYER", title, subtitle, rules, ruleKey, onRule, startLabel, onStart, startDisabled,
   steps, total, leaderboard,
 }) {
+  const { t } = useLang();
   return (
     <GameStage sport={sport}>
       <header className="sb-hub-head">
@@ -16,7 +18,7 @@ export default function SetupHub({
           <p className="sub">{subtitle}</p>
         </div>
         {rules?.length > 0 && (
-          <div className="sb-rules" role="radiogroup" aria-label="Rule set">
+          <div className="sb-rules" role="radiogroup" aria-label={t("gm.hub.rules_aria")}>
             {rules.map((r) => (
               <button key={r.key} type="button" role="radio" aria-checked={ruleKey === r.key}
                 className="sb-rule" onClick={() => onRule(r.key)}>
