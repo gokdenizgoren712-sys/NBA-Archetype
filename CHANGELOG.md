@@ -9,6 +9,11 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.23 — 2026-12-16
+
+### Eklendi (frontend)
+- Türkçe arayüz Faz 6 (cila): Blog arayüzü (yazı gövdeleri İngilizce), dialog erişilebilirlik etiketleri, Higher/Lower paylaşım metni, `og:locale` tr_TR/en_US. TR taşma taraması 9 rotada temiz. Böylece site arayüzü baştan sona iki dilde; kalanlar: sunucu hata mesajları (basketball), RankIt/admin/yasal metinler kapsam dışı.
+
 ## v2.7.22 — 2026-12-16
 
 ### Eklendi (frontend)
