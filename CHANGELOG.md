@@ -9,6 +9,11 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.24 — 2026-12-16
+
+### Düzeltildi (frontend)
+- Lineup oyunu dönem seçimi: ≤700px'te kartlar tek sütun, başlık yıl etiketine binmiyor (≤1100px kuralı ≤700px kuralını eziyordu). Small Ball açıklamasının Türkçesi düzeltildi.
+
 ## v2.7.23 — 2026-12-16
 
 ### Eklendi (frontend)
