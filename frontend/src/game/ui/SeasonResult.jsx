@@ -2,6 +2,7 @@ import { useState } from "react";
 import GameStage from "./GameStage";
 import { useLang } from "../../contexts/LanguageContext";
 import { rich } from "../../i18n/rich";
+import { tEngine } from "../engineText";
 import PlayoffBracket from "../PlayoffBracketView";
 import { computeLeagueAwards } from "../seasonSim";
 import { buildConferenceStandings, computeUserPlayoffStatLines } from "../playoffBracket";
@@ -48,7 +49,7 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
   const banner = rhActive ? t("gm.sr.banner.rh")
     : dynasty.titles >= 3 ? t("gm.sr.banner.three")
     : result.champion && dynasty.titles === 2 ? t("gm.sr.banner.b2b")
-    : result.champion ? t("gm.sr.banner.champ") : result.resultLabel;
+    : result.champion ? t("gm.sr.banner.champ") : tEngine(t, result.resultLabel);
   const canDefend = done && (rhActive ? rhTitleWon : result.champion) && dynasty.titles < 3;
 
   // Playoff merdiveni yalnız Quick Sim'de (RH'de playofflar gerçek bracket'ten oynanır).
@@ -86,7 +87,7 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
         )}
       </div>
       {!leagueReady && (result.awards?.length > 0
-        ? <ul className="awards">{result.awards.map((a, i) => <li key={i}>{a}</li>)}</ul>
+        ? <ul className="awards">{result.awards.map((a, i) => <li key={i}>{tEngine(t, a)}</li>)}</ul>
         : <p className="sb-sr-note">{t("gm.sr.no_hw")}</p>)}
       {lines?.length > 0 && (
         <div className="tbl">
@@ -114,7 +115,7 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
       <header className="sb-sr-hero">
         <div className="rec">
           <span className="sb-mono eyebrow">
-            {!done || revealGames < nGames ? t("gm.sr.eyebrow_reg", { month: String(month || "").toUpperCase() }) : `${t("gm.sr.eyebrow_final")}${displaySeed ? t("gm.sr.seed", { n: displaySeed }) : ""}`}
+            {!done || revealGames < nGames ? t("gm.sr.eyebrow_reg", { month: month ? t(`gm.mo.${month}`) : "" }) : `${t("gm.sr.eyebrow_final")}${displaySeed ? t("gm.sr.seed", { n: displaySeed }) : ""}`}
             {dynasty.year > 1 ? t("gm.sr.year", { n: dynasty.year }) : ""}
           </span>
           <span className="big">{shownWins}<s>–</s>{shownLosses}</span>
@@ -146,7 +147,7 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
         </div>
       </header>
 
-      {done && leagueWarning && <p className="sb-sr-warn">{leagueWarning}</p>}
+      {done && leagueWarning && <p className="sb-sr-warn">{tEngine(t, leagueWarning)}</p>}
 
       <div className="sb-sr-cols">
         {leagueReady ? (
@@ -171,7 +172,7 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
             {ladder.length === 0 && <p className="sb-sr-note">{result.madePlayoffs ? t("gm.sr.po_after") : t("gm.sr.po_none")}</p>}
             {ladder.map((rd, i) => (
               <div key={i} className="rd">
-                <span className="lb">{rd.label}</span><span className="op">{t("gm.sr.vs_rated", { n: Math.round(rd.opp * 100) })}</span>
+                <span className="lb">{tEngine(t, rd.label)}</span><span className="op">{t("gm.sr.vs_rated", { n: Math.round(rd.opp * 100) })}</span>
                 <b className={rd.won ? "good" : "bad"}>{rd.won ? t("gm.sr.w") : t("gm.sr.l")} {rd.w}–{rd.l}</b>
               </div>
             ))}
@@ -191,7 +192,7 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
           {StatsPanel}
           <section className="sb-panel sb-sr-awards">
             <h2 className="sb-card-title">{t("gm.sr.league_awards")}</h2>
-            <ul className="awards">{awardsAll.map((a, i) => <li key={i}>{a.icon} {a.label} — {a.name} <em>({a.team})</em></li>)}</ul>
+            <ul className="awards">{awardsAll.map((a, i) => <li key={i}>{a.icon} {tEngine(t, a.label)} — {a.name} <em>({a.team})</em></li>)}</ul>
           </section>
         </div>
       )}
@@ -213,7 +214,7 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
       {done && result.tagNotes?.length > 0 && (
         <section className="sb-panel sb-sr-tags">
           <h2 className="sb-card-title">{t("gm.sr.tags")}</h2>
-          <ul className="awards">{result.tagNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>
+          <ul className="awards">{result.tagNotes.map((n, i) => <li key={i}>{tEngine(t, n)}</li>)}</ul>
         </section>
       )}
 

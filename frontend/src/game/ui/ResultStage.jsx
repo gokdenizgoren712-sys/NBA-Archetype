@@ -1,6 +1,7 @@
 import GameStage from "./GameStage";
 import { useLang } from "../../contexts/LanguageContext";
 import { rich } from "../../i18n/rich";
+import { tEngine } from "../engineText";
 import "./result.css";
 import "./result-basketball.css";
 import PillarBars from "./PillarBars";
@@ -72,7 +73,7 @@ export default function ResultStage({
           {picking ? (
             <div className="sb-rhpick">
               <p>{t("gm.res.rh_intro", { era: simEra ? t(`gm.era.${simEra.id}.label`) : "" })}</p>
-              {rhError && <p className="err">{rhError}</p>}
+              {rhError && <p className="err">{tEngine(t, rhError)}</p>}
               {rhStep === "season" && (
                 <div className="grid">
                   {rhSeasons.map((s) => <button key={s} type="button" disabled={rhLoading || leagueLoading} onClick={() => sim.pickRhSeason(s)}>{s}</button>)}
