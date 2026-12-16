@@ -5,7 +5,7 @@ import BoardPreview from "./BoardPreview";
 // Tek oyunculu başlangıç hub'ı (mockup 3a / mobil 12a): başlık, kural seti, START DRAFT,
 // 4 adımlı izleyici, kadro önizleme ve liderlik tablosu. Veri ve davranış sayfadan gelir.
 export default function SetupHub({
-  sport, eyebrow = "SPIN & BUILD · SINGLE PLAYER", title, subtitle, rules, ruleKey, onRule, startLabel, onStart, startDisabled,
+  sport, eyebrow, title, subtitle, rules, ruleKey, onRule, startLabel, onStart, startDisabled,
   steps, total, leaderboard,
 }) {
   const { t } = useLang();
@@ -13,7 +13,7 @@ export default function SetupHub({
     <GameStage sport={sport}>
       <header className="sb-hub-head">
         <div className="titles">
-          <p className="sb-mono sb-eyebrow">{eyebrow}</p>
+          <p className="sb-mono sb-eyebrow">{eyebrow ?? t("gm.hub.eyebrow")}</p>
           <h1 className="sb-h1 xl">{title}</h1>
           <p className="sub">{subtitle}</p>
         </div>

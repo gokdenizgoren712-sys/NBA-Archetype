@@ -12,17 +12,17 @@ test("koç: tek bileşen; CTA 'Hire <ad>' (futbol menajeri 2026-12'de kaldırıl
   const c = src("game", "CoachPicker.jsx");
   assert.match(c, /sport = "basketball"/);
   assert.doesNotMatch(c, /football|Attack|Defence/);
-  assert.match(c, /\["Offense", o\.off\], \["Defense", o\.def\]/);
-  assert.match(c, /`Hire \$\{full\}`/);
+  assert.match(c, /\[t\("gm\.cp\.offense"\), o\.off\], \[t\("gm\.cp\.defense"\), o\.def\]/);
+  assert.match(src("i18n", "games.en.js"), /"gm\.cp\.hire": "Hire \{name\}"/);
   assert.match(src("pages", "LineupGame.jsx"), /<CoachPicker sport="basketball"/);
 });
 
 test("basketbol sonuç: Lineup Fit + Five Pillars | rotasyon; sezon motoru ScoreReveal'da", () => {
   const r = src("game", "ui", "ResultStage.jsx");
-  assert.match(r, /LINEUP FIT/);
+  assert.match(src("i18n", "games.en.js"), /"gm\.res\.eyebrow": "LINEUP FIT"/);
   assert.match(r, /PillarBars/);
-  assert.match(r, /240 \/ 240 MIN/);
-  assert.match(r, /Simulate season/);
+  assert.match(src("i18n", "games.en.js"), /240 \/ 240 MIN/);
+  assert.match(src("i18n", "games.en.js"), /▶ Simulate season/);
   const g = src("pages", "LineupGame.jsx");
   assert.match(g, /const sim = useSeasonSim\(/);
   assert.match(g, /<ResultStage /);
