@@ -14,6 +14,13 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.22", date: "December 2026",
+    label: "Türkçe: Lineup game",
+    items: [
+      "The whole Lineup game, from the draft to the season sim and playoffs, is now available in Turkish",
+    ],
+  },
+  {
     version: "v2.7.21", date: "December 2026",
     label: "Language switch everywhere",
     items: [

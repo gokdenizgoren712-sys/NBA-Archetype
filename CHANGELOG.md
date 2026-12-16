@@ -9,6 +9,11 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.22 — 2026-12-16
+
+### Eklendi (frontend)
+- Türkçe arayüz Faz 5c/3: Lineup oyununun tek kişilik ve arkadaşla modu, draft ekranları, sonuç/sezon ekranları, sezon simülasyonu, draft analizi, playoff tablosu, şampiyon penceresi ve paylaşım kartı iki dilde. Motor metinleri (ödül, tur adı, uyarı) hesap koduna dokunmadan `game/engineText.js` ile çevrilir. Tüm oyun rotaları artık Türkçe.
+
 ## v2.7.21 — 2026-12-15
 
 ### Eklendi (frontend)
