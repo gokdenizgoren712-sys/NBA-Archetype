@@ -13,6 +13,7 @@ export const TRANSLATED_ROUTES = [
   /^\/basketball\/game\/(higher-lower|chemistry|daily-player|deal|cap-space)$/,   // Faz 5a: günlük oyunlar
   /^\/basketball\/game\/online$/,                           // Faz 5c-2: Online Opponent
   /^\/basketball\/game\/(same-screen|single|friend)$/,         // Faz 5c-2b/3: Same Screen, Lineup Builder, With a Friend
+  /^\/blog(\/[^/]+)?$/,                                     // Faz 6: blog arayüzü (yazı gövdesi İngilizce kalır)
   /^\/basketball\/game$/,                                   // Faz 5c-1: mod seçimi (kurallar penceresi dahil)
   /^\/basketball\/game\/predictions(\/(mine|community)(\/[^/]+)?|\/list\/[^/]+\/[^/]+|\/guess(\/[^/]+)?)?$/,   // Faz 5b: Tahminler + listeler + Guess
 ];

@@ -117,7 +117,7 @@ function Run({ mode, seed, setMode, setSeed }) {
 
   function again() { setSeed(newSeed()); setMode("endless"); }
   async function share() {
-    const text = done.mode === "endless" ? hlEndlessShareText(done.score) : hlShareText(done.score, done.results.length || total, done.results);
+    const text = done.mode === "endless" ? hlEndlessShareText(done.score, t("gm.hl.share_streak", { n: done.score })) : hlShareText(done.score, done.results.length || total, done.results, t("gm.hl.share_name"));
     const r = await shareText(text);
     setToast(r === "copied" ? t("gm.copied") : r === "shared" ? t("gm.shared") : t("gm.copy_fail"));
     setTimeout(() => setToast(""), 2500);
