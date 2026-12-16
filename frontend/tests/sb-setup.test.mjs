@@ -35,7 +35,7 @@ test("dönem kartları: 6 dönem, mockup renkleri ve ▲/▼ etiketleri", () => 
 });
 
 test("hub: mockup adımları, kural setleri ve kort önizlemesi", () => {
-  const g = src("pages", "LineupGame.jsx");
+  const g = src("pages", "LineupGame.jsx") + src("i18n", "games.en.js");
   for (const t of ["Pick era", "Spin & draft 9", "Hire coach", "Simulate 82",
     "Distance & style fit", "5 starters + 4 bench", "Offense & defense grades", "Playoffs & awards glory"])
     assert.ok(g.includes(t), t);
@@ -48,5 +48,5 @@ test("hub: mockup adımları, kural setleri ve kort önizlemesi", () => {
 
 test("liderlik: LeaderboardCard, skor 100 üzerinden Lineup Fit", () => {
   assert.match(src("game", "LeaderboardPanel.jsx"), /<LeaderboardCard/);
-  assert.match(src("game", "LeaderboardPanel.jsx"), /LINEUP FIT SCORE OUT OF 100/);
+  assert.match(src("i18n", "games.en.js"), /LINEUP FIT SCORE OUT OF 100/);
 });

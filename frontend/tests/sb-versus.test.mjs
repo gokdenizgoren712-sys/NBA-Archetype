@@ -77,7 +77,7 @@ test("Faz 7: kural penceresi erişilebilir (odak, Tab döngüsü, Esc), basketbo
 
 test("Faz 7: hata durumu boş durumdan ayrı (liderlik), hareket azaltma sonsuz animasyonları durduruyor", () => {
   assert.match(src("game", "ui", "LeaderboardCard.jsx"), /role="alert"/);
-  assert.match(src("game", "LeaderboardPanel.jsx"), /Could not load the leaderboard/);
+  assert.match(src("i18n", "games.en.js"), /Could not load the leaderboard/);
   assert.match(src("game", "ui", "versus.css"), /prefers-reduced-motion: reduce[\s\S]*animation: none/);
   assert.match(src("game", "ui", "sport-theme.css"), /--sb-faint: +#80808a/);
 });

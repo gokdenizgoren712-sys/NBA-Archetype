@@ -1,5 +1,7 @@
 import { useState } from "react";
 import GameStage from "./GameStage";
+import { useLang } from "../../contexts/LanguageContext";
+import { rich } from "../../i18n/rich";
 import PlayoffBracket from "../PlayoffBracketView";
 import { computeLeagueAwards } from "../seasonSim";
 import { buildConferenceStandings, computeUserPlayoffStatLines } from "../playoffBracket";
@@ -10,6 +12,7 @@ import "./season.css";
 // altında puan durumu | playoff ağacı. Quick Sim'de lig kurulmaz: sol panel playoff merdiveni,
 // sağ panel sezon ödülleri ve kadro istatistikleri olur. Mantık useSeasonSim'den gelir.
 export default function SeasonResult({ sim, players, bench, noSave, onReset, extra = null }) {
+  const { t } = useLang();
   const {
     result, revealGames, revealRounds, stage, dynasty, league, leagueWarning, leagueLoading, bracket, rhTitleWon,
     rhActive, rhSchedule, shownWins, shownLosses, shownRealWins, shownRealLosses, month,
@@ -37,15 +40,15 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
     const delta = result.wins - realWins;
     verdict = {
       tone: delta > 0 ? "good" : delta < 0 ? "bad" : "even",
-      word: delta > 0 ? "You improved history" : delta < 0 ? "History took a hit" : "Exactly as it happened",
-      real: `the real ${result.realTeam} went ${realWins}–${realLosses}`,
+      word: delta > 0 ? t("gm.sr.v.up") : delta < 0 ? t("gm.sr.v.down") : t("gm.sr.v.even"),
+      real: t("gm.sr.v.real", { team: result.realTeam, w: realWins, l: realLosses }),
     };
   }
 
-  const banner = rhActive ? "Regular season complete"
-    : dynasty.titles >= 3 ? "Threepeat — dynasty complete"
-    : result.champion && dynasty.titles === 2 ? "Back-to-back champions"
-    : result.champion ? "Champions" : result.resultLabel;
+  const banner = rhActive ? t("gm.sr.banner.rh")
+    : dynasty.titles >= 3 ? t("gm.sr.banner.three")
+    : result.champion && dynasty.titles === 2 ? t("gm.sr.banner.b2b")
+    : result.champion ? t("gm.sr.banner.champ") : result.resultLabel;
   const canDefend = done && (rhActive ? rhTitleWon : result.champion) && dynasty.titles < 3;
 
   // Playoff merdiveni yalnız Quick Sim'de (RH'de playofflar gerçek bracket'ten oynanır).
@@ -73,10 +76,10 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
   const StatsPanel = (
     <section className="sb-panel sb-sr-stats">
       <div className="head">
-        <h2 className="sb-card-title">{leagueReady ? "Roster stats" : "Season awards"}</h2>
+        <h2 className="sb-card-title">{leagueReady ? t("gm.sr.roster_stats") : t("gm.sr.season_awards")}</h2>
         {playoffStatLines.length > 0 && (
           <div className="sb-modetabs" role="tablist">
-            {[["regular", "Regular season"], ["playoffs", "Playoffs"]].map(([k, l]) => (
+            {[["regular", t("gm.sr.regular")], ["playoffs", t("gm.sr.playoffs")]].map(([k, l]) => (
               <button key={k} type="button" role="tab" aria-selected={statView === k} onClick={() => setStatView(k)}>{l}</button>
             ))}
           </div>
@@ -84,10 +87,10 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
       </div>
       {!leagueReady && (result.awards?.length > 0
         ? <ul className="awards">{result.awards.map((a, i) => <li key={i}>{a}</li>)}</ul>
-        : <p className="sb-sr-note">No individual hardware this season.</p>)}
+        : <p className="sb-sr-note">{t("gm.sr.no_hw")}</p>)}
       {lines?.length > 0 && (
         <div className="tbl">
-          <div className="row head"><span>Player</span><span>PTS</span><span>REB</span><span>AST</span><span>STL</span><span>BLK</span><span>{showingPlayoffs ? "GP" : "3P%"}</span></div>
+          <div className="row head"><span>{t("gm.sr.th.player")}</span><span>{t("gm.sr.th.pts")}</span><span>{t("gm.sr.th.reb")}</span><span>{t("gm.sr.th.ast")}</span><span>{t("gm.sr.th.stl")}</span><span>{t("gm.sr.th.blk")}</span><span>{showingPlayoffs ? t("gm.sr.th.gp") : t("gm.sr.th.fg3")}</span></div>
           {lines.map((l, i) => {
             const reg = showingPlayoffs ? regByName[l.name] : null;
             const d = reg != null ? +(l.pts - reg.pts).toFixed(1) : null;
@@ -100,7 +103,7 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
               </div>
             );
           })}
-          <div className="row tot"><span>TEAM</span><span>{tot("pts")}</span><span>{tot("reb")}</span><span>{tot("ast")}</span><span>{tot("stl")}</span><span>{tot("blk")}</span><span>{showingPlayoffs ? "" : fg3avg != null ? `${fg3avg}%` : "—"}</span></div>
+          <div className="row tot"><span>{t("gm.sr.team")}</span><span>{tot("pts")}</span><span>{tot("reb")}</span><span>{tot("ast")}</span><span>{tot("stl")}</span><span>{tot("blk")}</span><span>{showingPlayoffs ? "" : fg3avg != null ? `${fg3avg}%` : "—"}</span></div>
         </div>
       )}
     </section>
@@ -111,8 +114,8 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
       <header className="sb-sr-hero">
         <div className="rec">
           <span className="sb-mono eyebrow">
-            {!done || revealGames < nGames ? `REGULAR SEASON · ${String(month || "").toUpperCase()}` : `FINAL RECORD${displaySeed ? ` · #${displaySeed} SEED` : ""}`}
-            {dynasty.year > 1 ? ` · YEAR ${dynasty.year}` : ""}
+            {!done || revealGames < nGames ? t("gm.sr.eyebrow_reg", { month: String(month || "").toUpperCase() }) : `${t("gm.sr.eyebrow_final")}${displaySeed ? t("gm.sr.seed", { n: displaySeed }) : ""}`}
+            {dynasty.year > 1 ? t("gm.sr.year", { n: dynasty.year }) : ""}
           </span>
           <span className="big">{shownWins}<s>–</s>{shownLosses}</span>
         </div>
@@ -120,24 +123,24 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
           <div className="bar"><i style={{ width: `${(revealGames / nGames) * 100}%` }} /></div>
           {revealGames >= nGames ? (
             <p>
-              Best streak <b className="good">W{result.bestStreak}</b> · Worst skid <b className="bad">L{result.worstSkid}</b>
-              {verdict && <> · Verdict: <b className={verdict.tone === "good" ? "good" : verdict.tone === "bad" ? "bad" : ""}>{verdict.word}</b>, {verdict.real}</>}
+              {rich(t("gm.sr.streak"), { w: <b className="good">{t("gm.sr.win", { n: result.bestStreak })}</b>, l: <b className="bad">{t("gm.sr.loss", { n: result.worstSkid })}</b> })}
+              {verdict && <>{rich(t("gm.sr.verdict", { real: verdict.real }), { word: <b className={verdict.tone === "good" ? "good" : verdict.tone === "bad" ? "bad" : ""}>{verdict.word}</b> })}</>}
             </p>
           ) : result.gameSchedule?.length > 0 && revealGames > 0 ? (
-            <p>Real {result.realTeam} at this point: <b>{shownRealWins}–{shownRealLosses}</b> · You: <b className="me">{shownWins}–{shownLosses}</b></p>
-          ) : <p>Simulating the regular season…</p>}
-          {done && !rhActive && <p className="banner">{banner}{result.seasonScore != null ? ` · Score ${result.seasonScore}` : ""}</p>}
+            <p>{rich(t("gm.sr.real_now", { team: result.realTeam }), { real: <b>{shownRealWins}–{shownRealLosses}</b>, me: <b className="me">{shownWins}–{shownLosses}</b> })}</p>
+          ) : <p>{t("gm.sr.simming")}</p>}
+          {done && !rhActive && <p className="banner">{banner}{result.seasonScore != null ? t("gm.sr.score", { n: result.seasonScore }) : ""}</p>}
           {revealGames >= nGames && !result.madePlayoffs && (
-            <p className="bad">Missed the playoffs — needed {halfway} wins, finished with {result.wins}.</p>
+            <p className="bad">{t("gm.sr.missed", { need: halfway, w: result.wins })}</p>
           )}
         </div>
         <div className="cta">
           {done && leagueReady && !bracket && (
-            <button type="button" className="sb-btn solid cta md" disabled={leagueLoading} onClick={startBracket}>Play the playoffs →</button>
+            <button type="button" className="sb-btn solid cta md" disabled={leagueLoading} onClick={startBracket}>{t("gm.sr.play_po")}</button>
           )}
           {canDefend && (
             <button type="button" className="sb-btn solid cta md" disabled={leagueLoading} onClick={defend}>
-              {leagueLoading ? "Advancing the league…" : `Defend the title — season ${dynasty.year + 1}`}
+              {leagueLoading ? t("gm.sr.advancing") : t("gm.sr.defend", { n: dynasty.year + 1 })}
             </button>
           )}
         </div>
@@ -149,27 +152,27 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
         {leagueReady ? (
           <section className="sb-panel sb-standings">
             <div className="head">
-              <h2 className="sb-card-title">{activeConf === "West" ? "Western" : "Eastern"} Conference</h2>
+              <h2 className="sb-card-title">{activeConf === "West" ? t("gm.sr.conf_west") : t("gm.sr.conf_east")}</h2>
               <div className="sb-modetabs" role="tablist">
-                {[["West", "West"], ["East", "East"]].map(([k, l]) => (
+                {[["West", t("gm.sr.west")], ["East", t("gm.sr.east")]].map(([k, l]) => (
                   <button key={k} type="button" role="tab" aria-selected={activeConf === k} onClick={() => setConfTab(k)}>{l}</button>
                 ))}
               </div>
             </div>
-            {standings[activeConf].map((t) => (
-              <div key={t.abbr} className={`r${t.isUser ? " me" : ""}`}>
-                <span className="seed">{t.seed}</span><span className="ab">{t.abbr}</span><span className="rc">{t.wins}-{t.losses}</span>
+            {standings[activeConf].map((tm) => (
+              <div key={tm.abbr} className={`r${tm.isUser ? " me" : ""}`}>
+                <span className="seed">{tm.seed}</span><span className="ab">{tm.abbr}</span><span className="rc">{tm.wins}-{tm.losses}</span>
               </div>
             ))}
           </section>
         ) : (
           <section className="sb-panel sb-ladder">
-            <h2 className="sb-card-title">Playoffs</h2>
-            {ladder.length === 0 && <p className="sb-sr-note">{result.madePlayoffs ? "The playoffs start after the regular season." : "No playoffs this year."}</p>}
+            <h2 className="sb-card-title">{t("gm.sr.po_title")}</h2>
+            {ladder.length === 0 && <p className="sb-sr-note">{result.madePlayoffs ? t("gm.sr.po_after") : t("gm.sr.po_none")}</p>}
             {ladder.map((rd, i) => (
               <div key={i} className="rd">
-                <span className="lb">{rd.label}</span><span className="op">vs {Math.round(rd.opp * 100)}-rated</span>
-                <b className={rd.won ? "good" : "bad"}>{rd.won ? "W" : "L"} {rd.w}–{rd.l}</b>
+                <span className="lb">{rd.label}</span><span className="op">{t("gm.sr.vs_rated", { n: Math.round(rd.opp * 100) })}</span>
+                <b className={rd.won ? "good" : "bad"}>{rd.won ? t("gm.sr.w") : t("gm.sr.l")} {rd.w}–{rd.l}</b>
               </div>
             ))}
           </section>
@@ -178,7 +181,7 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
         {leagueReady ? (
           <section className="sb-panel sb-bracketbox">
             {bracket ? <PlayoffBracket bracket={bracket} onUpdate={updateBracket} />
-              : <p className="sb-sr-note">The bracket opens when you play the playoffs. All 30 teams are simulated the same way your roster was — every real player scored through the same engine.</p>}
+              : <p className="sb-sr-note">{t("gm.sr.bracket_note")}</p>}
           </section>
         ) : StatsPanel}
       </div>
@@ -187,7 +190,7 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
         <div className="sb-sr-cols">
           {StatsPanel}
           <section className="sb-panel sb-sr-awards">
-            <h2 className="sb-card-title">League awards</h2>
+            <h2 className="sb-card-title">{t("gm.sr.league_awards")}</h2>
             <ul className="awards">{awardsAll.map((a, i) => <li key={i}>{a.icon} {a.label} — {a.name} <em>({a.team})</em></li>)}</ul>
           </section>
         </div>
@@ -195,12 +198,12 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
 
       {done && result.gameSchedule?.length > 0 && (
         <section className="sb-panel sb-sr-log">
-          <h2 className="sb-card-title">Game log · {result.realTeam} · {result.realSeason}</h2>
+          <h2 className="sb-card-title">{t("gm.sr.log", { team: result.realTeam, season: result.realSeason })}</h2>
           <div className="list">
             {result.gameSchedule.map((g, i) => (
               <div key={i} className="g">
-                <span className="n">{g.gameNum}</span><span className="vs">{g.isHome ? "vs" : "@"}</span><span className="op">{g.opponent}</span>
-                <span className="sc">{g.realTeamPts}-{g.realOppPts}</span><b className={g.won ? "good" : "bad"}>{g.won ? "W" : "L"}</b>
+                <span className="n">{g.gameNum}</span><span className="vs">{g.isHome ? t("gm.sr.vs") : "@"}</span><span className="op">{g.opponent}</span>
+                <span className="sc">{g.realTeamPts}-{g.realOppPts}</span><b className={g.won ? "good" : "bad"}>{g.won ? t("gm.sr.w") : t("gm.sr.l")}</b>
               </div>
             ))}
           </div>
@@ -209,7 +212,7 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
 
       {done && result.tagNotes?.length > 0 && (
         <section className="sb-panel sb-sr-tags">
-          <h2 className="sb-card-title">Active tag effects</h2>
+          <h2 className="sb-card-title">{t("gm.sr.tags")}</h2>
           <ul className="awards">{result.tagNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>
         </section>
       )}
@@ -218,9 +221,9 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
 
       {done && (
         <div className="sb-res-actions">
-          <div className="save"><span className="note">{noSave ? "Run it back starts a fresh dynasty — just for fun, nothing is saved." : "Run it back starts a fresh dynasty — only your first counts for the board."}</span></div>
-          <button type="button" className="sb-btn" disabled={leagueLoading} onClick={run}>Run it back</button>
-          {onReset && <button type="button" className="sb-btn solid" onClick={onReset}>Play again</button>}
+          <div className="save"><span className="note">{noSave ? t("gm.sr.run_note_nosave") : t("gm.sr.run_note")}</span></div>
+          <button type="button" className="sb-btn" disabled={leagueLoading} onClick={run}>{t("gm.sr.run")}</button>
+          {onReset && <button type="button" className="sb-btn solid" onClick={onReset}>{t("gm.sr.play_again")}</button>}
         </div>
       )}
     </GameStage>
