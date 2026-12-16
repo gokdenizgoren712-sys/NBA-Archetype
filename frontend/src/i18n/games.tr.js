@@ -94,7 +94,7 @@ export const gamesTr = {
   "gm.era.proto.up": "Açılan uzunlar",
   "gm.era.proto.dn": "Pek kimse",
   "gm.era.small_ball.label": "Small Ball Dönemi",
-  "gm.era.small_ball.blurb": "Açılma kral. Spacer'lar zirvede. Geleneksel uzunlar ve Force'lar zorlanır.",
+  "gm.era.small_ball.blurb": "Önce saha genişliği. Spacer'lar zirvede. Geleneksel uzunlar ve Force'lar zorlanır.",
   "gm.era.small_ball.up": "Spacer'lar",
   "gm.era.small_ball.dn": "Geleneksel uzunlar, Force'lar",
   "gm.era.parity.label": "Denge Dönemi",
