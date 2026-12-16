@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.22 — 2026-12-16 (main'e çıktı)
+
 ## v2.7.21 — 2026-12-15 (main'e çıktı)
 
 ## v2.7.20 — 2026-12-15 (main'e çıktı)
@@ -18,6 +20,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## v2.7.19 — 2026-12-14 (main'e çıktı)
 
 ### Eklendi
+- **Türkçe arayüz — Faz 5c/3b (Lineup Builder tamamlandı + With a Friend)**: `SeasonSimPanel`, `DraftAnalysis`, `PlayoffBracketView`, `ChampionModal` iki dilde (`gm.ssp.`/`gm.da.`/`gm.br.`/`gm.ch2.`); sezon/playoff motorunun ürettiği görünür metinler (ödüller, etiket notları, tur adları, uyarılar, aylar) hesap koduna dokunmadan render anında `game/engineText.js` ile sözlüğe eşleniyor. `/basketball/game/single` ve `/basketball/game/friend` kapsama alındı — oyunların tamamı Türkçe.
+- **Türkçe arayüz — Faz 5c/3a (Lineup Builder tek oyuncu: sonuç + draft bileşenleri)**: `LineupGame` (hub, sonuç, paylaşım kartı canvas'ı dahil, tweet metni), `BasketballDraft`/`DraftScreen`/`PoolPanel`/`BoardPanel`, `PillarBars`, `ResultStage`, `SeasonResult`, `CoachPicker`, `LeaderboardPanel/Card` iki dilde (`gm.sg.`/`gm.bd.`/`gm.res.`/`gm.sr.`…). Sezon motoru metinleri, `SeasonSimPanel`, `DraftAnalysis` ve bracket 5c/3b'de; `/basketball/game/single` rotası o zamana kadar İngilizce.
 - **Dil düğmesi görünür**: Üst çubukta mobilde her sayfada tek kompakt düğme (🌐 + öteki dilin kodu, tek dokunuşla geçiş); masaüstünde EN · TR segmentine küre simgesi, daha yüksek kontrast ve seçili dil vurgusu eklendi. İlk ziyarette dil seçimi değişmez.
 - **Türkçe arayüz — Faz 5c/2b (Same Screen + Versus bileşenleri)**: Same Screen sayfası ve ortak iki oyunculu bileşenler (`VersusUi`, `VersusBasketball`, `SetupHub`, `EraStep`, `BoardPreview`, çark örtüsü, `PlayerDetailModal`, oyuncu etiketleri) iki dilde (`gm.vs.`/`gm.era.`/`gm.tag.`/`gm.ss.`/`gm.bp.`); `/basketball/game/same-screen` kapsama alındı. With a Friend sayfası da çevrildi (`gm.wf.`) ama bonus paneli (`SeasonSimPanel`) 5c/3'te çevrilene kadar rotası İngilizce kalır.
 - **Türkçe arayüz — Faz 5c/2a (Online Opponent + oda bileşenleri)**: Online Opponent (The Board, Live, eşleşme) ve ortak oda bileşenleri (`RoomUi`: oda kur/katıl, kod paylaşımı, giriş kapısı, koltuklar) iki dilde (`gm.on.`/`gm.room.`). With a Friend ve Same Screen ekranları sıradaki parçada; rotaları kapsama alınana kadar İngilizce.

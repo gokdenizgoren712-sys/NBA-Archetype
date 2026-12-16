@@ -3,6 +3,7 @@ import { useLang } from "../../contexts/LanguageContext";
 import { ERAS, ERA_PILLAR_WEIGHTS } from "../eras";
 import { useDrawFlow } from "./useDrawFlow";
 import { ReelOverlay } from "./DraftScreen";
+import { tEngine } from "../engineText";
 import {
   POSITIONS, BENCH_SLOTS, ALL_SLOTS, getPrimaryPos, getEligiblePos, posPenaltyFor, posGroupOf,
 } from "../positions";
@@ -110,7 +111,7 @@ export function BasketballVersusDraft({
 
   let mid;
   if (spinning) {
-    mid = reels ? <div className="sb-vs-spinwait" role="status" aria-label={t("gm.vs.spinning")}><span>{statusMsg || t("gm.vs.spinning_dots")}</span></div> : <SpinningCenter text={t("gm.vs.spinning")} sub={statusMsg || (wheelMode === "pick" ? t("gm.vs.spin_pick", { name: names[activeSeat] }) : t("gm.vs.spin_round", { n: round }))} />;
+    mid = reels ? <div className="sb-vs-spinwait" role="status" aria-label={t("gm.vs.spinning")}><span>{tEngine(t, statusMsg) || t("gm.vs.spinning_dots")}</span></div> : <SpinningCenter text={t("gm.vs.spinning")} sub={tEngine(t, statusMsg) || (wheelMode === "pick" ? t("gm.vs.spin_pick", { name: names[activeSeat] }) : t("gm.vs.spin_round", { n: round }))} />;
   } else if (!poolVisible) {
     mid = (
       <>
