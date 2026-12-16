@@ -14,6 +14,13 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.23", date: "December 2026",
+    label: "Primary Arch in Turkish",
+    items: [
+      "The whole site, from player pages and Fantasy to every game, now speaks Turkish; switch with the EN · TR button in the top bar",
+    ],
+  },
+  {
     version: "v2.7.22", date: "December 2026",
     label: "Türkçe: Lineup game",
     items: [

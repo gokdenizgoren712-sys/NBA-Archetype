@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import DOMPurify from "dompurify";
 import { SEO } from "../hooks/useSEO";
+import { useLang } from "../contexts/LanguageContext";
 import { EmptyState } from "../components/states/States";
 import { articleTheme, fmtDate } from "./Blog";
 import "./blog.css";
@@ -11,6 +12,7 @@ import "./blog.css";
 // Ortalı 720px makale: kırıntı, 48px başlık, yazar satırı, görsel, 17px/1.75
 // gövde. Yorumlar altta, aynı dilde (kutusuz satırlar).
 export default function BlogPost() {
+  const { t, locale } = useLang();
   const { slug } = useParams();
   const { token, user, isLoggedIn } = useAuth();
   const [article, setArticle] = useState(null);
@@ -48,7 +50,7 @@ export default function BlogPost() {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ content: comment }),
       });
-      if (!res.ok) throw new Error("Your comment wasn't posted. Try again.");
+      if (!res.ok) throw new Error("__nopost");
       const data = await res.json();
       setComments(c => [...c, { id: data.id, content: comment, username: user.username, user_id: user.id, created_at: new Date().toISOString() }]);
       setComment("");
@@ -69,8 +71,8 @@ export default function BlogPost() {
 
   if (loading) return <div className="bl-page"><div className="bp-article"><div className="pa-skel" style={{ height: 48, width: "80%" }} /><div className="pa-skel" style={{ height: 260, borderRadius: 20 }} /></div></div>;
   if (!article) return (
-    <EmptyState title="That post isn't here" body="It may have been unpublished or the link is wrong."
-      actions={[{ label: "Back to the blog", primary: true, onClick: () => { window.location.href = "/blog"; } }]} />
+    <EmptyState title={t("gm.bl.missing_t")} body={t("gm.bl.missing_x")}
+      actions={[{ label: t("gm.bl.back"), primary: true, onClick: () => { window.location.href = "/blog"; } }]} />
   );
 
   const th = articleTheme(article.title);
@@ -81,14 +83,14 @@ export default function BlogPost() {
       <div className="bl-page" style={{ "--c": th.c }}>
         <article className="bp-article">
           <div className="bp-crumb">
-            <span><Link to="/blog">Blog</Link>{th.tag && <> <i>/</i> <em>{th.tag}</em></>}</span>
-            <button onClick={share}>{copied ? "Link copied" : "Share"}</button>
+            <span><Link to="/blog">{t("gm.bl.h1")}</Link>{th.tag && <> <i>/</i> <em>{th.tag}</em></>}</span>
+            <button onClick={share}>{copied ? t("gm.bl.link_copied") : t("gm.bl.share")}</button>
           </div>
           <h1>{article.title}</h1>
           <div className="bp-by">
             <span className="av">{(article.author || "?")[0].toUpperCase()}</span>
-            <span>{[article.author, fmtDate(article.created_at), minutes ? `${minutes} min read` : null].filter(Boolean).join(" · ")}</span>
-            {user?.role === "admin" && <Link to={`/admin/articles/${article.id}/edit`}>Edit</Link>}
+            <span>{[article.author, fmtDate(article.created_at, locale), minutes ? t("gm.bl.read_min", { n: minutes }) : null].filter(Boolean).join(" · ")}</span>
+            {user?.role === "admin" && <Link to={`/admin/articles/${article.id}/edit`}>{t("gm.bl.edit")}</Link>}
           </div>
           {(article.cover_image_url || th.art) && (
             <div className="bp-hero">
@@ -98,22 +100,22 @@ export default function BlogPost() {
           <div className="prose-nba bp-prose" dangerouslySetInnerHTML={{ __html: html }} />
 
           <section className="bp-comments">
-            <h2>Comments{comments.length > 0 && <em>{comments.length}</em>}</h2>
+            <h2>{t("gm.bl.comments")}{comments.length > 0 && <em>{comments.length}</em>}</h2>
             {isLoggedIn ? (
               <div className="bp-write">
-                <textarea value={comment} onChange={e => setComment(e.target.value)} rows={3} placeholder="Add to the conversation" aria-label="Write a comment" />
-                {error && <p className="bp-err">{error}</p>}
-                <button onClick={submitComment} disabled={posting || !comment.trim()} className="pa-btn-primary">{posting ? "Posting…" : "Post comment"}</button>
+                <textarea value={comment} onChange={e => setComment(e.target.value)} rows={3} placeholder={t("gm.bl.add_ph")} aria-label={t("gm.bl.write_aria")} />
+                {error && <p className="bp-err">{error === "__nopost" ? t("gm.bl.not_posted") : error}</p>}
+                <button onClick={submitComment} disabled={posting || !comment.trim()} className="pa-btn-primary">{posting ? t("gm.bl.posting") : t("gm.bl.post")}</button>
               </div>
             ) : (
-              <p className="bp-signin"><Link to={`/login?next=/blog/${slug}`}>Sign in</Link> to comment.</p>
+              <p className="bp-signin"><Link to={`/login?next=/blog/${slug}`}>{t("gm.bl.signin_pre")}</Link>{t("gm.bl.signin_post")}</p>
             )}
-            {comments.length === 0 ? <p className="bp-none">No comments yet — be the first.</p> : comments.map(c => (
+            {comments.length === 0 ? <p className="bp-none">{t("gm.bl.no_comments")}</p> : comments.map(c => (
               <div key={c.id} className="bp-c">
                 <div className="h">
                   <b>{c.username}</b>
                   <span>{fmtDate(c.created_at)}</span>
-                  {(user?.id === c.user_id || user?.role === "admin") && <button onClick={() => deleteComment(c.id)}>Delete</button>}
+                  {(user?.id === c.user_id || user?.role === "admin") && <button onClick={() => deleteComment(c.id)}>{t("gm.bl.delete")}</button>}
                 </div>
                 <p>{c.content}</p>
               </div>
