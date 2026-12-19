@@ -261,3 +261,21 @@ export function cupSummary(view) {
   const live = c.bracket.filter((m) => m.live).map((m) => m.id);
   return { done, total: c.bracket.length, live, champion: c.champion_pid || null, seedYou: c.seed_you, players: c.players, spectator: view.role === "spectator" };
 }
+
+/** Merdiven basamak durumu: "done" (geçildi) | "current" (sıradaki) | "locked". unlocked = açılan en yüksek basamak indeksi, completed = hepsi bitti. */
+export function rungState(rung, unlocked, completed = false) {
+  if (completed || rung < unlocked) return "done";
+  return rung === unlocked ? "current" : "locked";
+}
+
+/** Misafir merdiven ilerlemesi (localStorage metni) → {seed, unlocked}; bozuk/eksikse null. */
+export function parseGuestLadder(raw) {
+  try {
+    const v = JSON.parse(raw);
+    if (v && /^[a-z0-9]{6,24}$/.test(v.seed) && Number.isInteger(v.unlocked) && v.unlocked >= 0 && v.unlocked <= 10) return { seed: v.seed, unlocked: v.unlocked };
+  } catch { /* bozuk */ }
+  return null;
+}
+
+/** Günlük sonuç satırı için biçim ("+12" / "−5" / "±0"). */
+export const marginLabel = (d) => (d > 0 ? `+${d}` : d < 0 ? `\u2212${Math.abs(d)}` : "\u00b10");
