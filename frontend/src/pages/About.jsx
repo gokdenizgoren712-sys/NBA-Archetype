@@ -14,6 +14,13 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.9.0", date: "December 2026",
+    label: "Card Duel in Turkish",
+    items: [
+      "Card Duel is now fully available in Turkish: every tab, card label and match log line",
+    ],
+  },
+  {
     version: "v2.8.0", date: "December 2026",
     label: "Card Duel",
     items: [

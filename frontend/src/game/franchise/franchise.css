@@ -84,3 +84,44 @@
   .fr-map.compact li.current small { font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .fr-face, .fr-progress i, .fr-flip-in, .fr-in { transition: none; animation: none; } }
+
+/* ── R2: jokerler, pazar, takas, karar anı ── */
+.fr-jokers, .fr-market, .fr-trade, .fr-decision { display: grid; gap: 8px; margin: 12px 0; min-width: 0; }
+.fr-joker-row { display: flex; gap: 8px; flex-wrap: wrap; } .fr-joker-row.slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.fr-joker { display: grid; gap: 4px; align-content: start; text-align: left; flex: 1 1 160px; min-width: 0; background: var(--bg-elevated); color: inherit; border: 2px solid var(--frame); border-radius: var(--radius-frame); padding: 10px 12px; font: inherit; cursor: default; }
+button.fr-joker { cursor: pointer; min-height: 44px; } .fr-joker.sel { outline: 2px solid var(--accent, #FFB11B); }
+.fr-joker.r-basic { border-color: #6b7280; } .fr-joker.r-advanced { border-color: #60a5fa; } .fr-joker.r-legendary { border-color: #f5c542; box-shadow: 0 0 0 1px #f5c54255 inset; }
+.fr-joker.off { opacity: .6; } .fr-joker.on .fr-joker-rar b { color: #4ade80; }
+.fr-joker-rar { display: flex; justify-content: space-between; gap: 6px; font: 700 10px/1 var(--font-mono, monospace); text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+.fr-joker-eff { color: var(--accent, #FFB11B); font-weight: 700; } .fr-joker-text { color: var(--text-secondary); font-size: 11px; } .fr-joker.compact { padding: 8px 8px; } .fr-joker.compact strong { font-size: 12px; }
+.fr-slot { display: grid; gap: 4px; min-width: 0; } .fr-slot.empty { display: grid; place-items: center; min-height: 72px; border: 2px dashed var(--frame); border-radius: var(--radius-frame); color: var(--text-muted); font-size: 11px; text-align: center; }
+.fr-joker-who { color: var(--text-secondary); font-size: 10px; } .fr-joker-x { min-height: 44px; }
+.fr-market-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; } .fr-market-item { display: grid; gap: 6px; justify-items: center; flex: none; }
+.fr-tap { min-height: 44px; min-width: 44px; } .fr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fr-chip-btn { background: var(--fill-1); color: inherit; border: 1px solid var(--frame); border-radius: var(--radius); padding: 8px 10px; font-size: 12px; cursor: pointer; } .fr-chip-btn[aria-pressed="true"] { border-color: #f87171; color: #fecaca; }
+.fr-offer-pair { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; } .fr-offer-pair > .ax-actions { flex-basis: 100%; justify-content: center; } .fr-swap { font-size: 24px; color: var(--text-muted); }
+.fr-trade-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; } .fr-trade-form label { display: grid; gap: 4px; font-size: 11px; color: var(--text-secondary); flex: 1 1 200px; min-width: 0; } .fr-trade-form select { min-height: 44px; border-radius: var(--radius); }
+.fr-decision { background: var(--bg-elevated); border: 2px solid var(--accent, #FFB11B); border-radius: var(--radius-frame); padding: 14px; } .fr-dc-cards { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.fr-dc-buttons { display: flex; gap: 8px; flex-wrap: wrap; } .fr-dc-buttons .ax-btn { flex: 1 1 140px; }
+.fr-hub details { margin: 10px 0; } .fr-hub summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
+@media (max-width: 640px) { .fr-joker-row.slots { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fr-joker { flex-basis: 100%; } .fr-offer-pair { flex-direction: column; } .fr-market-row { padding-bottom: 10px; } }
+
+/* ── R3: 10 sezon haritası, mod seçimi, Front Office, ödüller ── */
+.fr-map { grid-template-columns: repeat(5, minmax(0, 1fr)); } .fr-map li { padding: 8px 10px; }
+.fr-modes { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.fr-mode { display: grid; gap: 4px; align-content: start; background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: var(--radius-frame); padding: 12px; min-width: 0; } .fr-mode small { color: var(--text-secondary); font-size: 12px; } .fr-mode.locked { opacity: .8; } .fr-lock a { color: var(--accent, #FFB11B); }
+.fr-fo { display: grid; gap: 8px; margin: 14px 0; } .fr-unlocks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .fr-unlocks li { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .fr-owned { color: #4ade80; font-size: 12px; }
+.fr-field { display: grid; gap: 4px; font-size: 12px; color: var(--text-secondary); } .fr-field select { min-height: 44px; border-radius: var(--radius); } .fr-check { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.fr-awards { display: grid; gap: 8px; margin: 12px 0; } .fr-aw-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; } .fr-aw-all { min-width: 0; flex: 1 1 260px; }
+@media (max-width: 640px) { .fr-modes { grid-template-columns: 1fr; } .fr-map { grid-template-columns: repeat(5, minmax(0, 1fr)); } .fr-aw-row { flex-direction: column; } }
+
+/* ── R4: yarış ── */
+.fr-race { display: grid; gap: 10px; margin: 12px 0; } .fr-race-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.fr-race-col { display: grid; gap: 4px; align-content: start; background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: var(--radius-frame); padding: 10px 12px; min-width: 0; } .fr-race-col small { color: var(--text-secondary); }
+.fr-race-seasons { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; font-size: 11px; font-variant-numeric: tabular-nums; } .fr-race-seasons li.champ { color: #f5c542; font-weight: 700; }
+@media (max-width: 640px) { .fr-race-grid { grid-template-columns: 1fr 1fr; } }
+
+/* ── R4: lig ── */
+.fr-lg-bar { display: grid; gap: 6px; margin: 8px 0 12px; } .fr-lg-players { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.fr-lg-players li { display: grid; background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: var(--radius); padding: 6px 10px; min-width: 0; } .fr-lg-players li.me { border-color: var(--accent, #FFB11B); } .fr-lg-players li.ai { opacity: .7; }
+.fr-lg-players small { color: var(--text-secondary); font-size: 11px; } .fr-league { display: grid; gap: 8px; min-width: 0; } .fr-lg-rank li { grid-template-columns: 40px 1fr auto; }

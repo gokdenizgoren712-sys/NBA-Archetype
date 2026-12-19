@@ -380,7 +380,7 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
 
         <div className="pcard-top">
           <span className={`pcard-rank${rank != null && rank <= 3 ? " top" : ""}`}>{rank != null ? `#${rank}` : ""}</span>
-          {game ? <span className={`pcard-gamerar r-${game.rarity}`}>{game.rarity}</span>
+          {game ? <span className={`pcard-gamerar r-${game.rarity}`}>{{ legend: t("duel_rar_legend"), star: t("duel_rar_star"), starter: t("duel_rar_starter"), rotation: t("duel_rar_rotation"), bench: t("duel_rar_bench") }[game.rarity] || game.rarity}</span>
             : hasOverall ? <span className="pcard-rating">{overall}</span>
             : H("rating") ? <span className="pcard-gp">?</span>
             : <span className="pcard-gp">{t("card.gp", { n: player.GP || 0 })}</span>}

@@ -9,6 +9,17 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.9.0 — 2026-12-19
+
+### Değişti (big-games)
+- **Card Duel Türkçe:** `/basketball/game/duel` artık `TRANSLATED_ROUTES`'ta; tüm sekmeler, sınıf/taktik/nadirlik adları, maç günlüğü ve erişilebilirlik etiketleri iki dilde (`tests/duel-tr-leftovers.test.mjs`).
+
+### Gizli (bayrakla kapalı, kodu tamam)
+- **Franchise Roguelike R1–R4 tamamı:** 10 sezonluk kampanya, jokerler (52), pazar/takas/karar anları, saha avantajı, MVP/All-League + hanedan, Front Office meta ağacı, Daily / Era 80s–10s / $20 modları, Aynı Tohum Yarışı (imzalı, tohum gizli yarış kodu, replay doğrulamalı), 2–4 kişilik Ortak Draft Ligi (yılan draft, insan-insan takas, süre aşımları, kopana AI).
+- Açmak için Railway'de birlikte: `FRANCHISE_ENABLED=1` (backend) + `VITE_FRANCHISE=1` (ön yüz derlemesi). Yeni tablolar `CREATE TABLE IF NOT EXISTS`, migration yok.
+- Denge hedefleri (kullanıcı kararı A): 10 sezonda ort. 1–2 şampiyonluk, 0 oranı ≤%45; joker max ≤%35 (5 sezon) / ≤%55 (10 sezon). Ölçüm: ort. 1,06, joker max %46, 0 oranı %52 (N=50, ±%7).
+- Bilinen: 3–4 insanlı lig ve kopma tarayıcıda denenmedi (testte var); TR'de nadirlik etiketleri küçük harf.
+
 ## v2.8.0 — 2026-12-19
 
 ### Eklendi (games / big-games)

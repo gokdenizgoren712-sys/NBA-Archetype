@@ -11,6 +11,80 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.9.0 — 2026-12-19 (main'e çıktı)
+
+### Big Games İŞ-19 — Card Duel Türkçesi
+**Eklendi**
+- `/basketball/game/duel` `TRANSLATED_ROUTES`'a girdi (Franchise rotası bilinçli olarak YOK, gizli). Tüm Card Duel sekmeleri + PlayerCard oyun etiketleri TR.
+- Yeni i18n anahtarları: sınıf/taktik/nadirlik adları, erişilebilirlik (`duel_aria_*`), ipuçları, maç günlüğü satırları (`logLine(..., t)`), uzatma/çeyrek kısaltması, Franchise faz/tur/sonuç etiketleri (`PHASE_KEY`, `ROUND_KEYS`, `resultKey`).
+- Test: `tests/duel-tr-leftovers.test.mjs` (TR değeri EN ile aynı kalan duel_/fr_ anahtarı whitelist dışında olamaz).
+**Değişti**
+- Sabit İngilizce etiket haritaları (DeckBuilder CLASS_LABEL, MatchBoard TACTIC_KEY, Franchise PHASE/ROUND/TACTIC etiketleri, TeamBadge aria, SeasonScreens OFF/DEF) `t()` anahtarlarına bağlandı; eski İngilizce dışa aktarımlar node testleri için korundu.
+- **Franchise denge hedefleri güncellendi (kullanıcı kararı A, 12-19):** 10 sezonda ort. 1–2 şampiyonluk + 0 oranı ≤%45; joker
+  max seçilme ≤%35 (5 sezon) / ≤%55 (10 sezon). `tests/test_bigg_franchise_balance.py` bantları buna göre; ayar turları kapandı.
+
+### Big Games İŞ-17/18 (R4 L2+L3) — Ortak Draft Ligi (oda sürücüsü + ön yüz)
+**Eklendi**
+- `src/arcade/franchise_league.py`: `FranchiseLeagueDriver` (oda oyunu `franchise-league`, 2–4 kişi; `rooms.GATES` ile Franchise bayrağı kapalıyken oda kurulamaz/geri yüklenmez). Yılan draft 45 sn → bot, kadro 60 sn → AI otomatik kadro (`auto_roster`), karar anı 30 sn → varsayılan, insan takas teklifi 60 sn → düşer (`htrade_expire` eylemi, replay'de de oynanır), playoff taktik 30 sn → zone, sezon simü sunucuda otomatik (bloklar arası 1,5 sn), sezon sonu herkes onayı/25 sn; kopma (60 sn) ya da ayrılma → kalıcı AI; `view` = `franchise.view(me)` + oda meta (sıra kimde, sayaçlar, hazır/bağlı/AI); dump/load. Bitişte sıralama + girişliler için `arcade_runs` mode='league' (replay ile arka planda doğrulanır, `detail.verified`).
+- Ön yüz: Franchise mod ekranında "League with friends" (RoomLobby + davet bağlantısı), `LeagueRoom.jsx` (oyuncu çubuğu + sayaçlar, yılan draft/sıra göstergesi, kadro/joker/pazar/YZ takası, insan-insan takas kutusu — gelen/giden teklif + kalan sn, karar anı, playoff "waiting for N players", sezon sonu onayı, lig sıralaması), `leagueModel.js`. `franchise.view` lig için diğer insanların kadrolarını (takas için) ve `league.rosters` döner; `replay(total=)`.
+- Testler: `tests/test_bigg_franchise_league_room.py` (bayrak, istemci kısıtları/sıra, tüm süre aşımı yolları + her karede gizlilik taraması, kopma→AI, dump/load, bitiş + arcade_runs + replay, 2 WS istemcisiyle 1 sezon).
+
+### Big Games İŞ-16 (R4 L1) — Franchise motoru çok insanlı (lig altyapısı)
+**Eklendi**
+- `new_run(..., humans=n)`: n insan + (20−n) AI takım; her insanın ayrı zayıf başlangıcı, ayrı joker teklifi/pazar vitrini/takas jetonu/karar anı/skor/geçmiş. Kişisel durum erişimcisi `_H(st, me)`: insan 0 eski düz durumda (R1–R3 kayıtları ve testleri değişmeden çalışır; göç gerekmedi, `_ensure` eksik alanları doldurur), diğer insanlar `teams[i]["h"]` altında.
+- Yılan draft (ortak aday havuzu, 2 tur, sıra: önceki sezonun en kötüsü önce; `league_on_clock`, `league_bot_pick`), insan başına hazır durumu (herkes hazır → sezon), çok insanlı sezon simü (insan-insan maç gerçek motorda iki tarafın joker/saha/sakatlık kopyalarıyla; her takım günde en çok bir maç), herhangi bir insanın bekleyen kararı sim'i durdurur, playoff taktikleri tüm hayattaki insanlardan gelince tur oynanır, insan başına ödül/skor/hanedan, `htrade_propose` / `htrade_answer` / `htrade_expire` (insanlar arası takas; tavan kontrolü), `view(U, st, me)` yalnız kendi gizli bilgisini gösterir + `league` bloğu, `replay(..., humans=n)`; hamleye `me` yalnız 0 değilse yazılır.
+- Testler: `tests/test_bigg_franchise_league.py` (8).
+
+### Big Games İŞ-15 (R4) — Aynı Tohum Yarışı (Ortak Draft Ligi ayrı iş olarak bekliyor)
+**Eklendi**
+- Aynı Tohum Yarışı: biten campaign/era/capped koşusundan "Challenge a friend" → `?race=<kod>` bağlantısı. Kod `{tohum, mod}`'u HMAC akış şifresiyle GİZLER (tohum açık değil) ve HMAC etiketiyle İMZALAR (sahtecilik/oynama → geçersiz). Bağlantıyı açan aynı tohum/modla yeni koşu başlatır, meta kilitleri o koşu için kapalı (eşit koşul), meta puan yok. Bitişte skor replay ile doğrulanır (uyuşmazsa 409) ve `franchise_races` tablosuna yazılır. `POST /franchise/{run}/race`, `POST /franchise/race/{kod}/start`, `GET /franchise/race/{kod}` (katılımcılar: ad/Guest, skor, şampiyonluk, sezon dökümü). Günlük koşu yarışılamaz.
+- Ön yüz: koşu sonunda "Challenge a friend" (kopyala/paylaş) + yarış karşılaştırma tablosu; `?race=` sayfası ("Play this race"). Testler: `tests/test_bigg_franchise_race.py`.
+
+### Big Games İŞ-13d (R3d) — Saha avantajı + joker kataloğu genişletme; İŞ-14 (R3 ön yüzü)
+**Eklendi**
+- Saha avantajı: bo7'de yüksek tohum 1-2-5-7. maçlarda ev sahibi; normal sezonda tohumlu yarı yarıya ev/deplasman. Gerçek motor maçlarında ev sahibi starter kopyalarına ×(1+`HOME_MULT`=0,04) (kazanma %45,3→%50,3 ölçüldü), hızlı modelde `HOME_EDGE`=1,0 (`calibrate_home`, n=1500).
+- Joker kataloğu: arketip ikilileri medyan yerine 40. persantil üstü (35), her rozet için "≥2 starter bu rozete sahip" jokeri (13; b = rozetin en sık eşlendiği 2 arketipin matris uyumundan), etki tavanı `B_MAX`=0,15; kalibrasyon (N=60 daily, 4 tur) yeniden üretildi. Toplam 52 joker.
+- İŞ-14 ön yüz (R3): mod seçimi (Campaign / Daily / Era 80s–10s / $20 Front Office; kilitliyse kilit/puan), Front Office meta ekranı (puan, kilit açma, koç seçici + yan etki metni, 4. aday), günlük koşu durumu + tablo, 10 sezon koşu haritası, sezon sonu ödülleri (MVP, All-League 1. beşi, seri/hanedan). Sezon sonu görünümüne `awards` kartları eklendi.
+**Ölçüm (EV botu)**: campaign ort. 1,05 şampiyonluk / 0 oranı %50 / %10,5 s/s; daily 0,35 / %75 / %7 (joker max %32); capped 0,4 / %75 / %4; era 80s %9, 90s %5, 00s %12,5, 10s %14 s/s. Saha avantajı 0 oranını düşürmedi; hedefler (ort. 1,4–1,8, 0 oranı ≤%25) TUTMADI.
+
+### Big Games İŞ-13c (R3c) — Franchise son denge turu
+**Değişti**
+- Oyuncunun draft adayı çekimi önceki sezon sıralamasına bağlı (lottery): ağırlık = nadirlik^(1+K·(0,5−pos)), pos 0 (en kötü) … 1 (en iyi), `DRAFT_LOTTERY_K=1,0`. `START_CAP_FRAC` 0,70→0,80 denendi, etkisi yok (havuz bench/rotation sınırlı) → 0,70'te kaldı.
+- capped: `CAPPED_FRAC` 0,75→0,85 (kampanyanın ~0,4–0,5'i s/s ✓).
+- Joker teklifi: çekim ağırlığı ∝ c_j², teklif içinde aynı arketipi paylaşan joker tekrarlanmaz; kalibrasyon (N=60, daily) yeni kuralla yeniden üretildi. Slot 5→4 denendi (max %42 → değişmedi), 5'te kaldı.
+**Ölçüm (N=20–60; EV botu)**: campaign ort. şampiyonluk 0,95 / 0 oranı %50 / %9,5 s/s; capped 0,4 / %70 / %4; daily 0,22 / %82 / %4,3 (joker max %42); era 80s %7,5, 90s %8, 00s %9,5, 10s %7,5 s/s (aşırı sapma yok). Hedefler (ort. 1–2 VE 0 oranı ≤%25, joker ≤%30) birlikte TUTMADI: 0 oranı bot/oyuncu tarafı (yıllar arası dalgalı kadro + playoff varyansı), joker oranı yapısal (kalibrasyon 5 turda yakınsamıyor).
+
+### Big Games İŞ-13b (R3b) — Franchise denge: AI ekonomisi, capped yalnız oyuncuya, joker kalibrasyonu
+**Değişti**
+- AI takımlar oyuncuyla aynı ekonomiyle yaşar: her sezon geçişinde ters standings sırasıyla 1 çaylak draft (oyuncunun adayları dışından, `AI_DRAFT_LOOK=1`) + tavan altındaysa değer/maaş-açgözlü 1 serbest oyuncu imzası (`AI_FA_SAMPLE=15`); kadro ≤8, tavan aşılmaz. İkinci düğme (`AI_TOP_CAP_STEP`, ilk 4 AI'nın tavan artışı) hazır, kapalı (0).
+- capped modu: tavan ×0,75 YALNIZ oyuncuya, AI normal tavanda.
+- Joker: `b = K·(uyum−taban)·(p_ref/p)^γ·c_j`; `c_j` = `src/arcade/franchise_joker_calib.json` (üretilmiş; `scripts/bigg_franchise_balance.py --calibrate`).
+**Ölçüm (orta/EV bot)**: kampanya 10 sezon ort. şampiyonluk 1,0–1,2 ✓ (60 koşu), 0 şampiyonluk %43–45 (hedef ≤%25 ✗); daily 5 sezon %7/sezon, 0 oranı %73; era sezon başına %: 80s 3,5 / 90s 5 / 00s 6 / 10s 8,5; capped %2,5 (kampanyanın ~1/5'i, hedef ~1/2); joker max seçilme kalibrasyondan sonra %40–52 (≤%30 ✗, kalibrasyon 5 turda yakınsamadı).
+
+### Big Games İŞ-13 (R3) — Franchise backend: 10 sezon, ödüller, meta ağaç, günlük koşu, modlar
+**Eklendi**
+- 10 sezonluk kampanya (`SEASONS=10`; günlük 5). Sezon ödülleri sunucuda: MVP + All-League 1. beşi (katkı = 0,6·kart değeri/99 + 0,4·takım galibiyet oranı); skor = şampiyonluk×100 + tur×15 + MVP×25 + All-League kartı×5, hanedan çarpanı (üst üste şampiyonlukta ×(1+0,25·(seri−1))).
+- Front Office meta ağacı (girişli; `franchise_meta`): meta puan = skor/100; kilitler SEÇENEK açar, statü artırmaz — başlangıç koçu (`franchise_meta.py`, koç verisi `coaches.js`'ten; OFF GURU +%3 off/−%3 dfn, DEF GURU tersi), draftta 4. aday, dönem modları (80s/90s/00s/10s: evren ve AI takımlar o on yılla sınırlı), "$20 front office" (capped: tavan ×0,75, en ucuz maaş bandı). `GET /franchise/meta`, `POST /franchise/meta/unlock`.
+- Günlük koşu: herkese aynı tohum (HMAC), 5 sezon, meta kilitleri kapalı, günde tek deneme (girişli user_id / misafir çerez), bitişte skor hamle kaydından replay ile doğrulanır (uyuşmazsa 409), tohum hiçbir yanıtta yok. `GET /franchise/daily/today`, `POST /franchise/daily/start`, `GET /franchise/daily/board`.
+**Değişti**
+- Joker büyüklüğü sürekli EV eşitleme terimiyle: `b = K·(uyum−taban)·(p_ref/p)^γ` (γ=1,0); ayrık nadirlik çarpanı kalktı (etiket yalnız gösterim). Tarama (EV botu): γ 0,5→1,25 şampiyonluk %18–19, en çok seçilen joker %45–50 — %30 hedefi TUTMADI (rapor edildi).
+- Denge raporu (EV botu): kampanya 10 sezon ort. şampiyonluk 3,5–3,8 (hedef 1–2: TUTMADI; 0 şampiyonluk oranı %17–25 ✓), günlük 5 sezon ort. 1,0 (0 şampiyonluk %40), era: 80s %12 / 90s %19 / 00s %19 / 10s %28 şampiyonluk/sezon, capped %32. `JOKER_K` oynaması kampanya oranını değiştirmedi (birikim: pazar/takas/draft); ayar düğmesi planlayıcı kararı (ör. lig gücünün sezonla büyümesi).
+
+### Big Games İŞ-12 (R2) — Franchise ön yüzü: jokerler, pazar, takas, karar anları
+**Eklendi**
+- Ön yüz (bayrak KAPALIyken geliştirilir/test edilir): joker teklifi (3 kart, Basic/Advanced/Legendary çerçeveli sade joker kartı, etki "+3% OFF / DEF", aktif/pasif), ≤5 slot şeridi (at / dolu slotta değiştir, etkilenen kartlar), pazar vitrini (5 kart, "Sign", kadro doluysa bırakma akışı, sezonda 1 alım), takas paneli (oyuncu + AI takım → yan yana teklif, Accept/Decline, jeton göstergesi), karar anı kartı (sim duraklar; çözülmeden "Sim" kapalı; "Sim to end" bekleyen kararda durur). Mobil 390: tek sütun, hedefler ≥44px, yatay kaydırma yok.
+- `FRANCHISE_ENABLED` artık `import.meta.env.VITE_FRANCHISE === "1"` (varsayılan KAPALI); `VITE_FRANCHISE` `no-secrets-in-bundle` izin listesine eklendi.
+**Değişti (backend, joker dengesi)**
+- Katalog: uyumu matris medyanının ÜSTÜNDE olan tüm ikililer (29) + 4 modifier jokeri (33). Ölçü botu = EV botu (b × koşul olasılığı). 50 koşu×5 sezon: şampiyonluk/sezon %16,4; en çok seçilen joker %46 (teklif 3→2 denemesi: %38) — %30 hedefi tutmadı, karar planlayıcıda.
+
+### Big Games İŞ-11 (R2) — Franchise backend: joker kartlar, pazar, takas, karar anları
+**Eklendi**
+- `src/arcade/franchise_jokers.py`: otomatik joker kataloğu — matriste köşegen dışı en yüksek 30 arketip ikilisi + 4 modifier jokeri (Five-Out, Grit & Grind, Heliocentric Bargain, Twin Towers); etki `b = JOKER_K·(uyum − AFF_BASE)` × nadirlik çarpanı (matristen türer, elle bonus yok); nadirlik koşulun rastgele 8'li kadroda tutma olasılığından (Monte Carlo); etkiler starter KOPYALARINA uygulanır (orijinal kart bozulmaz).
+- `franchise.py`: draft sonrası "3'ten 1 joker" (≤5 slot, doluysa `drop`), sezon başı 5 kartlık pazar vitrini (sezonda 1 alım, tavan + kadro kuralı), sezon başına 1 takas jetonu ve AI karşılık teklifi (değer yakını ± gürültü, ihtiyaca göre, en iyi 2 kart korunur, tavan denetimi), sezonda 3 karar anı (sakatlık, kimya krizi, trade deadline; tohumlu zamanlama; sim bloğu duraklar, bekleyen kararda `sim_block` reddedilir; gizli süre görünümde yok). Yeni eylemler: `joker_pick`, `joker_drop`, `market_buy`, `trade_propose`, `trade_accept`, `trade_decline`, `decision_choose`.
+- Görünüm: `jokers` (aktif/pasif + etkileyen kartlar), `joker_offer`, `market`, `trade` (`left`, `offer`, `no_offer`), `pending_decision`, `decisions_left`, `effects`.
+- Denge: `scripts/bigg_franchise_balance.py` (50 koşu × 5 sezon, orta bot) ve `tests/test_bigg_franchise_balance.py` (`-m balance`, N env ile). R1 tabanı %7,2 → R2 %15,6 şampiyonluk/sezon.
+- Testler: `tests/test_bigg_franchise_r2.py`; mevcut franchise testleri karar anlarını çözen `sim_step` yardımcısına geçirildi.
+
 ## v2.8.0 — 2026-12-19 (main'e çıktı)
 
 ### Big Games İŞ-10 (D3b) — Günlük meydan okuma + Tarih modu (backend)

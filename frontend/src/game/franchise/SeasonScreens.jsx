@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useLang } from "../../contexts/LanguageContext";
 import GameCard from "../duel/GameCard";
 import TeamBadge from "../duel/TeamBadge";
-import { standingsRows, blockSummary, progressPct, teamMap, bracketColumns, userSeries, TACTICS, TACTIC_LABEL, TACTIC_BEATS, ROUND_LABEL, agingRow, resultLabel } from "./franchiseModel";
+import { awardRows, standingsRows, blockSummary, progressPct, teamMap, bracketColumns, userSeries, TACTICS, TACTIC_KEYS, TACTIC_BEATS, ROUND_KEYS, agingRow, resultKey } from "./franchiseModel";
 
 function TeamCell({ team, size = 22 }) {
   return team ? <span className="fr-team"><TeamBadge team={{ ...team, name: team.name }} size={size} /><b>{team.name}</b></span> : <span className="fr-team"><i>—</i></span>;
@@ -21,9 +21,11 @@ export function SeasonSim({ view, onSim, onSimAll, busy }) {
         <div className="fr-record" aria-live="polite"><span>{t("fr_record")}</span><b>{me?.w ?? 0}–{me?.l ?? 0}</b><small>#{me?.rank ?? "-"} · {view.day}/{view.games}</small></div>
         <div className="fr-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPct(view)} aria-label={t("fr_progress")}><i style={{ width: `${progressPct(view)}%` }} /></div>
         <div className="ax-actions">
-          <button type="button" className="ax-btn" disabled={busy} onClick={onSim}>{t("fr_sim10")}</button>
-          <button type="button" className="ax-btn ghost" disabled={busy} onClick={onSimAll}>{t("fr_sim_all")}</button>
+          <button type="button" className="ax-btn fr-tap" disabled={busy || !!view.pending_decision} onClick={onSim}>{t("fr_sim10")}</button>
+          <button type="button" className="ax-btn ghost fr-tap" disabled={busy || !!view.pending_decision} onClick={onSimAll}>{t("fr_sim_all")}</button>
         </div>
+        {view.pending_decision ? <p className="ax-note" role="status">{t("fr_dc_wait")}</p> : view.decisions_left > 0 && <p className="ax-note">{t("fr_dc_left", { n: view.decisions_left })}</p>}
+        {view.effects?.length > 0 && <p className="ax-note" role="status">{t("fr_effects", { list: view.effects.map((e) => e.kind).join(", ") })}</p>}
       </div>
       <div className="fr-sim-body">
         <table className="fr-standings" aria-label={t("fr_standings")}>
@@ -60,7 +62,7 @@ export function PlayoffView({ view, onTactic, busy }) {
       <div className="fr-bracket" role="group" aria-label={t("fr_bracket")}>
         {cols.map((c) => (
           <div key={c.round} className={`fr-col ${c.status}`}>
-            <span className="ax-eyebrow">{ROUND_LABEL[c.round - 1] || `${t("duel_quarter")} ${c.round}`}</span>
+            <span className="ax-eyebrow">{ROUND_KEYS[c.round - 1] ? t(ROUND_KEYS[c.round - 1]) : `${t("duel_quarter")} ${c.round}`}</span>
             <div className="fr-series-list">
               {c.series.map((s, i) => (
                 <div key={i} className={`fr-series${s.user || s.a === 0 || s.b === 0 ? " mine" : ""}`}>
@@ -85,10 +87,10 @@ export function PlayoffView({ view, onTactic, busy }) {
       )}
       {canPlay && (
         <div className="fr-tactics" role="group" aria-label={t("duel_tactic")}>
-          <p className="ax-eyebrow">{t("fr_pick_tactic")} · {ROUND_LABEL[po.round - 1]}</p>
+          <p className="ax-eyebrow">{t("fr_pick_tactic")} · {ROUND_KEYS[po.round - 1] ? t(ROUND_KEYS[po.round - 1]) : ""}</p>
           {TACTICS.map((k) => (
-            <button key={k} type="button" disabled={busy} onClick={() => onTactic(k)} title={`${TACTIC_LABEL[k]} ${t("duel_beats")} ${TACTIC_LABEL[TACTIC_BEATS[k]]}`}>
-              <b>{TACTIC_LABEL[k]}</b><small>{t("duel_beats")} {TACTIC_LABEL[TACTIC_BEATS[k]]}</small>
+            <button key={k} type="button" disabled={busy} onClick={() => onTactic(k)} title={`${t(TACTIC_KEYS[k])} ${t("duel_beats")} ${t(TACTIC_KEYS[TACTIC_BEATS[k]])}`}>
+              <b>{t(TACTIC_KEYS[k])}</b><small>{t("duel_beats")} {t(TACTIC_KEYS[TACTIC_BEATS[k]])}</small>
             </button>
           ))}
         </div>
@@ -102,13 +104,25 @@ export function SeasonEnd({ view, onNext, busy, last }) {
   const { t } = useLang();
   const h = view.history[view.history.length - 1];
   const rows = (view.season_end?.aging || []).map(agingRow);
+  const awards = awardRows(view.season_end?.awards);
   return (
     <section className="fr-end" aria-label={t("fr_season_end")}>
       <div className="ax-result fr-summary">
         <p className="ax-eyebrow">{t("fr_season")} {h?.season}/{view.seasons}</p>
-        <h2>{resultLabel(h)}</h2>
+        <h2>{h ? t(resultKey(h)) : ""}</h2>
         <p className="ax-note">{h?.record[0]}–{h?.record[1]} · {t("fr_champion")}: {h?.champion_name} · +{h?.points} {t("fr_points")} · {t("fr_total")}: <b>{view.score}</b></p>
       </div>
+      {awards && (
+        <div className="fr-awards" aria-label={t("fr_aw_title")}>
+          <h3>{t("fr_aw_title")}</h3>
+          {awards.streak >= 1 && <p className="ax-note">{awards.dynasty ? t("fr_aw_dynasty", { n: awards.streak }) : t("fr_aw_streak", { n: awards.streak })}</p>}
+          <div className="fr-aw-row">
+            <div className="fr-aw-mvp"><p className="ax-eyebrow">{t("fr_aw_mvp")}</p>{awards.mvp && <GameCard card={awards.mvp} size="xs" />}{awards.mvpYou && <p className="ax-note" role="status">{t("fr_aw_mvp_you")}</p>}</div>
+            <div className="fr-aw-all"><p className="ax-eyebrow">{t("fr_aw_all")}</p><div className="fr-row">{awards.allLeague.map((c) => <div key={c.id} className="fr-cell"><GameCard card={c} size="xs" /></div>)}</div>
+              {awards.alYou > 0 && <p className="ax-note" role="status">{t("fr_aw_all_you", { n: awards.alYou })}</p>}</div>
+          </div>
+        </div>
+      )}
       <h3>{t("fr_aging")}</h3>
       <ol className="fr-aging">
         {rows.map((r) => (
@@ -119,7 +133,7 @@ export function SeasonEnd({ view, onNext, busy, last }) {
             <div className="fr-aging-info">
               <b>{r.name}</b>
               <span className={`fr-chip ${r.how}`}>{t(`fr_aging_${r.how}`)}</span>
-              {r.delta && <small>OFF {r.delta.off >= 0 ? "+" : ""}{r.delta.off} · DEF {r.delta.dfn >= 0 ? "+" : ""}{r.delta.dfn} · ${r.delta.salary >= 0 ? "+" : ""}{r.delta.salary}</small>}
+              {r.delta && <small>{t("gm.card.off")} {r.delta.off >= 0 ? "+" : ""}{r.delta.off} · {t("gm.card.def")} {r.delta.dfn >= 0 ? "+" : ""}{r.delta.dfn} · ${r.delta.salary >= 0 ? "+" : ""}{r.delta.salary}</small>}
             </div>
           </li>
         ))}

@@ -9,6 +9,10 @@ export const TACTICS = ["pace_space", "zone", "post_up", "switch"];
 // Taktik döngüsü (match.py): her taktik bir sonrakini yener. Yalnız ipucu metni için.
 export const TACTIC_BEATS = { pace_space: "zone", zone: "post_up", post_up: "switch", switch: "pace_space" };
 export const LEVELS = ["easy", "medium", "hard"];
+/** Görünen adlar i18n anahtarıyla (hepsi t() ile çevrilir). */
+export const CLASS_KEYS = { carrier: "duel_cls_carrier", finisher: "duel_cls_finisher", defense: "duel_cls_defense", system: "duel_cls_system" };
+export const TACTIC_KEYS = { pace_space: "duel_tac_pace_space", zone: "duel_tac_zone", post_up: "duel_tac_post_up", switch: "duel_tac_switch" };
+export const RARITY_KEYS = { legend: "duel_rar_legend", star: "duel_rar_star", starter: "duel_rar_starter", rotation: "duel_rar_rotation", bench: "duel_rar_bench" };
 
 /** Sunucu kartı → PlayerCard `player` + `game` prop'ları. Takım kısaltması oyun arayüzünde gösterilmez. */
 export function toCardProps(card) {
@@ -71,13 +75,13 @@ export function parseSavedDeck(raw) {
 }
 
 /** Possession olayı → okunur log satırı ("Hub → Spacer, three, +3"). names: {kartId: ad}. */
-export function logLine(ev, names, you = 0) {
+export function logLine(ev, names, you = 0, t = null) {
   const nm = (id) => names[id] || "?";
   const who = ev.side === you ? "" : "↘ ";
-  const kind = ev.three ? "three" : "jumper";
-  if (!ev.pts) return `${who}${nm(ev.shooter)} misses a ${kind} (${nm(ev.defender)} defends)`;
+  const kind = t ? t(ev.three ? "duel_kind_three" : "duel_kind_jumper") : ev.three ? "three" : "jumper";
+  if (!ev.pts) return who + (t ? t("duel_log_miss", { shooter: nm(ev.shooter), kind, defender: nm(ev.defender) }) : `${nm(ev.shooter)} misses a ${kind} (${nm(ev.defender)} defends)`);
   const base = ev.passer ? `${nm(ev.passer)} → ${nm(ev.shooter)}` : nm(ev.shooter);
-  return `${who}${base}, ${kind}, +${ev.pts}`;
+  return who + (t ? t("duel_log_score", { base, kind, pts: ev.pts }) : `${base}, ${kind}, +${ev.pts}`);
 }
 
 /** Kart id → ad sözlüğü (kendi deste + açılmış rakip kartlar). */
