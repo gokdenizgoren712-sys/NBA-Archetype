@@ -41,11 +41,8 @@ def test_katalog_matristen_turer_elle_bonus_yok(cat):
     off = [AFFINITY_MATRIX.values[i][j] for i in range(12) for j in range(12) if i != j]
     assert abs(base - sorted(off)[len(off) // 2]) < 1e-9
     pairs = [j for j in cat if j["kind"] == "pair"]
-    assert len(pairs) == FJ.TOP_PAIRS and len(cat) == FJ.TOP_PAIRS + len(FJ.MOD_RULES)
-    top = sorted(((float(AFFINITY_MATRIX.loc[a, b]), a, b) for a in AFFINITY_MATRIX.index for b in AFFINITY_MATRIX.index if a < b), reverse=True)[:FJ.TOP_PAIRS]
-    cut = top[-1][0]                                                  # eşitlik sınırında hangi çiftin girdiği önemsiz; üstündekilerin hepsi içeride
-    assert min(j["aff"] for j in pairs) >= round(cut, 3) - 1e-9
-    assert {tuple(sorted((a, b))) for v, a, b in top if v > cut} <= {tuple(sorted(j["pair"])) for j in pairs}
+    above = {tuple(sorted((a, b))) for a in AFFINITY_MATRIX.index for b in AFFINITY_MATRIX.index if a < b and AFFINITY_MATRIX.loc[a, b] > base}
+    assert {tuple(sorted(j["pair"])) for j in pairs} == above and len(cat) == len(above) + len(FJ.MOD_RULES)      # uyumu medyanın üstündekilerin hepsi
     for j in pairs:                                                   # b = K·(uyum − taban) × nadirlik çarpanı
         want = round(max(FJ.B_FLOOR, FJ.JOKER_K * (float(AFFINITY_MATRIX.loc[j["pair"][0], j["pair"][1]]) - base)) * FJ.RARITY_MULT[j["rarity"]], 4)
         assert j["b"] == want and j["b"] > 0

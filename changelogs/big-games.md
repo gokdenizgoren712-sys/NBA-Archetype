@@ -11,6 +11,13 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Big Games İŞ-12 (R2) — Franchise ön yüzü: jokerler, pazar, takas, karar anları
+**Eklendi**
+- Ön yüz (bayrak KAPALIyken geliştirilir/test edilir): joker teklifi (3 kart, Basic/Advanced/Legendary çerçeveli sade joker kartı, etki "+3% OFF / DEF", aktif/pasif), ≤5 slot şeridi (at / dolu slotta değiştir, etkilenen kartlar), pazar vitrini (5 kart, "Sign", kadro doluysa bırakma akışı, sezonda 1 alım), takas paneli (oyuncu + AI takım → yan yana teklif, Accept/Decline, jeton göstergesi), karar anı kartı (sim duraklar; çözülmeden "Sim" kapalı; "Sim to end" bekleyen kararda durur). Mobil 390: tek sütun, hedefler ≥44px, yatay kaydırma yok.
+- `FRANCHISE_ENABLED` artık `import.meta.env.VITE_FRANCHISE === "1"` (varsayılan KAPALI); `VITE_FRANCHISE` `no-secrets-in-bundle` izin listesine eklendi.
+**Değişti (backend, joker dengesi)**
+- Katalog: uyumu matris medyanının ÜSTÜNDE olan tüm ikililer (29) + 4 modifier jokeri (33). Ölçü botu = EV botu (b × koşul olasılığı). 50 koşu×5 sezon: şampiyonluk/sezon %16,4; en çok seçilen joker %46 (teklif 3→2 denemesi: %38) — %30 hedefi tutmadı, karar planlayıcıda.
+
 ### Big Games İŞ-11 (R2) — Franchise backend: joker kartlar, pazar, takas, karar anları
 **Eklendi**
 - `src/arcade/franchise_jokers.py`: otomatik joker kataloğu — matriste köşegen dışı en yüksek 30 arketip ikilisi + 4 modifier jokeri (Five-Out, Grit & Grind, Heliocentric Bargain, Twin Towers); etki `b = JOKER_K·(uyum − AFF_BASE)` × nadirlik çarpanı (matristen türer, elle bonus yok); nadirlik koşulun rastgele 8'li kadroda tutma olasılığından (Monte Carlo); etkiler starter KOPYALARINA uygulanır (orijinal kart bozulmaz).

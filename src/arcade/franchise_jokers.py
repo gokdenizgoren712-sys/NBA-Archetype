@@ -19,7 +19,7 @@ MAX_JOKERS = 5
 OFFER_N = 3
 JOKER_K = 0.32            # uyum farkı → çarpan: matris farkı ~0.15 (en iyi çift) ≈ %5 starter çarpanı; denge ölçümüyle ayarlanır
 B_FLOOR = 0.02            # modifier jokerlerinin taban etkisi (matris farkı ≤0 olsa da joker anlamlı kalsın)
-TOP_PAIRS = 30            # köşegen dışı en yüksek ikili sayısı
+TOP_PAIRS = None          # None: uyumu medyanın ÜSTÜNDE olan tüm köşegen-dışı ikililer (sayı sabit değil, matristen çıkar)
 RARITY_MULT = {"basic": 1.0, "advanced": 1.25, "legendary": 1.5}   # nadir koşul → daha güçlü etki (koşul zor tuttuğu için)
 RARITY_ORDER = ("basic", "advanced", "legendary")
 MC_ROSTERS = 400          # nadirlik Monte Carlo örnek sayısı
@@ -150,7 +150,7 @@ def build_catalog(universe: list, seed: str = "joker-catalog") -> list:
     names = list(m.index)
     base = aff_base()
     jokers = []
-    pairs = sorted(((float(m.loc[a, b]), a, b) for a, b in combinations(sorted(names), 2)), key=lambda x: (-x[0], x[1], x[2]))[:TOP_PAIRS]
+    pairs = sorted(((float(m.loc[a, b]), a, b) for a, b in combinations(sorted(names), 2) if m.loc[a, b] > base), key=lambda x: (-x[0], x[1], x[2]))[:TOP_PAIRS]
     for aff, a, b in pairs:
         jokers.append({"id": f"pair-{a}-{b}".lower().replace(" ", "-"), "kind": "pair", "name": f"{a} + {b}", "pair": [a, b], "aff": round(aff, 3),
                        "b0": JOKER_K * (aff - base), "text": f"{a} and {b} both start: all starters' offense and defense up"})

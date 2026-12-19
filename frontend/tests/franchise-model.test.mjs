@@ -114,3 +114,23 @@ test("a freshly drafted card lands on the bench; the release tray stays empty un
   b = boardReducer(b, { type: "release", id: "c6" }); l = boardLayout(b);
   assert.deepEqual(l.tray, ["c6"]); assert.deepEqual(l.bench, ["c5", "c7", "c8"]); assert.equal(boardCheck(b, nine, 100).ok, true);
 });
+
+test("R2 helpers: joker effect text, sign plan/check, decision buttons, trade targets", async () => {
+  const m = await import("../src/game/franchise/franchiseModel.js");
+  assert.deepEqual(m.jokerEffect({ kind: "pair", id: "pair-a-b", b: 0.0325 }), { key: "fr_jk_eff_pair", p: { a: 3.3 } });
+  assert.equal(m.jokerEffect({ kind: "mod", id: "five-out", b: 0.04 }).p.h, 2); assert.equal(m.jokerEffect({ kind: "opp", id: "grit-grind", b: 0.04 }).key, "fr_jk_eff_grit");
+  assert.equal(m.jokerEffect({ kind: "mod", id: "heliocentric-bargain", b: 0.04 }).p.a, 8); assert.equal(m.jokerEffect({ kind: "mod", id: "twin-towers", b: 0.03 }).key, "fr_jk_eff_twin");
+  const roster = Array.from({ length: 9 }, (_, i) => ({ id: `c${i}`, name: `P${i}`, salary: 8 }));
+  const view = { roster, roster_size: 8, cap: 80 };
+  assert.equal(m.signPlan(view, { salary: 5 }).need, 2);
+  assert.deepEqual(m.signCheck(view, { salary: 5 }, ["c0"]), { ok: false, reason: "release" });
+  assert.equal(m.signCheck(view, { salary: 5 }, ["c0", "c1"]).ok, true);
+  assert.equal(m.signCheck(view, { salary: 40 }, ["c0", "c1"]).reason, "over_cap");
+  assert.deepEqual(m.decisionButtons({ kind: "injury" }).map((b) => b.choice), ["rest", "play_through"]);
+  assert.deepEqual(m.decisionButtons({ kind: "chem", cards: [{ id: "a" }, { id: "b" }] }).map((b) => `${b.choice}${b.id || ""}`), ["benchа".replace("а", "a"), "benchb", "ride"]);
+  assert.deepEqual(m.decisionButtons({ kind: "deadline" }).map((b) => b.choice), ["accept", "decline"]); assert.deepEqual(m.decisionButtons(null), []);
+  assert.equal(m.mustDecide({ pending_decision: { kind: "injury" } }), true); assert.equal(m.mustDecide({}), false);
+  assert.deepEqual(m.tradeTargets({ standings: [{ team: 3, name: "C", short: "C", rating: 5 }, { team: 0, you: true }, { team: 1, name: "A", short: "A", rating: 9 }] }).map((x) => x.team), [1, 3]);
+  assert.equal(m.rosterKey({ roster: [{ id: "x" }, { id: "y" }] }), "x|y");
+  assert.deepEqual(m.jokerWho({ who: ["c1", "zz"] }, roster), ["P1"]);
+});

@@ -167,3 +167,58 @@ export function agingRow(r) {
   const d = a ? { off: a.off - b.off, dfn: a.dfn - b.dfn, chem: a.chem - b.chem, salary: a.salary - b.salary } : null;
   return { ...r, label: AGING_LABEL[r.how] || r.how, delta: d, name: b.name };
 }
+
+
+// ── R2: joker / pazar / takas / karar anları ────────────────────────────────────────
+const pct1 = (x) => Math.round(x * 1000) / 10;      // 0.0325 → 3.3 (yüzde, 1 ondalık)
+
+/** Joker etkisi → {key, p} (metin t(key, p) ile; sayılar sunucudaki b'den, burada hesap değil yalnız yüzde biçimi). */
+export function jokerEffect(j) {
+  const b = j.b || 0;
+  if (j.kind === "pair") return { key: "fr_jk_eff_pair", p: { a: pct1(b) } };
+  if (j.id === "five-out") return { key: "fr_jk_eff_five", p: { a: pct1(b), h: pct1(b / 2) } };
+  if (j.id === "grit-grind") return { key: "fr_jk_eff_grit", p: { a: pct1(b) } };
+  if (j.id === "heliocentric-bargain") return { key: "fr_jk_eff_helio", p: { a: pct1(2 * b), q: pct1(b / 4) } };
+  if (j.id === "twin-towers") return { key: "fr_jk_eff_twin", p: { a: pct1(b), o: pct1(b / 3) } };
+  return { key: "fr_jk_eff_pair", p: { a: pct1(b) } };
+}
+export const RARITY_KEY = { basic: "fr_jk_basic", advanced: "fr_jk_advanced", legendary: "fr_jk_legendary" };
+
+/** Pazar: kaç kart bırakılmalı (9. kart olursa) + imza kontrolü (tavan istemcide yalnız ön denetim; sunucu otorite). */
+export function signPlan(view, card) {
+  const roster = view?.roster || [];
+  return { need: Math.max(0, roster.length + 1 - (view?.roster_size || ROSTER)), card, roster };
+}
+export function signCheck(view, card, drops = []) {
+  const { need, roster } = signPlan(view, card);
+  if (drops.length < need) return { ok: false, reason: "release" };
+  const kept = roster.filter((c) => !drops.includes(c.id));
+  const spent = kept.reduce((a, c) => a + c.salary, 0) + card.salary;
+  if (spent > view.cap) return { ok: false, reason: "over_cap", spent };
+  return { ok: true, spent };
+}
+
+/** Karar anı: sunucunun verdiği `pending_decision` → düğmeler. Kimya krizinde "bench" iki karttan birine bağlıdır. */
+export function decisionButtons(pd) {
+  if (!pd) return [];
+  if (pd.kind === "injury") return [{ choice: "rest", labelKey: "fr_dc_rest" }, { choice: "play_through", labelKey: "fr_dc_play" }];
+  if (pd.kind === "chem") return [...pd.cards.map((c) => ({ choice: "bench", id: c.id, labelKey: "fr_dc_bench", card: c })), { choice: "ride", labelKey: "fr_dc_ride" }];
+  return [{ choice: "accept", labelKey: "fr_dc_accept" }, { choice: "decline", labelKey: "fr_dc_decline" }];
+}
+export const DECISION_TITLE = { injury: "fr_dc_injury", chem: "fr_dc_chem", deadline: "fr_dc_deadline" };
+export const DECISION_BODY = { injury: "fr_dc_injury_body", chem: "fr_dc_chem_body", deadline: "fr_dc_deadline_body" };
+export const mustDecide = (view) => !!view?.pending_decision;
+
+/** Takas hedefi: standings'ten kendi takımın dışındakiler (indeks = sunucu takım no). */
+export function tradeTargets(view) {
+  return (view?.standings || []).filter((r) => !r.you).map((r) => ({ team: r.team, name: r.name, short: r.short, rating: r.rating })).sort((a, b) => a.team - b.team);
+}
+
+/** Roster tahtasını yeniden kurmak için anahtar (pazar/takas kadroyu değiştirir). */
+export const rosterKey = (view) => (view?.roster || []).map((c) => c.id).join("|");
+
+/** Aktif jokerin etkilediği kart adları (who → kart). */
+export function jokerWho(j, roster) {
+  const by = Object.fromEntries((roster || []).map((c) => [c.id, c.name]));
+  return (j.who || []).map((id) => by[id]).filter(Boolean);
+}
