@@ -47,7 +47,7 @@ def test_gamma_terimi_matristen_ve_p_den_turer(_U):
     for j in cat:
         if j["kind"] == "pair":
             raw = max(FJ.B_FLOOR, FJ.JOKER_K * (float(A.loc[j["pair"][0], j["pair"][1]]) - base))
-            assert j["b"] == round(raw * (p_ref / max(FJ.P_MIN, j["p"])) ** FJ.GAMMA, 4)
+            assert j["b"] == round(raw * (p_ref / max(FJ.P_MIN, j["p"])) ** FJ.GAMMA * FJ.calib().get(j["id"], 1.0), 4)
     assert 0 <= FJ.GAMMA <= 1.5
 
 

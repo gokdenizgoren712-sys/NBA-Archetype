@@ -122,11 +122,39 @@ def summarize(rows):
             "joker_pick_rate": {k: round(v / len(rows), 3) for k, v in cnt.most_common()}, "max_joker_rate": round(max(cnt.values(), default=0) / len(rows), 3)}
 
 
+def calibrate(a, target=0.25, rounds=5, expo=0.5):
+    """EV botuyla joker seçilme oranlarını ölç → oranı >target olan her jokerin katsayısı c_j ← c_j·(target/oran)^0.5 (c ∈ [0.3, 1]); ≤target'a dokunma;
+    ≤5 tur. Sonuç src/arcade/franchise_joker_calib.json (üretilmiş veri)."""
+    import datetime
+    FJ = F.FJ
+    coef = dict(FJ.calib()) if FJ.CALIB_FILE.exists() else {}
+    hist = []
+    for rd in range(rounds):
+        FJ.CALIB_OVERRIDE = dict(coef)
+        with Pool(a.procs) as p:
+            rows = p.map(play, [(f"cal{rd}_{i}", True, a.mode) for i in range(a.runs)])
+        s = summarize(rows)
+        hist.append({"round": rd, "max": s["max_joker_rate"], "title_per_season": s["title_per_season"], "mean_titles": s["mean_titles_per_run"]})
+        print(json.dumps(hist[-1]), flush=True)
+        rates = s["joker_pick_rate"]
+        if s["max_joker_rate"] <= 0.30:
+            break
+        for jid, rate in rates.items():
+            if rate > target:
+                coef[jid] = round(min(FJ.CALIB_RANGE[1], max(FJ.CALIB_RANGE[0], coef.get(jid, 1.0) * (target / rate) ** expo)), 4)
+    FJ.CALIB_FILE.write_text(json.dumps({"generated": datetime.date.today().isoformat(), "script": "scripts/bigg_franchise_balance.py --calibrate",
+                                         "mode": a.mode, "runs": a.runs, "history": hist, "coef": coef}, indent=1))
+    print("wrote", FJ.CALIB_FILE)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--runs", type=int, default=50); ap.add_argument("--procs", type=int, default=4); ap.add_argument("--base", action="store_true"); ap.add_argument("--max-b", action="store_true"); ap.add_argument("--gamma", type=float, default=None); ap.add_argument("--mode", default="campaign"); ap.add_argument("--joker-k", type=float, default=None)
+    ap.add_argument("--runs", type=int, default=50); ap.add_argument("--procs", type=int, default=4); ap.add_argument("--base", action="store_true"); ap.add_argument("--max-b", action="store_true"); ap.add_argument("--gamma", type=float, default=None); ap.add_argument("--mode", default="campaign"); ap.add_argument("--joker-k", type=float, default=None); ap.add_argument("--calibrate", action="store_true")
     a = ap.parse_args()
     EV_BOT = not a.max_b
+    if a.calibrate:
+        calibrate(a)
+        sys.exit(0)
     if a.joker_k is not None:
         F.FJ.JOKER_K = a.joker_k
     if a.gamma is not None:
