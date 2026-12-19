@@ -34,7 +34,7 @@ export default function TermsBanner() {
         })}
       </p>
       <button type="button" onClick={accept} disabled={busy}
-        className="px-3 py-1.5 rounded-lg font-logo font-bold text-xs uppercase tracking-wide bg-yamabuki text-darkBg disabled:opacity-50">
+        className="px-3 py-1.5 rounded-[var(--radius-frame)] font-logo font-bold text-xs uppercase tracking-wide bg-yamabuki text-darkBg disabled:opacity-50">
         {busy ? t("terms.saving") : t("terms.got_it")}
       </button>
       {error && <span role="alert" className="text-red-400">{error}</span>}

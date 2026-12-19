@@ -68,7 +68,7 @@ export default function PlayerDetailModal({ player, onClose }) {
             onMouseLeave={e => e.currentTarget.style.color = "var(--text-faint)"}>×</button>
         </div>
 
-        <div className="grid grid-cols-6 gap-1" style={{ background: "rgba(255,255,255,.07)", borderRadius: 12, overflow: "hidden", padding: 1 }}>
+        <div className="grid grid-cols-6 gap-1" style={{ background: "rgba(255,255,255,.07)", borderRadius: "var(--radius-frame)", overflow: "hidden", padding: 1 }}>
           {STAT_KEYS.map(([k, label]) => (
             <div key={k} className="py-2 text-center" style={{ background: "#100e13" }}>
               <div className="font-logo text-[13px] font-bold tabular-nums" style={{ color: "var(--text-primary)" }}>{statVal(player, k)}</div>

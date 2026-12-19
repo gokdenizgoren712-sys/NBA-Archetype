@@ -170,7 +170,7 @@ export default function FantasyDraftPlan() {
           <span className="fz-sub" style={{ fontSize: 13 }}>{t("fz.dp.your_picks")}</span>
           <div style={{ display: phone ? "flex" : "grid", gridTemplateColumns: `repeat(${f.picks.length}, minmax(0,1fr))`, gap: 4, overflowX: phone ? "auto" : "visible" }}>
             {f.picks.map((n, i) => (
-              <div key={n} className="fz-card" style={{ padding: "8px 0", borderRadius: 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 2, flexShrink: 0, width: phone ? 44 : "auto" }}>
+              <div key={n} className="fz-card" style={{ padding: "8px 0", borderRadius: "var(--radius-frame)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2, flexShrink: 0, width: phone ? 44 : "auto" }}>
                 <span className="fz-meta">R{i + 1}</span><span className="fz-num" style={{ fontSize: phone ? 17 : 20 }}>{n}</span>
               </div>
             ))}
@@ -213,7 +213,7 @@ export default function FantasyDraftPlan() {
             </div>
             <span className="fz-sub" style={{ lineHeight: 1.45 }}>{planNote(t, sel.key)}</span>
             <PlanBody key={sel.key} plan={sel} data={data} compact />
-            <button className="fz-gold" style={{ height: 54, borderRadius: 12, fontSize: 18 }} onClick={() => mockPlan(sel.key)}>{t("fz.dp.mock_label", { label: planLabel(t, sel.key, sel.label) })}</button>
+            <button className="fz-gold" style={{ height: 54, borderRadius: "var(--radius)", fontSize: 18 }} onClick={() => mockPlan(sel.key)}>{t("fz.dp.mock_label", { label: planLabel(t, sel.key, sel.label) })}</button>
           </>
         )}
 
