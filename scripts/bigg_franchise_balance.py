@@ -124,9 +124,11 @@ def summarize(rows):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--runs", type=int, default=50); ap.add_argument("--procs", type=int, default=4); ap.add_argument("--base", action="store_true"); ap.add_argument("--max-b", action="store_true"); ap.add_argument("--gamma", type=float, default=None); ap.add_argument("--mode", default="campaign")
+    ap.add_argument("--runs", type=int, default=50); ap.add_argument("--procs", type=int, default=4); ap.add_argument("--base", action="store_true"); ap.add_argument("--max-b", action="store_true"); ap.add_argument("--gamma", type=float, default=None); ap.add_argument("--mode", default="campaign"); ap.add_argument("--joker-k", type=float, default=None)
     a = ap.parse_args()
     EV_BOT = not a.max_b
+    if a.joker_k is not None:
+        F.FJ.JOKER_K = a.joker_k
     if a.gamma is not None:
         F.FJ.GAMMA = a.gamma
     F._universe()

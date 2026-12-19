@@ -18,6 +18,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - Günlük koşu: herkese aynı tohum (HMAC), 5 sezon, meta kilitleri kapalı, günde tek deneme (girişli user_id / misafir çerez), bitişte skor hamle kaydından replay ile doğrulanır (uyuşmazsa 409), tohum hiçbir yanıtta yok. `GET /franchise/daily/today`, `POST /franchise/daily/start`, `GET /franchise/daily/board`.
 **Değişti**
 - Joker büyüklüğü sürekli EV eşitleme terimiyle: `b = K·(uyum−taban)·(p_ref/p)^γ` (γ=1,0); ayrık nadirlik çarpanı kalktı (etiket yalnız gösterim). Tarama (EV botu): γ 0,5→1,25 şampiyonluk %18–19, en çok seçilen joker %45–50 — %30 hedefi TUTMADI (rapor edildi).
+- Denge raporu (EV botu): kampanya 10 sezon ort. şampiyonluk 3,5–3,8 (hedef 1–2: TUTMADI; 0 şampiyonluk oranı %17–25 ✓), günlük 5 sezon ort. 1,0 (0 şampiyonluk %40), era: 80s %12 / 90s %19 / 00s %19 / 10s %28 şampiyonluk/sezon, capped %32. `JOKER_K` oynaması kampanya oranını değiştirmedi (birikim: pazar/takas/draft); ayar düğmesi planlayıcı kararı (ör. lig gücünün sezonla büyümesi).
 
 ### Big Games İŞ-12 (R2) — Franchise ön yüzü: jokerler, pazar, takas, karar anları
 **Eklendi**
