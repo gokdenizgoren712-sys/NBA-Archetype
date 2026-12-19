@@ -1,0 +1,1326 @@
+{
+ "account.confirm_username": {
+  "detail": "Type your username to confirm",
+  "params": [],
+  "status": [
+   "403"
+  ]
+ },
+ "account.confirmation_link_invalid": {
+  "detail": "Invalid or expired confirmation link",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "account.current_password_incorrect": {
+  "detail": "Your current password is incorrect",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "account.email_in_use": {
+  "detail": "That email address is already in use",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "account.email_unchanged": {
+  "detail": "That is already your email address",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "account.export_rate_limited": {
+  "detail": "You can request one export every 24 hours.",
+  "params": [],
+  "status": [
+   "429"
+  ]
+ },
+ "account.no_password_set": {
+  "detail": "No password set — use the reset link to create one",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "account.nothing_to_update": {
+  "detail": "Nothing to update",
+  "params": [],
+  "status": [
+   "400",
+   "422"
+  ]
+ },
+ "account.only_admin": {
+  "detail": "You are the only admin — make someone else an admin first",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "account.password_incorrect": {
+  "detail": "Password is incorrect",
+  "params": [],
+  "status": [
+   "403"
+  ]
+ },
+ "account.password_unchanged": {
+  "detail": "Choose a password you are not using now",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "account.too_many_attempts": {
+  "detail": "Too many attempts. Try again in 15 minutes.",
+  "params": [],
+  "status": [
+   "429"
+  ]
+ },
+ "account.too_many_changes": {
+  "detail": "Too many changes. Try again later.",
+  "params": [],
+  "status": [
+   "429"
+  ]
+ },
+ "account.too_many_email_changes": {
+  "detail": "Too many email change requests. Try again later.",
+  "params": [],
+  "status": [
+   "429"
+  ]
+ },
+ "account.username_invalid": {
+  "detail": "Username must be 3–24 characters: letters, numbers and underscores",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "account.username_taken": {
+  "detail": "That username is taken",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "arcade.already_guessed": {
+  "detail": "You already guessed that player.",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "arcade.card_not_found": {
+  "detail": "Card not found",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "arcade.daily_round_count": {
+  "detail": "The daily puzzle has {daily_rounds} rounds",
+  "params": [
+   "daily_rounds"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "arcade.daily_run_incomplete": {
+  "detail": "A daily run needs all rounds answered",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "arcade.endless_needs_seed": {
+  "detail": "endless mode needs a seed (6-24 lowercase letters or digits)",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "arcade.finish_classic_first": {
+  "detail": "Finish today's Classic game first to unlock Lineup mode.",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "arcade.game_from_other_day": {
+  "detail": "This game is from a different day. Reload to start a new one.",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "arcade.game_not_found": {
+  "detail": "Game not found. Start a new one.",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "arcade.game_over": {
+  "detail": "This game is over.",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "arcade.game_state_stale": {
+  "detail": "That game state is out of date (a guess was already submitted). Reload to start a fresh game.",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "arcade.guest_rate_limited": {
+  "detail": "Too many daily games were started from this network today. Sign in to play your own.",
+  "params": [],
+  "status": [
+   "429"
+  ]
+ },
+ "arcade.invalid_game_token": {
+  "detail": "Invalid game token. Start a new game.",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "arcade.invalid_mode": {
+  "detail": "mode must be one of {options}",
+  "params": [
+   "options"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "arcade.invalid_pick": {
+  "detail": "picks must be 'left' or 'right'",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "arcade.invalid_request": {
+  "detail": "(server message)",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "arcade.new_daily_game": {
+  "detail": "A new daily game is available. Reload to play it.",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "arcade.new_daily_player": {
+  "detail": "A new daily player is available. Reload to play it.",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "arcade.new_daily_puzzle": {
+  "detail": "A new daily puzzle is available. Reload to play it.",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "arcade.no_cards_for_season": {
+  "detail": "No cards for season '{season}'",
+  "params": [
+   "season"
+  ],
+  "status": [
+   "404"
+  ]
+ },
+ "arcade.not_found": {
+  "detail": "Not found",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "arcade.player_data_unavailable": {
+  "detail": "Player data is not available right now.",
+  "params": [],
+  "status": [
+   "503"
+  ]
+ },
+ "arcade.practice_needs_seed": {
+  "detail": "practice mode needs a seed (6-24 lowercase letters or digits)",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "arcade.run_not_found": {
+  "detail": "Run not found",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "arcade.unknown_class_group": {
+  "detail": "Unknown class_group '{class_group}'",
+  "params": [
+   "class_group"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "arcade.unknown_game": {
+  "detail": "Unknown game '{game}'",
+  "params": [
+   "game"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "arcade.unknown_player": {
+  "detail": "Unknown player. Pick a name from the suggestions.",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "arcade.unknown_rarity": {
+  "detail": "Unknown rarity '{rarity}'",
+  "params": [
+   "rarity"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "assistant.image_too_large": {
+  "detail": "Image is too large (max 5 MB)",
+  "params": [],
+  "status": [
+   "413"
+  ]
+ },
+ "assistant.invite_invalid": {
+  "detail": "This invite link isn't valid anymore. Ask the league owner for a new one.",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "assistant.league_full": {
+  "detail": "This league is full ({max_members_per_league} members)",
+  "params": [
+   "max_members_per_league"
+  ],
+  "status": [
+   "409"
+  ]
+ },
+ "assistant.league_limit": {
+  "detail": "You can own up to {max_owned_leagues} leagues",
+  "params": [
+   "max_owned_leagues"
+  ],
+  "status": [
+   "409"
+  ]
+ },
+ "assistant.league_not_found": {
+  "detail": "League not found",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "assistant.not_configured": {
+  "detail": "assistant not configured",
+  "params": [],
+  "status": [
+   "503"
+  ]
+ },
+ "assistant.owner_only": {
+  "detail": "Only the league owner can do this",
+  "params": [],
+  "status": [
+   "403"
+  ]
+ },
+ "assistant.pick_your_team": {
+  "detail": "Pick which team is yours first (\"This is my team\")",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "assistant.team_limit": {
+  "detail": "A league can have up to {max_teams_per_league} teams",
+  "params": [
+   "max_teams_per_league"
+  ],
+  "status": [
+   "409"
+  ]
+ },
+ "assistant.team_not_found": {
+  "detail": "Team not found",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "assistant.team_taken": {
+  "detail": "This team already belongs to {username}",
+  "params": [
+   "username"
+  ],
+  "status": [
+   "409"
+  ]
+ },
+ "assistant.unavailable": {
+  "detail": "The assistant is temporarily unavailable. Please try again shortly.",
+  "params": [],
+  "status": [
+   "424"
+  ]
+ },
+ "assistant.unknown_player": {
+  "detail": "Unknown player_id {pid}",
+  "params": [
+   "pid"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "assistant.unsupported_image": {
+  "detail": "Upload a PNG, JPEG, WebP or GIF screenshot",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "auth.account_suspended": {
+  "detail": "Account suspended",
+  "params": [],
+  "status": [
+   "403"
+  ]
+ },
+ "auth.already_registered": {
+  "detail": "Email or username already taken",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "auth.google_disabled": {
+  "detail": "Google sign-in is turned off for this account. Sign in with your password.",
+  "params": [],
+  "status": [
+   "403"
+  ]
+ },
+ "auth.google_email_mismatch": {
+  "detail": "That Google account uses a different email address",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "auth.google_email_unverified": {
+  "detail": "Your Google email address is not verified",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "auth.google_not_connected": {
+  "detail": "Google is not connected to this account",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "auth.google_only_login": {
+  "detail": "Google is your only sign-in method. Set a password first (use the reset link).",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "auth.google_unavailable": {
+  "detail": "Google sign-in is not available right now",
+  "params": [],
+  "status": [
+   "503"
+  ]
+ },
+ "auth.google_unreachable": {
+  "detail": "Could not reach Google — try again",
+  "params": [],
+  "status": [
+   "502"
+  ]
+ },
+ "auth.invalid_app_challenge": {
+  "detail": "Invalid app challenge — start sign-in from the app again",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "auth.invalid_credentials": {
+  "detail": "Incorrect email or password",
+  "params": [],
+  "status": [
+   "401"
+  ]
+ },
+ "auth.invalid_email_address": {
+  "detail": "Invalid email address",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "auth.invalid_google_token": {
+  "detail": "Invalid Google token",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "auth.invalid_mobile_code": {
+  "detail": "Invalid mobile authorization code",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "auth.mobile_code_expired": {
+  "detail": "Mobile authorization code expired or already used",
+  "params": [],
+  "status": [
+   "401"
+  ]
+ },
+ "auth.mobile_code_used": {
+  "detail": "Mobile authorization code already used",
+  "params": [],
+  "status": [
+   "401"
+  ]
+ },
+ "auth.no_email_in_google_token": {
+  "detail": "No email in Google token",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "auth.password_length": {
+  "detail": "Password must be {password_min}–{password_max} characters",
+  "params": [
+   "password_min",
+   "password_max"
+  ],
+  "status": [
+   "400"
+  ]
+ },
+ "auth.register_failed": {
+  "detail": "Could not create the account. Try again in a moment.",
+  "params": [],
+  "status": [
+   "500"
+  ]
+ },
+ "auth.reset_link_invalid": {
+  "detail": "Invalid or expired reset link",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "auth.sign_in_other_device": {
+  "detail": "This sign-in was started on another device — try again from the app",
+  "params": [],
+  "status": [
+   "401"
+  ]
+ },
+ "auth.suspended": {
+  "detail": "This account has been suspended",
+  "params": [],
+  "status": [
+   "403"
+  ]
+ },
+ "auth.terms_required": {
+  "detail": "Agree to the Terms of Service and Community Guidelines to continue",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "auth.token_audience_mismatch": {
+  "detail": "Token audience mismatch",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "auth.too_many_sign_ins": {
+  "detail": "Too many sign-in attempts. Try again in 15 minutes.",
+  "params": [],
+  "status": [
+   "429"
+  ]
+ },
+ "auth.update_rankit": {
+  "detail": "Update RankIt to sign in",
+  "params": [],
+  "status": [
+   "401"
+  ]
+ },
+ "auth.user_not_found": {
+  "detail": "User not found",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "auth.username_not_allowed": {
+  "detail": "Choose a different username",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "auth.username_too_short": {
+  "detail": "Username must be at least 2 characters",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "blog.article_not_found": {
+  "detail": "Article not found",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "blog.comment_cannot_be_empty": {
+  "detail": "Comment cannot be empty",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "blog.not_authorized": {
+  "detail": "Yetkisiz",
+  "params": [],
+  "status": [
+   "403"
+  ]
+ },
+ "capspace.board_building": {
+  "detail": "Today's board is still being built. Try again in a few seconds.",
+  "params": [],
+  "status": [
+   "503"
+  ]
+ },
+ "capspace.guest_rate_limited": {
+  "detail": "Too many guest games were played from this network today. Sign in to play your own.",
+  "params": [],
+  "status": [
+   "429"
+  ]
+ },
+ "capspace.invalid_request": {
+  "detail": "(server message)",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "common.not_found": {
+  "detail": "Not Found",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "corrections.invalid_archetype": {
+  "detail": "Invalid archetype",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "corrections.same_archetype": {
+  "detail": "Same archetype",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "fantasy.already_have_player": {
+  "detail": "You cannot get a player you already have",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.backtest_missing": {
+  "detail": "Backtest report is not built yet.",
+  "params": [],
+  "status": [
+   "503"
+  ]
+ },
+ "fantasy.draft_complete": {
+  "detail": "The draft is already complete",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.draft_limit": {
+  "detail": "You can keep up to {max_drafts_per_user} drafts — delete one first",
+  "params": [
+   "max_drafts_per_user"
+  ],
+  "status": [
+   "409"
+  ]
+ },
+ "fantasy.draft_not_found": {
+  "detail": "Draft not found",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "fantasy.draft_pick_count": {
+  "detail": "A {teams}-team draft has {total_picks} picks",
+  "params": [
+   "teams",
+   "total_picks"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.duplicates": {
+  "detail": "{what} contain duplicates",
+  "params": [
+   "what"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.finished_draft_pick_count": {
+  "detail": "A finished {teams}-team draft has {total_picks} picks, got {picks_count}",
+  "params": [
+   "teams",
+   "total_picks",
+   "picks_count"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.give_not_on_roster": {
+  "detail": "You can only give players who are on your roster",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.invalid_humans": {
+  "detail": "humans must be valid slots and include your own slot",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.invalid_opponent": {
+  "detail": "opponent must be another team in the league",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.invalid_playoff_weeks": {
+  "detail": "playoff_weeks must be week numbers between 1 and 24",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.invalid_request": {
+  "detail": "(server message)",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.invalid_slot": {
+  "detail": "slot must be between 1 and {teams}",
+  "params": [
+   "teams"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.player_not_found": {
+  "detail": "Player not found in the 2026-27 fantasy pool.",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "fantasy.players_not_in_pool": {
+  "detail": "{unknown_count} {what} are not in the {season} fantasy pool: {sample}",
+  "params": [
+   "unknown_count",
+   "what",
+   "season",
+   "sample"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.projections_missing": {
+  "detail": "Fantasy projections are not built yet.",
+  "params": [],
+  "status": [
+   "503"
+  ]
+ },
+ "fantasy.punt_categories_only": {
+  "detail": "Punting only applies to category formats.",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.punt_outside_format": {
+  "detail": "cannot punt categories outside the format: {bad}",
+  "params": [
+   "bad"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.records_incomplete": {
+  "detail": "records must cover every team, or be left out",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.records_keys": {
+  "detail": "records keys must be team slots",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.records_range": {
+  "detail": "records must be between 0 and 60 wins",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.roster_size": {
+  "detail": "A roster has {rounds} players in this format, got {roster_count}",
+  "params": [
+   "rounds",
+   "roster_count"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.send_picks_or_roster": {
+  "detail": "Send either the finished draft's picks or your roster",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.simulation_unavailable": {
+  "detail": "The simulation projection is not available right now.",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.state_too_large": {
+  "detail": "{what} is too large (max {max_kb} KB)",
+  "params": [
+   "what",
+   "max_kb"
+  ],
+  "status": [
+   "413"
+  ]
+ },
+ "fantasy.too_many_players": {
+  "detail": "You can have at most {rounds} players in this format",
+  "params": [
+   "rounds"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.unknown_category": {
+  "detail": "Unknown category '{cat}' for this format.",
+  "params": [
+   "cat"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.unknown_format": {
+  "detail": "Unknown format '{format}'. Options: {options}",
+  "params": [
+   "format",
+   "options"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.unknown_plan": {
+  "detail": "Unknown plan '{plan}'. Options: {options}",
+  "params": [
+   "plan",
+   "options"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.unknown_sort": {
+  "detail": "Unknown sort '{sort}'. Options: {options}, cat:<CATEGORY>",
+  "params": [
+   "sort",
+   "options"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "fantasy.week_not_on_calendar": {
+  "detail": "Week {week} is not on the 2026-27 fantasy calendar",
+  "params": [
+   "week"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "game.invalid_grade": {
+  "detail": "Invalid grade",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "game.invalid_mode": {
+  "detail": "Invalid mode",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "game.invalid_score": {
+  "detail": "Invalid score",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "game.invalid_season_result": {
+  "detail": "Invalid season result",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "game.invalid_wins": {
+  "detail": "Invalid wins",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "guess.invalid_picks": {
+  "detail": "picks must be an object.",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "guess.name_not_allowed": {
+  "detail": "That name isn't allowed.",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "guess.name_required": {
+  "detail": "Enter a name.",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "guess.name_taken": {
+  "detail": "That name is already taken in this room.",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "guess.names_must_be_different": {
+  "detail": "Names must be different.",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "guess.not_your_sheet": {
+  "detail": "This pick sheet belongs to someone else.",
+  "params": [],
+  "status": [
+   "403"
+  ]
+ },
+ "guess.person_not_found": {
+  "detail": "Person not found.",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "guess.picks_locked": {
+  "detail": "Picks are locked for this season.",
+  "params": [],
+  "status": [
+   "423"
+  ]
+ },
+ "guess.room_full": {
+  "detail": "This room is full ({max_members} people).",
+  "params": [
+   "max_members"
+  ],
+  "status": [
+   "409"
+  ]
+ },
+ "guess.room_not_found": {
+  "detail": "Room not found.",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "guess.title_not_allowed": {
+  "detail": "That title isn't allowed.",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "lineups.need_two_players": {
+  "detail": "En az 2 oyuncu gerekli",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "lineups.players_not_found": {
+  "detail": "Players not found — check the name list",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "lineups.players_not_in_dataset": {
+  "detail": "Players not found in dataset",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "players.euroleague_data_unavailable": {
+  "detail": "EuroLeague data not available",
+  "params": [],
+  "status": [
+   "503"
+  ]
+ },
+ "players.explore_data_missing": {
+  "detail": "Yeterli skor kolonu yok",
+  "params": [],
+  "status": [
+   "503"
+  ]
+ },
+ "players.gleague_data_unavailable": {
+  "detail": "G-League data not available",
+  "params": [],
+  "status": [
+   "503"
+  ]
+ },
+ "players.historical_data_missing": {
+  "detail": "historical__labeled.parquet yok",
+  "params": [],
+  "status": [
+   "503"
+  ]
+ },
+ "players.league_data_unavailable": {
+  "detail": "{league} data not available",
+  "params": [
+   "league"
+  ],
+  "status": [
+   "503"
+  ]
+ },
+ "players.ncaa_data_unavailable": {
+  "detail": "NCAA data not available",
+  "params": [],
+  "status": [
+   "503"
+  ]
+ },
+ "players.no_schedule": {
+  "detail": "No schedule data for season {season}",
+  "params": [
+   "season"
+  ],
+  "status": [
+   "404"
+  ]
+ },
+ "players.no_standings": {
+  "detail": "No team standings for season {season}",
+  "params": [
+   "season"
+  ],
+  "status": [
+   "404"
+  ]
+ },
+ "players.not_found": {
+  "detail": "{player_name} not found",
+  "params": [
+   "player_name"
+  ],
+  "status": [
+   "404"
+  ]
+ },
+ "players.not_found_euroleague": {
+  "detail": "{player_name} not found in EuroLeague",
+  "params": [
+   "player_name"
+  ],
+  "status": [
+   "404"
+  ]
+ },
+ "players.not_found_gleague": {
+  "detail": "{player_name} not found in G-League",
+  "params": [
+   "player_name"
+  ],
+  "status": [
+   "404"
+  ]
+ },
+ "players.not_found_in_career": {
+  "detail": "{name} not found in career data",
+  "params": [
+   "name"
+  ],
+  "status": [
+   "404"
+  ]
+ },
+ "players.not_found_in_league": {
+  "detail": "{name} not found in {league}",
+  "params": [
+   "name",
+   "league"
+  ],
+  "status": [
+   "404"
+  ]
+ },
+ "players.not_found_in_season": {
+  "detail": "{player_name} not found ({season})",
+  "params": [
+   "player_name",
+   "season"
+  ],
+  "status": [
+   "404"
+  ]
+ },
+ "players.not_found_ncaa": {
+  "detail": "{player_name} not found in NCAA",
+  "params": [
+   "player_name"
+  ],
+  "status": [
+   "404"
+  ]
+ },
+ "players.season_not_found": {
+  "detail": "Season {season} not found",
+  "params": [
+   "season"
+  ],
+  "status": [
+   "404"
+  ]
+ },
+ "players.team_not_in_schedule": {
+  "detail": "Team {abbr} not found in {season} schedule",
+  "params": [
+   "abbr",
+   "season"
+  ],
+  "status": [
+   "404"
+  ]
+ },
+ "players.unknown_league": {
+  "detail": "Unknown league '{league}'. Use nba|gleague|ncaa|euroleague",
+  "params": [
+   "league"
+  ],
+  "status": [
+   "400"
+  ]
+ },
+ "rosters.already_saved": {
+  "detail": "Already saved",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "rosters.invalid_mode": {
+  "detail": "Invalid mode: {mode}",
+  "params": [
+   "mode"
+  ],
+  "status": [
+   "400"
+  ]
+ },
+ "rosters.invalid_source_mode": {
+  "detail": "Invalid source_mode: {source_mode}",
+  "params": [
+   "source_mode"
+  ],
+  "status": [
+   "400"
+  ]
+ },
+ "rosters.invalid_sport": {
+  "detail": "Invalid sport: {sport}",
+  "params": [
+   "sport"
+  ],
+  "status": [
+   "400"
+  ]
+ },
+ "rosters.name_required": {
+  "detail": "Give the roster a name",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "rosters.name_taken": {
+  "detail": "You already have a saved roster with this name",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "rosters.profile_save_failed": {
+  "detail": "(server message)",
+  "params": [],
+  "status": [
+   "500"
+  ]
+ },
+ "rosters.roster_size": {
+  "detail": "Roster must have exactly {need} players",
+  "params": [
+   "need"
+  ],
+  "status": [
+   "400"
+  ]
+ },
+ "rosters.save_failed": {
+  "detail": "Could not save this roster — please try again",
+  "params": [],
+  "status": [
+   "500"
+  ]
+ },
+ "validation.invalid_input": {
+  "detail": "(request validation errors; detail is the Pydantic error list)",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ }
+}
