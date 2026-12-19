@@ -14,6 +14,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## v2.7.26 — 2026-12-19 (main'e çıktı)
 
 ### Değişti
+- **Yasal sayfalar Türkçe**: Gizlilik Politikası, Kullanım Koşulları, Topluluk Kuralları, Ortaklık Bildirimi ve İletişim ve Sorumluluk Reddi (+ ortak kabuk) iki dilde; başlıklar/menü/iletişim formu sözlükten (`legal.*`), uzun gövdeler `pages/legal/legalTr.jsx`'te (İngilizce metin değişmedi, tarih alanları aynı). TR sayfa başında "Bu çeviri bilgilendirme amaçlıdır; çelişki halinde İngilizce metin geçerlidir." notu. Beş rota `TRANSLATED_ROUTES`'ta; hesap silme sayfası zaten çevrilmişti. Çeviri hukuki inceleme görmedi.
 - **Sert köşe dili geri getirildi (site geneli)**: kart/panel/sheet `var(--radius-frame)` 6px, kontroller (buton, input, chip, segment, rozet kutusu) `var(--radius)` 4px, yuvarlak öğeler (avatar, nokta, pill, halka) 50%/999px; 38 dosyada sabit px ve Tailwind `rounded-lg/xl/2xl/3xl` token'a çevrildi. İstisna: oyuncu ticaret kartı (`.pcard*`) ve RankIt. `DESIGN.md` 6/4px kararına güncellendi; `tests/radius-guard.test.mjs` istisna dışında 6px üstü radius'u kırmızı yakar. Arama kutusu (`.aura-search`, 32→200px genişler) 999px pill olarak bırakıldı (50% elips yapıyordu).
 
 ## v2.7.25 — 2026-12-19 (main'e çıktı)
