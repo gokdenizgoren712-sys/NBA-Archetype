@@ -178,3 +178,41 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 
 - Tarihsel (1983–2013) kartlarda OBPM/DBPM ve modifier yok → BPM bölünmesi tahmini; rozet yok. Denge testinde dönem farkı ölçülecek.
 - Oda durumu bellekte (tek Railway instance); uzun roguelike koşusu odada değil, `arcade_runs` benzeri tabloda tutulmalı.
+
+## QA sonuçları (İŞ-20, 2026-12-19)
+
+Ortam: yerel API (`FRANCHISE_ENABLED=1`) + Vite (`VITE_FRANCHISE=1`), Playwright/Chromium. Ekran görüntüsü repoda yok; yalnız açıklamalar.
+
+**Tarayıcı senaryoları (hepsi konsol hatasız, yatay kaydırma yok)**
+
+| Senaryo | Sonuç |
+|---|---|
+| Card Duel: 2 tarayıcı oda maçı (1280px), lobi → hazır → 4 çeyrek → sonuç | Tamam, ~21 sn; iki taraf aynı skoru gördü (152–134), MVP görünür |
+| Card Duel: tek oyunculu tam maç, mobil 390px | Tamam; çekmece/lineup/matchup/çeyrek sonu/sonuç akışı, hscroll yok |
+| Ranked: 2 kullanıcı kuyruğa girer, eşleşir, maçı bitirir | Tamam; 1000 Elo, "Searching…" göstergesi, iki taraf aynı sonuç (152–107) |
+| Daily: deste kurulumu → tek deneme → sonuç | Tamam; ikinci deneme yerine "You played today's challenge · rank #1 of 1" |
+| Franchise tek oyunculu 10 sezon (390px, bot oto-oynar) | Tamam, ~140 sn / 113 adım; "Run complete" ekranı, sezon tablosu |
+| Franchise ligi 2 tarayıcı, 5 sezon (390px) | Tamam, ~132 sn; **LeagueEnd (League standings + şampiyon) ilk kez tarayıcıda görüldü**, iki istemci aynı sonuç |
+
+Not: oto-oynayan test botu kadroyu optimize etmediğinden 0–82 civarı sonuç verir ve skor 0'dır; bu denge değil yalnız akış testidir.
+
+**Denge ölçümü (`pytest -m balance`: 6 test, 533 sn, geçti)** — testler küçük N (varsayılan 8 koşu) ile yön denetler.
+Tam ölçüm `scripts/bigg_franchise_balance.py --runs 50 --procs 2` (her mod ~8,3 dk): hedef karar kullanıcıya bırakıldı, olduğu gibi raporlandı.
+
+Tam ölçüm (50 koşu × 10 sezon, EV botu):
+
+| Mod | Ort. şampiyonluk/koşu | 0 şampiyonluk oranı | Ort. skor | En çok seçilen joker |
+|---|---|---|---|---|
+| Campaign | 1,06 (hedef 1–2 ✔) | %52 (hedef ≤%25 ✘) | 370 | %46 (hedef ≤%30 ✘) |
+| $20 Front Office (capped) | 0,36 (≈0,34× campaign) | %70 | 158 | %46 |
+
+Düello 10k bot maçı (sınıf grubu %45–55, Efsane ≤%65) `pytest -m balance` içinde geçti. **Roguelike hedefleri (0 oranı, joker payı) tutmuyor**; ortalama ve sıfır-oranı Poisson gereği birlikte tutmaz (bkz. Açık riskler) — hedef kararı kullanıcıya ait.
+
+**Bilinen eksikler**
+- Franchise bayrak arkasında (`FRANCHISE_ENABLED` / `VITE_FRANCHISE`); rota `TRANSLATED_ROUTES`'ta yok, TR metinleri hazır ama görünmez.
+- Franchise denge hedefleri (yukarıdaki tablo) kullanıcı kararı bekliyor.
+- Tarayıcı QA'sı oto-oynayan botla yapıldı: kadro/taktik kalitesi, elle oynama hissi ve mobilde uzun süreli kullanım insan testi bekliyor.
+- Ligde 3–4 insan ve gerçek kopma/yeniden bağlanma tarayıcıda denenmedi (yalnız 2 kişi, sunucu testleri kopmayı kapsar).
+- Rate limit: arka arkaya "Sim to end" tıklaması (~1400 istek) "Too many requests" döndürür; normal oyunda görülmez.
+- Playwright senaryoları repoda otomatik test olarak yok (elle çalıştırıldı).
+- Rarity etiketleri (legend/star/…) TR'de küçük harfli.
