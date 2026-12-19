@@ -63,6 +63,9 @@ def finish_hook(conn, row, st: dict, U) -> None:
             detail = {"history": st["history"], "moves": st["moves"]}            # tohum yazılmaz (türetilebilir; gün sonuna dek gizli)
             conn.execute("UPDATE franchise_daily SET finished=1, score=?, detail_json=? WHERE id=?", (st["score"], json.dumps(detail), d["id"]))
         return
+    if st.get("race"):                                    # yarış koşusu: replay doğrula + katılımcı kaydı; meta puan yok (eşit koşul)
+        _race_record(conn, row, st, U)
+        return
     if row["user_id"] is not None:
         m = _meta(conn, row["user_id"])
         _save_meta(conn, row["user_id"], m["points"] + FM.meta_points(st["score"]), m["unlocks"])
@@ -161,3 +164,70 @@ def daily_board(day: str = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"), limit: i
         rows = conn.execute("SELECT x.score, u.username FROM franchise_daily x LEFT JOIN users u ON u.id=x.user_id WHERE x.day=? AND x.finished=1 "
                             "ORDER BY x.score DESC, x.id ASC LIMIT ?", (d, limit)).fetchall()
     return {"day": d, "entries": [{"rank": i + 1, "name": r["username"] or "Guest", "score": r["score"]} for i, r in enumerate(rows)]}
+
+
+# ── Aynı Tohum Yarışı ─────────────────────────────────────────────────────────────────
+def _race_record(conn, row, st: dict, U) -> None:
+    rp = fr.replay(U, st["seed"], st["moves"], st.get("mode", "campaign"))
+    if rp["score"] != st["score"] or rp["phase"] != "finished":
+        raise HTTPException(409, "Result could not be verified")
+    conn.execute("INSERT OR IGNORE INTO franchise_races(code,run_id,user_id,score,summary_json) VALUES(?,?,?,?,?)",
+                 (st["race"], row["id"], row["user_id"], st["score"], json.dumps(FM.race_summary(st))))
+
+
+class RaceBody(BaseModel):
+    token: str | None = None
+
+
+@router.post("/franchise/{run_id}/race")
+def race_create(run_id: str, body: RaceBody, user=Depends(get_optional_user)):
+    """Biten koşudan "Challenge a friend" kodu. Yalnız campaign/era/capped (günlük hariç); kaynak koşu da katılımcı olarak doğrulanıp yazılır."""
+    U = fr._universe()
+    with get_conn() as conn:
+        row = A._fr_load(conn, run_id, body.token, user)
+        st = json.loads(row["state_json"])
+        if st["phase"] != "finished":
+            raise HTTPException(400, "Finish the run first")
+        if st.get("mode", "campaign") not in FM.RACE_MODES:
+            raise HTTPException(400, "This mode cannot be raced")
+        code = st.get("race") or FM.race_encode(st["seed"], st["mode"], SECRET_KEY)
+        if not st.get("race"):
+            st["race"] = code
+            conn.execute("UPDATE franchise_runs SET state_json=? WHERE id=?", (json.dumps(st), run_id))      # aynı koşu aynı kodu verir
+        _race_record(conn, row, st, U)
+    return {"code": code}
+
+
+@router.post("/franchise/race/{code}/start")
+def race_start(code: str, request: Request, user=Depends(get_optional_user)):
+    """Kodla aynı tohum/modla yeni koşu; meta kilitleri bu koşu için kapalı (seçenek yok)."""
+    if A._fr_limited(A._duel_key(request, user)):
+        raise HTTPException(429, "Too many new runs — slow down")
+    dec = FM.race_decode(code, SECRET_KEY)
+    if not dec:
+        raise HTTPException(404, "Race not found")
+    seed, mode = dec
+    U = fr._universe()
+    st = fr.new_run(U, seed, mode, None)
+    st["race"] = code
+    run_id, token = secrets.token_urlsafe(9), secrets.token_urlsafe(18)
+    with get_conn() as conn:
+        conn.execute("INSERT INTO franchise_runs(id,user_id,token_hash,seed,state_json) VALUES(?,?,?,?,?)",
+                     (run_id, int(user["sub"]) if user else None, A._fr_hash(token), seed, json.dumps(st)))
+    return {"run_id": run_id, "token": token, "view": fr.view(U, st)}
+
+
+@router.get("/franchise/race/{code}")
+def race_get(code: str):
+    dec = FM.race_decode(code, SECRET_KEY)
+    if not dec:
+        raise HTTPException(404, "Race not found")
+    _, mode = dec
+    with get_conn() as conn:
+        rows = conn.execute("SELECT r.score, r.summary_json, u.username FROM franchise_races r LEFT JOIN users u ON u.id=r.user_id WHERE r.code=? "
+                            "ORDER BY r.score DESC, r.created ASC", (code,)).fetchall()
+    out = []
+    for i, r in enumerate(rows):
+        s = json.loads(r["summary_json"])
+        out.append({"rank": i + 1, "name": r["username"] or "Guest", "score": r["score"], "titles": s["titles"], "seasons": s["seasons"]})
+    return {"mode": mode, "seasons": fr.SEASONS, "participants": out}

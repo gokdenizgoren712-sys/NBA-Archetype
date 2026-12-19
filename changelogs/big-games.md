@@ -11,6 +11,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Big Games İŞ-15 (R4) — Aynı Tohum Yarışı (Ortak Draft Ligi ayrı iş olarak bekliyor)
+**Eklendi**
+- Aynı Tohum Yarışı: biten campaign/era/capped koşusundan "Challenge a friend" → `?race=<kod>` bağlantısı. Kod `{tohum, mod}`'u HMAC akış şifresiyle GİZLER (tohum açık değil) ve HMAC etiketiyle İMZALAR (sahtecilik/oynama → geçersiz). Bağlantıyı açan aynı tohum/modla yeni koşu başlatır, meta kilitleri o koşu için kapalı (eşit koşul), meta puan yok. Bitişte skor replay ile doğrulanır (uyuşmazsa 409) ve `franchise_races` tablosuna yazılır. `POST /franchise/{run}/race`, `POST /franchise/race/{kod}/start`, `GET /franchise/race/{kod}` (katılımcılar: ad/Guest, skor, şampiyonluk, sezon dökümü). Günlük koşu yarışılamaz.
+- Ön yüz: koşu sonunda "Challenge a friend" (kopyala/paylaş) + yarış karşılaştırma tablosu; `?race=` sayfası ("Play this race"). Testler: `tests/test_bigg_franchise_race.py`.
+
 ### Big Games İŞ-13d (R3d) — Saha avantajı + joker kataloğu genişletme; İŞ-14 (R3 ön yüzü)
 **Eklendi**
 - Saha avantajı: bo7'de yüksek tohum 1-2-5-7. maçlarda ev sahibi; normal sezonda tohumlu yarı yarıya ev/deplasman. Gerçek motor maçlarında ev sahibi starter kopyalarına ×(1+`HOME_MULT`=0,04) (kazanma %45,3→%50,3 ölçüldü), hızlı modelde `HOME_EDGE`=1,0 (`calibrate_home`, n=1500).

@@ -117,3 +117,51 @@ def normalize_opts(mode: str, opts) -> dict:
         out["coach"] = opts["coach"]
     out["scout4"] = bool(opts.get("scout4"))
     return out
+
+
+# ── Aynı Tohum Yarışı: imzalı + gizli jeton ──────────────────────────────────────────
+import base64
+import json
+import os
+
+RACE_MODES = ("campaign", "capped") + tuple(f"era-{e}" for e in ERAS)      # günlük hariç
+
+
+def _keystream(secret: str, nonce: bytes, n: int) -> bytes:
+    out = b""
+    k = 0
+    while len(out) < n:
+        out += hmac.new(secret.encode(), nonce + k.to_bytes(4, "big"), hashlib.sha256).digest()
+        k += 1
+    return out[:n]
+
+
+def race_encode(seed: str, mode: str, secret: str, nonce: bytes = None) -> str:
+    """Yarış kodu: {seed, mode} HMAC akış şifresiyle GİZLENİR (tohum açık değil) ve HMAC etiketiyle İMZALANIR (sahtecilik/oynama → geçersiz).
+    Seçenekler (koç/4. aday) yarışa taşınmaz: meta kilitleri o koşu için kapalı, eşit koşul."""
+    if mode not in RACE_MODES:
+        raise ValueError("This mode cannot be raced")
+    nonce = nonce or os.urandom(8)
+    pt = json.dumps({"s": seed, "m": mode}, separators=(",", ":")).encode()
+    ct = bytes(a ^ b for a, b in zip(pt, _keystream(secret, nonce, len(pt))))
+    tag = hmac.new(secret.encode(), b"race" + nonce + ct, hashlib.sha256).digest()[:12]
+    return base64.urlsafe_b64encode(nonce + ct + tag).decode().rstrip("=")
+
+
+def race_decode(code: str, secret: str):
+    """(seed, mode) ya da None (bozuk/imzasız/oynanmış)."""
+    try:
+        raw = base64.urlsafe_b64decode(code + "=" * (-len(code) % 4))
+        nonce, ct, tag = raw[:8], raw[8:-12], raw[-12:]
+        if not hmac.compare_digest(tag, hmac.new(secret.encode(), b"race" + nonce + ct, hashlib.sha256).digest()[:12]):
+            return None
+        d = json.loads(bytes(a ^ b for a, b in zip(ct, _keystream(secret, nonce, len(ct)))))
+        return (d["s"], d["m"]) if d["m"] in RACE_MODES and isinstance(d["s"], str) else None
+    except Exception:
+        return None
+
+
+def race_summary(st: dict) -> dict:
+    """Karşılaştırma özeti: sezon dökümü + şampiyonluk sayısı (doğrulanmış koşudan)."""
+    seasons = [{"season": h["season"], "record": h["record"], "title": h["title"], "points": h["points"], "mvp": bool(h.get("mvp_you"))} for h in st["history"]]
+    return {"seasons": seasons, "titles": sum(1 for h in st["history"] if h["title"]), "mode": st.get("mode", "campaign")}

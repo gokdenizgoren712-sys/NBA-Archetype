@@ -235,6 +235,18 @@ def init_db():
         CREATE UNIQUE INDEX IF NOT EXISTS ux_fr_daily_guest ON franchise_daily(guest_id, day) WHERE guest_id IS NOT NULL;
         CREATE INDEX IF NOT EXISTS ix_fr_daily_board ON franchise_daily(day, finished, score);
 
+        -- Franchise R4: Aynı Tohum Yarışı katılımcıları (replay ile doğrulanmış sonuçlar). Kod jeton (imzalı+gizli); tohum DB'de değil jetonda/koşuda.
+        CREATE TABLE IF NOT EXISTS franchise_races (
+            code        TEXT NOT NULL,
+            run_id      TEXT NOT NULL,
+            user_id     INTEGER REFERENCES users(id) ON DELETE CASCADE,
+            score       INTEGER NOT NULL,
+            summary_json TEXT NOT NULL,
+            created     TEXT DEFAULT (datetime('now')),
+            PRIMARY KEY (code, run_id)
+        );
+        CREATE INDEX IF NOT EXISTS ix_fr_race_code ON franchise_races(code, score);
+
         -- Çok oyunculu oda özetleri (api/arcade_rooms.py): canlı durum bellekte, burası yalnız denetim/anlık görüntü.
         -- Token ve gizli oyun verisi BURAYA YAZILMAZ. Sunucu açılışında bitmemiş odalar 'abandoned' olur.
         CREATE TABLE IF NOT EXISTS arcade_rooms (

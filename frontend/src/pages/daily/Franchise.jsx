@@ -5,6 +5,7 @@ import { arcadeReq } from "../../lib/arcade";
 import useMediaQuery from "../../hooks/useMediaQuery";
 import { RunMap, RunEnd } from "../../game/franchise/RunScreens";
 import ModeScreen from "../../game/franchise/ModeScreen";
+import { RaceScreen, RaceEnd } from "../../game/franchise/RaceScreen";
 import { useAuth } from "../../contexts/AuthContext";
 import DraftScreen from "../../game/franchise/DraftScreen";
 import RosterBoard from "../../game/franchise/RosterBoard";
@@ -12,7 +13,7 @@ import { SeasonSim, PlayoffView, SeasonEnd } from "../../game/franchise/SeasonSc
 import { JokerOffer, JokerStrip } from "../../game/franchise/JokerCards";
 import { MarketPanel, TradePanel } from "../../game/franchise/MarketTrade";
 import DecisionCard from "../../game/franchise/DecisionCard";
-import { parseSavedRun, PHASE_LABEL, rosterKey } from "../../game/franchise/franchiseModel";
+import { parseSavedRun, PHASE_LABEL, rosterKey, raceFromSearch } from "../../game/franchise/franchiseModel";
 import "../../game/duel/duel.css";
 import "../../game/franchise/franchise.css";
 import "./arcade.css";
@@ -30,6 +31,7 @@ export default function Franchise() {
   const [meta, setMeta] = useState(null);                 // Front Office (yalnız girişli)
   const [daily, setDaily] = useState(null);
   const [board, setBoard] = useState(null);
+  const [raceCode] = useState(() => raceFromSearch(globalThis.location?.search));      // ?race=<kod>
   const [run, setRun] = useState(null);                 // {run_id, token}
   const [view, setView] = useState(null);
   const [saved, setSaved] = useState(() => readRun());
@@ -63,6 +65,16 @@ export default function Franchise() {
       const r = await arcadeReq("POST", "/franchise/daily/start");
       const next = { run_id: r.run_id, token: r.token };
       writeRun(next); setSaved(next); setRun(next); setView(r.view);
+    } catch (e) { setErr(msg(e, t("fr_err_new"))); } finally { setBusy(false); }
+  };
+
+  const startRace = async (code) => {
+    setBusy(true); setErr("");
+    try {
+      const r = await arcadeReq("POST", `/franchise/race/${encodeURIComponent(code)}/start`);
+      const next = { run_id: r.run_id, token: r.token };
+      writeRun(next); setSaved(next); setRun(next); setView(r.view);
+      const u = new URL(globalThis.location.href); u.searchParams.delete("race"); globalThis.history.replaceState(null, "", u);   // ilerleyen koşuda adres temiz
     } catch (e) { setErr(msg(e, t("fr_err_new"))); } finally { setBusy(false); }
   };
 
@@ -120,7 +132,7 @@ export default function Franchise() {
         </div>
         {view && <button type="button" className="ax-btn ghost" onClick={leave}>{t("fr_exit")}</button>}
       </div>
-      {!view ? <ModeScreen meta={meta} daily={daily} board={board} onStart={newRun} onDaily={startDaily} onUnlock={unlock} onResume={resume} resume={resumeInfo} busy={busy} error={err} /> : (
+      {!view && raceCode ? <RaceScreen code={raceCode} onPlay={startRace} busy={busy} error={err} /> : !view ? <ModeScreen meta={meta} daily={daily} board={board} onStart={newRun} onDaily={startDaily} onUnlock={unlock} onResume={resume} resume={resumeInfo} busy={busy} error={err} /> : (
         <>
           <RunMap view={view} compact={mobile && ["draft", "roster", "regular", "playoffs"].includes(view.phase)} />
           {err && <p className="duel-err" role="alert">{err}</p>}
@@ -143,7 +155,7 @@ export default function Franchise() {
           {view.phase === "regular" && <SeasonSim view={view} busy={busy} onSim={() => act({ type: "sim_block" })} onSimAll={simAll} />}
           {(view.phase === "playoffs" || view.phase === "season_end") && <PlayoffView view={view} busy={busy} onTactic={(tactic) => act({ type: "series_tactic", tactic })} />}
           {view.phase === "season_end" && <SeasonEnd view={view} busy={busy} last={view.season >= view.seasons} onNext={() => act({ type: "next_season" })} />}
-          {view.phase === "finished" && <RunEnd view={view} onNew={() => { leave(); }} />}
+          {view.phase === "finished" && <><RunEnd view={view} onNew={() => { leave(); }} /><RaceEnd view={view} runId={run?.run_id} token={run?.token} /></>}
         </>
       )}
     </div>
