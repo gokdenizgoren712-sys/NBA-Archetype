@@ -121,7 +121,10 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 | İŞ-13b R3 denge: AI draft + AI serbest oyuncu, capped yalnız oyuncuya, joker otomatik kalibrasyonu | R3 | fd9c262 | Alındı 12-19 (ort. 1.0–1.2 ✓, 0 oranı %43 ✗, capped fazla zor, joker max %40–52 ✗) |
 | İŞ-13c son denge: oyuncu draft'ı standings'e bağlı, CAPPED_FRAC, joker teklif ağırlığı c_j² | R3 | alındı 12-19 | ort. 0.95, 0 oranı %50, capped ≈½ ✓, joker max %42 |
 | İŞ-13d saha avantajı + joker kataloğu (52) + İŞ-14 R3 ön yüzü | R3 | ef8ab11 | Alındı 12-19 (kampanya ort. 1.05, 0 oranı %50; joker max %32/5 sezon) — hedef düzeltmesi kullanıcıya soruldu |
-| İŞ-15 R4: Aynı Tohum Yarışı + Ortak Draft Ligi (2–4 kişi) | R4 | — | Gönderildi 12-19 |
+| İŞ-15 R4a: Aynı Tohum Yarışı | R4 | alındı 12-19 | Bitti |
+| İŞ-16 R4 L1: franchise motoru çok-insanlı genelleştirme (humans, teams[i].h, yılan draft, insan takası) | R4 | — | Gönderildi 12-19 |
+| İŞ-17 R4 L2: FranchiseLeagueDriver (oda) | R4 | — | Kuyrukta |
+| İŞ-18 R4 L3: Ortak Draft Ligi ön yüzü | R4 | — | Kuyrukta |
 | İŞ-14 R3 ön yüzü | R3 | — | Kuyrukta |
 | Card Duel canlı: v2.8.0 (PR #62, main c1ffaef) | D | — | 12-19 |
 | Kuyruk sonu: Card Duel Türkçesi (TRANSLATED_ROUTES'a /basketball/game/duel + tr metin denetimi) | D | — | Kuyrukta (QA öncesi) |
