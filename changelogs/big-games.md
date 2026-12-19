@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.8.0 — 2026-12-19 (main'e çıktı)
+
 ### Big Games İŞ-10 (D3b) — Günlük meydan okuma + Tarih modu (backend)
 **Eklendi**
 - `src/arcade/duel_modes.py`: günlük havuz (40 kart; her sınıf grubundan ≥4, nadirlik payı genele yakın, tavan altında 12'li kurulabilir), rakip destesi (havuz DIŞINDAN, hard AI, uydurma takım), gizli anahtardan türeyen maç tohumu; replay ile sonuç doğrulama; şampiyon türetme (playoff kaydı, seri doğrulamalı — 42 sezon), şampiyon destesi (gerçek kadro, tavansız; eksikse sezonun en iyi kartlarıyla tamamlanır), "Chicago '96" adı (takım adı/maskot/logo yok), güce göre artan 10 basamaklı tohumlu merdiven.
