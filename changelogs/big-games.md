@@ -11,6 +11,14 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Big Games İŞ-19 — Card Duel Türkçesi
+**Eklendi**
+- `/basketball/game/duel` `TRANSLATED_ROUTES`'a girdi (Franchise rotası bilinçli olarak YOK, gizli). Tüm Card Duel sekmeleri + PlayerCard oyun etiketleri TR.
+- Yeni i18n anahtarları: sınıf/taktik/nadirlik adları, erişilebilirlik (`duel_aria_*`), ipuçları, maç günlüğü satırları (`logLine(..., t)`), uzatma/çeyrek kısaltması, Franchise faz/tur/sonuç etiketleri (`PHASE_KEY`, `ROUND_KEYS`, `resultKey`).
+- Test: `tests/duel-tr-leftovers.test.mjs` (TR değeri EN ile aynı kalan duel_/fr_ anahtarı whitelist dışında olamaz).
+**Değişti**
+- Sabit İngilizce etiket haritaları (DeckBuilder CLASS_LABEL, MatchBoard TACTIC_KEY, Franchise PHASE/ROUND/TACTIC etiketleri, TeamBadge aria, SeasonScreens OFF/DEF) `t()` anahtarlarına bağlandı; eski İngilizce dışa aktarımlar node testleri için korundu.
+
 ### Big Games İŞ-17/18 (R4 L2+L3) — Ortak Draft Ligi (oda sürücüsü + ön yüz)
 **Eklendi**
 - `src/arcade/franchise_league.py`: `FranchiseLeagueDriver` (oda oyunu `franchise-league`, 2–4 kişi; `rooms.GATES` ile Franchise bayrağı kapalıyken oda kurulamaz/geri yüklenmez). Yılan draft 45 sn → bot, kadro 60 sn → AI otomatik kadro (`auto_roster`), karar anı 30 sn → varsayılan, insan takas teklifi 60 sn → düşer (`htrade_expire` eylemi, replay'de de oynanır), playoff taktik 30 sn → zone, sezon simü sunucuda otomatik (bloklar arası 1,5 sn), sezon sonu herkes onayı/25 sn; kopma (60 sn) ya da ayrılma → kalıcı AI; `view` = `franchise.view(me)` + oda meta (sıra kimde, sayaçlar, hazır/bağlı/AI); dump/load. Bitişte sıralama + girişliler için `arcade_runs` mode='league' (replay ile arka planda doğrulanır, `detail.verified`).

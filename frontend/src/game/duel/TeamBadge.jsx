@@ -1,5 +1,8 @@
 // Uydurma takım rozeti (SVG): shape + monogram + 2 renk + şerit. Gerçek logo yok (teams.py kimliği).
+import { useLang } from "../../contexts/LanguageContext";
+
 export default function TeamBadge({ team, size = 40 }) {
+  const { t } = useLang();
   if (!team || !team.colors) return null;   // online rakipte uydurma takım kimliği yok (yalnız ad)
   const [c1, c2] = team.colors || ["#555", "#ddd"];
   const { shape, monogram, stripe } = team.badge || {};
@@ -9,7 +12,7 @@ export default function TeamBadge({ team, size = 40 }) {
     : "M4 4 H36 V22 C36 30 28 36 20 38 C12 36 4 30 4 22 Z"; // shield
   const id = `tb-${(team.short || "x")}-${c1.slice(1)}`;
   return (
-    <svg className="duel-badge" width={size} height={size} viewBox="0 0 40 40" role="img" aria-label={`${team.name} badge`}>
+    <svg className="duel-badge" width={size} height={size} viewBox="0 0 40 40" role="img" aria-label={t("duel_aria_badge", { name: team.name })}>
       <defs><clipPath id={id}>{path ? <path d={path} /> : <circle cx="20" cy="20" r="18" />}</clipPath></defs>
       {path ? <path d={path} fill={c1} /> : <circle cx="20" cy="20" r="18" fill={c1} />}
       <g clipPath={`url(#${id})`}>

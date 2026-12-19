@@ -8,7 +8,18 @@ export const TACTICS = ["pace_space", "zone", "post_up", "switch"];
 export const TACTIC_LABEL = { pace_space: "Pace & Space", zone: "Zone", post_up: "Post-up", switch: "Switch" };
 export const TACTIC_BEATS = { pace_space: "zone", zone: "post_up", post_up: "switch", switch: "pace_space" };   // dairesel taktik üstünlüğü (yalnız ipucu metni)
 export const ROUND_LABEL = ["Round 1", "Round 2", "Conference finals", "Finals"];
+export const AGING_KEY = { real: "fr_aging_real", curve: "fr_aging_curve", retired: "fr_aging_retired" };
 export const AGING_LABEL = { real: "Real next season", curve: "Projected", retired: "Retired" };
+export const PHASE_KEY = { draft: "fr_phase_draft", roster: "fr_phase_roster", regular: "fr_phase_regular", playoffs: "fr_phase_playoffs", season_end: "fr_phase_season_end", finished: "fr_phase_finished" };
+export const ROUND_KEYS = ["fr_round_1", "fr_round_2", "fr_round_3", "fr_round_4"];
+export const TACTIC_KEYS = { pace_space: "duel_tac_pace_space", zone: "duel_tac_zone", post_up: "duel_tac_post_up", switch: "duel_tac_switch" };
+/** Sezon sonucu → i18n anahtarı (metin t() ile). */
+export function resultKey(h) {
+  if (!h) return "";
+  if (h.title) return "fr_res_title";
+  if (!h.made_playoffs) return "fr_res_missed";
+  return ["fr_res_lost_1", "fr_res_lost_2", "fr_res_lost_3", "fr_res_lost_4"][Math.min(3, h.rounds_won)];
+}
 export const PHASE_LABEL = { draft: "Draft", roster: "Roster", regular: "Regular season", playoffs: "Playoffs", season_end: "Season review", finished: "Run complete" };
 
 /** Playoff sonucu → okunur etiket (sezon özeti: {made_playoffs, rounds_won, title}). */
@@ -26,14 +37,14 @@ export function seasonMap(view) {
   return Array.from({ length: total }, (_, i) => {
     const n = i + 1;
     const h = hist.find((x) => x.season === n);
-    if (h) return { season: n, status: "done", record: h.record, points: h.points, label: resultLabel(h), title: h.title, champion: h.champion_name };
+    if (h) return { season: n, status: "done", record: h.record, points: h.points, label: resultLabel(h), labelKey: resultKey(h), title: h.title, champion: h.champion_name };
     return { season: n, status: view?.season === n && view?.phase !== "finished" ? "current" : "future" };
   });
 }
 
 /** Toplam skor satırları: sezon dökümü + toplam (koşu sonu ekranı). */
 export function runSummary(view) {
-  const rows = (view?.history || []).map((h) => ({ season: h.season, record: `${h.record[0]}–${h.record[1]}`, label: resultLabel(h), points: h.points, title: h.title }));
+  const rows = (view?.history || []).map((h) => ({ season: h.season, record: `${h.record[0]}–${h.record[1]}`, label: resultLabel(h), labelKey: resultKey(h), points: h.points, title: h.title }));
   return { rows, total: view?.score || 0, titles: rows.filter((r) => r.title).length };
 }
 
@@ -165,7 +176,7 @@ export function parseSavedRun(raw) {
 export function agingRow(r) {
   const b = r.before, a = r.after;
   const d = a ? { off: a.off - b.off, dfn: a.dfn - b.dfn, chem: a.chem - b.chem, salary: a.salary - b.salary } : null;
-  return { ...r, label: AGING_LABEL[r.how] || r.how, delta: d, name: b.name };
+  return { ...r, label: AGING_LABEL[r.how] || r.how, labelKey: AGING_KEY[r.how], delta: d, name: b.name };
 }
 
 
