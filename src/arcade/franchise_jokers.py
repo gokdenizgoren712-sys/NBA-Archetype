@@ -9,13 +9,18 @@ Koşul kuralları (hangi arketip/rozet) veri olarak aşağıdadır — kart değ
 
 from __future__ import annotations
 
+import json
 from itertools import combinations
+from pathlib import Path
 from typing import Optional
 
 from config.roles import AFFINITY_MATRIX
 from src.arcade.common import rng
 
 MAX_JOKERS = 5
+CALIB_FILE = Path(__file__).with_name("franchise_joker_calib.json")   # ÜRETİLMİŞ veri (scripts/bigg_franchise_balance.py --calibrate); elle düzenlenmez
+CALIB_RANGE = (0.3, 1.0)  # kalibrasyon katsayısı c_j aralığı
+CALIB_OVERRIDE: Optional[dict] = None   # betik tur içi geçici katsayılar (dosya yerine)
 OFFER_N = 3
 JOKER_K = 0.32            # uyum farkı → çarpan: matris farkı ~0.15 (en iyi çift) ≈ %5 starter çarpanı; denge ölçümüyle ayarlanır
 B_FLOOR = 0.02            # modifier jokerlerinin taban etkisi (matris farkı ≤0 olsa da joker anlamlı kalsın)
@@ -39,6 +44,16 @@ MOD_RULES = (
     {"id": "twin-towers", "name": "Twin Towers", "archs": ("Anchor", "Rim Runner"), "arch": ("Anchor", "Rim Runner"), "badges": (), "min": 2,
      "text": "Two bigs (Anchor / Rim Runner) start together: defense up, offense slightly down"},
 )
+
+
+def calib() -> dict:
+    """Joker kalibrasyon katsayıları {id: c_j}; dosya yoksa/bozuksa boş (hepsi 1.0)."""
+    if CALIB_OVERRIDE is not None:
+        return CALIB_OVERRIDE
+    try:
+        return {k: min(CALIB_RANGE[1], max(CALIB_RANGE[0], float(v))) for k, v in json.loads(CALIB_FILE.read_text())["coef"].items()}
+    except Exception:
+        return {}
 
 
 def _aff():
@@ -169,7 +184,8 @@ def build_catalog(universe: list, seed: str = "joker-catalog") -> list:
     p_ref = ps[len(ps) // 2]                                           # katalog p medyanı
     for i, j in enumerate(order):
         j["rarity"] = RARITY_ORDER[min(2, i * 3 // n)]                 # yalnız gösterim (p tercili)
-        j["b"] = round(max(B_FLOOR, j["b0"]) * (p_ref / max(P_MIN, j["p"])) ** GAMMA, 4)
+        j["c"] = calib().get(j["id"], 1.0)                                # otomatik kalibrasyon (çok seçilen jokerin bonusu yeniden türetilir)
+        j["b"] = round(max(B_FLOOR, j["b0"]) * (p_ref / max(P_MIN, j["p"])) ** GAMMA * j["c"], 4)
         del j["b0"]
     return sorted(jokers, key=lambda j: j["id"])
 

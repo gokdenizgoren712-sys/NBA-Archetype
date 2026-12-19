@@ -52,6 +52,10 @@ SCORE_MVP = 25               # sezon MVP'si oyuncunun kartıysa
 SCORE_ALL_LEAGUE = 5         # All-League 1. beşinde oyuncunun her kartı
 DYNASTY_STEP = 0.25          # üst üste şampiyonlukta o sezonun şampiyonluk puanı ×(1 + 0.25·(seri−1))
 CAPPED_FRAC = 0.75           # "$20 front office" modu: maaş tavanı ×0.75
+AI_TOP_TIER = 4             # R3b ikinci düğme: önceki sezon ilk 4 AI takımın tavanı sezon başına AI_TOP_CAP_STEP artar (0 = kapalı)
+AI_TOP_CAP_STEP = 0
+AI_DRAFT_LOOK = 1            # AI draftta kaç adaya bakar (1 = ağırlıklı çekilen ilk aday; 3 = oyuncu gibi en değerlisini seçer)
+AI_FA_SAMPLE = 15             # AI serbest oyuncu imzası: havuzdan tohumlu örnek (değer/maaş açgözlü seçim)
 CAPPED_BAND_Q = 0.15         # capped başlangıç havuzu: kart maaşının en ucuz %15'lik bandı
 AWARD_W_VALUE, AWARD_W_WINS = 0.6, 0.4    # MVP/All-League bileşiği: bireysel katkı (0.55·HÜC+0.45·SAV)/99 ve takım galibiyet oranı
 DRAFT_CHOICES = 3
@@ -305,7 +309,7 @@ def new_run(U: Universe, seed: str, mode: str = "campaign", opts: Optional[dict]
     st["teams"].append({"i": 0, "ident": {**team_identity(f"{seed}:you"), "name": "Your Franchise"}, "roster": [c["id"] for c in mine], "w": 0, "l": 0})
     for i, t in enumerate(tiers, start=1):
         ri = rng(seed, "team", i)
-        cap_i = int(cap * (0.62 + 0.38 * t))                  # güçlü takım tavanı daha çok kullanır
+        cap_i = int(FRANCHISE_CAP * (0.62 + 0.38 * t))                  # AI normal tavanda (capped yalnız oyuncuya)                  # güçlü takım tavanı daha çok kullanır
         pool = ri.sample(U.all, min(len(U.all), 90))
         ros = _pick_roster(U, ri, pool, cap_i, taken)
         taken |= {fold(c["name"]) for c in ros}
@@ -346,6 +350,46 @@ def _open_draft(U: Universe, st: dict) -> None:
         pool = [c for c in pool if fold(c["name"]) != fold(pick["name"])]
     st["draft"] = {"ids": [c["id"] for c in cand], "hints": {c["id"]: _hint(c) for c in cand}}
     st["phase"] = "draft"
+    if st["season"] > 1 and st.get("prev_order"):
+        _ai_offseason(U, st, pool, r)
+
+
+def _ai_offseason(U: Universe, st: dict, pool: list, r) -> None:
+    """R3b: AI takımlar oyuncuyla AYNI ekonomiyle yaşar. Önceki sezon standings'inin tersi sırasıyla (en kötü önce): (a) AI draft — oyuncunun adayları dışında
+    kalan aynı çaylak havuzundan 3 nadirlik-ağırlıklı adaydan en değerlisi; kadro 8'i aşarsa en düşük değerli bırakılır; (b) AI serbest oyuncu — tavan altındaysa
+    havuzdan tohumlu örnekten değer/maaş-açgözlü 1 imza (sığmazsa imza yok). İsteğe bağlı üst-kademe tavan artışı (AI_TOP_CAP_STEP)."""
+    order = [i for i in st["prev_order"] if i != 0]
+    used = _names_in_use(U, st)
+    top = set(order[-AI_TOP_TIER:]) if AI_TOP_CAP_STEP else set()
+    for ti in order:
+        t = st["teams"][ti]
+        if ti in top:
+            t["cap_bonus"] = t.get("cap_bonus", 0) + AI_TOP_CAP_STEP
+        cap = _team_cap(t)
+        ros = _cards(U, st, t["roster"])
+        # (a) draft
+        picks, p = [], [c for c in pool if fold(c["name"]) not in used]
+        for _ in range(min(AI_DRAFT_LOOK, len(p))):
+            pk = r.choices(p, weights=[RARITY_WEIGHT.get(c["rarity"], 1) for c in p])[0]
+            picks.append(pk)
+            p = [c for c in p if fold(c["name"]) != fold(pk["name"])]
+        if picks:
+            best = max(picks, key=lambda c: (value(c), c["id"]))
+            ros.append(best); used.add(fold(best["name"]))
+            pool = [c for c in pool if fold(c["name"]) != fold(best["name"])]
+        # (b) serbest oyuncu
+        room = cap - _salary(ros)
+        fa = [c for c in U.all if fold(c["name"]) not in used]
+        sample = r.sample(fa, min(AI_FA_SAMPLE, len(fa)))
+        fit = [c for c in sample if c["salary"] <= room]                           # yalnız tavan altı boşluğa sığan imza
+        if fit:
+            sg = max(fit, key=lambda c: (value(c) / max(1, c["salary"]), c["id"]))
+            ros.append(sg); used.add(fold(sg["name"]))
+        while len(ros) > ROSTER:
+            ros.remove(min(ros, key=lambda c: (value(c), c["id"])))
+        while _salary(ros) > cap and len(ros) > STARTERS:
+            ros.remove(min(ros, key=lambda c: (value(c) / max(1, c["salary"]), c["id"])))
+        t["roster"] = [c["id"] for c in ros]
 
 
 # ── Maç oynatma (gerçek motor) ───────────────────────────────────────────────────
@@ -608,13 +652,13 @@ def _refill(U: Universe, st: dict) -> None:
         r = rng(st["seed"], "refill", st["season"], t["i"])
         ros = _cards(U, st, t["roster"])
         if t["i"] != 0:                                          # AI: tavanı aşıyorsa en düşük değer/maaşlıyı at
-            while ros and _salary(ros) > _cap(st):
+            while ros and _salary(ros) > _team_cap(t):
                 ros.remove(min(ros, key=lambda c: (value(c) / c["salary"], c["id"])))
         pool = [c for c in U.rookies if fold(c["name"]) not in used]
         pool.sort(key=lambda c: (c["salary"], c["id"]))
         while len(ros) < ROSTER and pool:
             cand = r.choice(pool[:30])
-            if t["i"] != 0 and _salary(ros) + cand["salary"] > _cap(st):
+            if t["i"] != 0 and _salary(ros) + cand["salary"] > _team_cap(t):
                 pool.remove(cand)
                 continue
             ros.append(cand); used.add(fold(cand["name"]))
@@ -635,6 +679,11 @@ def catalog(U: Universe) -> list:
 def _cap(st: dict) -> int:
     """Koşunun maaş tavanı: capped modda ×0.75, aksi halde FRANCHISE_CAP."""
     return st.get("cap") or FRANCHISE_CAP
+
+
+def _team_cap(t: dict) -> int:
+    """AI takım tavanı: HER ZAMAN normal tavan (capped yalnız oyuncuyu kısıtlar) + varsa üst-kademe artışı."""
+    return FRANCHISE_CAP + t.get("cap_bonus", 0)
 
 
 def _total(st: dict) -> int:
@@ -760,7 +809,7 @@ def ai_offer(U, st, ti: int, give_id: str, key) -> Optional[str]:
         if c["id"] in protected:
             continue
         my_new, th_new = my_sal - give["salary"] + c["salary"], th_sal - c["salary"] + give["salary"]
-        if (my_new > _cap(st) and my_new > my_sal) or (th_new > _cap(st) and th_new > th_sal):
+        if (my_new > _cap(st) and my_new > my_sal) or (th_new > _team_cap(st["teams"][ti]) and th_new > th_sal):
             continue
         d = abs(value(c) - target)
         if best is None or d < best[0]:
@@ -799,7 +848,7 @@ def _swap(U, st, ti, give, got) -> bool:
     cg, ct = _card(U, st, give), _card(U, st, got)
     my_sal, th_sal = _salary(_cards(U, st, me["roster"])), _salary(_cards(U, st, th["roster"]))
     my_new, th_new = my_sal - cg["salary"] + ct["salary"], th_sal - ct["salary"] + cg["salary"]
-    if (my_new > _cap(st) and my_new > my_sal) or (th_new > _cap(st) and th_new > th_sal):
+    if (my_new > _cap(st) and my_new > my_sal) or (th_new > _team_cap(th) and th_new > th_sal):
         raise FranchiseError("The trade breaks the salary cap", "over_cap")
     me["roster"][me["roster"].index(give)] = got
     th["roster"][th["roster"].index(got)] = give
@@ -1001,6 +1050,7 @@ def _next_season(U, st) -> None:
     if st["season"] >= _total(st):
         st["phase"] = "finished"
         return
+    st["prev_order"] = [t["i"] for t in sorted(st["teams"], key=lambda t: (t["w"], t["i"]))]        # kötüden iyiye (AI draft sırası)
     st["season"] += 1
     for t in st["teams"]:
         t["w"] = t["l"] = 0

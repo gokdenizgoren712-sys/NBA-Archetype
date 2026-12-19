@@ -47,7 +47,7 @@ def test_gamma_terimi_matristen_ve_p_den_turer(_U):
     for j in cat:
         if j["kind"] == "pair":
             raw = max(FJ.B_FLOOR, FJ.JOKER_K * (float(A.loc[j["pair"][0], j["pair"][1]]) - base))
-            assert j["b"] == round(raw * (p_ref / max(FJ.P_MIN, j["p"])) ** FJ.GAMMA, 4)
+            assert j["b"] == round(raw * (p_ref / max(FJ.P_MIN, j["p"])) ** FJ.GAMMA * FJ.calib().get(j["id"], 1.0), 4)
     assert 0 <= FJ.GAMMA <= 1.5
 
 
@@ -137,6 +137,8 @@ def test_era_havuzu_siniri_ve_capped_modu(U):
     assert all(F._card(U, cap, i)["salary"] <= thr for i in cap["teams"][0]["roster"])                # yalnız en ucuz maaş bandı
     assert sum(F._card(U, cap, i)["salary"] for i in cap["teams"][0]["roster"]) <= 60
     assert F._cap(F.new_run(U, "cp1")) == F.FRANCHISE_CAP
+    assert all(F._team_cap(t) == F.FRANCHISE_CAP for t in cap["teams"][1:])                          # capped tavanı YALNIZ oyuncuya; AI normal tavanda
+    assert sum(F._card(U, cap, i)["salary"] for t in cap["teams"][1:] for i in t["roster"]) > 19 * 60 * 0.9
 
 
 def test_meta_normalize_ve_gunluk_kilitler_kapali():
@@ -273,3 +275,30 @@ def test_on_sezonluk_kosu_replay_ve_emeklilik_uc_durumlari(U):
     assert all(len(h["all_league"]) == 5 for h in st["history"])
     rp = F.replay(U, "ten1", st["moves"])
     assert rp["score"] == st["score"] and rp["history"] == st["history"]
+
+
+def test_ai_draft_ve_serbest_oyuncu_oyuncuyla_ayni_ekonomi(U):
+    """R3b: sezon geçişinde AI takımlar ters standings sırasıyla 1 çaylak draft eder + tavan altındaysa 1 serbest oyuncu imzalar; kadro ≤8, tavan aşılmaz."""
+    st = F.new_run(U, "aie1")
+    to_playoffs(U, st)
+    while st["phase"] == "playoffs":
+        F.act(U, st, {"type": "series_tactic", "tactic": "zone"})
+    assert st["phase"] == "season_end"
+    before = {t["i"]: set(t["roster"]) for t in st["teams"]}
+    F.act(U, st, {"type": "next_season"})
+    assert st["season"] == 2 and st["prev_order"][-1] != st["prev_order"][0] and sorted(st["prev_order"]) == list(range(F.TEAMS))
+    changed = 0
+    for t in st["teams"][1:]:
+        assert len(t["roster"]) <= F.ROSTER and F._salary(F._cards(U, st, t["roster"])) <= F._team_cap(t)
+        changed += t["roster"] != sorted(before[t["i"]]) and set(t["roster"]) != before[t["i"]]
+    assert changed >= 10                                                                         # çoğu AI takım kadrosunu yeniledi
+    drafted = set(st["draft"]["ids"])
+    assert not drafted & {i for t in st["teams"][1:] for i in t["roster"]}                       # oyuncunun adayları AI'ya gitmedi
+
+
+def test_joker_kalibrasyon_dosyasi_katsayilari_aralikta():
+    if not FJ.CALIB_FILE.exists():
+        pytest.skip("kalibrasyon dosyası yok")
+    d = json.loads(FJ.CALIB_FILE.read_text())
+    assert d["coef"] and all(FJ.CALIB_RANGE[0] <= c <= FJ.CALIB_RANGE[1] for c in d["coef"].values())
+    assert d["generated"] and d["script"].endswith("--calibrate")

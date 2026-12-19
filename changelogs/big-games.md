@@ -11,6 +11,13 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Big Games İŞ-13b (R3b) — Franchise denge: AI ekonomisi, capped yalnız oyuncuya, joker kalibrasyonu
+**Değişti**
+- AI takımlar oyuncuyla aynı ekonomiyle yaşar: her sezon geçişinde ters standings sırasıyla 1 çaylak draft (oyuncunun adayları dışından, `AI_DRAFT_LOOK=1`) + tavan altındaysa değer/maaş-açgözlü 1 serbest oyuncu imzası (`AI_FA_SAMPLE=15`); kadro ≤8, tavan aşılmaz. İkinci düğme (`AI_TOP_CAP_STEP`, ilk 4 AI'nın tavan artışı) hazır, kapalı (0).
+- capped modu: tavan ×0,75 YALNIZ oyuncuya, AI normal tavanda.
+- Joker: `b = K·(uyum−taban)·(p_ref/p)^γ·c_j`; `c_j` = `src/arcade/franchise_joker_calib.json` (üretilmiş; `scripts/bigg_franchise_balance.py --calibrate`).
+**Ölçüm (orta/EV bot)**: kampanya 10 sezon ort. şampiyonluk 1,0–1,2 ✓ (60 koşu), 0 şampiyonluk %43–45 (hedef ≤%25 ✗); daily 5 sezon %7/sezon, 0 oranı %73; era sezon başına %: 80s 3,5 / 90s 5 / 00s 6 / 10s 8,5; capped %2,5 (kampanyanın ~1/5'i, hedef ~1/2); joker max seçilme kalibrasyondan sonra %40–52 (≤%30 ✗, kalibrasyon 5 turda yakınsamadı).
+
 ### Big Games İŞ-13 (R3) — Franchise backend: 10 sezon, ödüller, meta ağaç, günlük koşu, modlar
 **Eklendi**
 - 10 sezonluk kampanya (`SEASONS=10`; günlük 5). Sezon ödülleri sunucuda: MVP + All-League 1. beşi (katkı = 0,6·kart değeri/99 + 0,4·takım galibiyet oranı); skor = şampiyonluk×100 + tur×15 + MVP×25 + All-League kartı×5, hanedan çarpanı (üst üste şampiyonlukta ×(1+0,25·(seri−1))).

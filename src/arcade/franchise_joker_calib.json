@@ -1,0 +1,64 @@
+{
+ "generated": "2026-12-19",
+ "script": "scripts/bigg_franchise_balance.py --calibrate",
+ "mode": "daily",
+ "runs": 40,
+ "history": [
+  {
+   "round": 0,
+   "max": 0.45,
+   "title_per_season": 0.075,
+   "mean_titles": 0.38
+  },
+  {
+   "round": 1,
+   "max": 0.475,
+   "title_per_season": 0.06,
+   "mean_titles": 0.3
+  },
+  {
+   "round": 2,
+   "max": 0.4,
+   "title_per_season": 0.07,
+   "mean_titles": 0.35
+  },
+  {
+   "round": 3,
+   "max": 0.525,
+   "title_per_season": 0.055,
+   "mean_titles": 0.28
+  },
+  {
+   "round": 4,
+   "max": 0.4,
+   "title_per_season": 0.09,
+   "mean_titles": 0.45
+  }
+ ],
+ "coef": {
+  "pair-anchor-ecosystem": 0.5893,
+  "pair-ecosystem-finisher": 0.45,
+  "pair-engine-spacer": 0.5402,
+  "pair-rim-runner-spacer": 0.6132,
+  "pair-anchor-spacer": 0.9129,
+  "pair-spacer-stopper": 0.8704,
+  "pair-anchor-hub": 0.7107,
+  "pair-ecosystem-rim-runner": 0.6934,
+  "pair-ecosystem-spacer": 0.4762,
+  "five-out": 0.9129,
+  "pair-anchor-engine": 0.7538,
+  "pair-engine-finisher": 0.8007,
+  "pair-connector-ecosystem": 0.9535,
+  "pair-hub-rim-runner": 0.6901,
+  "heliocentric-bargain": 0.767,
+  "pair-rim-runner-stopper": 0.8165,
+  "pair-connector-spacer": 0.8452,
+  "pair-hub-stopper": 0.8452,
+  "pair-ecosystem-stopper": 0.7906,
+  "pair-engine-stopper": 0.7906,
+  "pair-anchor-stopper": 0.8452,
+  "pair-connector-hub": 0.9129,
+  "pair-anchor-connector": 0.9129,
+  "pair-ecosystem-force": 0.9535
+ }
+}

@@ -46,7 +46,7 @@ def test_katalog_matristen_turer_elle_bonus_yok(cat):
     ps = sorted(max(FJ.P_MIN, j["p"]) for j in cat)
     p_ref = ps[len(ps) // 2]
     for j in pairs:                                                   # b = K·(uyum − taban) × (p_ref/p)^γ  (sürekli EV eşitleme; nadirlik etiketi yalnız gösterim)
-        want = round(max(FJ.B_FLOOR, FJ.JOKER_K * (float(AFFINITY_MATRIX.loc[j["pair"][0], j["pair"][1]]) - base)) * (p_ref / max(FJ.P_MIN, j["p"])) ** FJ.GAMMA, 4)
+        want = round(max(FJ.B_FLOOR, FJ.JOKER_K * (float(AFFINITY_MATRIX.loc[j["pair"][0], j["pair"][1]]) - base)) * (p_ref / max(FJ.P_MIN, j["p"])) ** FJ.GAMMA * FJ.calib().get(j["id"], 1.0), 4)
         assert j["b"] == want and j["b"] > 0
     assert all(j["rarity"] in FJ.RARITY_ORDER for j in cat)
 
