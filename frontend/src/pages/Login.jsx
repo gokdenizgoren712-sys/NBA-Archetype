@@ -7,6 +7,7 @@ import GoogleSignIn from "../components/GoogleSignIn";
 import AuthLayout, { AuthField } from "../components/auth/AuthLayout";
 import { useLang } from "../contexts/LanguageContext";
 import { rich } from "../i18n/rich.jsx";
+import { errorText } from "../i18n/apiError";
 
 const BASE = "/api";
 
@@ -32,7 +33,7 @@ export default function Login() {
         body: JSON.stringify(form),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || t("auth.login.fail"));
+      if (!res.ok) throw new Error(errorText(t, data) || t("auth.login.fail"));
       login(data.token, data.user);
       navigate(nextPath || (data.user.role === "admin" ? "/admin/articles" : "/profile"));
     } catch (e) {

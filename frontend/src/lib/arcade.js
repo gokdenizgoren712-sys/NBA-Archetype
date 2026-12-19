@@ -1,6 +1,7 @@
 // Arcade (günlük oyunlar) — API istemcisi, misafir localStorage kaydı, paylaşım metni.
 // Saf yardımcılar node:test ile test edilir; fetch/localStorage çağrıları yalnızca çalışma anında.
 import { apiUrl } from "./apiOrigin.js";
+import { errorTextNow } from "../i18n/apiError.js";
 
 const TOKEN_KEY = "nba_arch_token";   // AuthContext ile AYNI anahtar
 const LS = "pa_arcade_v1";
@@ -20,8 +21,8 @@ export async function arcadeReq(method, path, { params, body } = {}) {
     method, headers, cache: "no-store", body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) {
-    let d; try { d = (await res.json()).detail; } catch { /* gövde yok */ }
-    throw new ArcadeError(res.status, typeof d === "string" ? d : d?.message);
+    let b; try { b = await res.json(); } catch { /* gövde yok */ }
+    throw new ArcadeError(res.status, errorTextNow(b));
   }
   return res.json();
 }

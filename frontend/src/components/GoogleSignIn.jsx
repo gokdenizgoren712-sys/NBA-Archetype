@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useLang } from "../contexts/LanguageContext";
 import { rich } from "../i18n/rich.jsx";
+import { errorText } from "../i18n/apiError";
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
@@ -32,7 +33,7 @@ export default function GoogleSignIn({ successPath = null, mode = "signin", onLi
                 body: JSON.stringify({ credential }),
               });
               const ld = await lr.json().catch(() => ({}));
-              if (!lr.ok) throw new Error(ld.detail || t("auth.google.link_fail"));
+              if (!lr.ok) throw new Error(errorText(t, ld) || t("auth.google.link_fail"));
               onLinked?.();
               return;
             }
@@ -42,7 +43,7 @@ export default function GoogleSignIn({ successPath = null, mode = "signin", onLi
               body: JSON.stringify({ credential }),
             });
             const d = await res.json();
-            if (!res.ok) throw new Error(d.detail || t("auth.google.fail"));
+            if (!res.ok) throw new Error(errorText(t, d) || t("auth.google.fail"));
             login(d.token, d.user);
             navigate(successPath || (d.user.role === "admin" ? "/admin/articles" : "/profile"));
           } catch (e) {
