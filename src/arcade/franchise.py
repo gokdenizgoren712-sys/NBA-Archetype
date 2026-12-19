@@ -1429,6 +1429,7 @@ def view(U: Universe, st: dict, me: int = 0) -> dict:
         out["league"] = {"you": me, "humans": [{"team": m, "name": st["teams"][m]["ident"]["name"], "ready": m in st.get("ready", [])} for m in _humans(st)],
                          "htrades": [{"id": o["id"], "from": o["from"], "to": o["to"], "status": o["status"], "give": _card(U, st, o["give"]), "get": _card(U, st, o["get"])}
                                      for o in st.get("htrades", []) if me in (o["from"], o["to"]) and o["status"] == "open"],
+                         "rosters": ({str(m): _cards(U, st, st["teams"][m]["roster"]) for m in _humans(st) if m != me} if st["phase"] == "roster" else {}),
                          "ranking": sorted(({"team": m, "name": st["teams"][m]["ident"]["name"], "score": _H(st, m)["score"]} for m in _humans(st)), key=lambda x: -x["score"])}
     if st["phase"] == "finished" and st.get("mode") != "daily":        # günlük tohum gün bitene dek hiçbir yanıtta yok
         out["seed"] = st["seed"]
