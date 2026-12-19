@@ -71,7 +71,7 @@ Akış: işçi `big-games-dev`'e push + rapor → planlayıcı inceler → `git 
 | **R2** | Joker kartlar (uyum matrisinden türetilen bonus, ≤5 slot), pazar, takas, 3 karar anı | İşçi | Bitti 12-19 (joker seçilme dengesi R3'te) |
 | **R3** | 10 sezon, gerçek-sonraki-sezon yaşlanması (yoksa yaş eğrisi), meta ağaç (seçenek açar), günlük tohumlu koşu | İşçi | — |
 | **R4** | Ortak Draft Ligi (`LeagueDriver`, 2–4 kişi) + Aynı Tohum Yarışı | İşçi | Bitti 12-19 |
-| **QA** | Denge CI tam set, 2 tarayıcı Playwright düello, mobil 390px, 3 build; dispatcher'a teslim | Planlayıcı + işçi | — |
+| **QA** | Denge CI tam set, 2 tarayıcı Playwright düello, mobil 390px, 3 build; dispatcher'a teslim | Planlayıcı + işçi | Bitti 12-19 (release cut 0efa339) |
 
 Sıra: G0 → D1 → D2 → R1 → D3 → R2 → R3 → R4 → QA. (Düello motoru ve AI'yı olgunlaştırır; R1 aynı motoru kullanır.)
 Kapsam dışı (karar): 2v2 Düello (sonraki sürüm); paketler yalnız koleksiyonluk, güç vermez.
@@ -125,8 +125,8 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 | İŞ-16 R4 L1: franchise motoru çok-insanlı genelleştirme (humans, _H erişimcisi, yılan draft, insan takası) | R4 | 8f45b01 | Alındı 12-19 |
 | İŞ-17 R4 L2: FranchiseLeagueDriver (oda) | R4 | 6b7356d | Alındı 12-19 |
 | İŞ-18 R4 L3: Ortak Draft Ligi ön yüzü | R4 | 6b7356d | Alındı 12-19 |
-| İŞ-19 Card Duel Türkçesi (TRANSLATED_ROUTES) | D | — | Gönderildi 12-19 |
-| İŞ-20 QA hazırlığı (balance tam set, Playwright e2e, QA sonuçları bölümü) | QA | — | Kuyrukta |
+| İŞ-19 Card Duel Türkçesi (TRANSLATED_ROUTES) | D | 406c9d3 | Alındı 12-19 |
+| İŞ-20 QA hazırlığı (balance tam set, Playwright e2e, QA sonuçları bölümü) | QA | 406c9d3 | Alındı 12-19 — release cut 0efa339 dispatcher'a |
 | İŞ-14 R3 ön yüzü | R3 | — | Kuyrukta |
 | Card Duel canlı: v2.8.0 (PR #62, main c1ffaef) | D | — | 12-19 |
 | Kuyruk sonu: Card Duel Türkçesi (TRANSLATED_ROUTES'a /basketball/game/duel + tr metin denetimi) | D | — | Kuyrukta (QA öncesi) |
