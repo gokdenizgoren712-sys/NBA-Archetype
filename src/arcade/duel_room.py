@@ -29,8 +29,8 @@ def _code(e: Exception) -> RoomError:
     return RoomError(str(e), "bad_move")
 
 
-class CardDuelDriver(Driver):
-    min_players, max_players = 2, 2
+class DeckLobby(Driver):
+    """Lobide deste gönderme/doğrulama + "deck ready" görünümü (özel oda, dereceli ve turnuva sürücüleri ortak kullanır)."""
 
     def __init__(self, lookup: Callable[[str], Optional[dict]], move_seconds: int = MOVE_SECONDS):
         self.lookup = lookup                    # card_id -> kart dict (testlerde monkeypatch / enjekte)
@@ -60,6 +60,17 @@ class CardDuelDriver(Driver):
         self._decks(room)[player.token] = dq.snapshot(cards)      # token anahtarı: pid lobiden ayrılıp gelenle yeniden kullanılabilir      # yalnız motorun kullandığı alanlar (replay için de bu saklanır)
         player.ready = True
 
+    def lobby_view(self, room: Room, player: Player) -> dict:
+        d = self._decks(room)
+        # yalnız "gönderildi mi" herkese; içerik yalnız kendine (kart id'leri)
+        return {"deck_ready": {p.pid: p.token in d for p in room.players},
+                "my_deck": [c["id"] for c in d.get(player.token, [])]}
+
+
+
+class CardDuelDriver(DeckLobby):
+    min_players, max_players = 2, 2
+
     def can_start(self, room: Room) -> None:
         live = [p for p in room.players if p.connected]
         if len(live) != 2:
@@ -67,12 +78,6 @@ class CardDuelDriver(Driver):
         miss = [p.name for p in live if p.token not in self._decks(room)]
         if miss:
             raise RoomError(f"{', '.join(miss)} still need{'s' if len(miss) == 1 else ''} to pick a deck", "deck_missing")
-
-    def lobby_view(self, room: Room, player: Player) -> dict:
-        d = self._decks(room)
-        # yalnız "gönderildi mi" herkese; içerik yalnız kendine (kart id'leri)
-        return {"deck_ready": {p.pid: p.token in d for p in room.players},
-                "my_deck": [c["id"] for c in d.get(player.token, [])]}
 
     # ── maç ──────────────────────────────────────────────────────────────────
     def start(self, room: Room, now: float) -> None:

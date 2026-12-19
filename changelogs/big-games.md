@@ -11,6 +11,14 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Big Games İŞ-09 (D3a) — Dereceli 1v1 (Elo) + 3–4 kişilik Cup (backend)
+**Eklendi**
+- `src/arcade/duel_rank.py`: Elo (başlangıç 1000, K=32; ilk 10 maçta K=48, beraberlik yok), takvim-çeyreği mevsim anahtarı (`2026Q4`), eşleştirme kuyruğu (±100 → 30 sn sonra ±250 → 60 sn sonra herkes; saat enjekte edilebilir).
+- `src/arcade/duel_cup.py`: `card-duel-cup` özel oda oyunu — 3–4 kişi, tohumlu eleme (4 kişi: eşzamanlı 2 yarı final + final; 3 kişi: 1. tohum bay), puan şampiyon 4 / finalist 3 / yarı final 2, bekleyen-elenen oyuncular için izleyici görünümü (yalnız açılmış kartlar + skor + log).
+- API (giriş zorunlu): `POST/GET/DELETE /api/arcade/duel/ranked/queue`, `GET /ranked/me`, `GET /ranked/leaderboard?season_key=`; eşleşmede iki oyunculu `card-duel` odası otomatik kurulur ve iki oyuncu bağlanınca başlar; Elo maç sonunda TEK SEFER güncellenir (AI devralan taraf da sayılır). Girişli kullanıcılar için `arcade_runs` mode='cup'.
+- `duel_ratings` tablosu; `duel_room.DeckLobby` ortak lobi sınıfı; oda görünümünde çevrimiçi rakip rozeti (`team_identity`) ve `rating` farkı.
+- Testler: `tests/test_bigg_duel_rank.py`, `tests/test_bigg_duel_cup.py`.
+
 ### Eklendi
 - Big Games faz planı ve durum dosyası (`docs/plans/big-games.md`).
 - **Kart üretici (G0a, İŞ-01):** `src/arcade/cards.py` — skor tablosundan oyuncu-sezon kartı. HÜC/SAV/KİM statüleri sezon-içi

@@ -39,7 +39,7 @@ STALE_SECONDS = 15.0         # kalp atışı (ping) atan istemci bu kadar sessiz
 RESTORE_GRACE = 240          # yeniden başlatma sonrası: istemcilerin dönmesi için boşta-temizlik payı (sn)
 RESTORE_MIN_LEFT = 20.0      # geri yüklenen oyunda süreli turun en az kalan süresi (kesinti oyuncuya yazılmasın)
 RESTORE_MAX_AGE = 30 * 60    # bundan eski kayıt geri yüklenmez (sn, duvar saati)
-ROOM_GAMES = ("chemistry-draft", "hl-race", "daily-duel", "deal-showdown", "card-duel")
+ROOM_GAMES = ("chemistry-draft", "hl-race", "daily-duel", "deal-showdown", "card-duel", "card-duel-cup")
 
 
 def _np_scalar(o):
