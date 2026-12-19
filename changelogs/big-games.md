@@ -18,6 +18,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - Test: `tests/duel-tr-leftovers.test.mjs` (TR değeri EN ile aynı kalan duel_/fr_ anahtarı whitelist dışında olamaz).
 **Değişti**
 - Sabit İngilizce etiket haritaları (DeckBuilder CLASS_LABEL, MatchBoard TACTIC_KEY, Franchise PHASE/ROUND/TACTIC etiketleri, TeamBadge aria, SeasonScreens OFF/DEF) `t()` anahtarlarına bağlandı; eski İngilizce dışa aktarımlar node testleri için korundu.
+- **Franchise denge hedefleri güncellendi (kullanıcı kararı A, 12-19):** 10 sezonda ort. 1–2 şampiyonluk + 0 oranı ≤%45; joker
+  max seçilme ≤%35 (5 sezon) / ≤%55 (10 sezon). `tests/test_bigg_franchise_balance.py` bantları buna göre; ayar turları kapandı.
 
 ### Big Games İŞ-17/18 (R4 L2+L3) — Ortak Draft Ligi (oda sürücüsü + ön yüz)
 **Eklendi**

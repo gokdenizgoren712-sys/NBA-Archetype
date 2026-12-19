@@ -95,8 +95,8 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 
 - 10.000 bot maçında sınıf grubu (taşıyıcı/bitirici/savunma/sistem) kazanma oranı %45–55.
 - Efsane-ağırlıklı deste vs. uyumlu Rotasyon destesi ≤ %65.
-- Hiçbir joker koşuların > %30'unda seçilmez.
-- Orta bot 10 sezonda ort. 1–2 şampiyonluk; 0 şampiyonluk oranı ≤ %25.
+- Hiçbir joker 5 sezonluk koşuların > %35'inde, 10 sezonluk kampanyanın > %55'inde seçilmez (EV botu). *(12-19 kullanıcı kararı A; önce > %30)*
+- Orta bot 10 sezonda ort. 1–2 şampiyonluk; 0 şampiyonluk oranı ≤ %45. *(12-19 kullanıcı kararı A; önce ≤ %25 — ort. ~1'de Poisson gereği ≥%35)* Denge ayar turları kapandı.
 - Dönem başına ortalama statü farkı ≤ 3 puan.
 
 ## İş paketleri
@@ -161,7 +161,7 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 
 ## Açık riskler
 
-- **Roguelike hedefleri birlikte tutmuyor olabilir (12-19):** ort. 1–2 şampiyonluk + 0 oranı ≤%25 Poisson gereği ort. ≈1.4+ ister;
+- **[KAPANDI 12-19 — kullanıcı kararı A]** Roguelike hedefleri birlikte tutmuyor olabilir: ort. 1–2 şampiyonluk + 0 oranı ≤%25 Poisson gereği ort. ≈1.4+ ister;
   joker ≤%30 seçilme EV botunda yapısal olarak zor (5 seçim, katalog ~33). İŞ-13d sonrası tutmazsa kullanıcıya hedef düzeltmesi önerilecek.
 
 - **Roguelike zorluğu (R1 ölçümü):** orta bot 5 sezonda şampiyonluk %6.8/sezon (50 koşu: %72 koşu 0 şampiyonluk). R3 hedefi
@@ -203,14 +203,14 @@ Tam ölçüm (50 koşu × 10 sezon, EV botu):
 
 | Mod | Ort. şampiyonluk/koşu | 0 şampiyonluk oranı | Ort. skor | En çok seçilen joker |
 |---|---|---|---|---|
-| Campaign | 1,06 (hedef 1–2 ✔) | %52 (hedef ≤%25 ✘) | 370 | %46 (hedef ≤%30 ✘) |
+| Campaign | 1,06 (hedef 1–2 ✔) | %52 (güncel hedef ≤%45 ✘, 50 koşuda ±%7 gürültü) | 370 | %46 (güncel hedef ≤%55 ✔) |
 | $20 Front Office (capped) | 0,36 (≈0,34× campaign) | %70 | 158 | %46 |
 
-Düello 10k bot maçı (sınıf grubu %45–55, Efsane ≤%65) `pytest -m balance` içinde geçti. **Roguelike hedefleri (0 oranı, joker payı) tutmuyor**; ortalama ve sıfır-oranı Poisson gereği birlikte tutmaz (bkz. Açık riskler) — hedef kararı kullanıcıya ait.
+Düello 10k bot maçı (sınıf grubu %45–55, Efsane ≤%65) `pytest -m balance` içinde geçti. Ölçüm **kullanıcı kararı A'dan önceki** koşuyla alındı; güncel hedeflere göre ortalama ✔, joker payı ✔, 0-şampiyonluk oranı sınırda ✘ (%52 vs ≤%45; önceki turlarda %43–50 görüldü).
 
 **Bilinen eksikler**
 - Franchise bayrak arkasında (`FRANCHISE_ENABLED` / `VITE_FRANCHISE`); rota `TRANSLATED_ROUTES`'ta yok, TR metinleri hazır ama görünmez.
-- Franchise denge hedefleri (yukarıdaki tablo) kullanıcı kararı bekliyor.
+- 0-şampiyonluk oranı güncel hedefin (≤%45) biraz üstünde (%52, N=50); yeniden ayar gerekirse planner kararı.
 - Tarayıcı QA'sı oto-oynayan botla yapıldı: kadro/taktik kalitesi, elle oynama hissi ve mobilde uzun süreli kullanım insan testi bekliyor.
 - Ligde 3–4 insan ve gerçek kopma/yeniden bağlanma tarayıcıda denenmedi (yalnız 2 kişi, sunucu testleri kopmayı kapsar).
 - Rate limit: arka arkaya "Sim to end" tıklaması (~1400 istek) "Too many requests" döndürür; normal oyunda görülmez.
