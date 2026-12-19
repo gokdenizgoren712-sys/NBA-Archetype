@@ -25,6 +25,7 @@ POINTS = {"champion": 4, "runner_up": 3, "semi": 2}
 
 class CupDriver(DeckLobby):
     min_players, max_players = 3, 4
+    _now = 0.0                                          # son görülen saat (görünümde kendi maçımın kalan süresi için; ~1 sn sapma)
 
     # ── lobi ────────────────────────────────────────────────────────────────
     def can_start(self, room: Room) -> None:
@@ -37,6 +38,7 @@ class CupDriver(DeckLobby):
 
     # ── başlangıç / ağaç ─────────────────────────────────────────────────────────
     def start(self, room: Room, now: float) -> None:
+        self._now = now
         d = self._decks(room)
         seed = M.new_seed()
         toks = [p.token for p in room.players]
@@ -111,6 +113,7 @@ class CupDriver(DeckLobby):
 
     # ── eylemler ─────────────────────────────────────────────────────────────
     def action(self, room: Room, player: Player, msg: dict, now: float) -> None:
+        self._now = now
         if room.state != "playing":
             raise RoomError("The cup is over", "not_playing")
         mv = msg.get("v")
@@ -138,6 +141,7 @@ class CupDriver(DeckLobby):
                 self._after(room, m, DR.set_ai(m["run"], side, now, self.move_seconds), now)
 
     def tick(self, room: Room, now: float) -> bool:
+        self._now = now
         if room.state != "playing":
             return False
         changed = False
@@ -155,6 +159,7 @@ class CupDriver(DeckLobby):
         return changed
 
     def on_leave(self, room: Room, player: Player, now: float) -> None:
+        self._now = now
         if room.state == "playing" and room.data:
             self._set_ai(room, player.token, now)
             self._sync(room)
@@ -183,7 +188,8 @@ class CupDriver(DeckLobby):
             v = M.view(mine["run"]["match"], side)
             v["room"] = {"opponent": {"name": opp.name, "connected": opp.connected, "team": team_identity(f"online:{opp.name}")}, "ai_controlled": list(mine["run"]["ai"]),
                          "you_ai": mine["run"]["ai"][side], "opp_ai": mine["run"]["ai"][1 - side], "move_seconds": self.move_seconds,
-                         "my_deadline": mine["run"]["dl"][side] is not None, "match_id": mine["id"]}
+                         "my_deadline": mine["run"]["dl"][side] is not None, "match_id": mine["id"],
+                         "ms_left": None if mine["run"]["dl"][side] is None else max(0, int((mine["run"]["dl"][side] - self._now) * 1000))}
             out["match"] = v
         for m in self._live(room):                                              # izlenebilir (kendi maçım dışındaki) canlı maçlar: yalnız herkese açık görünüm
             if m is not mine:

@@ -229,3 +229,35 @@ export function onlineBanner(view, msLeft) {
     oppOnline: r.opponent?.connected !== false,
   };
 }
+
+/** Çevrimiçi rakip: sunucunun uydurma takım kimliği (`room.opponent.team`) + oyuncu adı → MatchBoard `opponent`. */
+export function oppFor(view) {
+  const o = view?.room?.opponent;
+  return o ? { ...(o.team || {}), name: o.name } : { name: "" };
+}
+
+/** Dereceli maç sonu: puan farkı etiketi ("+14" / "−12") + yeni puan; sunucu henüz yazmadıysa null. */
+export function ratingChange(view) {
+  const r = view?.room?.rating;
+  if (!r || typeof r.delta !== "number") return null;
+  return { label: r.delta > 0 ? `+${r.delta}` : r.delta < 0 ? `\u2212${Math.abs(r.delta)}` : "\u00b10", after: r.after, up: r.delta > 0, down: r.delta < 0 };
+}
+
+/** Kuyruk bekleme süresi "m:ss". */
+export function waitLabel(secs) {
+  const s = Math.max(0, Math.floor(secs || 0));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** Kuyruk durumundan eşleşme penceresi (sunucu `window` verir; sonsuz = null/Infinity). */
+export function windowLabel(w) { return w == null || !Number.isFinite(w) ? "any" : `\u00b1${w}`; }
+
+/** Cup: yarı final/final etiket anahtarı + kullanıcıya gösterilecek aşama özeti. */
+export const cupStageKey = (id) => (id === "F" ? "duel_cup_final" : "duel_cup_semi");
+export function cupSummary(view) {
+  const c = view?.cup;
+  if (!c) return null;
+  const done = c.bracket.filter((m) => m.done).length;
+  const live = c.bracket.filter((m) => m.live).map((m) => m.id);
+  return { done, total: c.bracket.length, live, champion: c.champion_pid || null, seedYou: c.seed_you, players: c.players, spectator: view.role === "spectator" };
+}

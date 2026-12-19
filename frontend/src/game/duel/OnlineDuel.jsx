@@ -3,7 +3,7 @@ import { useLang } from "../../contexts/LanguageContext";
 import { arcadeReq } from "../../lib/arcade";
 import { clearSession } from "../../lib/rooms";
 import MatchBoard from "./MatchBoard";
-import { deckMessage, moveMessage, onlineBanner, deckProblems, salaryBar } from "./duelModel";
+import { deckMessage, moveMessage, onlineBanner, deckProblems, salaryBar, oppFor, ratingChange } from "./duelModel";
 
 /** Lobi: oda için deste seçimi (kayıtlı deste ya da hazır deste) + iki tarafın "deck ready" durumu. Deste sunucuya
  *  yalnız kart id'leri olarak gider (içerik sunucuda doğrulanır); rakibin destesi lobide de görünmez. */
@@ -48,6 +48,7 @@ export function OnlineMatch({ room, send, msLeft, path }) {
     return () => el?.classList.remove("duel-play");
   }, []);
   const b = onlineBanner(view, msLeft);
+  const rc = view.phase === "done" ? ratingChange(view) : null;
   const leave = () => { clearSession(room.code); globalThis.location.assign(path); };
   const banner = (
     <div className="duel-online" role="status" aria-live="polite">
@@ -55,10 +56,11 @@ export function OnlineMatch({ room, send, msLeft, path }) {
       {b.oppAi && <span className="duel-pill ai">{t("duel_ai_opp")}</span>}
       {b.youAi && <span className="duel-pill ai">{t("duel_ai_you")}</span>}
       {!b.oppOnline && !b.oppAi && <span className="duel-pill off">{t("duel_opp_offline")}</span>}
+      {rc && <span className={`duel-pill rating${rc.up ? " up" : rc.down ? " down" : ""}`}>{t("duel_rk_delta", { delta: rc.label, after: rc.after })}</span>}
     </div>
   );
   return (
-    <MatchBoard view={view} opponent={{ name: b.oppName }} onMove={(mv) => send(moveMessage(mv))} busy={false} error=""
+    <MatchBoard view={view} opponent={oppFor(view)} onMove={(mv) => send(moveMessage(mv))} busy={false} error=""
       onStrength={(ids) => arcadeReq("POST", "/duel/strength", { body: { card_ids: ids } })} onAgain={leave} onEdit={leave} banner={banner} />
   );
 }

@@ -18,6 +18,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - API (giriş zorunlu): `POST/GET/DELETE /api/arcade/duel/ranked/queue`, `GET /ranked/me`, `GET /ranked/leaderboard?season_key=`; eşleşmede iki oyunculu `card-duel` odası otomatik kurulur ve iki oyuncu bağlanınca başlar; Elo maç sonunda TEK SEFER güncellenir (AI devralan taraf da sayılır). Girişli kullanıcılar için `arcade_runs` mode='cup'.
 - `duel_ratings` tablosu; `duel_room.DeckLobby` ortak lobi sınıfı; oda görünümünde çevrimiçi rakip rozeti (`team_identity`) ve `rating` farkı.
 - Testler: `tests/test_bigg_duel_rank.py`, `tests/test_bigg_duel_cup.py`.
+- Ön yüz (Card Duel sayfası): "Ranked" sekmesi (giriş istemi, deste seçimi, kuyruk ekranı + bekleme süresi + iptal, puan/sıra, sezon tablosu; maç sonunda "Rating +14 → 1014"), "Cup" sekmesi (oda oluştur/katıl, ağaç görünümü, izleyici paneli, kalan süre kendi maçına göre); çevrimiçi rakip rozeti `team_identity` ile. Dosyalar: `game/duel/RankedDuel.jsx`, `CupRoom.jsx`, `duelModel.js`, i18n en/tr.
 
 ### Eklendi
 - Big Games faz planı ve durum dosyası (`docs/plans/big-games.md`).

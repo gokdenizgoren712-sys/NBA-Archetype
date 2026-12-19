@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { SEO } from "../../hooks/useSEO";
 import { useLang } from "../../contexts/LanguageContext";
 import { arcadeReq } from "../../lib/arcade";
-import { codeFromSearch } from "../../lib/rooms";
+import { codeFromSearch, roomInfo } from "../../lib/rooms";
 import RoomLobby from "./RoomLobby";
 import { DeckPicker, OnlineMatch } from "../../game/duel/OnlineDuel";
 import DeckBuilder from "../../game/duel/DeckBuilder";
 import MatchBoard from "../../game/duel/MatchBoard";
+import RankedDuel from "../../game/duel/RankedDuel";
+import CupRoom from "../../game/duel/CupRoom";
 import { DECK_SIZE, canAdd, parseSavedDeck } from "../../game/duel/duelModel";
 import "../../game/duel/duel.css";
 import "./arcade.css";
@@ -25,6 +27,7 @@ export default function CardDuel() {
   const [mode, setMode] = useState(() => (codeFromSearch(globalThis.location?.search) ? "friend" : "ai"));
   const [editing, setEditing] = useState(false);           // friend: deste kurucuya git (oda arkada kalır, ?room= adreste)
   const [roomChoice, setRoomChoice] = useState("mine");
+  const [rankedRoom, setRankedRoom] = useState(false);     // dereceli eşleşme bulundu: oda (card-duel) açılır
   const [seasons, setSeasons] = useState([]); const [season, setSeason] = useState("");
   const [cap, setCap] = useState(0);
   const [pool, setPool] = useState([]); const [poolSeason, setPoolSeason] = useState("");
@@ -62,6 +65,15 @@ export default function CardDuel() {
       .catch((e) => { if (live) { setPoolSeason(season); setErr(msg(e, t("duel_err_load"))); } });
     return () => { live = false; };
   }, [season]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  // davet bağlantısı bir Cup odasına aitse sekmeyi "Cup" yap (oda oyunu sunucudan)
+  useEffect(() => {
+    const code = codeFromSearch(globalThis.location?.search);
+    if (!code) return undefined;
+    let live = true;
+    roomInfo(code).then((r) => { if (live && r.game === "card-duel-cup") setMode("cup"); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
 
   useEffect(() => { if (deck.length) writeSaved({ ids: deck.map((c) => c.id), level, season }); }, [deck, level, season]);
 
@@ -105,9 +117,11 @@ export default function CardDuel() {
     <div className="ax-tabs" role="group" aria-label={t("duel_mode")}>
       <button type="button" aria-pressed={mode === "ai"} onClick={() => { setMode("ai"); setEditing(false); }}>{t("duel_tab_ai")}</button>
       <button type="button" aria-pressed={mode === "friend"} onClick={() => setMode("friend")}>{t("duel_tab_friend")}</button>
+      <button type="button" aria-pressed={mode === "ranked"} onClick={() => { setMode("ranked"); setEditing(false); }}>{t("duel_tab_ranked")}</button>
+      <button type="button" aria-pressed={mode === "cup"} onClick={() => { setMode("cup"); setEditing(false); }}>{t("duel_tab_cup")}</button>
     </div>
   );
-  const friend = mode === "friend";
+  const friend = mode === "friend" || mode === "cup" || mode === "ranked";     // oda tabanlı sekmeler: deste kurucu "kullan" modunda
   const builder = (
     <DeckBuilder seasons={seasons} season={season} onSeason={setSeason} pool={pool} loading={loading} deck={deck} onAdd={add} onRemove={remove}
       onClear={() => { setDeck([]); setErr(""); }} cap={cap} minSalary={minSalary} presets={presets} onPreset={loadPreset} level={level} onLevel={setLevel}
@@ -123,10 +137,22 @@ export default function CardDuel() {
           <h1>{t("duel_title")}</h1>
           <p className="ax-sub">{friend ? t("duel_sub_friend") : stage === "build" ? t("duel_sub_build") : t("duel_sub_play")}</p>
         </div>
-        {stage === "build" && tabs}
+        {stage === "build" && !rankedRoom && tabs}
       </div>
       {friend
-        ? (editing ? builder : (
+        ? (editing ? builder : mode === "ranked" ? (rankedRoom ? (
+          <RoomLobby game="card-duel" title={t("duel_title")} path={PATH} hideReady startReady={() => false}>
+            {({ room, send, msLeft }) => <OnlineMatch room={room} send={send} msLeft={msLeft} path={PATH} />}
+          </RoomLobby>) : (
+          <RankedDuel deck={deck} presets={presets} cap={cap} choice={roomChoice} onChoice={setRoomChoice} onEdit={() => setEditing(true)}
+            onMatched={(code) => { const u = new URL(globalThis.location.href); u.searchParams.set("room", code); globalThis.history.replaceState(null, "", u); setRankedRoom(true); }} />))
+        : mode === "cup" ? (
+          <RoomLobby game="card-duel-cup" title={t("duel_cup_title")} path={PATH} hideReady
+            startReady={(room) => Object.values(room.game_view?.deck_ready || {}).filter(Boolean).length >= 3}
+            lobbyExtra={({ room, send }) => <><p className="ax-note">{t("duel_cup_sub")}</p><DeckPicker room={room} send={send} deck={deck} presets={presets} choice={roomChoice} onChoice={setRoomChoice} cap={cap}
+              onEdit={() => setEditing(true)} /></>}>
+            {({ room, send, msLeft }) => <CupRoom room={room} send={send} msLeft={msLeft} path={PATH} />}
+          </RoomLobby>) : (
           <RoomLobby game="card-duel" title={t("duel_title")} path={PATH} hideReady
             startReady={(room) => Object.values(room.game_view?.deck_ready || {}).filter(Boolean).length >= 2}
             lobbyExtra={({ room, send }) => <DeckPicker room={room} send={send} deck={deck} presets={presets} choice={roomChoice} onChoice={setRoomChoice} cap={cap}
