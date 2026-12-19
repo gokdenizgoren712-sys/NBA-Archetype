@@ -10,6 +10,16 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.18 — 2026-12-14 (main'e çıktı)
+
+### Eklendi
+- **Cap Space — yeni bağımsız günlük oyun** (`/basketball/game/cap-space`, menüde Daily games altında). 5 maaş bandı (bench/rotation/starter/star/superstar) × 5 kart = günlük 25 kartlık tahta; oyuncu pozisyon şartı olmadan SERBEST 5 kart seçer, bütçeyi aşamaz. Puan: Big Games maç motoru, günün sabit "ev sahibi" beşlisine karşı 20 tohum ortalaması → 0–100. Günde tek gönderim (girişlide kullanıcı, misafirde imzalı çerez + IP tavanı), liderlik tablosu, paylaşım metni ("Cap Space · 87/100 · spent $61 of $64" + bant emojileri).
+- API: `/api/arcade/capspace/today|submit|leaderboard`. Ev sahibi beşlisi, puan aralığı ve stratejiler gönderimden ÖNCE hiçbir yanıtta yok; sonuçta ev sahibi beşli, fark ve strateji karşılaştırması ("Stack the stars" / "One star + depth" / "Balanced") açılır. Girişli sonuçlar `arcade_runs`'a (`game=cap-space`) da yazılır, genel `/leaderboard?game=cap-space` çalışır.
+- Tahta + puan aralığı gün başına bir kez AYRI SÜREÇTE hesaplanır (3–40 sn, GIL tutmasın), `capspace_days` tablosuna kalıcı yazılır; ilk istekte bloklamaz (`ready:false`, sayfa "Building today's board…" gösterip yoklar), açılışta `warm()` ile ve her gün yarının tahtası önceden ısıtılır. Yeni tablolar: `capspace_days`, `capspace_entries`.
+- Frontend: `pages/daily/CapSpace.jsx` — bant bant 25 kart (PlayerCard xs, fiyat rozeti, HÜC/SAV/CHM), yapışkan bütçe çubuğu, seç/bırak, "Lock in my five" → skor, ev sahibine karşı fark, strateji çubukları, paylaş. Kart kutusunun gerçek genişliğine uyar (container query); 390'da 3 sütun. Menü ikonu `capspace`, breadcrumb, DailyGamesStrip kartı, i18n `nav.cap_space`.
+- Motor (`src/arcade/cards.py`, `match.py`, `match_ai.py`, `capspace.py` + 3 motor test dosyası) Big Games'ten dosya düzeyinde alındı (parça çıkışı; big-games 52da472 + 6028433 + b7fdf08 motor sürümü) ve burada DEĞİŞTİRİLMEDİ; değişiklik isteği Big Games planlayıcısına gider.
+- Testler: `tests/test_arcade_capspace_api.py` (7: bloklamama, sızıntı yok, kalıcılık, tek gönderim, doğrulama, misafir çerezi/IP tavanı, yarın ısınma), `frontend/tests/cap-space.test.mjs` (5).
+
 ## v2.7.1 — 2026-12-12 (main'e çıktı)
 
 ### Düzeltildi

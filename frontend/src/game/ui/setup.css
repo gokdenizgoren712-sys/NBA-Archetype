@@ -287,7 +287,7 @@
   .sb-eras { grid-template-columns: 1fr; grid-template-rows: none; gap: 8px; }
   .sb-era { padding: 10px 12px; gap: 4px; border-radius: 10px; border-width: 1px; }
   .sb-era .top { display: none; }
-  .sb-era .name { font-size: 18px; }
+  .sb-era .name { font-size: 18px; padding-right: 76px; overflow-wrap: break-word; }
   .sb-era .years { position: absolute; right: 12px; top: 10px; font-size: 12px; }
   .sb-era { position: relative; }
   .sb-era .desc { font-size: 13px; }
@@ -313,4 +313,8 @@
   .sb-eras { grid-template-columns: repeat(2, minmax(0, 1fr)); flex: none; }
   .sb-hub-head { flex-wrap: wrap; align-items: flex-start; }
   .sb-steps { grid-template-columns: repeat(2, 1fr); }
+}
+/* ≤700px: dönem kartları tek sütun (1100px kuralı 700px'inkini ezmesin) */
+@media (max-width: 700px) {
+  .sb-eras { grid-template-columns: 1fr; }
 }

@@ -65,12 +65,13 @@ export function recordDaily(game, last, store) {
 export function playedToday(game, today, store) { const g = readGame(game, store); return g.last?.day === today ? g.last : null; }
 
 // ── Paylaşım: emoji ızgarası, spoiler yok ───────────────────────────────────
-export function hlShareText(score, total, results) {
+// name / line: çevrilmiş başlık (yoksa İngilizce varsayılan) — metin çağıran tarafta dile göre verilir.
+export function hlShareText(score, total, results, name = "Higher/Lower") {
   const grid = (results || []).map((r) => (r ? "🟩" : "🟥")).join("");
-  return `Higher/Lower ${score}/${total} ${grid}\n${SITE}/basketball/game/higher-lower`;
+  return `${name} ${score}/${total} ${grid}\n${SITE}/basketball/game/higher-lower`;
 }
-export function hlEndlessShareText(score) {
-  return `Higher/Lower · streak of ${score} 🔥\n${SITE}/basketball/game/higher-lower`;
+export function hlEndlessShareText(score, line = `Higher/Lower · streak of ${score} 🔥`) {
+  return `${line}\n${SITE}/basketball/game/higher-lower`;
 }
 /** navigator.share (mobil) → panoya kopyala. Dönüş: "shared" | "copied" | "failed". */
 export async function shareText(text, nav = typeof navigator !== "undefined" ? navigator : null) {

@@ -89,7 +89,8 @@ test("kayit: sartlar onay kutusu zorunlu ve sunucuya gidiyor", () => {
   assert.match(register, /type="checkbox" required checked=\{agreed\}/);
   assert.match(register, /if \(!agreed\)/);
   assert.match(register, /accept_terms: true/);
-  assert.match(src("components", "GoogleSignIn.jsx"), /By continuing with Google you agree/);
+  assert.match(src("i18n", "account.en.js"), /By continuing with Google you agree/);
+  assert.match(src("components", "GoogleSignIn.jsx"), /auth\.google\.agree/);
   assert.match(src("components", "TermsBanner.jsx"), /termsCurrent !== false/);
 });
 

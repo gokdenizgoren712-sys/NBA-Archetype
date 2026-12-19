@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import "./ui.css";
+import { useLang } from "../../contexts/LanguageContext";
 
 // Primary Arch v3 primitive'leri (handoff 00-README Phase 0). Saf sunum: davranış sayfada kalır.
 // Dondurulmuş kartlar (PlayerCard, MatchCard) bunları kullanmaz.
@@ -94,6 +95,7 @@ export function Table({ columns, rows, rowKey = (r, i) => r.id ?? i, caption }) 
 
 // Modal ve Sheet ortak gövdesi: portal, odak tuzağı, Esc, kapanınca odak iadesi.
 function Dialog({ sheet, title, onClose, footer, children, label }) {
+  const { t } = useLang();
   const box = useRef(null);
   const heading = useId();
   useEffect(() => {
@@ -115,7 +117,7 @@ function Dialog({ sheet, title, onClose, footer, children, label }) {
   return createPortal(
     <div className={cx("pa-overlay", sheet && "sheet")} onClick={onClose}>
       <div ref={box} className="pa-dialog" role="dialog" aria-modal="true" aria-labelledby={title ? heading : undefined} aria-label={title ? undefined : label} onClick={(e) => e.stopPropagation()}>
-        {title && <div className="pa-dialog-head"><h2 id={heading}>{title}</h2><button type="button" className="pa-dialog-x" data-first onClick={onClose} aria-label="Close">×</button></div>}
+        {title && <div className="pa-dialog-head"><h2 id={heading}>{title}</h2><button type="button" className="pa-dialog-x" data-first onClick={onClose} aria-label={t("gm.ui.close")}>×</button></div>}
         <div className="pa-dialog-body">{children}</div>
         {footer && <div className="pa-dialog-foot">{footer}</div>}
       </div>

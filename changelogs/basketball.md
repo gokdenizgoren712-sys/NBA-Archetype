@@ -11,6 +11,27 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.16 — 2026-12-14 (main'e çıktı)
+
+### Düzeltildi
+- **Rotation: aynı maçta bir takım kaynak sorunluysa öteki takımın eksik (n<5) dönemleri de kaynak sayılır (v7 sonrası kalan 11 maçın deseni).** Yalnız hiç n>5 dönem yoksa
+  ve maçta zaten kaynak sorunlu takım yakalanmışsa; tek başına n<5 (kaynak sorunu yoksa) hâlâ mismatch. `RULES_VERSION` "8". Canlıya karşı çalıştırılmadı.
+
+## v2.7.14 — 2026-12-14 (main'e çıktı)
+
+### Düzeltildi
+- **Rotation kaynak sınıfları canlı örneklere göre sıkılaştırıldı (40 maç).** (B) "takım verisi eksik" eşiği %10 → %60 (takımın rotasyon dakikası < kutunun %60'ı),
+  iki takım için ayrı uygulanır; iki takım da eksikse maç komple kaynak sınıfı. (A) Yeni "kaynak OUT hatası": bir takımda aynı anda 5'ten fazla kişi görünüyor
+  VE aynı takımda oyuncu rotasyon dakikası kutudan fazla (OUT zamanı maç sonuna uzamış, 48.0'da tıkanır) → mismatch değil, `empty` + not `source_missing_out:<takım>`;
+  tahminle OUT zamanı kırpılmadı. `sync-health.pbp.source_missing_kinds` {team, out} ayrı sayar. `RULES_VERSION` "7". Canlıya karşı çalıştırılmadı.
+
+## v2.7.12 — 2026-12-14 (main'e çıktı)
+
+### Düzeltildi
+- **Açılışta otomatik revalidate kural sürümü değişince koşmuyordu (v5/v6 hiç koşmadı).** Koşul "ayrıntısız mismatch var mı" idi; ayrıntılar bir kez
+  dolunca kural değişse bile atlanıyordu. Artık sürüm değişince mismatch varsa HER ZAMAN yeniden doğrulanır; mismatch yoksa sürüm işlenir.
+- Açılış görevi hata verirse `sync-health.pbp.startup_error`'da görünür (log'a erişim olmadan teşhis). Regresyon testi eklendi. Canlıya karşı çalıştırılmadı.
+
 ## v2.7.11 — 2026-12-13 (main'e çıktı)
 
 ### Düzeltildi

@@ -598,10 +598,12 @@ def test_rotation_bir_takimin_verisi_yoksa_source_missing_ve_empty_durumu():
 
 
 def test_rotation_eksik_takim_ve_gercek_sorun_birlikte_mismatch_kalir():
-    rot = _rot([(1, p, 0.0, 6000.0) for p in range(1, 5)])             # takım 1 sadece 4 kişi + takım 2 yok
-    box = _box([(1, p, 10.0) for p in range(1, 6)] + [(2, p, 10.0) for p in range(11, 16)])
+    # takım 1: önce 4 sonra 6 kişi (gerçek sorun: n>5 var, dakikalar kutuyla uyumlu); takım 2 yok
+    rot = _rot([(1, p, 0.0, 3000.0) for p in range(1, 5)] + [(1, p, 3000.0, 6000.0) for p in range(1, 7)])
+    box = _box([(1, p, 10.0) for p in range(1, 5)] + [(1, p, 5.0) for p in range(5, 7)] + [(2, p, 10.0) for p in range(11, 16)])
     chk = va.check_rotation(rot, box)
     assert not chk.ok and not chk.source_missing and va.status_of(chk) == "mismatch"
+    assert any(x.startswith("source_missing:2") for x in chk.problems)
 
 
 def test_source_missing_sayaci_ve_requeue(tmp_path):
@@ -610,3 +612,69 @@ def test_source_missing_sayaci_ve_requeue(tmp_path):
                                          {"game_id": "b", "status": "empty", "note": "no rows"}])
     assert store.source_missing_count() == {"rotation": 1}
     assert store.requeue("rotation", "empty", None, None, note_prefix="source_missing") == 1
+
+
+def test_auto_revalidate_kural_surumu_degisince_detaylar_dolu_olsa_da_kosar(boot, monkeypatch):
+    """Regresyon (2026-12-13): koşul 'ayrıntısız mismatch var mı' idi → ayrıntılar dolunca v5/v6 revalidate hiç koşmadı."""
+    job = boot
+    ids = F.FakeClient().ids(NEWEST, "Regular Season")
+    job.run_once(client=F.FakeClient(bad_pbp={ids[0]}), cfg=cfg(limit=3))
+    store = job._store()
+    assert store.mismatches_without_detail() == 0 and store.mismatch_total() == 1      # ayrıntı dolu
+    store.write_auto({"auto_revalidate": {"rules_version": "old"}})
+    calls = []
+    real = rv.revalidate
+    monkeypatch.setattr(rv, "revalidate", lambda *a, **k: calls.append(1) or real(*a, **k))
+    job.run_once(client=F.FakeClient(), cfg=cfg(limit=3))
+    assert len(calls) == 1
+    assert job.health()["auto_revalidate"]["rules_version"] == va.RULES_VERSION
+    job.run_once(client=F.FakeClient(), cfg=cfg(limit=3))                               # aynı sürüm → tekrar etmez
+    assert len(calls) == 1
+
+
+def test_startup_gorevi_hata_verirse_sync_healthte_gorunur(boot, monkeypatch):
+    job = boot
+    monkeypatch.setattr(job, "startup_tasks", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
+    job.run_once(client=F.FakeClient(), cfg=cfg(limit=1))
+    assert "boom" in job.health()["startup_error"]["error"]
+
+
+def test_rotation_out_zamani_hatali_takim_kaynak_out_sinifi():
+    """Canlı 0022300324 deseni: bazı oyuncuların OUT'u maç sonuna (48 dk) uzar → 6-7 kişi + dakika kutudan fazla."""
+    ok_team = [(2, p, 0.0, 28800.0) for p in range(11, 16)]                        # takım 2 sağlam (48 dk × 5)
+    team1 = [(1, p, 0.0, 14400.0) for p in range(1, 6)] + [(1, p, 14400.0, 28800.0) for p in range(6, 11)]
+    team1 = [(t, p, i, 28800.0 if p in (1, 2) else o) for t, p, i, o in team1]      # 1 ve 2 numaralı oyuncuların OUT'u yanlış
+    rot = _rot(team1 + ok_team)
+    box = _box([(1, p, 24.0) for p in range(1, 11)] + [(2, p, 48.0) for p in range(11, 16)])
+    chk = va.check_rotation(rot, box)
+    assert chk.source_missing and va.status_of(chk) == "empty" and chk.problems == ["source_missing_out:1"]
+
+
+def test_rotation_takimin_dakikasi_kutunun_yuzde_60indan_azsa_eksik_iki_takim_da_olabilir():
+    rot = _rot([(1, 1, 0.0, 6000.0), (1, 2, 0.0, 3000.0), (2, 11, 0.0, 6000.0)])   # her takımda 1-2 oyuncu
+    box = _box([(1, p, 30.0) for p in range(1, 6)] + [(2, p, 30.0) for p in range(11, 16)])
+    chk = va.check_rotation(rot, box)
+    assert chk.source_missing and chk.problems == ["source_missing:1,2"] and va.status_of(chk) == "empty"
+
+
+def test_source_missing_kinds_ayri_sayar(tmp_path):
+    store = st.Store(str(tmp_path))
+    store.mark_many(NEWEST, "rotation", [{"game_id": "a", "status": "empty", "note": "source_missing:2"},
+                                         {"game_id": "b", "status": "empty", "note": "source_missing_out:1"},
+                                         {"game_id": "c", "status": "empty", "note": "no rows"}])
+    assert store.source_missing_kinds() == {"team": 1, "out": 1}
+
+
+def test_rotation_bir_takim_kaynak_sorunluysa_oteki_takimin_eksik_donemleri_de_kaynak():
+    t2 = [(2, p, 0.0, 28800.0) for p in range(11, 15)]                    # takım 2: hep 4 kişi (n<5)
+    rot = _rot(t2)                                                        # takım 1 hiç yok → eksik
+    box = _box([(1, p, 40.0) for p in range(1, 6)] + [(2, p, 48.0) for p in range(11, 16)])
+    chk = va.check_rotation(rot, box)
+    assert chk.source_missing and chk.problems == ["source_missing:1,2"]
+
+
+def test_rotation_tek_basina_n_5ten_azsa_kaynak_sorunu_yoksa_mismatch_kalir():
+    rot = _rot([(2, p, 0.0, 28800.0) for p in range(11, 15)] + [(1, p, 0.0, 28800.0) for p in range(1, 6)])
+    box = _box([(1, p, 48.0) for p in range(1, 6)] + [(2, p, 48.0) for p in range(11, 16)])
+    chk = va.check_rotation(rot, box)
+    assert not chk.ok and not chk.source_missing and va.status_of(chk) == "mismatch"

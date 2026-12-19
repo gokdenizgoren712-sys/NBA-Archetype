@@ -2,12 +2,14 @@ import { useState } from "react";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { SEO } from "../hooks/useSEO";
-import { passwordProblem, PASSWORD_HINT } from "../lib/passwordRules";
+import { passwordProblem, PASSWORD_MIN, PASSWORD_MAX } from "../lib/passwordRules";
+import { useLang } from "../contexts/LanguageContext";
 import AuthLayout, { AuthField } from "../components/auth/AuthLayout";
 
 // Handoff 17d (Reset) — ipucu ve eşleşme hatası alanların altında.
 export default function ResetPassword() {
   const [params]    = useSearchParams();
+  const { t } = useLang();
   const { login }   = useAuth();
   const navigate    = useNavigate();
   const resetToken  = params.get("token") || "";
@@ -18,6 +20,7 @@ export default function ResetPassword() {
   const [error, setError]       = useState("");
   const [tried, setTried]       = useState(false);
 
+  const pwLim = { min: PASSWORD_MIN, max: PASSWORD_MAX };
   const pwProblem = passwordProblem(password);
   const mismatch = confirm && password !== confirm;
 
@@ -33,7 +36,7 @@ export default function ResetPassword() {
         body: JSON.stringify({ token: resetToken, password }),
       });
       const d = await res.json();
-      if (!res.ok) throw new Error(d.detail || "The password wasn't changed. The link may have expired.");
+      if (!res.ok) throw new Error(d.detail || t("auth.reset.fail"));
       login(d.token, d.user);
       navigate("/profile");
     } catch (e) { setError(e.message); }
@@ -41,26 +44,26 @@ export default function ResetPassword() {
   };
 
   if (!resetToken) return (
-    <AuthLayout eyebrow="Account recovery" title="This link doesn't work" sub="The reset link is missing or incomplete. Request a new one and use the link from the latest email."
-      foot={<Link to="/login">Back to sign in</Link>}>
-      <Link to="/forgot-password" className="pa-btn primary s54 block au-cta" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>Request a new link</Link>
+    <AuthLayout eyebrow={t("auth.forgot.eyebrow")} title={t("auth.reset.bad_title")} sub={t("auth.reset.bad_sub")}
+      foot={<Link to="/login">{t("auth.back_to_signin")}</Link>}>
+      <Link to="/forgot-password" className="pa-btn primary s54 block au-cta" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>{t("auth.reset.request_new")}</Link>
     </AuthLayout>
   );
 
   return (
     <>
-      <SEO title="Set a new password" path="/reset-password" noindex />
-      <AuthLayout eyebrow="Account recovery" title="Set a new password" sub="Choose a password you haven't used here before."
-        foot={<Link to="/login">Back to sign in</Link>}>
+      <SEO title={t("auth.reset.title")} path="/reset-password" noindex />
+      <AuthLayout eyebrow={t("auth.forgot.eyebrow")} title={t("auth.reset.title")} sub={t("auth.reset.sub")}
+        foot={<Link to="/login">{t("auth.back_to_signin")}</Link>}>
         <form onSubmit={submit} className="au-form">
-          <AuthField label="New password" type="password" required autoFocus autoComplete="new-password"
+          <AuthField label={t("auth.new_password")} type="password" required autoFocus autoComplete="new-password"
             value={password} onChange={e => setPassword(e.target.value)}
-            hint={PASSWORD_HINT} ok={!!password && !pwProblem} error={password && pwProblem && (tried || password.length > 18) ? pwProblem : ""} />
-          <AuthField label="Confirm password" type="password" required autoComplete="new-password"
+            hint={t("auth.pw_hint", pwLim)} ok={!!password && !pwProblem} error={password && pwProblem && (tried || password.length > 18) ? t("auth.pw_problem", pwLim) : ""} />
+          <AuthField label={t("auth.confirm_password")} type="password" required autoComplete="new-password"
             value={confirm} onChange={e => setConfirm(e.target.value)}
-            error={mismatch && (tried || confirm.length >= password.length) ? "Passwords don't match" : ""} />
+            error={mismatch && (tried || confirm.length >= password.length) ? t("auth.mismatch") : ""} />
           {error && <p className="au-error" role="alert">{error}</p>}
-          <button type="submit" disabled={loading} className="pa-btn primary s54 block au-cta">{loading ? "Saving…" : "Save password"}</button>
+          <button type="submit" disabled={loading} className="pa-btn primary s54 block au-cta">{loading ? t("auth.reset.busy") : t("auth.reset.save")}</button>
         </form>
       </AuthLayout>
     </>

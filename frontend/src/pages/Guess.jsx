@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { SEO } from "../hooks/useSEO";
+import { useLang } from "../contexts/LanguageContext";
+import { rich } from "../i18n/rich";
 import { apiUrl } from "../lib/apiOrigin";
 import { Button, Tabs } from "../components/ui";
 import "./guess.css";
@@ -40,9 +42,11 @@ const SEED_ORDER = {
   west: TEAMS.filter((t) => t.conf === "west").sort((a, b) => b.line - a.line).map((t) => t.abbr),
 };
 
-const GAME_TABS = [{ key: "ou", label: "Over / Under" }, { key: "order", label: "Conference order" }, { key: "champ", label: "Champion" }];
-const CONF_TABS = [{ key: "all", label: "All" }, { key: "east", label: "East" }, { key: "west", label: "West" }];
-const SORT_TABS = [{ key: "division", label: "Division" }, { key: "line", label: "Line" }, { key: "split", label: "Most split" }];
+const GAME_KEYS = ["ou", "order", "champ"];
+const CONF_KEYS = ["all", "east", "west"];
+const SORT_KEYS = ["division", "line", "split"];
+// Konferans adı anahtarı (ortak gm.pr.conf.* sözlüğü).
+const confKey = (c) => `gm.pr.conf.${c === "east" ? "East" : "West"}`;
 
 const newId = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const emptyPicks = () => ({ ou: {}, order: {}, champ: null });
@@ -234,6 +238,7 @@ function consensusOU(people, abbr) {
 
 /* ── oyun: Over / Under ────────────────────────────────────────── */
 function OverUnder({ people, canEdit, commit }) {
+  const { t: tr } = useLang();
   const [conf, setConf] = useState("all");
   const [sort, setSort] = useState("division");
   const rows = useMemo(() => {
@@ -254,18 +259,18 @@ function OverUnder({ people, canEdit, commit }) {
   return (
     <>
       <div className="gs-controls">
-        <Tabs segmented label="Conference" items={CONF_TABS} value={conf} onChange={setConf} />
-        <Tabs segmented label="Sort" items={SORT_TABS} value={sort} onChange={setSort} />
+        <Tabs segmented label={tr("gm.gs.conf_label")} items={CONF_KEYS.map((k) => ({ key: k, label: k === "all" ? tr("gm.gs.conf.all") : tr(confKey(k)) }))} value={conf} onChange={setConf} />
+        <Tabs segmented label={tr("gm.gs.sort_label")} items={SORT_KEYS.map((k) => ({ key: k, label: tr(`gm.gs.sort.${k}`) }))} value={sort} onChange={setSort} />
       </div>
       <div className="pa-panel gs-scroll">
-        <div className="gs-table" style={{ "--n": Math.max(people.length, 1) }} role="table" aria-label="Team win totals">
+        <div className="gs-table" style={{ "--n": Math.max(people.length, 1) }} role="table" aria-label={tr("gm.gs.table_aria")}>
           <div className="gs-row gs-th" role="row">
-            <div className="gs-team" role="columnheader">Team</div>
-            <div className="gs-line" role="columnheader">Line</div>
+            <div className="gs-team" role="columnheader">{tr("gm.gs.th_team")}</div>
+            <div className="gs-line" role="columnheader">{tr("gm.gs.th_line")}</div>
             {people.map((p) => (
               <div key={p.id} className="gs-pick" role="columnheader" title={p.name}><span>{p.name}</span></div>
             ))}
-            <div className="gs-cons" role="columnheader">Group</div>
+            <div className="gs-cons" role="columnheader">{tr("gm.gs.th_group")}</div>
           </div>
           {rows.map((t, i) => {
             const showDiv = grouped && (i === 0 || rows[i - 1].division !== t.division);
@@ -274,7 +279,7 @@ function OverUnder({ people, canEdit, commit }) {
                 {showDiv && (
                   <div className="gs-div" role="presentation">
                     <span className="gs-div-in">
-                      <span className={`gs-conf ${t.conf}`}>{t.conf === "east" ? "East" : "West"}</span>
+                      <span className={`gs-conf ${t.conf}`}>{tr(confKey(t.conf))}</span>
                       {t.division}
                     </span>
                   </div>
@@ -287,23 +292,23 @@ function OverUnder({ people, canEdit, commit }) {
                     if (!canEdit(p.id)) {
                       return (
                         <div key={p.id} className="gs-pick" role="cell">
-                          <span className={`gs-ro ${v === "O" ? "o" : v === "U" ? "u" : ""}`}>{v || "·"}</span>
+                          <span className={`gs-ro ${v === "O" ? "o" : v === "U" ? "u" : ""}`}>{v === "O" ? tr("gm.gs.o") : v === "U" ? tr("gm.gs.u") : "·"}</span>
                         </div>
                       );
                     }
                     return (
                       <div key={p.id} className="gs-pick" role="cell">
                         <button type="button" className={`o${v === "O" ? " on" : ""}`} aria-pressed={v === "O"}
-                          aria-label={`${p.name}: ${t.name} over ${t.line}`} onClick={() => toggle(p.id, t.abbr, "O")}>O</button>
+                          aria-label={tr("gm.gs.pick_over", { name: p.name, team: t.name, line: t.line })} onClick={() => toggle(p.id, t.abbr, "O")}>{tr("gm.gs.o")}</button>
                         <button type="button" className={`u${v === "U" ? " on" : ""}`} aria-pressed={v === "U"}
-                          aria-label={`${p.name}: ${t.name} under ${t.line}`} onClick={() => toggle(p.id, t.abbr, "U")}>U</button>
+                          aria-label={tr("gm.gs.pick_under", { name: p.name, team: t.name, line: t.line })} onClick={() => toggle(p.id, t.abbr, "U")}>{tr("gm.gs.u")}</button>
                       </div>
                     );
                   })}
                   <div className="gs-cons" role="cell">
                     {t.cons.tag ? (
                       <span className={`gs-tag ${t.cons.tag}`}>
-                        {t.cons.tag === "even" ? "Split" : t.cons.tag === "over" ? "Over" : "Under"}
+                        {tr(`gm.gs.tag.${t.cons.tag}`)}
                         <em>{t.cons.o}–{t.cons.u}</em>
                       </span>
                     ) : <span className="gs-none">—</span>}
@@ -320,6 +325,7 @@ function OverUnder({ people, canEdit, commit }) {
 
 /* ── oyun: konferans bitiş sırası ──────────────────────────────── */
 function OrderEditor({ conf, person, commit }) {
+  const { t } = useLang();
   const seq = person.picks.order[conf];
   const started = Array.isArray(seq) && seq.length === 15;
   const set = (next) => commit(person.id, (p) => ({ ...p, order: { ...p.order, [conf]: next } }));
@@ -335,15 +341,15 @@ function OrderEditor({ conf, person, commit }) {
     return { ...p, order };
   });
   return (
-    <section className="pa-panel gs-order" aria-label={`${conf === "east" ? "East" : "West"} order`}>
+    <section className="pa-panel gs-order" aria-label={t("gm.gs.order_aria", { conf: t(confKey(conf)) })}>
       <div className="gs-order-head">
-        <span className={`gs-conf ${conf}`}>{conf === "east" ? "East" : "West"}</span>
-        {started && <button type="button" className="gs-link" onClick={reset}>Clear</button>}
+        <span className={`gs-conf ${conf}`}>{t(confKey(conf))}</span>
+        {started && <button type="button" className="gs-link" onClick={reset}>{t("gm.gs.clear")}</button>}
       </div>
       {!started ? (
         <div className="gs-order-start">
-          <p>Rank all 15 teams from first seed to last. Start from the win-total lines and move teams up or down.</p>
-          <Button onClick={() => set([...SEED_ORDER[conf]])}>Start from the lines</Button>
+          <p>{t("gm.gs.order_start")}</p>
+          <Button onClick={() => set([...SEED_ORDER[conf]])}>{t("gm.gs.order_btn")}</Button>
         </div>
       ) : (
         <ol className="gs-rank">
@@ -353,8 +359,8 @@ function OrderEditor({ conf, person, commit }) {
               <b>{abbr}</b>
               <span className="gs-rk-name">{BY_ABBR[abbr].name}</span>
               <span className="gs-mv">
-                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${BY_ABBR[abbr].name} up`}>↑</button>
-                <button type="button" onClick={() => move(i, 1)} disabled={i === seq.length - 1} aria-label={`Move ${BY_ABBR[abbr].name} down`}>↓</button>
+                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t("gm.gs.move_up", { team: BY_ABBR[abbr].name })}>↑</button>
+                <button type="button" onClick={() => move(i, 1)} disabled={i === seq.length - 1} aria-label={t("gm.gs.move_down", { team: BY_ABBR[abbr].name })}>↓</button>
               </span>
             </li>
           ))}
@@ -365,6 +371,7 @@ function OrderEditor({ conf, person, commit }) {
 }
 
 function OrderBoard({ people, canEdit, commit }) {
+  const { t: tr } = useLang();
   const editors = people.filter((p) => canEdit(p.id));
   const [who, setWho] = useState(null);
   const person = editors.find((p) => p.id === who) || editors[0] || null;
@@ -388,7 +395,7 @@ function OrderBoard({ people, canEdit, commit }) {
       {person ? (
         <>
           {editors.length > 1 && (
-            <Tabs segmented label="Whose order" value={person.id} onChange={setWho}
+            <Tabs segmented label={tr("gm.gs.whose")} value={person.id} onChange={setWho}
               items={editors.map((p) => ({ key: p.id, label: p.name }))} />
           )}
           <div className="gs-orders">
@@ -397,15 +404,15 @@ function OrderBoard({ people, canEdit, commit }) {
           </div>
         </>
       ) : (
-        <p className="gs-empty">Add your name above to rank the conferences.</p>
+        <p className="gs-empty">{tr("gm.gs.add_rank")}</p>
       )}
 
       {["east", "west"].map((conf) => (
         <div key={conf} className="pa-panel gs-scroll">
-          <div className="gs-table" style={{ "--n": Math.max(people.length, 1) }} role="table" aria-label={`${conf} average order`}>
+          <div className="gs-table" style={{ "--n": Math.max(people.length, 1) }} role="table" aria-label={tr("gm.gs.avg_aria", { conf: tr(confKey(conf)) })}>
             <div className="gs-row gs-th gs-ord" role="row">
-              <div className="gs-team" role="columnheader">{conf === "east" ? "East" : "West"} · group order</div>
-              <div className="gs-line" role="columnheader">Avg</div>
+              <div className="gs-team" role="columnheader">{tr("gm.gs.group_order", { conf: tr(confKey(conf)) })}</div>
+              <div className="gs-line" role="columnheader">{tr("gm.gs.avg")}</div>
               {people.map((p) => <div key={p.id} className="gs-pick" role="columnheader" title={p.name}><span>{p.name}</span></div>)}
               <div className="gs-cons" role="columnheader" />
             </div>
@@ -430,6 +437,7 @@ function OrderBoard({ people, canEdit, commit }) {
 
 /* ── oyun: şampiyon ────────────────────────────────────────────── */
 function Champion({ people, canEdit, commit }) {
+  const { t: tr } = useLang();
   const tally = useMemo(() => {
     const m = new Map();
     people.forEach((p) => { if (p.picks.champ) m.set(p.picks.champ, [...(m.get(p.picks.champ) || []), p.name]); });
@@ -440,29 +448,29 @@ function Champion({ people, canEdit, commit }) {
 
   return (
     <div className="gs-champ">
-      <section className="pa-panel gs-champ-pick" aria-label="Champion picks">
-        <h2 className="gs-h2">Who wins the title?</h2>
-        {people.length === 0 && <p className="gs-empty">Add your name above to pick a champion.</p>}
+      <section className="pa-panel gs-champ-pick" aria-label={tr("gm.gs.champ_aria")}>
+        <h2 className="gs-h2">{tr("gm.gs.who_wins")}</h2>
+        {people.length === 0 && <p className="gs-empty">{tr("gm.gs.add_champ")}</p>}
         <ul className="gs-champ-list">
           {people.map((p) => (
             <li key={p.id}>
               <span className="gs-champ-name">{p.name}</span>
               {canEdit(p.id) ? (
-                <select value={p.picks.champ || ""} aria-label={`${p.name}: champion`}
+                <select value={p.picks.champ || ""} aria-label={tr("gm.gs.champ_select", { name: p.name })}
                   onChange={(e) => commit(p.id, (x) => ({ ...x, champ: e.target.value || null }))}>
-                  <option value="">No pick</option>
-                  {byLine.map((t) => <option key={t.abbr} value={t.abbr}>{t.name} ({t.line.toFixed(1)} wins)</option>)}
+                  <option value="">{tr("gm.gs.no_pick")}</option>
+                  {byLine.map((t) => <option key={t.abbr} value={t.abbr}>{tr("gm.gs.champ_opt", { team: t.name, line: t.line.toFixed(1) })}</option>)}
                 </select>
               ) : (
-                <span className="gs-ro-text">{p.picks.champ ? BY_ABBR[p.picks.champ].name : "No pick"}</span>
+                <span className="gs-ro-text">{p.picks.champ ? BY_ABBR[p.picks.champ].name : tr("gm.gs.no_pick")}</span>
               )}
             </li>
           ))}
         </ul>
       </section>
-      <section className="pa-panel gs-champ-tally" aria-label="Champion tally">
-        <h2 className="gs-h2">Group board</h2>
-        {tally.length === 0 ? <p className="gs-empty">No picks yet.</p> : (
+      <section className="pa-panel gs-champ-tally" aria-label={tr("gm.gs.tally_aria")}>
+        <h2 className="gs-h2">{tr("gm.gs.board")}</h2>
+        {tally.length === 0 ? <p className="gs-empty">{tr("gm.gs.no_picks")}</p> : (
           <ul className="gs-tally">
             {tally.map((t) => (
               <li key={t.abbr}>
@@ -480,6 +488,7 @@ function Champion({ people, canEdit, commit }) {
 
 /* ── sayfa ─────────────────────────────────────────────────────── */
 export default function Guess() {
+  const { t } = useLang();
   const { roomId } = useParams();
   const navigate = useNavigate();
   const board = useBoard(roomId);
@@ -525,15 +534,15 @@ export default function Guess() {
   };
 
   const copySummary = async () => {
-    const lines = ["Primary Arch · Guess · 2026-27", ""];
+    const lines = [t("gm.gs.sum_title"), ""];
     for (const p of people) {
       const c = countOU(p.picks);
-      lines.push(`${p.name}: ${c.o} over / ${c.u} under${p.picks.champ ? ` · champion ${BY_ABBR[p.picks.champ].name}` : ""}`);
+      lines.push(t("gm.gs.sum_person", { name: p.name, o: c.o, u: c.u }) + (p.picks.champ ? t("gm.gs.sum_champ", { team: BY_ABBR[p.picks.champ].name }) : ""));
     }
     lines.push("");
-    for (const t of [...TEAMS].sort((a, b) => b.line - a.line)) {
-      const c = consensusOU(people, t.abbr);
-      if (c.total) lines.push(`${t.abbr} ${t.line}: ${c.o} over / ${c.u} under`);
+    for (const tm of [...TEAMS].sort((a, b) => b.line - a.line)) {
+      const c = consensusOU(people, tm.abbr);
+      if (c.total) lines.push(t("gm.gs.sum_team", { abbr: tm.abbr, line: tm.line, o: c.o, u: c.u }));
     }
     try {
       await navigator.clipboard.writeText(lines.join("\n"));
@@ -544,56 +553,56 @@ export default function Guess() {
   if (roomId && roomErr === "notfound") {
     return (
       <div className="gs-page">
-        <SEO title="Season picks" description="Pre-season predictions with friends." path="/basketball/game/predictions/guess" />
-        <header className="gs-head"><div><p className="pa-eyebrow">Play · Guess</p><h1 className="pa-h1">Guess</h1></div></header>
+        <SEO title={t("gm.gs.nf_seo_title")} description={t("gm.gs.nf_seo_desc")} path="/basketball/game/predictions/guess" />
+        <header className="gs-head"><div><p className="pa-eyebrow">{t("gm.gs.nf_eyebrow")}</p><h1 className="pa-h1">{t("gm.gs.nf_h1")}</h1></div></header>
         <section className="pa-panel gs-people">
-          <p className="gs-empty">This board doesn&apos;t exist. Check the link, or start a new one.</p>
-          <div><Button onClick={() => navigate("/basketball/game/predictions/guess")}>Start a board</Button></div>
+          <p className="gs-empty">{t("gm.gs.nf_text")}</p>
+          <div><Button onClick={() => navigate("/basketball/game/predictions/guess")}>{t("gm.gs.nf_btn")}</Button></div>
         </section>
       </div>
     );
   }
 
-  const savedLabel = { saving: "Saving…", saved: "Saved", error: "Couldn't save — check your connection", locked: "Picks are locked" }[saveState];
+  const savedLabel = saveState === "idle" ? null : t(`gm.gs.save.${saveState}`);
   const hasPicks = people.some((p) => countOU(p.picks).o + countOU(p.picks).u + (p.picks.champ ? 1 : 0) > 0);
 
   return (
     <div className="gs-page">
-      <SEO title="Season picks — pre-season predictions" description="Predict every NBA team's 2026-27 win total, conference order and champion, and compare with friends." path="/basketball/game/predictions/guess" />
+      <SEO title={t("gm.gs.seo_title")} description={t("gm.gs.seo_desc")} path="/basketball/game/predictions/guess" />
       <header className="gs-head">
         <div>
-          <p className="pa-eyebrow"><Link to="/basketball/game/predictions">Predictions</Link> · Season picks</p>
-          <h1 className="pa-h1">Season picks</h1>
-          <p className="gs-sub">Call the 2026-27 season before it starts: win totals, conference order and the champion. Add your name, make your picks, see where the group splits.</p>
+          <p className="pa-eyebrow">{rich(t("gm.gs.eyebrow"), { link: <Link to="/basketball/game/predictions">{t("gm.pr.h1")}</Link> })}</p>
+          <h1 className="pa-h1">{t("gm.gs.h1")}</h1>
+          <p className="gs-sub">{t("gm.gs.sub")}</p>
         </div>
         <div className="gs-head-actions">
           {roomId ? (
-            <Button onClick={copyLink}>{copied === "link" ? "Link copied" : "Copy invite link"}</Button>
+            <Button onClick={copyLink}>{copied === "link" ? t("gm.gs.link_copied") : t("gm.gs.copy_link")}</Button>
           ) : (
-            <Button onClick={onShare} disabled={busy}>{busy ? "Creating…" : "Share this board"}</Button>
+            <Button onClick={onShare} disabled={busy}>{busy ? t("gm.gs.creating") : t("gm.gs.share")}</Button>
           )}
-          <Button variant="secondary" onClick={copySummary} disabled={!hasPicks}>{copied === "summary" ? "Copied" : "Copy summary"}</Button>
+          <Button variant="secondary" onClick={copySummary} disabled={!hasPicks}>{copied === "summary" ? t("gm.gs.copied") : t("gm.gs.copy_summary")}</Button>
         </div>
       </header>
       {shareErr && <p className="gs-hint err" role="alert">{shareErr}</p>}
-      {roomId && roomErr === "offline" && !room && <p className="gs-hint err" role="alert">Couldn&apos;t load this board. Check your connection and reload.</p>}
-      {locked && <p className="gs-lock" role="status">Picks are locked — the season has started. You can still look.</p>}
+      {roomId && roomErr === "offline" && !room && <p className="gs-hint err" role="alert">{t("gm.gs.load_err")}</p>}
+      {locked && <p className="gs-lock" role="status">{t("gm.gs.locked_note")}</p>}
 
-      <section className="pa-panel gs-people" aria-label="People">
+      <section className="pa-panel gs-people" aria-label={t("gm.gs.people_aria")}>
         <div className="gs-people-top">
           {!locked && (
             <form className="gs-add" onSubmit={onAdd}>
-              <label htmlFor="gs-name" className="gs-lab">{joining ? "Join with your name" : roomId ? "Add another person on this device" : "Add a person"}</label>
+              <label htmlFor="gs-name" className="gs-lab">{joining ? t("gm.gs.lab_join") : roomId ? t("gm.gs.lab_another") : t("gm.gs.lab_add")}</label>
               <div className="gs-add-row">
-                <input id="gs-name" value={name} maxLength={NAME_MAX} autoComplete="off" placeholder="Type a name"
+                <input id="gs-name" value={name} maxLength={NAME_MAX} autoComplete="off" placeholder={t("gm.gs.name_ph")}
                   onChange={(e) => { setName(e.target.value); setNameErr(""); }} disabled={full} />
-                <Button type="submit" disabled={!trimmed || dupe || full || busy}>{joining ? "Join" : "Add"}</Button>
+                <Button type="submit" disabled={!trimmed || dupe || full || busy}>{joining ? t("gm.gs.btn_join") : t("gm.gs.btn_add")}</Button>
               </div>
               <span className={`gs-hint${dupe || nameErr ? " err" : ""}`} role={dupe || nameErr ? "alert" : undefined}>
-                {dupe ? "That name is already on the board."
-                  : nameErr || (full ? `This board is full (${cap} people).`
-                    : roomId ? `${people.length}/${cap} on this board · everyone edits their own picks.`
-                      : `${people.length}/${cap} · picks stay in this browser until you share the board.`)}
+                {dupe ? t("gm.gs.dupe")
+                  : nameErr || (full ? t("gm.gs.full", { cap })
+                    : roomId ? t("gm.gs.hint_room", { n: people.length, cap })
+                      : t("gm.gs.hint_local", { n: people.length, cap }))}
               </span>
             </form>
           )}
@@ -612,17 +621,17 @@ export default function Guess() {
                     <strong title={p.name}>{p.name}</strong>
                     <span className="gs-count">{done}/{TEAMS.length}</span>
                   </div>
-                  <div className="gs-bar" role="img" aria-label={`${c.o} over, ${c.u} under`}>
+                  <div className="gs-bar" role="img" aria-label={t("gm.gs.bar_aria", { o: c.o, u: c.u })}>
                     <i className="o" style={{ flexGrow: c.o }} />
                     <i className="u" style={{ flexGrow: c.u }} />
                     {done === 0 && <i className="none" />}
                   </div>
-                  <div className="gs-card-meta"><span className="o">{c.o} over</span><span className="u">{c.u} under</span></div>
-                  <div className="gs-card-champ">{p.picks.champ ? `Champion: ${BY_ABBR[p.picks.champ].name}` : "No champion yet"}</div>
+                  <div className="gs-card-meta"><span className="o">{t("gm.gs.meta_o", { o: c.o })}</span><span className="u">{t("gm.gs.meta_u", { u: c.u })}</span></div>
+                  <div className="gs-card-champ">{p.picks.champ ? t("gm.gs.card_champ", { team: BY_ABBR[p.picks.champ].name }) : t("gm.gs.card_nochamp")}</div>
                   {editable && (
                     <div className="gs-card-actions">
-                      <button type="button" onClick={() => commit(p.id, () => emptyPicks())} disabled={!hasPicks}>Clear picks</button>
-                      <button type="button" onClick={() => removePerson(p.id)}>Remove</button>
+                      <button type="button" onClick={() => commit(p.id, () => emptyPicks())} disabled={!hasPicks}>{t("gm.gs.clear_picks")}</button>
+                      <button type="button" onClick={() => removePerson(p.id)}>{t("gm.gs.remove")}</button>
                     </div>
                   )}
                 </li>
@@ -632,17 +641,17 @@ export default function Guess() {
         )}
       </section>
 
-      <Tabs segmented label="Game" items={GAME_TABS} value={game} onChange={setGame} />
+      <Tabs segmented label={t("gm.gs.game_label")} items={GAME_KEYS.map((k) => ({ key: k, label: t(`gm.gs.tab.${k}`) }))} value={game} onChange={setGame} />
 
       {people.length === 0 && game === "ou" && (
-        <p className="gs-empty">Add a name above to start picking. The lines are listed below.</p>
+        <p className="gs-empty">{t("gm.gs.start_hint")}</p>
       )}
 
       {game === "ou" && <OverUnder people={people} canEdit={canEdit} commit={commit} />}
       {game === "order" && <OrderBoard people={people} canEdit={canEdit} commit={commit} />}
       {game === "champ" && <Champion people={people} canEdit={canEdit} commit={commit} />}
 
-      <p className="gs-foot">Lines are market win totals carried over from the shared prototype, not Primary Arch model output. Tap the same button again to clear a pick.{roomId ? " Anyone with the link can read this board and add themselves; only you can change your own picks from this browser." : ""}</p>
+      <p className="gs-foot">{t("gm.gs.foot")}{roomId ? t("gm.gs.foot_room") : ""}</p>
     </div>
   );
 }

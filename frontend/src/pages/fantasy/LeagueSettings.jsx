@@ -2,6 +2,7 @@
 // Canlı doğrulama backend'in sınırlarıyla aynı (config/fantasy_formats.py LIMITS).
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
+import { useLang } from "../../contexts/LanguageContext";
 import { fz } from "./fantasyApi";
 import { CATS, useFantasy } from "./useFantasy";
 
@@ -11,7 +12,7 @@ const YAHOO_SLOTS = { PG: 1, SG: 1, G: 1, SF: 1, PF: 1, F: 1, C: 2, Util: 2, Ben
 const WEIGHT_KEYS = [["PTS", "PTS"], ["REB", "REB"], ["AST", "AST"], ["STL", "STL"], ["BLK", "BLK"], ["TO", "TOV"]];
 const YAHOO_WEIGHTS = { PTS: "1", REB: "1.2", AST: "1.5", STL: "3", BLK: "3", TO: "-1" };
 
-function initialFrom(f) {
+function initialFrom(f, defName) {
   if (f.isCustom) {
     const c = f.custom;
     const slots = Object.fromEntries(SLOT_KEYS.map((k) => [k, 0]));
@@ -20,18 +21,18 @@ function initialFrom(f) {
     slots.IL = c.roster.il || 0;
     const w = { ...YAHOO_WEIGHTS };
     Object.entries(c.weights || {}).forEach(([k, v]) => { w[k === "TOV" ? "TO" : k] = String(v); });
-    return { name: c.label || "My league", teams: String(f.t), scoring: c.kind === "points" ? "points" : "cats",
+    return { name: c.label || defName, teams: String(f.t), scoring: c.kind === "points" ? "points" : "cats",
              cats: CATS.map((x) => (c.categories || CATS).includes(x)), w, slots };
   }
-  return { name: f.league?.name || "My league", teams: String(f.t),
+  return { name: f.league?.name || defName, teams: String(f.t),
            scoring: f.kind === "points" ? "points" : "cats",
            cats: CATS.map((x) => (f.cats.length ? f.cats : CATS).includes(x)), w: { ...YAHOO_WEIGHTS }, slots: { ...YAHOO_SLOTS } };
 }
 
-function toFormat(L) {
+function toFormat(L, defName) {
   const starters = [];
   SLOT_KEYS.filter((k) => k !== "Bench" && k !== "IL").forEach((k) => { for (let i = 0; i < L.slots[k]; i += 1) starters.push(k); });
-  const base = { label: L.name.trim() || "My league", matchup: "h2h", teams: parseInt(L.teams, 10),
+  const base = { label: L.name.trim() || defName, matchup: "h2h", teams: parseInt(L.teams, 10),
                  roster: { starters, bench: L.slots.Bench, il: L.slots.IL } };
   if (L.scoring === "cats") return { ...base, kind: "categories", categories: CATS.filter((_, i) => L.cats[i]) };
   return { ...base, kind: "points",
@@ -48,8 +49,9 @@ function Seg({ opts, val, on }) {
 
 export default function LeagueSettings() {
   const f = useFantasy();
+  const { t, tp } = useLang();
   const { isLoggedIn } = useAuth();
-  const [L, setL] = useState(() => initialFrom(f));
+  const [L, setL] = useState(() => initialFrom(f, t("fz.ls.default_name")));
   const [saving, setSaving] = useState(false);
   const [serverErr, setServerErr] = useState("");
   const upd = (o) => setL((s) => ({ ...s, ...o }));
@@ -67,16 +69,16 @@ export default function LeagueSettings() {
   const badWeight = L.scoring === "points" && WEIGHT_KEYS.some(([k]) => !Number.isFinite(parseFloat(L.w[k])));
   const errs = useMemo(() => {
     const e = [];
-    if (!tOk) e.push("League size must be 6–16");
-    if (L.scoring === "cats" && nCats < 3) e.push("Pick at least 3 categories");
-    if (starters < 5 || starters > 15) e.push("Starting slots must be 5–15");
-    if (badWeight) e.push("Point weights must be numbers");
+    if (!tOk) e.push(t("fz.ls.err.size"));
+    if (L.scoring === "cats" && nCats < 3) e.push(t("fz.ls.err.cats"));
+    if (starters < 5 || starters > 15) e.push(t("fz.ls.err.starters"));
+    if (badWeight) e.push(t("fz.ls.err.weights"));
     return e;
-  }, [tOk, L.scoring, nCats, starters, badWeight]);
+  }, [tOk, L.scoring, nCats, starters, badWeight, t]);
   const drafted = tOk ? tn * (starters + L.slots.Bench) : 0;
 
   const apply = (league) => {
-    f.set({ f: "custom", custom: toFormat(L), t: tn, league });
+    f.set({ f: "custom", custom: toFormat(L, t("fz.ls.default_name")), t: tn, league });
     f.closeSettings();
   };
 
@@ -86,7 +88,7 @@ export default function LeagueSettings() {
     if (!isLoggedIn) { apply(null); return; }
     setSaving(true);
     try {
-      const fmt = toFormat(L);
+      const fmt = toFormat(L, t("fz.ls.default_name"));
       const d = await fz.drafts.create({ kind: "league", name: fmt.label, format: fmt, teams: tn,
                                           slot: Math.min(f.s, tn), state: {} });
       apply({ id: d.id, name: d.name });
@@ -99,26 +101,26 @@ export default function LeagueSettings() {
 
   return (
     <div className="fz-overlay" onClick={f.closeSettings}>
-      <div className="fz-modal" role="dialog" aria-modal="true" aria-label="League settings" onClick={(e) => e.stopPropagation()}>
+      <div className="fz-modal" role="dialog" aria-modal="true" aria-label={t("fz.ls.title")} onClick={(e) => e.stopPropagation()}>
         <div className="fz-modal-head">
-          <span className="fz-d" style={{ fontSize: 26 }}>League settings</span>
-          <button className="fz-close" aria-label="Close" onClick={f.closeSettings}>×</button>
+          <span className="fz-d" style={{ fontSize: 26 }}>{t("fz.ls.title")}</span>
+          <button className="fz-close" aria-label={t("fz.ls.close")} onClick={f.closeSettings}>×</button>
         </div>
         <div className="fz-modal-body">
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 160px", gap: 16 }}>
-            <label className="fz-field"><span>League name</span>
+            <label className="fz-field"><span>{t("fz.ls.name")}</span>
               <input className="fz-input" value={L.name} maxLength={60} onChange={(e) => upd({ name: e.target.value })} /></label>
-            <label className="fz-field"><span>Teams</span>
+            <label className="fz-field"><span>{t("fz.ls.teams")}</span>
               <input className={`fz-input fz-num${tOk ? "" : " bad"}`} style={{ fontSize: 18 }} inputMode="numeric"
                 value={L.teams} onChange={(e) => upd({ teams: e.target.value })} aria-invalid={!tOk} />
-              {!tOk && <span className="fz-err">League size must be 6–16</span>}
+              {!tOk && <span className="fz-err">{t("fz.ls.size_err")}</span>}
             </label>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-              <span className="fz-d" style={{ fontSize: 19 }}>Scoring</span>
-              <Seg opts={[["cats", "Categories"], ["points", "Points"]]} val={L.scoring} on={(k) => upd({ scoring: k })} />
+              <span className="fz-d" style={{ fontSize: 19 }}>{t("fz.ls.scoring")}</span>
+              <Seg opts={[["cats", t("fz.ls.cats")], ["points", t("fz.ls.points")]]} val={L.scoring} on={(k) => upd({ scoring: k })} />
             </div>
             {L.scoring === "cats" ? (
               <>
@@ -135,7 +137,7 @@ export default function LeagueSettings() {
                   })}
                 </div>
                 <span style={{ fontSize: 13, color: nCats < 3 ? "#f87171" : "#8a8a8a" }}>
-                  {nCats < 3 ? "Pick at least 3 categories" : `${nCats} categories · ${L.cats[8] ? "TO counts, lower is better" : "no turnovers"}`}
+                  {nCats < 3 ? t("fz.ls.cats_min") : t(L.cats[8] ? "fz.ls.cats_n_to" : "fz.ls.cats_n_no_to", { n: nCats })}
                 </span>
               </>
             ) : (
@@ -156,18 +158,18 @@ export default function LeagueSettings() {
 
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <span className="fz-d" style={{ fontSize: 19 }}>Roster slots</span>
-              <span style={{ fontSize: 13, color: "#8a8a8a" }}>{starters} starters · {L.slots.Bench} bench · {L.slots.IL} IL</span>
+              <span className="fz-d" style={{ fontSize: 19 }}>{t("fz.ls.slots")}</span>
+              <span style={{ fontSize: 13, color: "#8a8a8a" }}>{t("fz.ls.slots_sum", { starters, bench: L.slots.Bench, il: L.slots.IL })}</span>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "0 28px" }}>
               {SLOT_KEYS.map((k) => (
                 <div key={k} className="fz-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 48 }}>
-                  <span className="fz-d" style={{ fontSize: 16 }}>{k}</span>
+                  <span className="fz-d" style={{ fontSize: 16 }}>{k === "Bench" ? t("fz.ls.bench") : k}</span>
                   <div className="fz-stepper" style={{ background: "transparent" }}>
-                    <button aria-label={`Fewer ${k}`} disabled={L.slots[k] <= 0}
+                    <button aria-label={t("fz.ls.fewer", { k: k === "Bench" ? t("fz.ls.bench") : k })} disabled={L.slots[k] <= 0}
                       onClick={() => upd({ slots: { ...L.slots, [k]: Math.max(0, L.slots[k] - 1) } })}>−</button>
                     <span className="v" style={{ width: 28, fontSize: 18 }}>{L.slots[k]}</span>
-                    <button aria-label={`More ${k}`} disabled={L.slots[k] >= (SLOT_MAX[k] || 4)}
+                    <button aria-label={t("fz.ls.more", { k: k === "Bench" ? t("fz.ls.bench") : k })} disabled={L.slots[k] >= (SLOT_MAX[k] || 4)}
                       onClick={() => upd({ slots: { ...L.slots, [k]: Math.min(SLOT_MAX[k] || 4, L.slots[k] + 1) } })}>+</button>
                   </div>
                 </div>
@@ -175,18 +177,18 @@ export default function LeagueSettings() {
             </div>
             {drafted > 220 && (
               <span style={{ fontSize: 13, paddingTop: 6 }}>
-                {tn} teams × {starters + L.slots.Bench} spots drafts {drafted} players. Projections past the top 220 get rough.
+                {t("fz.ls.drafted", { teams: tn, spots: starters + L.slots.Bench, n: drafted })}
               </span>
             )}
           </div>
         </div>
         <div className="fz-modal-foot">
           <span className="fz-err" style={{ flex: 1 }}>
-            {serverErr || (errs.length ? `Fix ${errs.length} issue${errs.length > 1 ? "s" : ""} to save: ${errs.join(" · ")}` : "")}
+            {serverErr || (errs.length ? tp("fz.ls.fix", errs.length, { list: errs.join(" · ") }) : "")}
           </span>
-          <button className="fz-btn quiet" onClick={f.closeSettings}>Cancel</button>
+          <button className="fz-btn quiet" onClick={f.closeSettings}>{t("fz.ls.cancel")}</button>
           <button className="fz-gold" disabled={errs.length > 0 || saving} onClick={save}>
-            {isLoggedIn ? (saving ? "Saving…" : "Save league") : "Use these settings"}
+            {isLoggedIn ? (saving ? t("fz.ls.saving") : t("fz.ls.save")) : t("fz.ls.use")}
           </button>
         </div>
       </div>

@@ -40,7 +40,11 @@ test("breadcrumb başı bölüm adı", () => {
 
 test("ana ekran: üç giriş kartı, futbol yok", () => {
   const h = src("pages", "Home.jsx");
-  for (const t of ['title: "Basketball Analysis"', 'title: "Games"', 'title: "RankIt"', 'path: "/basketball/players"', 'path: "/basketball/game"', 'path: "/rankit"', "Fantasy Basketball"])
+  // Başlıklar artık i18n sözlüğünde (home.en.js); yollar Home.jsx'te kalır.
+  const en = src("i18n", "home.en.js");
+  for (const t of ['"home.analysis.title": "Basketball Analysis"', '"home.games.title": "Games"', '"home.rankit.title": "RankIt"', "Fantasy Basketball"])
+    assert.ok(en.includes(t), t);
+  for (const t of ['path: "/basketball/players"', 'path: "/basketball/game"', 'path: "/rankit"'])
     assert.ok(h.includes(t), t);
   assert.doesNotMatch(h, /football|Pitch/i);
 });

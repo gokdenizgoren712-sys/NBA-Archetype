@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import { useLang } from "../../contexts/LanguageContext";
 import { SEO } from "../../hooks/useSEO";
 import { fz } from "./fantasyApi";
 import { BAD, ErrorNote, SkeletonList, TeamSimLabel, ValidationNotice, WarmupNote, ordinal } from "./ui";
@@ -14,7 +15,6 @@ import { useRosterSource } from "./useRosterSource";
 
 const COUNTS = [500, 1000, 2000];
 const BATCH = 250;
-const fmtInt = (n) => Math.round(n).toLocaleString("en-US");
 const pctText = (p) => `${Math.round(p * 100)}%`;
 
 /** sims-ağırlıklı birleştirme: yeni parti eskisiyle ortalanır (ortalamalar ve olasılıklar). */
@@ -47,11 +47,12 @@ function heat(p) {
 }
 
 function Distribution({ dist, playoffTeams }) {
+  const { t } = useLang();
   const top = Math.max(...dist, 0.01);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-        <span className="fz-h2">Final standing</span><span className="fz-meta">% of seasons</span>
+        <span className="fz-h2">{t("fz.sim.dist")}</span><span className="fz-meta">{t("fz.sim.pct_seasons")}</span>
       </div>
       <div style={{ height: 150, display: "flex", alignItems: "flex-end", gap: 5, boxShadow: "inset 0 -1px 0 #262626" }}>
         {dist.map((v, i) => (
@@ -69,6 +70,7 @@ function Distribution({ dist, playoffTeams }) {
 }
 
 function WeekGrid({ agg, phone }) {
+  const { t } = useLang();
   const cats = agg.categories || [];
   const weekly = agg.me.weekly;
   const poFrom = weekly.findIndex((w) => w.playoff);
@@ -76,21 +78,21 @@ function WeekGrid({ agg, phone }) {
   const cols = `${phone ? 44 : 48}px repeat(${shown.length}, minmax(0,1fr)) ${phone ? 44 : 56}px`;
   const rows = cats.length
     ? cats.map((c, i) => ({ label: c, cells: shown.map((w) => w.cat_win[i]) }))
-    : [{ label: "Win", cells: shown.map((w) => w.win_prob) }];
+    : [{ label: t("fz.sim.win"), cells: shown.map((w) => w.win_prob) }];
   const avg = (xs) => xs.reduce((a, b) => a + b, 0) / (xs.length || 1);
   const allRows = cats.length ? cats.map((_, i) => weekly.map((w) => w.cat_win[i])) : [weekly.map((w) => w.win_prob)];
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap", paddingBottom: 6 }}>
-        <span className="fz-h2">{phone ? (cats.length ? "Playoff weeks by category" : "Playoff weeks · matchup win %") : cats.length ? "Category win probability by week" : "Matchup win probability by week"}</span>
+        <span className="fz-h2">{phone ? (cats.length ? t("fz.sim.grid.po_cat") : t("fz.sim.grid.po_win")) : cats.length ? t("fz.sim.grid.cat") : t("fz.sim.grid.match")}</span>
         <span className="fz-meta">
-          {cats.length ? "% chance to win the category that week" : "% chance to win the matchup that week"}
-          {weekly.some((w) => w.playoff) ? ` · weeks ${weekly.find((w) => w.playoff).week}–${weekly[weekly.length - 1].week} are playoffs` : ""}
+          {cats.length ? t("fz.sim.grid.sub_cat") : t("fz.sim.grid.sub_match")}
+          {weekly.some((w) => w.playoff) ? ` · ${t("fz.sim.grid.playoffs", { a: weekly.find((w) => w.playoff).week, b: weekly[weekly.length - 1].week })}` : ""}
         </span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: cols, gap: 3 }}>
         <span />{shown.map((w) => <span key={w.week} style={{ fontSize: 12, fontWeight: 600, textAlign: "center", color: w.playoff ? "#e5e5e5" : "#8a8a8a" }}>{w.week}</span>)}
-        <span className="fz-meta" style={{ textAlign: "right" }}>{agg.scope?.mode === "rest" ? "Rest" : "Season"}</span>
+        <span className="fz-meta" style={{ textAlign: "right" }}>{agg.scope?.mode === "rest" ? t("fz.sim.rest") : t("fz.sim.season")}</span>
       </div>
       {rows.map((r, ri) => (
         <div key={r.label} style={{ display: "grid", gridTemplateColumns: cols, gap: 3 }}>
@@ -105,29 +107,30 @@ function WeekGrid({ agg, phone }) {
       ))}
       {cats.length > 0 && !phone && (
         <div style={{ display: "grid", gridTemplateColumns: cols, gap: 3, paddingTop: 6, boxShadow: "inset 0 1px 0 #262626", marginTop: 4 }}>
-          <span className="fz-meta" style={{ display: "flex", alignItems: "center" }}>Exp.</span>
+          <span className="fz-meta" style={{ display: "flex", alignItems: "center" }}>{t("fz.sim.exp")}</span>
           {shown.map((w) => (
             <span key={w.week} className="fz-num" style={{ fontSize: 13, textAlign: "center", paddingTop: 6, color: w.cats_won >= cats.length / 2 + 0.5 ? "#e5e5e5" : w.cats_won < cats.length / 2 ? BAD : "#8a8a8a" }}>{w.cats_won.toFixed(1)}</span>
           ))}
           <span />
         </div>
       )}
-      {phone && <span className="fz-meta">Full {weekly.length}-week grid on desktop or rotate your phone.</span>}
+      {phone && <span className="fz-meta">{t("fz.sim.grid.phone", { n: weekly.length })}</span>}
     </div>
   );
 }
 
 function GamesChart({ weekly }) {
+  const { t } = useLang();
   const max = Math.max(...weekly.map((w) => Math.max(w.games, w.league_games)), 1);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-        <span className="fz-h2">Games per week vs league average</span>
-        <span className="fz-meta">Bar = your roster · tick = league average</span>
+        <span className="fz-h2">{t("fz.sim.games.title")}</span>
+        <span className="fz-meta">{t("fz.sim.games.sub")}</span>
       </div>
       <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 110 }}>
         {weekly.map((w) => (
-          <div key={w.week} title={`Week ${w.week}: ${w.games.toFixed(1)} games (league ${w.league_games.toFixed(1)})`}
+          <div key={w.week} title={t("fz.sim.games.tip", { w: w.week, g: w.games.toFixed(1), l: w.league_games.toFixed(1) })}
             style={{ flex: 1, position: "relative", height: "100%", display: "flex", alignItems: "flex-end" }}>
             <div style={{ width: "100%", height: `${(w.games / max) * 100}%`, background: w.playoff ? "#e5e5e5" : "#5a5a5a", borderRadius: "3px 3px 0 0" }} />
             <div style={{ position: "absolute", left: -1, right: -1, bottom: `${(w.league_games / max) * 100}%`, height: 2, background: "#FFB11B" }} />
@@ -142,21 +145,22 @@ function GamesChart({ weekly }) {
 }
 
 function WeakWeeks({ agg }) {
+  const { t } = useLang();
   const cats = (agg.categories || []).length > 0;
   const rows = [...agg.me.weekly].sort((a, b) => (cats ? a.cats_won - b.cats_won : a.win_prob - b.win_prob)).slice(0, 4).map((w) => ({
-    t: `Week ${w.week}${w.playoff ? " · playoffs" : ""}`,
+    title: t(w.playoff ? "fz.sim.weak.week_po" : "fz.sim.weak.week", { w: w.week }),
     x: cats ? w.cats_won.toFixed(1) : pctText(w.win_prob),
-    why: w.games < w.league_games - 0.5 ? `${Math.round(w.games)} games vs league ${Math.round(w.league_games)}` : cats ? "Category mix, not volume" : "Tougher lineup mix, not volume",
+    why: w.games < w.league_games - 0.5 ? t("fz.sim.weak.vol", { g: Math.round(w.games), l: Math.round(w.league_games) }) : cats ? t("fz.sim.weak.cat_mix") : t("fz.sim.weak.lineup_mix"),
   }));
   return (
     <div style={{ display: "flex", flexDirection: "column" }}>
-      <span className="fz-h2" style={{ paddingBottom: 6 }}>Weakest weeks</span>
+      <span className="fz-h2" style={{ paddingBottom: 6 }}>{t("fz.sim.weak.title")}</span>
       {rows.map((w) => (
-        <div key={w.t} className="fz-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 48 }}>
+        <div key={w.title} className="fz-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 48 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <span style={{ fontSize: 14, fontWeight: 600 }}>{w.t}</span><span className="fz-meta">{w.why}</span>
+            <span style={{ fontSize: 14, fontWeight: 600 }}>{w.title}</span><span className="fz-meta">{w.why}</span>
           </div>
-          <span className="fz-num" style={{ fontSize: 17 }}>{w.x} <span className="fz-meta" style={{ fontWeight: 600 }}>{cats ? "cats" : "win"}</span></span>
+          <span className="fz-num" style={{ fontSize: 17 }}>{w.x} <span className="fz-meta" style={{ fontWeight: 600 }}>{cats ? t("fz.sim.cats_word") : t("fz.sim.win_word")}</span></span>
         </div>
       ))}
     </div>
@@ -165,6 +169,8 @@ function WeakWeeks({ agg }) {
 
 export default function FantasySimulator() {
   const f = useFantasy();
+  const { t, lang, fmtNumber, fmtDate } = useLang();
+  const fmtInt = (x) => fmtNumber(Math.round(x));
   const phone = useIsPhone();
   const navigate = useNavigate();
   const { isLoggedIn } = useAuth();
@@ -210,79 +216,79 @@ export default function FantasySimulator() {
   const me = agg?.me;
   const median = me ? (() => { let c = 0; for (let i = 0; i < me.rank_dist.length; i += 1) { c += me.rank_dist[i]; if (c >= 0.5) return i + 1; } return me.rank_dist.length; })() : null;
   const cats = agg?.categories || [];
-  const label = status === "running" ? `Early estimate · ${Math.round((done / n) * 100)}% done`
-    : status === "cancelled" ? `Cancelled at ${fmtInt(done)} seasons · partial result` : agg ? `${fmtInt(agg.sims)} seasons simulated` : "";
+  const label = status === "running" ? t("fz.sim.l.early", { p: Math.round((done / n) * 100) })
+    : status === "cancelled" ? t("fz.sim.l.cancelled", { n: fmtInt(done) }) : agg ? t("fz.sim.l.done", { n: fmtInt(agg.sims) }) : "";
 
   const controls = (
     <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
       <RosterSourceBar rs={rs} />
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span className="fz-meta">Seasons</span>
+        <span className="fz-meta">{t("fz.sim.seasons")}</span>
         <div className="fz-seg dark">{COUNTS.map((c) => <button key={c} className={n === c ? "on" : ""} onClick={() => setN(c)} disabled={status === "running"}>{fmtInt(c)}</button>)}</div>
       </div>
       <div style={{ flex: 1 }} />
-      {status !== "running" && <button className="fz-gold" disabled={!body} onClick={run}>{agg ? "Run again" : "Run simulation"}</button>}
+      {status !== "running" && <button className="fz-gold" disabled={!body} onClick={run}>{agg ? t("fz.sim.run_again") : t("fz.sim.run")}</button>}
     </div>
   );
 
   return (
     <>
-      <SEO title="Fantasy season simulator" description="Play your drafted roster through the 2026-27 schedule week by week and see playoff odds, title odds and your weakest weeks." path="/basketball/fantasy/simulator" />
+      <SEO title={t("fz.sim.seo_title")} description={t("fz.sim.seo_desc")} path="/basketball/fantasy/simulator" />
       <div className="fz-page" style={{ gap: 26, maxWidth: 1400 }}>
         <div className="fz-head">
           <div className="fz-head-l">
-            <p className="pa-eyebrow">Fantasy · Simulator</p>
-        <h1 className="fz-h1">Season simulator</h1>
+            <p className="pa-eyebrow">{t("fz.sim.eyebrow")}</p>
+        <h1 className="fz-h1">{t("fz.sim.h1")}</h1>
             <span className="fz-sub">
               {rs.inSeason && rs.scope === "rest"
-                ? `Plays the rest of the 2026-27 schedule, from week ${rs.restFrom}, against 11 simulated rosters.`
-                : "Plays the 2026-27 schedule week by week against 11 simulated rosters."}
+                ? t("fz.sim.sub_rest", { w: rs.restFrom })
+                : t("fz.sim.sub_full")}
             </span>
             <TeamSimLabel engine={agg?.engine} onRetry={status === "running" ? undefined : run} />
-            {rs.inSeason && rs.scope === "full" && <span className="fz-meta">Full season uses the simpler model, not the team simulation. Pick "rest of season" for the team simulation.</span>}
-            {f.meta?.inseason_as_of && <span className="fz-meta">Updated through {new Date(`${f.meta.inseason_as_of}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}.</span>}
+            {rs.inSeason && rs.scope === "full" && <span className="fz-meta">{t("fz.sim.full_note")}</span>}
+            {f.meta?.inseason_as_of && <span className="fz-meta">{t("fz.sim.updated", { d: fmtDate(new Date(`${f.meta.inseason_as_of}T00:00:00`), { month: "short", day: "numeric" }) })}</span>}
           </div>
         </div>
         {controls}
         <ValidationNotice v={agg?.validation} />
         {agg?.scope?.mode === "rest" && (
           <span className="fz-meta" style={{ lineHeight: 1.6, maxWidth: 760 }}>
-            Rest of season · weeks {agg.scope.from_week}–{agg.me.weekly.filter((w) => !w.playoff).slice(-1)[0]?.week} ({agg.scope.regular_weeks_left} regular-season weeks left) plus the playoffs.
-            {agg.records_used ? " Standings include the records you entered." : " No records entered, so every team starts level: playoff and title odds show the outlook from here, not the table today."}
-            {" "}Injuries and hot streaks are drawn only over the games still to play; the week in progress is left to This week.
+            {t("fz.sim.rest_note_1", { a: agg.scope.from_week, b: agg.me.weekly.filter((w) => !w.playoff).slice(-1)[0]?.week, n: agg.scope.regular_weeks_left })}
+            {" "}{agg.records_used ? t("fz.sim.rest_records") : t("fz.sim.rest_no_records")}
+            {" "}{t("fz.sim.rest_inj")}
           </span>
         )}
 
         {status === "running" && (
           <div className="fz-card" style={{ display: "flex", flexDirection: "column", gap: 10, padding: "16px 20px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <span style={{ fontSize: 14 }}>Simulating seasons</span>
+              <span style={{ fontSize: 14 }}>{t("fz.sim.running")}</span>
               <span className="fz-num" style={{ fontSize: 16 }}>{fmtInt(done)} <span style={{ color: "#8a8a8a" }}>/ {fmtInt(n)}</span></span>
             </div>
             <div style={{ height: 6, borderRadius: 3, background: "#1f1f1f", overflow: "hidden" }}>
               <div style={{ width: `${(done / n) * 100}%`, height: "100%", background: "#e5e5e5", transition: "width .2s" }} />
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-              <span className="fz-meta">Runs on our servers{eta ? ` · about ${eta}s left` : ""} · results below update live</span>
-              <button className="fz-btn sm" onClick={cancel}>Cancel</button>
+              <span className="fz-meta">{eta ? t("fz.sim.on_servers_eta", { s: eta }) : t("fz.sim.on_servers")}</span>
+              <button className="fz-btn sm" onClick={cancel}>{t("fz.sim.cancel")}</button>
             </div>
             <WarmupNote active={done === 0} />
           </div>
         )}
-        {error && <ErrorNote error={error} onRetry={run} what="the simulation" />}
+        {error && <ErrorNote error={error} onRetry={run} what={t("fz.sim.what")} />}
 
         {!agg && status !== "running" && !error && (
           <div className="fz-card" style={{ padding: "26px 24px", display: "flex", flexDirection: "column", gap: 12, alignItems: "flex-start" }}>
-            <span className="fz-h2">{body ? "Ready to simulate" : "No roster to simulate yet"}</span>
+            <span className="fz-h2">{body ? t("fz.sim.ready") : t("fz.sim.no_roster")}</span>
             <span className="fz-sub" style={{ lineHeight: 1.55, maxWidth: 560 }}>
               {body
-                ? "Press Run simulation to play your roster through every fantasy week. Each batch of seasons draws fresh injuries, hot and cold weeks, and a new set of rival rosters."
-                : "Finish a mock draft, fill your roster in the draft assistant, or pick a saved draft. The simulator plays that roster against 11 others."}
+                ? t("fz.sim.ready_d")
+                : t("fz.sim.no_roster_d")}
             </span>
             {!body && (
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button className="fz-btn light" onClick={() => navigate(`/basketball/fantasy/mock${f.query}`)}>Start a mock draft</button>
-                <button className="fz-btn" onClick={() => navigate(`/basketball/fantasy/assistant${f.query}`)}>Open the assistant</button>
+                <button className="fz-btn light" onClick={() => navigate(`/basketball/fantasy/mock${f.query}`)}>{t("fz.sim.start_mock")}</button>
+                <button className="fz-btn" onClick={() => navigate(`/basketball/fantasy/assistant${f.query}`)}>{t("fz.sim.open_assistant")}</button>
               </div>
             )}
           </div>
@@ -292,12 +298,12 @@ export default function FantasySimulator() {
           <>
             <div style={{ display: "grid", gridTemplateColumns: phone ? "1fr" : "260px minmax(0,1fr) minmax(0,1fr)", gap: phone ? 26 : 40, alignItems: "start" }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <span className="fz-sub" style={{ fontSize: 13 }}>Playoff odds · top {agg.playoff_teams} of {agg.teams}</span>
+                <span className="fz-sub" style={{ fontSize: 13 }}>{t("fz.sim.playoff_odds", { n: agg.playoff_teams, t: agg.teams })}</span>
                 <span className="fz-d" style={{ fontSize: phone ? 60 : 72, lineHeight: 1 }}>{pctText(me.playoff_prob)}</span>
                 <span className="fz-meta">{label}</span>
                 <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 18 }}>
-                  {[["Title odds", pctText(me.champion_prob)], ["Median finish", ordinal(median)],
-                    cats.length ? ["Cats won / week", me.category_wins_per_week.toFixed(1)] : ["Expected wins", me.expected_wins.toFixed(1)]].map(([k, v]) => (
+                  {[[t("fz.sim.title_odds"), pctText(me.champion_prob)], [t("fz.sim.median"), ordinal(median, lang)],
+                    cats.length ? [t("fz.sim.cats_week"), me.category_wins_per_week.toFixed(1)] : [t("fz.sim.exp_wins"), me.expected_wins.toFixed(1)]].map(([k, v]) => (
                     <div key={k} style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
                       <span className="fz-muted">{k}</span><span className="fz-num" style={{ fontSize: 16 }}>{v}</span>
                     </div>
@@ -310,9 +316,9 @@ export default function FantasySimulator() {
             <WeekGrid agg={agg} phone={phone} />
             <GamesChart weekly={me.weekly} />
             <span className="fz-meta" style={{ lineHeight: 1.6, maxWidth: 760 }}>
-              Injuries are one or two multi-game absences plus scattered rest days, sized from real 2023-26 seasons. No waiver or trade moves are made in-season.
-              {f.kind === "high_score" ? " High Score: each starter counts only their best game of the week, and the lineup is set every week for the games played." : ""}
-              {agg.mode === "simulated_rivals" ? " Rival rosters are drafted by simulated bots, so each batch faces a different league." : ""}
+              {t("fz.sim.foot_inj")}
+              {f.kind === "high_score" ? ` ${t("fz.sim.foot_hs")}` : ""}
+              {agg.mode === "simulated_rivals" ? ` ${t("fz.sim.foot_rivals")}` : ""}
             </span>
           </>
         )}

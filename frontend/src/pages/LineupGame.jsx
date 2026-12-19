@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useLang } from "../contexts/LanguageContext";
+import { rich } from "../i18n/rich";
 import { useAuth } from "../contexts/AuthContext";
 import { SEO } from "../hooks/useSEO";
 import { ERAS, ERA_META_BLURB, ERA_HEX } from "../game/eras";
@@ -43,6 +44,7 @@ const ACCENT_HEX = "#FFB11B";
 
 // ── Sonuç ekranı ──────────────────────────────────────────────────────────────
 function ScoreReveal({ fit, lineup, primaryCount, onReset, lang, affinityMatrix, simEra, coach, mode="classic" }) {
+  const { t, fmtNumber } = useLang();
   const { isLoggedIn, token } = useAuth();
   // Puan ve not ortak kaynaktan (game/draftScore.js): uygulama da aynı tabloya yazıyor.
   const { chemBonus, pct, grade } = finalScore(fit, primaryCount);
@@ -92,8 +94,6 @@ function ScoreReveal({ fit, lineup, primaryCount, onReset, lang, affinityMatrix,
       .then(d => setLeaderboard({ entries: d.entries || [], total: d.total ?? null })).catch(() => {});
   }, [mode]);
 
-  const coveragePct = Math.round((fit.coverage || 0) * 100);
-  const qualityPct  = Math.round((fit.avgQuality || 0) * 100);
 
   // Kadro Kaydetme — bkz. docs/online-architecture-review-and-roadmap.md Faz 1.
   // roster, lineup[p] objelerinin kendisi: /api/game/players'ın döndürdüğü tam
@@ -103,7 +103,7 @@ function ScoreReveal({ fit, lineup, primaryCount, onReset, lang, affinityMatrix,
   const [saveStatus, setSaveStatus] = useState("idle"); // idle | saving | saved | error
   const [saveErr, setSaveErr] = useState("");
   const saveRoster = () => {
-    if (!saveName.trim()) { setSaveErr("Give the roster a name."); return; }
+    if (!saveName.trim()) { setSaveErr(t("gm.sg.name_req")); return; }
     const roster = ALL_SLOTS.map(p => lineup[p]).filter(Boolean);
     if (roster.length !== ALL_SLOTS.length) return;
     setSaveStatus("saving"); setSaveErr("");
@@ -117,31 +117,26 @@ function ScoreReveal({ fit, lineup, primaryCount, onReset, lang, affinityMatrix,
     })
       .then(r => r.json().then(d => ({ ok: r.ok, d })))
       .then(({ ok, d }) => {
-        if (!ok) { setSaveStatus("error"); setSaveErr(d.detail || "Could not save"); return; }
+        if (!ok) { setSaveStatus("error"); setSaveErr(d.detail || t("gm.sg.save_fail")); return; }
         setSaveStatus("saved");
       })
-      .catch(() => { setSaveStatus("error"); setSaveErr("Connection error"); });
+      .catch(() => { setSaveStatus("error"); setSaveErr(t("gm.sg.conn_err")); });
   };
 
   // Tablonun referansı (brief: çıplak sayı yok). Bu bir persantil DEĞİL —
   // 100 üzerinden Lineup Fit puanı; sıra, kayıtlı koşular içinde nereye
   // düştüğü (ilk 100'ün içindeyse).
-  const modeLabel = mode === "salarycap" ? "Salary Cap" : "Classic";
+  const modeLabel = mode === "salarycap" ? t("gm.sg.mode.salarycap") : t("gm.sg.mode.classic");
   const rank = leaderboard ? leaderboard.entries.filter(e => e.pct > pct).length + 1 : null;
   const refLine = leaderboard == null ? null
     : leaderboard.total
       ? (rank <= leaderboard.entries.length || leaderboard.entries.length < 100
-          ? <>Would place <b>#{rank}</b> of {leaderboard.total.toLocaleString()} {modeLabel} runs on record</>
-          : <>Below the top 100 of {leaderboard.total.toLocaleString()} {modeLabel} runs on record</>)
-      : <>No {modeLabel} runs on the board yet</>;
+          ? <>{rich(t("gm.sg.ref_place", { total: fmtNumber(leaderboard.total), mode: modeLabel }), { rank: <b>#{rank}</b> })}</>
+          : <>{t("gm.sg.ref_below", { total: fmtNumber(leaderboard.total), mode: modeLabel })}</>)
+      : <>{t("gm.sg.ref_none", { mode: modeLabel })}</>;
 
   const gHex = GRADE_HEX[grade] || "#9ca3af";
-  const parts = [
-    ["Quality",   qualityPct,                    "45%"],
-    ["Coverage",  coveragePct,                   "40%"],
-    ["Chemistry", Math.round(fit.roleFit * 100), "15%"],
-  ];
-  const [shareOpen, setShareOpen] = useState(false);
+    const [shareOpen, setShareOpen] = useState(false);
 
   // Sezon motoru burada kurulur: rotasyon sonuç sayfasında düzenleniyor, sezon aynı motorla oynanıyor.
   const starters = POSITIONS.map(p => lineup[p]).filter(Boolean);
@@ -152,15 +147,15 @@ function ScoreReveal({ fit, lineup, primaryCount, onReset, lang, affinityMatrix,
   });
 
   const saveUI = saveStatus === "saved" ? (
-    <span className="sb-fres-note">Roster saved — find it on your Profile page.</span>
+    <span className="sb-fres-note">{t("gm.sg.saved")}</span>
   ) : (
     <div className="sb-fres-save">
-      <label htmlFor="save-roster">Save this roster</label>
+      <label htmlFor="save-roster">{t("gm.sg.save_label")}</label>
       <input id="save-roster" type="text" value={saveName} maxLength={60}
-        onChange={e => setSaveName(e.target.value)} placeholder="e.g. Fear the Deer 2011"
+        onChange={e => setSaveName(e.target.value)} placeholder={t("gm.sg.save_ph")}
         className="aura-ghost-input" />
       <button type="button" onClick={saveRoster} disabled={saveStatus === "saving" || !saveName.trim()}
-        className="pa-btn-secondary">{saveStatus === "saving" ? "Saving…" : "Save"}</button>
+        className="pa-btn-secondary">{saveStatus === "saving" ? t("gm.sg.saving") : t("gm.sg.save")}</button>
       {saveErr && <p className="sb-fres-note">{saveErr}</p>}
     </div>
   );
@@ -176,10 +171,10 @@ function ScoreReveal({ fit, lineup, primaryCount, onReset, lang, affinityMatrix,
           extra={
             <>
               <DraftAnalysis simEra={simEra} affinity={affinityScore} showHero={false} showParts={false}
-                label="Draft analysis" teams={[{ name: "Your Roster", lineup, coach }]} />
+                label={t("gm.sg.analysis")} teams={[{ name: t("gm.sg.your_roster"), lineup, coach }]} />
               <div className="sb-res-actions">
-                <div className="save">{isLoggedIn ? saveUI : <span className="note">Sign in to save rosters and land on the board.</span>}</div>
-                <button type="button" className="sb-btn" onClick={() => setShareOpen(true)}>Share card</button>
+                <div className="save">{isLoggedIn ? saveUI : <span className="note">{t("gm.sg.signin_save")}</span>}</div>
+                <button type="button" className="sb-btn" onClick={() => setShareOpen(true)}>{t("gm.sg.share_card")}</button>
               </div>
             </>
           } />
@@ -188,10 +183,10 @@ function ScoreReveal({ fit, lineup, primaryCount, onReset, lang, affinityMatrix,
       {shareOpen && (
         <div className="g-rules-backdrop" onClick={() => setShareOpen(false)}>
           <div className="g-rules" style={{ "--accent": gHex }} onClick={e => e.stopPropagation()}
-            role="dialog" aria-modal="true" aria-label="Share your result">
+            role="dialog" aria-modal="true" aria-label={t("gm.sg.share_aria")}>
             <div className="g-rules-head">
-              <div><div className="g-rules-eyebrow">Share</div><h2 className="g-rules-title">Your card</h2></div>
-              <button className="g-rules-close" onClick={() => setShareOpen(false)} aria-label="Close">×</button>
+              <div><div className="g-rules-eyebrow">{t("gm.sg.share")}</div><h2 className="g-rules-title">{t("gm.sg.your_card")}</h2></div>
+              <button className="g-rules-close" onClick={() => setShareOpen(false)} aria-label={t("gm.sg.close")}>×</button>
             </div>
             <div className="g-rules-body">
               <ShareCard pct={pct} grade={grade} fit={fit} lineup={lineup} simEra={simEra} coach={coach} />
@@ -205,8 +200,9 @@ function ScoreReveal({ fit, lineup, primaryCount, onReset, lang, affinityMatrix,
 
 // ── Paylaşım kartı — canvas üzerinde çizilir ─────────────────────────────────
 function ShareCard({ pct, grade, fit, lineup, simEra, coach }) {
+  const { t } = useLang();
   const simEraObj = simEra || ERAS[5];
-  const simEraLabel = simEraObj?.label || null;
+  const simEraLabel = simEraObj ? t(`gm.era.${simEraObj.id}.label`) : null;
   const coachName = coach?.name || null;
   const [preview, setPreview] = useState(null);
   const [copied, setCopied]   = useState(false);
@@ -293,7 +289,7 @@ function ShareCard({ pct, grade, fit, lineup, simEra, coach }) {
     font(700, 23); ctx.fillStyle = ACCENT_HEX;
     ctx.fillText("PRIMARY ARCH", P + 36, P + 16);
     body(400, 12); ctx.fillStyle = TXT.faint;
-    ctx.fillText("Lineup Builder", P + 36, P + 33);
+    ctx.fillText(t("gm.sg.card_title"), P + 36, P + 33);
 
     if (simEraLabel) {
       font(700, 13); ctx.textAlign = "right";
@@ -330,13 +326,13 @@ function ShareCard({ pct, grade, fit, lineup, simEra, coach }) {
     font(500, 22); ctx.fillStyle = TXT.faint;
     ctx.fillText("/ 100", P + 140 + pw, heroY + 68);
     body(500, 11); ctx.fillStyle = TXT.muted;
-    ctx.fillText("LINEUP FIT", P + 134, heroY + 92);
+    ctx.fillText(t("gm.sg.card_fit"), P + 134, heroY + 92);
 
     // üç bileşen — sağ blok
     const parts = [
-      ["QUALITY", Math.round((fit.avgQuality || 0) * 100), "45%"],
-      ["COVERAGE", Math.round((fit.coverage || 0) * 100), "40%"],
-      ["CHEMISTRY", Math.round((fit.roleFit || 0) * 100), "15%"],
+      [t("gm.sg.card_quality"), Math.round((fit.avgQuality || 0) * 100), "45%"],
+      [t("gm.sg.card_coverage"), Math.round((fit.coverage || 0) * 100), "40%"],
+      [t("gm.sg.card_chem"), Math.round((fit.roleFit || 0) * 100), "15%"],
     ];
     parts.forEach(([label, v, w], i) => {
       const x = W - P - (2 - i) * 132 - 96;
@@ -345,14 +341,14 @@ function ShareCard({ pct, grade, fit, lineup, simEra, coach }) {
       body(500, 10.5); ctx.fillStyle = TXT.muted;
       ctx.fillText(label, x, heroY + 72);
       body(400, 9); ctx.fillStyle = TXT.faint;
-      ctx.fillText("weight " + w, x, heroY + 87);
+      ctx.fillText(t("gm.sg.card_weight", { w }), x, heroY + 87);
     });
 
     // ── Kadro: iki sütun ──
     const rosterY = heroY + 150;
     body(700, 10); ctx.fillStyle = TXT.faint;
-    ctx.fillText("STARTERS", P, rosterY);
-    ctx.fillText("ROTATION", W / 2 + 12, rosterY);
+    ctx.fillText(t("gm.sg.card_starters"), P, rosterY);
+    ctx.fillText(t("gm.sg.card_rotation"), W / 2 + 12, rosterY);
 
     const drawPlayer = (p, slot, x, y, isBench) => {
       if (!p) return;
@@ -365,7 +361,7 @@ function ShareCard({ pct, grade, fit, lineup, simEra, coach }) {
       ctx.strokeStyle = hex + "55"; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.roundRect(x, y - 15, 30, 22, 7); ctx.stroke();
       font(700, 11); ctx.fillStyle = hex; ctx.textAlign = "center";
-      ctx.fillText(isBench ? "BN" : slot, x + 15, y + 0.5);
+      ctx.fillText(isBench ? t("gm.sg.card_bn") : slot, x + 15, y + 0.5);
       ctx.textAlign = "left";
       // isim + arketip
       body(600, 14); ctx.fillStyle = isBench ? TXT.muted : TXT.primary;
@@ -377,7 +373,7 @@ function ShareCard({ pct, grade, fit, lineup, simEra, coach }) {
       if (pf.dist > 0 && !pf.timeless) {
         const aw = ctx.measureText(p.primary_arch || "—").width;
         body(400, 10); ctx.fillStyle = TXT.faint;
-        ctx.fillText(`· −${pf.dist} era`, x + 46 + aw, y + 15);
+        ctx.fillText(t("gm.sg.card_era", { n: pf.dist }), x + 46 + aw, y + 15);
       }
       // kalite
       font(700, 19); ctx.fillStyle = isBench ? TXT.muted : VAL_HEX(q / 100);
@@ -395,9 +391,9 @@ function ShareCard({ pct, grade, fit, lineup, simEra, coach }) {
     ctx.beginPath(); ctx.moveTo(P, pillY - 26); ctx.lineTo(W - P, pillY - 26); ctx.stroke();
 
     const pillars = [
-      ["CREATION", fit.creation], ["SPACING", fit.spacing],
-      ["RIM PROT", fit.rim_protection], ["PERIM D", fit.perimeter_d],
-      ["FINISHING", fit.finishing],
+      [t("gm.sg.pil.creation"), fit.creation], [t("gm.sg.pil.spacing"), fit.spacing],
+      [t("gm.sg.pil.rim_protection"), fit.rim_protection], [t("gm.sg.pil.perimeter_d"), fit.perimeter_d],
+      [t("gm.sg.pil.finishing"), fit.finishing],
     ];
     const colW = (W - P * 2) / 5;
     pillars.forEach(([label, val], i) => {
@@ -420,7 +416,7 @@ function ShareCard({ pct, grade, fit, lineup, simEra, coach }) {
 
     if (coachName) {
       body(400, 11.5); ctx.fillStyle = TXT.muted;
-      ctx.fillText(`Coach ${coachName}`, P, footY - 8);
+      ctx.fillText(t("gm.sg.card_coach", { name: coachName }), P, footY - 8);
     }
 
     // İmza — logo + isim + adres, sağ alt
@@ -451,7 +447,7 @@ function ShareCard({ pct, grade, fit, lineup, simEra, coach }) {
   };
 
   const tweet = () => {
-    const text = `I scored ${pct}/100 (${grade}) on Primary Arch Lineup Builder!\n\nBuild your all-time lineup across eras 🏀\n${SITE_URL}/game\n\n#PrimaryArch #NBA`;
+    const text = t("gm.sg.tweet", { pct, grade, url: `${SITE_URL}/game` });
     window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, "_blank", "noopener");
   };
 
@@ -468,20 +464,20 @@ function ShareCard({ pct, grade, fit, lineup, simEra, coach }) {
       {/* Preview */}
       {preview ? (
         <div className="rounded-xl overflow-hidden">
-          <img src={preview} alt="score card" className="w-full" />
+          <img src={preview} alt={t("gm.sg.card_alt")} className="w-full" />
         </div>
       ) : (
         <button onClick={generate} className="aura-pill-btn w-full justify-center" style={{ padding: "10px" }}>
-          <EyeIcon size={15} /> Preview Card
+          <EyeIcon size={15} /> {t("gm.sg.preview")}
         </button>
       )}
 
       {/* Butonlar */}
       <div className="grid grid-cols-3 gap-2">
         {[
-          { onClick: download, icon: <DownloadIcon size={13} />, label: "Save PNG", color: "#9ca3af" },
-          { onClick: tweet,    icon: <XLogoIcon size={12} />,    label: "Tweet",    color: "#60a5fa" },
-          { onClick: copyLink, icon: copied ? <CheckIcon size={13} /> : <LinkIcon size={13} />, label: copied ? "Copied!" : "Copy Link", color: copied ? "#4ade80" : "#9ca3af" },
+          { onClick: download, icon: <DownloadIcon size={13} />, label: t("gm.sg.save_png"), color: "#9ca3af" },
+          { onClick: tweet,    icon: <XLogoIcon size={12} />,    label: t("gm.sg.tweet_btn"), color: "#60a5fa" },
+          { onClick: copyLink, icon: copied ? <CheckIcon size={13} /> : <LinkIcon size={13} />, label: copied ? t("gm.sg.copied") : t("gm.sg.copy_link"), color: copied ? "#4ade80" : "#9ca3af" },
         ].map(({ onClick, icon, label, color }) => (
           <button key={label} onClick={onClick}
             className="h-11 rounded-[11px] text-[14px] font-medium transition-all inline-flex items-center justify-center gap-1.5"
@@ -499,22 +495,16 @@ function ShareCard({ pct, grade, fit, lineup, simEra, coach }) {
 // ── Ana bileşen ───────────────────────────────────────────────────────────────
 // Hub adımları ve kural setleri (mockup 3a). Metin final; açıklamaların tamamı
 // mod kartındaki Rules pop-up'ında (ModeAboutModal) tek kaynaktan anlatılıyor.
-const DRAFT_STEPS = [
-  { n: "1", t: "Pick era",       d: "Distance & style fit" },
-  { n: "2", t: "Spin & draft 9", d: "5 starters + 4 bench" },
-  { n: "3", t: "Hire coach",     d: "Offense & defense grades" },
-  { n: "4", t: "Simulate 82",    d: "Playoffs & awards glory" },
-];
+const DRAFT_STEP_N = [1, 2, 3, 4];
 
 const DRAFT_PHASES = ["await_spin", "spin_season", "spin_team", "fetching", "pick_player", "pick_pos"];
 
-const RULESETS = [
-  { key: "classic",   label: "Classic",    hint: "Pure luck" },
-  { key: "salarycap", label: "Salary Cap", hint: "100% cap" },
-];
+const RULE_KEYS = ["classic", "salarycap"];
 
 export default function LineupGame() {
-  const { lang } = useLang();
+  const { lang, t } = useLang();
+  const DRAFT_STEPS = DRAFT_STEP_N.map((n) => ({ n: String(n), t: t(`gm.sg.step${n}.t`), d: t(`gm.sg.step${n}.d`) }));
+  const RULESETS = RULE_KEYS.map((k) => ({ key: k, label: t(`gm.sg.mode.${k}`), hint: t(`gm.sg.rule.${k}.h`) }));
 
   // Oyunun kuralları ortak motorda (game/lineupDraft.js): RankIt uygulamasının
   // mobil arayüzü de aynısını kullanıyor, ikisi aynı skor tablosuna yazıyor.
@@ -532,15 +522,15 @@ export default function LineupGame() {
   return (
     <div className="h-full overflow-y-auto">
     <SEO
-      title="Lineup Builder Game"
-      description="Build the greatest 5-man lineup in NBA history. Pick players from any era — 1983 to today — and see how well your roster fits together across archetypes and eras."
+      title={t("gm.sg.seo_title")}
+      description={t("gm.sg.seo_desc")}
       path="/basketball/game/single"
     />
     {phase==="idle" ? (
-      <SetupHub sport="basketball" title="Lineup builder"
-        subtitle="Draft 9 players: 5 starters, 4 bench. Then hire a coach."
+      <SetupHub sport="basketball" title={t("gm.sg.hub_title")}
+        subtitle={t("gm.sg.hub_sub")}
         rules={RULESETS} ruleKey={mode} onRule={setMode}
-        startLabel={seasons.length===0?"Loading…":mode==="salarycap"?"Start cap draft":"Start draft"}
+        startLabel={seasons.length===0?t("gm.sg.loading"):mode==="salarycap"?t("gm.sg.start_cap"):t("gm.sg.start")}
         onStart={beginEraPick} startDisabled={seasons.length===0}
         steps={DRAFT_STEPS} total={ALL_SLOTS.length}
         leaderboard={<LeaderboardPanel mode={mode} limit={25} />} />
@@ -553,7 +543,7 @@ export default function LineupGame() {
       </>
     ) : phase==="pick_coach" ? (
       <GameStage sport="basketball">
-        <CoachPicker sport="basketball" title="Hire your coach" options={coachOptions} onPick={pickCoach} />
+        <CoachPicker sport="basketball" title={t("gm.sg.hire_title")} options={coachOptions} onPick={pickCoach} />
       </GameStage>
     ) : phase==="complete"&&fitResult ? (
       <ScoreReveal fit={fitResult} lineup={lineup} primaryCount={primaryCount} onReset={resetGame} lang={lang} affinityMatrix={affinityMatrix} simEra={simEra} coach={coach} mode={mode}/>
