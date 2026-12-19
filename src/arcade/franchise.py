@@ -54,7 +54,8 @@ DYNASTY_STEP = 0.25          # üst üste şampiyonlukta o sezonun şampiyonluk 
 CAPPED_FRAC = 0.75           # "$20 front office" modu: maaş tavanı ×0.75
 AI_TOP_TIER = 4             # R3b ikinci düğme: önceki sezon ilk 4 AI takımın tavanı sezon başına AI_TOP_CAP_STEP artar (0 = kapalı)
 AI_TOP_CAP_STEP = 0
-AI_FA_SAMPLE = 30             # AI serbest oyuncu imzası: havuzdan tohumlu örnek (değer/maaş açgözlü seçim)
+AI_DRAFT_LOOK = 1            # AI draftta kaç adaya bakar (1 = ağırlıklı çekilen ilk aday; 3 = oyuncu gibi en değerlisini seçer)
+AI_FA_SAMPLE = 15             # AI serbest oyuncu imzası: havuzdan tohumlu örnek (değer/maaş açgözlü seçim)
 CAPPED_BAND_Q = 0.15         # capped başlangıç havuzu: kart maaşının en ucuz %15'lik bandı
 AWARD_W_VALUE, AWARD_W_WINS = 0.6, 0.4    # MVP/All-League bileşiği: bireysel katkı (0.55·HÜC+0.45·SAV)/99 ve takım galibiyet oranı
 DRAFT_CHOICES = 3
@@ -368,7 +369,7 @@ def _ai_offseason(U: Universe, st: dict, pool: list, r) -> None:
         ros = _cards(U, st, t["roster"])
         # (a) draft
         picks, p = [], [c for c in pool if fold(c["name"]) not in used]
-        for _ in range(min(DRAFT_CHOICES, len(p))):
+        for _ in range(min(AI_DRAFT_LOOK, len(p))):
             pk = r.choices(p, weights=[RARITY_WEIGHT.get(c["rarity"], 1) for c in p])[0]
             picks.append(pk)
             p = [c for c in p if fold(c["name"]) != fold(pk["name"])]
