@@ -11,6 +11,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Big Games İŞ-16 (R4 L1) — Franchise motoru çok insanlı (lig altyapısı)
+**Eklendi**
+- `new_run(..., humans=n)`: n insan + (20−n) AI takım; her insanın ayrı zayıf başlangıcı, ayrı joker teklifi/pazar vitrini/takas jetonu/karar anı/skor/geçmiş. Kişisel durum erişimcisi `_H(st, me)`: insan 0 eski düz durumda (R1–R3 kayıtları ve testleri değişmeden çalışır; göç gerekmedi, `_ensure` eksik alanları doldurur), diğer insanlar `teams[i]["h"]` altında.
+- Yılan draft (ortak aday havuzu, 2 tur, sıra: önceki sezonun en kötüsü önce; `league_on_clock`, `league_bot_pick`), insan başına hazır durumu (herkes hazır → sezon), çok insanlı sezon simü (insan-insan maç gerçek motorda iki tarafın joker/saha/sakatlık kopyalarıyla; her takım günde en çok bir maç), herhangi bir insanın bekleyen kararı sim'i durdurur, playoff taktikleri tüm hayattaki insanlardan gelince tur oynanır, insan başına ödül/skor/hanedan, `htrade_propose` / `htrade_answer` / `htrade_expire` (insanlar arası takas; tavan kontrolü), `view(U, st, me)` yalnız kendi gizli bilgisini gösterir + `league` bloğu, `replay(..., humans=n)`; hamleye `me` yalnız 0 değilse yazılır.
+- Testler: `tests/test_bigg_franchise_league.py` (8).
+
 ### Big Games İŞ-15 (R4) — Aynı Tohum Yarışı (Ortak Draft Ligi ayrı iş olarak bekliyor)
 **Eklendi**
 - Aynı Tohum Yarışı: biten campaign/era/capped koşusundan "Challenge a friend" → `?race=<kod>` bağlantısı. Kod `{tohum, mod}`'u HMAC akış şifresiyle GİZLER (tohum açık değil) ve HMAC etiketiyle İMZALAR (sahtecilik/oynama → geçersiz). Bağlantıyı açan aynı tohum/modla yeni koşu başlatır, meta kilitleri o koşu için kapalı (eşit koşul), meta puan yok. Bitişte skor replay ile doğrulanır (uyuşmazsa 409) ve `franchise_races` tablosuna yazılır. `POST /franchise/{run}/race`, `POST /franchise/race/{kod}/start`, `GET /franchise/race/{kod}` (katılımcılar: ad/Guest, skor, şampiyonluk, sezon dökümü). Günlük koşu yarışılamaz.
