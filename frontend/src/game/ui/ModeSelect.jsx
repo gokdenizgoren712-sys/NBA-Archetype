@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { useLang } from "../../contexts/LanguageContext";
 import GameStage from "./GameStage";
 import { sportTheme } from "./sportTheme";
 
@@ -9,29 +10,26 @@ const ROUTES = [
   "M14 50 L70 50 L100 18 L184 16",
   "M14 50 C40 10 80 10 100 34 S150 58 184 16",
 ];
-const COPY = [
-  { num: "01", title: "Spin & Build",    desc: "Build solo and chase the leaderboard.",                    tag: "1 player" },
-  { num: "02", title: "Same Screen",     desc: "Two players, one device, take turns.",                     tag: "2 players · 1 device" },
-  { num: "03", title: "With a Friend",   desc: "Share a 6-character code. Build privately, then face off.", tag: "2 players · online", live: true },
-  { num: "04", title: "Online Opponent", desc: "Jump into an open room and get matched.",                  tag: "2 players · online", live: true },
-];
+const NUMS = ["01", "02", "03", "04"];
+const LIVE = [false, false, true, true];
 
 // modes: [{ key, path }] — sırayla Spin & Build, Same Screen, With a Friend, Online.
 export default function ModeSelect({ sport, modes, onRules }) {
   const navigate = useNavigate();
-  const t = sportTheme(sport);
+  const th = sportTheme(sport);
+  const { t } = useLang();
   return (
     <GameStage sport={sport}>
       <header className="sb-modes-head">
         <div>
-          <p className="sb-mono sb-eyebrow">SPIN &amp; BUILD · 4 MODES</p>
-          <h1 className="sb-h1 lg">Choose your play <span className="sb-accent">/ {t.name}</span></h1>
+          <p className="sb-mono sb-eyebrow">{t("gm.sel.eyebrow")}</p>
+          <h1 className="sb-h1 lg">{t("gm.sel.h1")} <span className="sb-accent">/ {t(`gm.sel.sport.${sport}`)}</span></h1>
         </div>
-        <p className="sb-modes-sub">Spin a team and season. Pick one player. Fill your lineup.</p>
+        <p className="sb-modes-sub">{t("gm.sel.sub")}</p>
       </header>
       <div className="sb-modes-grid">
         {modes.map((m, i) => {
-          const c = COPY[i];
+          const c = { num: NUMS[i], title: t(`gm.sel.m${i}.title`), desc: t(`gm.sel.m${i}.desc`), tag: t(`gm.sel.m${i}.tag`), live: LIVE[i] };
           const go = () => navigate(m.path);
           return (
             <article key={m.key} className={`sb-mode${i === 0 ? " primary" : ""}`}
@@ -39,8 +37,8 @@ export default function ModeSelect({ sport, modes, onRules }) {
               onClick={go} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && go()}>
               <div className="sb-mode-main">
                 <div className="sb-mode-meta">
-                  <span>PLAY {c.num}</span><span className="tag">{c.tag}</span>
-                  {c.live && <span className="live">● LIVE</span>}
+                  <span>{t("gm.sel.play_n", { n: c.num })}</span><span className="tag">{c.tag}</span>
+                  {c.live && <span className="live">{t("gm.sel.live")}</span>}
                 </div>
                 <h2 className="sb-mode-title">{c.title}</h2>
                 <p className="sb-mode-desc">{c.desc}</p>
@@ -52,8 +50,8 @@ export default function ModeSelect({ sport, modes, onRules }) {
               </svg>
               <div className="sb-mode-foot">
                 <button type="button" className="sb-mode-rules"
-                  onClick={(e) => { e.stopPropagation(); onRules?.(m); }}>Rules</button>
-                <span className="sb-btn" aria-hidden="true">Play →</span>
+                  onClick={(e) => { e.stopPropagation(); onRules?.(m); }}>{t("gm.sel.rules")}</button>
+                <span className="sb-btn" aria-hidden="true">{t("gm.sel.play")}</span>
               </div>
             </article>
           );

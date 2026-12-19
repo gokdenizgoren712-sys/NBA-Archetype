@@ -31,6 +31,7 @@ const DailyPlayer = lazy(() => import("./pages/daily/DailyPlayer"));
 const DealOrDunk = lazy(() => import("./pages/daily/DealOrDunk"));
 const CardDuel = lazy(() => import("./pages/daily/CardDuel"));
 const Franchise = lazy(() => import("./pages/daily/Franchise"));
+const CapSpace = lazy(() => import("./pages/daily/CapSpace"));
 const Predictions = lazy(() => import("./pages/daily/Predictions"));
 const PredictionLists = lazy(() => import("./pages/daily/PredictionLists"));
 const SharedPredictionList = lazy(() => import("./pages/daily/PredictionLists").then((m) => ({ default: m.SharedList })));
@@ -94,7 +95,8 @@ const CommunityGuidelines = lazy(() => import("./pages/legal/CommunityGuidelines
 const ContactDisclaimer  = lazy(() => import("./pages/legal/ContactDisclaimer"));
 const AffiliateDisclosure = lazy(() => import("./pages/legal/AffiliateDisclosure"));
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { LanguageProvider } from "./contexts/LanguageContext";
+import { LanguageProvider, useLang } from "./contexts/LanguageContext";
+import { contentLang } from "./i18n/coverage.js";
 import { AuthProvider } from "./contexts/AuthContext";
 
 /* Eski (spor öneki olmayan) URL'ler → /basketball/*. Query ve hash korunur;
@@ -131,6 +133,7 @@ function PageLoading() {
    RankIt uygulaması kendi rayını ve başlığını taşıdığı için orada kabuk çekilir. */
 function Shell({ children }) {
   const { pathname } = useLocation();
+  const { lang } = useLang();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const hidden = shellHidden(pathname);
@@ -142,7 +145,7 @@ function Shell({ children }) {
       <div className="flex-1 min-w-0 flex flex-col">
         {!hidden && !auth && <PageBar onMenu={() => setMenuOpen(true)} />}
         {/* data-sport: sayfanın aksanı sporu izler (handoff kural 6) — bkz. shell.css */}
-        <main className="flex-1 min-h-0 overflow-hidden pa-grid" data-sport={sportOf(pathname) || undefined}><ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary></main>
+        <main lang={contentLang(pathname, lang)} className="flex-1 min-h-0 overflow-hidden pa-grid" data-sport={sportOf(pathname) || undefined}><ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary></main>
         <TermsBanner />
         <Footer />
       </div>
@@ -214,6 +217,7 @@ function AppInner() {
               <Route path="/basketball/game/deal"           element={<DealOrDunk />} />
               <Route path="/basketball/game/duel"           element={<CardDuel />} />
               <Route path="/basketball/game/franchise"      element={<Franchise />} />
+              <Route path="/basketball/game/cap-space"      element={<CapSpace />} />
               <Route path="/basketball/game/predictions"    element={<Predictions />} />
               <Route path="/basketball/game/predictions/mine/:kind?" element={<PredictionLists />} />
               <Route path="/basketball/game/predictions/list/:userId/:kind" element={<SharedPredictionList />} />

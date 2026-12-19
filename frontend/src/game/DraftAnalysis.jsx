@@ -1,7 +1,8 @@
 import { computeLineupFit, computePlayerFit } from "./lineupScore";
-import { ERAS, ERA_PILLAR_WEIGHTS, ERA_HEX, ERA_META_BLURB } from "./eras";
+import { ERAS, ERA_PILLAR_WEIGHTS, ERA_HEX } from "./eras";
+import { useLang } from "../contexts/LanguageContext";
 import { POSITIONS, BENCH_SLOTS, getPrimaryPos } from "./positions";
-import { getPlayerTags } from "./awards";
+import { getPlayerTags, localizeTag } from "./awards";
 import { StarIcon, TrophyIcon, CoachIcon, BoltIcon, GapIcon } from "./GameIcons";
 import "./game.css";
 
@@ -14,13 +15,7 @@ import "./game.css";
 // teams: [{ name, lineup, coach?, accent? }] — 1 ya da 2 takım. Tek takım
 // verilirse tek sütun düzenine düşer (klasik mod ileride buraya bağlanacak).
 
-const PILLARS = [
-  ["creation", "Creation"],
-  ["spacing", "Spacing"],
-  ["rim_protection", "Rim Protection"],
-  ["perimeter_d", "Perimeter D"],
-  ["finishing", "Finishing"],
-];
+const PILLARS = ["creation", "spacing", "rim_protection", "perimeter_d", "finishing"];
 
 const GRADE_HEX = { S: "#c4b5fd", A: "#4ade80", B: "#60a5fa", C: "#FFB11B", D: "#f87171" };
 const gradeFor = (pct) => pct >= 85 ? "S" : pct >= 78 ? "A" : pct >= 70 ? "B" : pct >= 62 ? "C" : "D";
@@ -29,7 +24,7 @@ const POS_HEX = { PG: "#a78bfa", SG: "#60a5fa", SF: "#34d399", PF: "#fb923c", C:
 const pct100 = (v) => Math.round((v || 0) * 100);
 
 // Era ağırlığı → etiket. Hangi sütunun bu era'da para ettiğini tek bakışta ver.
-const weightTag = (w) => w >= 1.2 ? ["KEY", "#facc15"] : w >= 0.95 ? ["CORE", "#9ca3af"] : ["MINOR", "#475569"];
+const weightTag = (w) => w >= 1.2 ? ["key", "#facc15"] : w >= 0.95 ? ["core", "#9ca3af"] : ["minor", "#475569"];
 
 function TeamHero({ team, fit, align = "left" }) {
   const pct = pct100(fit.lineupScore);
@@ -62,10 +57,11 @@ function TeamHero({ team, fit, align = "left" }) {
 
 // Quality / Coverage / Role — üçü de 100 üzerinden
 function Parts({ fit, align = "left" }) {
+  const { t } = useLang();
   const parts = [
-    ["Quality", pct100(fit.avgQuality), "45%"],
-    ["Coverage", pct100(fit.coverage), "40%"],
-    ["Chemistry", pct100(fit.roleFit), "15%"],
+    [t("gm.res.quality"), pct100(fit.avgQuality), "45%"],
+    [t("gm.res.coverage"), pct100(fit.coverage), "40%"],
+    [t("gm.res.chemistry"), pct100(fit.roleFit), "15%"],
   ];
   return (
     <div className={`flex gap-4${align === "right" ? " flex-row-reverse" : ""}`}>
@@ -73,7 +69,7 @@ function Parts({ fit, align = "left" }) {
         <div key={label} className={align === "right" ? "text-right" : ""}>
           <div className="font-logo font-black tabular-nums leading-none" style={{ fontSize: 19, color: VAL_HEX(v / 100) }}>{v}</div>
           <div className="text-[12px] mt-1" style={{ color: "var(--text-muted)" }}>{label}</div>
-          <div className="g-mono" style={{ color: "var(--text-faint)", fontSize: 12 }}>w {w}</div>
+          <div className="g-mono" style={{ color: "var(--text-faint)", fontSize: 12 }}>{t("gm.da.w", { w })}</div>
         </div>
       ))}
     </div>
@@ -90,6 +86,7 @@ function Chip({ hex, title, children }) {
 
 // Tek oyuncu satırı: ham overall → era/pozisyon sonrası kalite
 function RosterRow({ pos, player, fit, bench }) {
+  const { t, tp } = useLang();
   const pp = fit;
   const q = pct100(pp.quality);
   const base = Math.round((parseFloat(player.overall_score) || 0) * 100);
@@ -102,13 +99,13 @@ function RosterRow({ pos, player, fit, bench }) {
   return (
     <div className={`g-rr${bench ? " bench" : ""}`}
       style={{ "--accent": hex, "--accent-a": hex + "1f", "--accent-line": hex + "4d" }}>
-      <span className="g-rr-pos">{bench ? "BN" : pos}</span>
+      <span className="g-rr-pos">{bench ? t("gm.sg.card_bn") : pos}</span>
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
           <span className="g-rr-name truncate">{player.PLAYER_NAME}</span>
           {isPrimary && (
-            <span className="shrink-0" title="Slotted at their natural position — chemistry bonus"
+            <span className="shrink-0" title={t("gm.da.natural_tip")}
               style={{ color: hex, filter: `drop-shadow(0 0 5px ${hex}aa)` }}><StarIcon size={10} /></span>
           )}
         </div>
@@ -117,30 +114,30 @@ function RosterRow({ pos, player, fit, bench }) {
 
           {/* Era etkisi — asıl merak edilen: kim ne kadar yedi? */}
           {pp.timeless ? (
-            <Chip hex="#c084fc" title="Top-2 of their season — era distance ignored entirely">TIMELESS</Chip>
+            <Chip hex="#c084fc" title={t("gm.da.timeless_tip")}>{t("gm.da.timeless")}</Chip>
           ) : pp.dist > 0 ? (
             <Chip hex={drop >= 8 ? "#f87171" : drop > 0 ? "#fb923c" : "#9ca3af"}
-              title={`${pp.era.short} player · ${pp.dist} era${pp.dist === 1 ? "" : "s"} away → ${drop > 0 ? `−${drop} power` : "no loss"}`}>
-              −{pp.dist} era{drop > 0 ? ` · −${drop}` : ""}
+              title={tp("gm.da.era_tip", pp.dist, { era: t(`gm.era.${pp.era.id}.label`), loss: drop > 0 ? t("gm.da.loss", { n: drop }) : t("gm.da.noloss") })}>
+              {t("gm.da.era_chip", { n: pp.dist })}{drop > 0 ? ` · −${drop}` : ""}
             </Chip>
           ) : (
-            <Chip hex="#4ade80" title="Home era — no distance loss">HOME ERA</Chip>
+            <Chip hex="#4ade80" title={t("gm.da.home_tip")}>{t("gm.da.home")}</Chip>
           )}
 
           {pp.fitShift < 0 && !pp.timeless && (
-            <Chip hex="#4ade80" title="An archetype this era pays for — travels one era closer">FITS</Chip>
+            <Chip hex="#4ade80" title={t("gm.da.fits_tip")}>{t("gm.da.fits")}</Chip>
           )}
           {pp.posPenalty < 1 && (
-            <Chip hex="#f87171" title="Out of position — quality is scaled down">
-              {pp.posPenalty <= 0.75 ? "−25% POS" : "−10% POS"}
+            <Chip hex="#f87171" title={t("gm.da.pos_tip")}>
+              {pp.posPenalty <= 0.75 ? t("gm.da.pos25") : t("gm.da.pos10")}
             </Chip>
           )}
-          {tags.map(t => <Chip key={t.key} hex={t.color} title={t.detail}>{t.label}</Chip>)}
+          {tags.map(tg => { const lt = localizeTag(t, tg); return <Chip key={tg.key} hex={tg.color} title={lt.detail}>{lt.label}</Chip>; })}
         </div>
       </div>
 
-      <span className="g-rr-ovr" title={`Raw overall ${base} → ${q} after era distance and position fit`}>
-        ovr {base}
+      <span className="g-rr-ovr" title={t("gm.da.ovr_tip", { base, q })}>
+        {t("gm.da.ovr", { n: base })}
       </span>
       <div className="g-bar-track shrink-0" style={{ height: 7, width: 56 }}>
         <div className="g-bar-fill" style={{ width: `${q}%`, "--fill": qHex, "--fill-a": qHex + "66" }} />
@@ -151,20 +148,22 @@ function RosterRow({ pos, player, fit, bench }) {
 }
 
 export default function DraftAnalysis({
-  teams, simEra, label = "Draft Analysis",
+  teams, simEra, label,
   // Klasik mod kendi dev skor kahramanını (g-score-hero) zaten gösteriyor;
   // burada tekrar etmesin diye ikisi de kapatılabiliyor.
   showHero = true, showParts = true,
   affinity = null,      // 0-100 — arketip uyumu, klasik modda hesaplanıyor
 }) {
+  const { t, tp } = useLang();
   const era = simEra || ERAS[5];
+  const eraLabel = t(`gm.era.${era.id}.label`);
   const W = ERA_PILLAR_WEIGHTS[era.id];
   const eraHex = ERA_HEX[era.id] || "#9ca3af";
 
-  const rows = teams.map(t => {
-    const starters = POSITIONS.map(p => t.lineup?.[p]).filter(Boolean);
+  const rows = teams.map(tm => {
+    const starters = POSITIONS.map(p => tm.lineup?.[p]).filter(Boolean);
     const fit = computeLineupFit(starters, era);
-    return { team: t, fit };
+    return { team: tm, fit };
   }).filter(r => r.fit);
 
   if (rows.length === 0) return null;
@@ -175,16 +174,16 @@ export default function DraftAnalysis({
       <span className="aura-blob" style={{ "--slot-color": eraHex, left: "35%", top: -50, width: 300, height: 150, opacity: 0.16 }} />
 
       <div className="flex items-center justify-between gap-2">
-        <span className="g-section-title">{label}</span>
+        <span className="g-section-title">{label ?? t("gm.da.title")}</span>
         <div className="flex items-center gap-2">
           {affinity != null && (
             <span className="g-status" style={{ "--accent": "#c084fc", "--accent-a": "rgba(192,132,252,.14)", "--accent-line": "rgba(192,132,252,.45)" }}
-              title="Archetype affinity — average pairwise synergy across the starting five">
-              ⬡ {affinity} synergy
+              title={t("gm.da.synergy_tip")}>
+              {t("gm.da.synergy", { n: affinity })}
             </span>
           )}
           <span className="g-status" style={{ "--accent": eraHex, "--accent-a": eraHex + "1f", "--accent-line": eraHex + "55" }}>
-            {era.label}
+            {eraLabel}
           </span>
         </div>
       </div>
@@ -193,7 +192,7 @@ export default function DraftAnalysis({
       {showHero && (
         <div className={`flex items-center gap-4${duo ? "" : " justify-start"}`}>
           <TeamHero team={rows[0].team} fit={rows[0].fit} />
-          {duo && <span className="font-logo font-black shrink-0" style={{ fontSize: 20, color: "rgba(255,255,255,.14)" }}>VS</span>}
+          {duo && <span className="font-logo font-black shrink-0" style={{ fontSize: 20, color: "rgba(255,255,255,.14)" }}>{t("gm.da.vs")}</span>}
           {duo && <TeamHero team={rows[1].team} fit={rows[1].fit} align="right" />}
         </div>
       )}
@@ -209,9 +208,10 @@ export default function DraftAnalysis({
       {/* 5 sütun — era ağırlığı ortada, iki takım iki yanda (ayna barlar) */}
       <div className={showHero || showParts ? "pt-3.5" : ""}
         style={showHero || showParts ? { borderTop: "1px solid rgba(255,255,255,.07)" } : null}>
-        <div className="g-section-title mb-2.5">Five Pillars · weighted for the {era.label}</div>
+        <div className="g-section-title mb-2.5">{t("gm.da.pillars", { era: eraLabel })}</div>
         <div className="space-y-2">
-          {PILLARS.map(([key, plabel]) => {
+          {PILLARS.map((key) => {
+            const plabel = t(`gm.vs.pil.${key}`);
             const [tag, tagHex] = weightTag(W[key]);
             const a = rows[0].fit[key], b = duo ? rows[1].fit[key] : null;
 
@@ -224,7 +224,7 @@ export default function DraftAnalysis({
                   <span className="text-[13px] shrink-0 text-right" style={{ width: 96, color: "var(--text-muted)" }}>{plabel}</span>
                   <span className="text-[12px] font-bold px-1.5 py-px rounded-full shrink-0 w-[46px] text-center"
                     style={{ color: tagHex, border: `1px solid ${tagHex}55`, background: tagHex + "14" }}
-                    title={`Weight in the ${era.label}: ×${W[key].toFixed(2)}`}>{tag}</span>
+                    title={t("gm.pb.weight_tip", { era: eraLabel, w: W[key].toFixed(2) })}>{t(`gm.pb.${tag}`)}</span>
                   <div className="g-bar-track flex-1" style={{ height: 8 }}>
                     <div className="g-bar-fill" style={{ width: `${pct100(a)}%`, "--fill": VAL_HEX(a), "--fill-a": VAL_HEX(a) + "66" }} />
                   </div>
@@ -247,7 +247,7 @@ export default function DraftAnalysis({
                   <div className="text-[13px] leading-none" style={{ color: "var(--text-muted)" }}>{plabel}</div>
                   <span className="text-[12px] font-bold px-1.5 py-px rounded-full inline-block mt-1"
                     style={{ color: tagHex, border: `1px solid ${tagHex}55`, background: tagHex + "14" }}
-                    title={`Weight in the ${era.label}: ×${W[key].toFixed(2)}`}>{tag}</span>
+                    title={t("gm.pb.weight_tip", { era: eraLabel, w: W[key].toFixed(2) })}>{t(`gm.pb.${tag}`)}</span>
                 </div>
 
                 <div className="g-bar-track flex-1" style={{ height: 8 }}>
@@ -260,13 +260,13 @@ export default function DraftAnalysis({
         </div>
         <div className="flex items-baseline gap-2 flex-wrap mt-2.5">
           <p className="text-[13px] leading-relaxed flex-1 min-w-[220px]" style={{ color: "var(--text-faint)" }}>
-            {ERA_META_BLURB[era.id]}
+            {t(`gm.era.${era.id}.blurb`)}
           </p>
           {/* Eski Era Report'un iki ayrı satırı — şutör sayısı ve top-hog uyarısı
               — burada tek satırlık künyeye indi. */}
           <span className="g-mono shrink-0" style={{ color: "var(--text-faint)" }}>
-            {rows.map(r => `${r.fit.nShooters} shooter${r.fit.nShooters === 1 ? "" : "s"}`).join(" · ")}
-            {rows.some(r => r.fit.roleFit < 1) && " · chemistry penalty"}
+            {rows.map(r => tp("gm.da.shooter", r.fit.nShooters)).join(" · ")}
+            {rows.some(r => r.fit.roleFit < 1) && t("gm.da.chem_pen")}
           </span>
         </div>
       </div>
@@ -274,7 +274,7 @@ export default function DraftAnalysis({
       {/* Her takımın silahı ve açığı — era ağırlığıyla sıralanmış */}
       <div className={`grid gap-3 pt-3.5${duo ? " sm:grid-cols-2" : ""}`} style={{ borderTop: "1px solid rgba(255,255,255,.07)" }}>
         {rows.map(({ team, fit }) => {
-          const scored = PILLARS.map(([k, l]) => ({ k, l, val: fit[k], w: W[k] }));
+          const scored = PILLARS.map((k) => ({ k, l: t(`gm.vs.pil.${k}`), val: fit[k], w: W[k] }));
           const weapon = [...scored].sort((x, y) => (y.w * y.val) - (x.w * x.val))[0];
           const gap = [...scored].sort((x, y) => (y.w * (1 - y.val)) - (x.w * (1 - x.val)))[0];
           return (
@@ -283,17 +283,17 @@ export default function DraftAnalysis({
               <div className="flex gap-2 items-start">
                 <span className="shrink-0 mt-0.5" style={{ color: "#4ade80" }}><BoltIcon size={14} /></span>
                 <p className="text-[13px] leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                  <b style={{ color: "var(--text-primary)" }}>Weapon:</b>{" "}
+                  <b style={{ color: "var(--text-primary)" }}>{t("gm.da.weapon")}</b>{" "}
                   <span style={{ color: "#4ade80" }}>{weapon.l} ({pct100(weapon.val)})</span>
-                  {weapon.w >= 1.2 ? " — exactly what this era pays for." : weapon.w >= 0.95 ? " — solid currency here." : " — this era barely values it."}
+                  {weapon.w >= 1.2 ? t("gm.da.w_key") : weapon.w >= 0.95 ? t("gm.da.w_core") : t("gm.da.w_minor")}
                 </p>
               </div>
               <div className="flex gap-2 items-start">
                 <span className="shrink-0 mt-0.5" style={{ color: "#f87171" }}><GapIcon size={14} /></span>
                 <p className="text-[13px] leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                  <b style={{ color: "var(--text-primary)" }}>Gap:</b>{" "}
+                  <b style={{ color: "var(--text-primary)" }}>{t("gm.da.gap")}</b>{" "}
                   <span style={{ color: "#f87171" }}>{gap.l} ({pct100(gap.val)})</span>
-                  {gap.w >= 1.2 && <span style={{ color: "var(--yamabuki)" }}> — a KEY pillar here, it will cost games.</span>}
+                  {gap.w >= 1.2 && <span style={{ color: "var(--yamabuki)" }}>{t("gm.da.g_key")}</span>}
                 </p>
               </div>
             </div>

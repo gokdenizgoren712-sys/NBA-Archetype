@@ -11,6 +11,82 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.24 — 2026-12-16 (main'e çıktı)
+
+## v2.7.23 — 2026-12-16 (main'e çıktı)
+
+## v2.7.22 — 2026-12-16 (main'e çıktı)
+
+## v2.7.21 — 2026-12-15 (main'e çıktı)
+
+## v2.7.20 — 2026-12-15 (main'e çıktı)
+
+## v2.7.19 — 2026-12-14 (main'e çıktı)
+
+### Eklendi
+- **Düzeltme — dönem kartları (TR, mobil)**: ≤700px'te dönem kartları tek sütun (1100px kuralı eziyordu), başlığa yıl etiketi için sağ boşluk; Small Ball açıklaması "Önce saha genişliği".
+- **Türkçe arayüz — Faz 6 (cila)**: Blog liste/yazı kromu (`/blog` kapsamda; yazı gövdeleri İngilizce kalır), Dialog kapat aria etiketi, Higher/Lower paylaşım metinleri (`lib/arcade.js` geriye dönük uyumlu parametreler), SEO `og:locale` (tr_TR/en_US). `hreflang` eklenmedi: dil tek URL'de istemci durumu. 390/1440 px'te Türkçe taşma taraması temiz. Backend hata kodları kapsam dışı (basketball dalı).
+- **Türkçe arayüz — Faz 5c/3b (Lineup Builder tamamlandı + With a Friend)**: `SeasonSimPanel`, `DraftAnalysis`, `PlayoffBracketView`, `ChampionModal` iki dilde (`gm.ssp.`/`gm.da.`/`gm.br.`/`gm.ch2.`); sezon/playoff motorunun ürettiği görünür metinler (ödüller, etiket notları, tur adları, uyarılar, aylar) hesap koduna dokunmadan render anında `game/engineText.js` ile sözlüğe eşleniyor. `/basketball/game/single` ve `/basketball/game/friend` kapsama alındı — oyunların tamamı Türkçe.
+- **Türkçe arayüz — Faz 5c/3a (Lineup Builder tek oyuncu: sonuç + draft bileşenleri)**: `LineupGame` (hub, sonuç, paylaşım kartı canvas'ı dahil, tweet metni), `BasketballDraft`/`DraftScreen`/`PoolPanel`/`BoardPanel`, `PillarBars`, `ResultStage`, `SeasonResult`, `CoachPicker`, `LeaderboardPanel/Card` iki dilde (`gm.sg.`/`gm.bd.`/`gm.res.`/`gm.sr.`…). Sezon motoru metinleri, `SeasonSimPanel`, `DraftAnalysis` ve bracket 5c/3b'de; `/basketball/game/single` rotası o zamana kadar İngilizce.
+- **Dil düğmesi görünür**: Üst çubukta mobilde her sayfada tek kompakt düğme (🌐 + öteki dilin kodu, tek dokunuşla geçiş); masaüstünde EN · TR segmentine küre simgesi, daha yüksek kontrast ve seçili dil vurgusu eklendi. İlk ziyarette dil seçimi değişmez.
+- **Türkçe arayüz — Faz 5c/2b (Same Screen + Versus bileşenleri)**: Same Screen sayfası ve ortak iki oyunculu bileşenler (`VersusUi`, `VersusBasketball`, `SetupHub`, `EraStep`, `BoardPreview`, çark örtüsü, `PlayerDetailModal`, oyuncu etiketleri) iki dilde (`gm.vs.`/`gm.era.`/`gm.tag.`/`gm.ss.`/`gm.bp.`); `/basketball/game/same-screen` kapsama alındı. With a Friend sayfası da çevrildi (`gm.wf.`) ama bonus paneli (`SeasonSimPanel`) 5c/3'te çevrilene kadar rotası İngilizce kalır.
+- **Türkçe arayüz — Faz 5c/2a (Online Opponent + oda bileşenleri)**: Online Opponent (The Board, Live, eşleşme) ve ortak oda bileşenleri (`RoomUi`: oda kur/katıl, kod paylaşımı, giriş kapısı, koltuklar) iki dilde (`gm.on.`/`gm.room.`). With a Friend ve Same Screen ekranları sıradaki parçada; rotaları kapsama alınana kadar İngilizce.
+- **Türkçe arayüz — Faz 5c/1 (oyun modu seçimi)**: `/basketball/game` (dört mod kartı), mod kuralları penceresi (`ModeAboutModal`, 4 mod × akış/farklar/puanlama) ve `RulesSheet` iki dilde (`gm.sel.`/`gm.about.`/`gm.rs.`). Mod adları (Spin & Build, Same Screen, With a Friend, Online Opponent) ürün adı olarak aynı kalır. Kadro Kurucu oyun ekranları sıradaki parçalarda.
+- **Türkçe arayüz — Faz 5b/1 (Tahminler)**: Predictions (MVP/All-Star/All-NBA/Ödüller), liste kurucu, paylaşılan liste ve Topluluk tahminleri iki dilde (`gm.pr.` anahtarları); rotalar `TRANSLATED_ROUTES`'ta. Ödül başlıkları ve sunucu "why" satırları İngilizce kalır (Faz 6). Guess (sezon tahminleri: Üst/Alt, konferans sıralaması, şampiyon, oda paylaşımı, özet metni) de iki dilde; `/basketball/game/predictions/guess` kapsamda.
+- **Türkçe arayüz — Faz 5a (günlük oyunlar)**: Higher/Lower (+Race), Uyum Bulmacası (+Draft), Günün Oyuncusu (+Düello), Deal or Dunk (+Showdown), Cap Space, oda lobisi, skor tabloları ve günlük oyun şeridi iki dilde (`i18n/games.{en,tr}.js`, `gm.` öneki). Bu sayfalar `TRANSLATED_ROUTES`'ta ve parite testinin sabit-metin korumasında; `/basketball/game` (Kadro Kurucu seçimi) 5c'ye kadar İngilizce. Sunucudan gelen soru/ipucu metinleri ve paylaşım metinleri (`lib/arcade.js`) Faz 6'ya kadar İngilizce. Kaynak-metin regex testleri görünen metni artık `games.en.js` sözlüğünde arar.
+- **Türkçe arayüz — Faz 4 (Fantasy, TAMAM)**: tüm `pages/fantasy/*` sayfaları EN/TR — Rankings, ADP, Oyuncu, Draft planı, Mock (tek kişilik + arkadaşlarla), Simülatör, Takas, Bu hafta, Fikstür, Kayıtlı, Yöntem (tam metin), Draft asistanı ve 4a'daki ortak parçalar (`i18n/fantasy.{en,tr}.js`, `fz.` öneki). `/basketball/fantasy/*` artık `TRANSLATED_ROUTES`'ta; tüm Fantasy dosyaları parite testinin sabit-metin korumasında; `ordinal` TR'de `3.` biçiminde. Sunucudan gelen metinler (takas gerekçesi, kadro notları, doğrulama uyarıları, `detail` hataları) Faz 6'daki backend hata/metin kodlarına kadar İngilizce kalır; plan etiketleri anahtara göre çevrilir. Arketip adları İngilizce.
+
+## v2.7.18 — 2026-12-14 (main'e çıktı)
+
+### Kaldırıldı
+- Hiçbir yerde kullanılmayan `RadarProfile`, `RoleBreakdown` ve `PlayerNameInput` bileşenleri silindi (grep: src ve tests içinde import yok).
+
+## v2.7.17 — 2026-12-14 (main'e çıktı)
+
+### Eklendi
+- **Türkçe arayüz — Faz 3b (araçlar ve öğrenme sayfaları)**: Explore (harita), Compare, Affinity, Lineups (Sezon rol etkisi dahil), Glossary
+  (12 çekirdek arketip, modlar ve 6 NBA dönemi), About, Methodology ve Leaderboard iki dilde. Sözlük `i18n/pages3b.*`.
+  Explore/Fundamentals sekme başlıkları dile göre. About'taki sürüm geçmişi bilerek İngilizce.
+
+## v2.7.15 — 2026-12-14 (main'e çıktı)
+
+### Eklendi
+- **Türkçe arayüz — Faz 3a (oyuncu listeleri ve profil)**: Players, PlayerProfile, PlayerCard, G League / NCAA / EuroLeague listeleri
+  iki dilde; ortak `Listing` ve `States` bileşenleri artık dile göre (kendi kökünde `lang` taşır, çevrilmemiş sayfalarda da doğru görünür).
+  Sözlükler `i18n/players.*` ve `i18n/archetype.*` (12 arketip kısa tanımı TR; EN tarafı `ARCHETYPE_BLURB` ile aynı olmak zorunda, test denetler).
+- Prospect kademeleri, genel kademeler ve oyuncu çıktı etiketleri (Superstar, Rotation…) Türkçe görünür; API değerleri değişmedi.
+
+### Değişti
+- Sayılar ve yüzdeler dile göre biçimlenir ("ilk %5" / "top 5%"); `toLocaleString("en-US")` kaldırıldı.
+
+## v2.7.13 — 2026-12-14 (main'e çıktı)
+
+### Eklendi
+- **Türkçe arayüz — Faz 2 (giriş yolu)**: Home, giriş, kayıt, şifre unuttum/sıfırla, e-posta onayı, Ayarlar (4 sekme), Profil ve
+  Hesap silme sayfaları ile Google girişi iki dilde. Tarihler dile göre. Sözlükler `i18n/home.*`, `i18n/account.*`.
+- Noktalı "İ" sorununa çözüm: çevrilmemiş sayfalarda içerik alanı `lang="en"` alır (`i18n/coverage.js`), çevrilmiş sayfada bilerek
+  İngilizce kalan terimler `<En>` ile sarılır. `i18n/rich.jsx` çevrilmiş cümleye bağlantı gömer.
+- Parity testine çevrilen dosyalarda sabit İngilizce metin bekçisi ve `contentLang` testi eklendi (477 test).
+
+### Değişti
+- `home-sections` ve `moderation-ui` testleri metni kaynak koddan değil İngilizce sözlükten okuyor (metin sözlüğe taşındı).
+
+## v2.7.12 — 2026-12-14 (main'e çıktı)
+
+### Eklendi
+- **Türkçe arayüz — Faz 1 (altyapı + kabuk)** (`docs/plans/i18n.md`): kalıcı EN · TR düğmesi (üst çubuk ve mobil menü),
+  varsayılan dil kayıtlı seçim > tarayıcı dili (`tr*`) > EN, `<html lang>` dile göre güncelleniyor. Menü, breadcrumb, üst
+  çubuk, hesap menüsü, alt bilgi, 404, 500, bakım sayfası ve şartlar bandı Türkçe. `t(key, vars)`, çoğul (`tp`), sayı/yüzde/tarih
+  biçimleyicileri (`fmtNumber/fmtPct/fmtDate`). Sözlükler alana göre bölündü (`i18n/shell.{en,tr}.js`, `core.js`, `index.js`).
+- `tests/i18n-parity.test.mjs` (12 test): EN/TR anahtar eşliği, boş değer ve yer tutucu denetimi, menü etiketlerinin kapsamı.
+
+### Değişti
+- `LanguageContext`: bilinmeyen dil kodu artık EN'e düşüyor (eskiden TR'ye düşüyordu); eksik anahtar geliştirmede bir kez uyarıyor.
+- Sayfa içeriği henüz çevrilmedi (Faz 2–5): Türkçe seçiliyken İngilizce kalan metinde CSS büyük harf "İ" noktalı çıkabilir, sayfa çevrilince düzelir.
+
+### Düzeltildi
+- Mobil menüde kullanıcı kartına dokunmak `navigate is not defined` hatası veriyordu.
+
 ## v2.7.3 — 2026-12-13 (main'e çıktı)
 
 ### Değişti

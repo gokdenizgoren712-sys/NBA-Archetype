@@ -7,6 +7,9 @@ import { computeLeagueAwards, BASE_MINUTES, MINUTE_FLEX } from "./seasonSim";
 import { buildConferenceStandings, computeUserPlayoffStatLines } from "./playoffBracket";
 import PlayoffBracket from "./PlayoffBracketView";
 import { useAuth } from "../contexts/AuthContext";
+import { useLang } from "../contexts/LanguageContext";
+import { rich } from "../i18n/rich";
+import { tEngine } from "./engineText";
 import { CoachIcon, TrophyIcon, CrownIcon, PlayIcon, LoopIcon, DnaIcon, WheelIcon } from "./GameIcons";
 import { useSeasonSim } from "./useSeasonSim";
 import "./game.css";
@@ -30,6 +33,8 @@ export function SeasonSimView({
   fixedSeason = null, excludeTeam = null, noSave = false,
 }) {
   const { isLoggedIn } = useAuth();
+  const { t, tp } = useLang();
+  const eraLabel = t(`gm.era.${simEra.id}.label`);
   const {
     result, revealGames, revealRounds, stage, minutes, dynasty, leagueLoading, league, leagueWarning,
     bracket, rhTitleWon, simMode, rhStep, rhSeasons, rhSchedule, rhLoading, rhError,
@@ -47,12 +52,12 @@ export function SeasonSimView({
           {rhActive ? (
             <span className="inline-flex items-center gap-1.5" style={{color:"var(--yamabuki)"}}>
               <DnaIcon size={12} />
-              <span className="font-bold">Rewrite History{rhSchedule ? `: ${rhSchedule.team} · ${rhSchedule.season}` : ""}</span>
+              <span className="font-bold">{rhSchedule ? t("gm.ssp.rh_head", { team: rhSchedule.team, season: rhSchedule.season }) : t("gm.res.history")}</span>
             </span>
           ) : (
-            <span>Season simulation</span>
+            <span>{t("gm.ssp.title")}</span>
           )}
-          {stage!=="idle"&&dynasty.year>1&&<span className="text-[var(--text-muted)] normal-case">· Year {dynasty.year}</span>}
+          {stage!=="idle"&&dynasty.year>1&&<span className="text-[var(--text-muted)] normal-case">{t("gm.ssp.year", { n: dynasty.year })}</span>}
           {stage!=="idle"&&dynasty.titles>0&&(
             <span className="text-yamabuki flex items-center gap-0.5">
               {Array.from({length:Math.min(dynasty.titles,3)}).map((_,i)=><TrophyIcon key={i} size={12}/>)}
@@ -62,11 +67,11 @@ export function SeasonSimView({
         <div className="flex items-center gap-1.5">
           {coach && (
             <span className="text-[12px] px-2 py-0.5 rounded-full inline-flex items-center gap-1" style={{color:"var(--text-muted)",border:"1px solid rgba(255,255,255,.12)"}}
-              title={`O:${coach.off} D:${coach.def}${coach.champs ? ` · ${coach.champs}× champ` : ""}`}>
+              title={`${t("gm.ssp.coach_tip", { off: coach.off, def: coach.def })}${coach.champs ? t("gm.ssp.coach_champs", { n: coach.champs }) : ""}`}>
               <CoachIcon size={11} /> {coach.name.split(" ").slice(-1)[0]}
             </span>
           )}
-          <span className={`text-[12px] px-1.5 py-0.5 rounded border ${simEra.bg} ${simEra.color}`}>{simEra.label}</span>
+          <span className={`text-[12px] px-1.5 py-0.5 rounded border ${simEra.bg} ${simEra.color}`}>{eraLabel}</span>
         </div>
       </div>
 
@@ -77,11 +82,11 @@ export function SeasonSimView({
             <div className="g-seg">
               <button onClick={()=>setSimMode("quick")} disabled={leagueLoading}
                 className={`g-seg-btn flex-1 justify-center disabled:opacity-40${simMode==="quick"?" on":""}`}>
-                <WheelIcon size={12} /> <span>Quick Sim</span>
+                <WheelIcon size={12} /> <span>{t("gm.res.quick")}</span>
               </button>
               <button onClick={()=>setSimMode("history")} disabled={leagueLoading}
                 className={`g-seg-btn flex-1 justify-center disabled:opacity-40${simMode==="history"?" on":""}`} style={simMode==="history"?{color:"var(--yamabuki)"}:undefined}>
-                <DnaIcon size={12} /> <span>Rewrite History</span>
+                <DnaIcon size={12} /> <span>{t("gm.res.history")}</span>
               </button>
             </div>
           )}
@@ -90,12 +95,12 @@ export function SeasonSimView({
             <div className="space-y-2.5">
               <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
                 {fixedSeason
-                  ? <>Pick the {fixedSeason} team your draft replaces{excludeTeam ? <> (any team but the <span className="text-yamabuki font-medium">{excludeTeam}</span> you're facing)</> : null} —
-                      you'll play their exact schedule, real opponents and all.</>
-                  : <>Step into a real {simEra.label} season. Pick the year, then the team your draft replaces —
-                      you'll play their exact 82-game schedule, real opponents and all.</>}
+                  ? (excludeTeam
+                      ? rich(t("gm.ssp.intro_fixed_ex", { season: fixedSeason }), { team: <span className="text-yamabuki font-medium">{excludeTeam}</span> })
+                      : t("gm.ssp.intro_fixed", { season: fixedSeason }))
+                  : t("gm.ssp.intro_era", { era: eraLabel })}
               </p>
-              {rhError && <p className="text-[13px] text-red-400">{rhError}</p>}
+              {rhError && <p className="text-[13px] text-red-400">{tEngine(t, rhError)}</p>}
 
               {rhStep === "season" && (
                 <div className="grid grid-cols-3 gap-1.5">
@@ -106,7 +111,7 @@ export function SeasonSimView({
                     </button>
                   ))}
                   {rhSeasons.length === 0 && (
-                    <p className="col-span-3 text-[12px] text-[var(--text-faint)] italic">No completed real seasons in this era yet.</p>
+                    <p className="col-span-3 text-[12px] text-[var(--text-faint)] italic">{t("gm.res.no_seasons")}</p>
                   )}
                 </div>
               )}
@@ -115,50 +120,50 @@ export function SeasonSimView({
                 <div className="space-y-2">
                   {!fixedSeason && (
                     <button onClick={backToSeasons} disabled={leagueLoading}
-                      className="text-[12px] disabled:opacity-40" style={{color:"var(--text-muted)"}}>← Back to seasons</button>
+                      className="text-[12px] disabled:opacity-40" style={{color:"var(--text-muted)"}}>{t("gm.res.back")}</button>
                   )}
                   <div className="grid grid-cols-2 gap-1.5 max-h-64 overflow-y-auto pr-0.5">
-                    {visibleRhTeams.map(t => (
-                      <button key={t.abbr} onClick={()=>pickRhTeam(t.abbr)} disabled={rhLoading || leagueLoading}
+                    {visibleRhTeams.map(tm => (
+                      <button key={tm.abbr} onClick={()=>pickRhTeam(tm.abbr)} disabled={rhLoading || leagueLoading}
                         className="g-tile" style={{padding:"9px 8px","--accent":"#FFB11B","--accent-a":"rgba(255,177,27,.10)","--accent-line":"rgba(255,177,27,.35)"}}>
                         <div className="flex items-center justify-between">
-                          <span className="g-tile-title" style={{fontSize:12}}>{t.abbr}</span>
-                          <span className="text-[12px] tabular-nums" style={{color:"var(--text-muted)"}}>{t.wins}-{t.losses}</span>
+                          <span className="g-tile-title" style={{fontSize:12}}>{tm.abbr}</span>
+                          <span className="text-[12px] tabular-nums" style={{color:"var(--text-muted)"}}>{tm.wins}-{tm.losses}</span>
                         </div>
                       </button>
                     ))}
                   </div>
                 </div>
               )}
-              {rhLoading && <p className="text-[12px] text-[var(--text-muted)] text-center py-2">Loading…</p>}
+              {rhLoading && <p className="text-[12px] text-[var(--text-muted)] text-center py-2">{t("gm.res.loading")}</p>}
             </div>
           ) : (
           <>
           {simMode === "history" && rhStep === "ready" && rhSchedule && (
             <div className="rounded-xl p-3 flex items-center justify-between" style={{background:"rgba(255,177,27,.08)",border:"1px solid rgba(255,177,27,.3)"}}>
               <div>
-                <div className="text-[12px]" style={{color:"var(--text-muted)"}}>Standing in for</div>
+                <div className="text-[12px]" style={{color:"var(--text-muted)"}}>{t("gm.ssp.standing")}</div>
                 <div className="font-logo font-bold text-sm" style={{color:"var(--yamabuki)"}}>
                   {rhSchedule.season} {rhSchedule.team} <span className="font-normal text-[var(--text-muted)]">({rhSchedule.wins}-{rhSchedule.losses})</span>
                 </div>
               </div>
               <button onClick={changeTeam} disabled={leagueLoading}
-                className="text-[12px] disabled:opacity-40" style={{color:"var(--text-muted)"}}>Change</button>
+                className="text-[12px] disabled:opacity-40" style={{color:"var(--text-muted)"}}>{t("gm.res.change")}</button>
             </div>
           )}
           <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
             {simMode==="history"
-              ? <>Their exact {rhSchedule?.games?.length ?? 82}-game schedule, real opponents and all. Win 50%+ for the playoffs, survive four rounds — then <span className="text-yamabuki font-medium">defend the title</span>.</>
-              : <>An 82-game season in the <span className={simEra.color}>{simEra.label}</span>. Win 50%+ for the playoffs, survive four rounds — then <span className="text-yamabuki font-medium">defend the title</span>. Three straight rings = <span className="text-yamabuki font-semibold">THREEPEAT</span>, the ultimate goal.</>}
-            {" "}Set your rotation below: minutes drive production, 37+ brings fatigue, resting starters banks playoff freshness.
+              ? rich(t("gm.ssp.desc_hist", { n: rhSchedule?.games?.length ?? 82 }), { defend: <span className="text-yamabuki font-medium">{t("gm.ssp.defend_w")}</span> })
+              : rich(t("gm.ssp.desc_quick", { era: "{era}" }), { era: <span className={simEra.color}>{eraLabel}</span>, defend: <span className="text-yamabuki font-medium">{t("gm.ssp.defend_w")}</span>, three: <span className="text-yamabuki font-semibold">{t("gm.ssp.three_w")}</span> })}
+            {t("gm.ssp.rot_tail")}
           </p>
 
           {/* Rotasyon / dakika editörü (Faz D) */}
           <div className="g-panel subtle p-2.5">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[12px] text-[var(--text-secondary)]">Rotation</span>
+              <span className="text-[12px] text-[var(--text-secondary)]">{t("gm.ssp.rotation")}</span>
               <span className={`text-[12px] font-semibold ${minuteBank>0?"text-emerald-400":"text-[var(--text-muted)]"}`}>
-                {minuteBank>0?`${minuteBank} min in the bank`:"240 / 240 min"}
+                {minuteBank>0?t("gm.ssp.bank", { n: minuteBank }):t("gm.ssp.full")}
               </span>
             </div>
             <div className="space-y-1">
@@ -168,10 +173,10 @@ export function SeasonSimView({
                 const fat = m >= 39 ? "high" : m >= 37 ? "mild" : null;
                 return (
                   <div key={i} className="flex items-center gap-2">
-                    <span className={`text-[12px] w-7 shrink-0 font-bold ${i<5?"text-blue-400":"text-[var(--text-muted)]"}`}>{i<5?"ST":i===5?"6TH":`B${i-4}`}</span>
+                    <span className={`text-[12px] w-7 shrink-0 font-bold ${i<5?"text-blue-400":"text-[var(--text-muted)]"}`}>{i<5?t("gm.ssp.st"):i===5?t("gm.ssp.sixth"):`B${i-4}`}</span>
                     <span className="text-[13px] text-white flex-1 truncate">{p.PLAYER_NAME?.split(" ").slice(-1)[0]}</span>
-                    {fat&&<span className={`text-[12px] shrink-0 ${fat==="high"?"text-red-400":"text-yamabuki"}`}>{fat==="high"?"fatigue −%":"tiring"}</span>}
-                    {i<5&&m<=31&&<span className="text-[12px] text-emerald-400 shrink-0">fresh +PO</span>}
+                    {fat&&<span className={`text-[12px] shrink-0 ${fat==="high"?"text-red-400":"text-yamabuki"}`}>{fat==="high"?t("gm.ssp.fat_high"):t("gm.ssp.fat_mild")}</span>}
+                    {i<5&&m<=31&&<span className="text-[12px] text-emerald-400 shrink-0">{t("gm.ssp.fresh")}</span>}
                     <button onClick={()=>bumpMinute(i,-1)} disabled={m<=Math.max(6,base-MINUTE_FLEX)}
                       className="w-5 h-5 rounded-md text-xs leading-none disabled:opacity-25" style={{color:"var(--text-muted)",border:"1px solid rgba(255,255,255,.14)"}}>−</button>
                     <span className="text-[13px] font-bold tabular-nums w-6 text-center text-gray-200">{m}</span>
@@ -187,20 +192,20 @@ export function SeasonSimView({
             disabled={(simMode==="history" && !rhSchedule) || leagueLoading}
             className="aura-rating-btn w-full disabled:opacity-40" style={{minHeight:50,fontSize:17,textTransform:"uppercase"}}>
             {leagueLoading ? (
-              <><span className="inline-block animate-spin"><WheelIcon size={16} /></span> Building the league…</>
+              <><span className="inline-block animate-spin"><WheelIcon size={16} /></span> {t("gm.ssp.building")}</>
             ) : simMode==="history" ? (
-              <><DnaIcon size={16} /> {rhSchedule ? `Simulate the ${rhSchedule.team}'s Season` : "Simulate Season"}</>
+              <><DnaIcon size={16} /> {rhSchedule ? t("gm.ssp.sim_team", { team: rhSchedule.team }) : t("gm.ssp.sim")}</>
             ) : (
-              <><PlayIcon size={16} /> Simulate Season</>
+              <><PlayIcon size={16} /> {t("gm.ssp.sim")}</>
             )}
           </button>
           {leagueLoading && (
             <p className="text-[12px] text-center" style={{color:"var(--text-muted)"}}>
-              Scoring the other 29 rosters through the same engine — this is what makes it real.
+              {t("gm.ssp.scoring")}
             </p>
           )}
           {!isLoggedIn && (
-            <p className="text-[12px] text-[var(--text-faint)] text-center">Log in to record season results on the leaderboard.</p>
+            <p className="text-[12px] text-[var(--text-faint)] text-center">{t("gm.ssp.login")}</p>
           )}
           </>
           )}
@@ -230,21 +235,19 @@ export function SeasonSimView({
           {/* Running record */}
           <div className="text-center">
             <div className="text-[12px] text-[var(--text-secondary)] mb-1">
-              {revealGames < nGames ? `Regular Season · ${month}` : `Final Record${displaySeed ? ` · #${displaySeed} seed` : ""}`}
+              {revealGames < nGames ? t("gm.ssp.eyebrow_reg", { month: month ? t(`gm.mo.${month}`) : "" }) : `${t("gm.ssp.final")}${displaySeed ? t("gm.ssp.seed", { n: displaySeed }) : ""}`}
             </div>
             <div className="g-season-record">
               {shownWins}<span>–</span>{shownLosses}
             </div>
             {revealGames >= nGames && (
               <div className="text-[12px] text-[var(--text-muted)] mt-1">
-                Best streak: <span className="text-emerald-400">W{result.bestStreak}</span>
-                {" · "}Worst skid: <span className="text-red-400">L{result.worstSkid}</span>
+                {rich(t("gm.ssp.streak"), { w: <span className="text-emerald-400">{t("gm.sr.win", { n: result.bestStreak })}</span>, l: <span className="text-red-400">{t("gm.sr.loss", { n: result.worstSkid })}</span> })}
               </div>
             )}
             {result.gameSchedule?.length > 0 && revealGames > 0 && revealGames < nGames && (
               <div className="text-[12px] mt-1" style={{color:"var(--text-muted)"}}>
-                Real {result.realTeam} at this point: <span className="text-gray-300 font-semibold tabular-nums">{shownRealWins}–{shownRealLosses}</span>
-                {" · "}You: <span className="font-semibold tabular-nums" style={{color:"var(--yamabuki)"}}>{shownWins}–{shownLosses}</span>
+                {rich(t("gm.sr.real_now", { team: result.realTeam }), { real: <span className="text-gray-300 font-semibold tabular-nums">{shownRealWins}–{shownRealLosses}</span>, me: <span className="font-semibold tabular-nums" style={{color:"var(--yamabuki)"}}>{shownWins}–{shownLosses}</span> })}
               </div>
             )}
           </div>
@@ -257,8 +260,8 @@ export function SeasonSimView({
           {/* Playoff kalifikasyonu */}
           {revealGames >= nGames && !result.madePlayoffs && (
             <div className="text-center py-1">
-              <span className="font-logo text-[22px] font-bold" style={{ color: "#f87171" }}>Missed the playoffs</span>
-              <p className="text-[12px] text-[var(--text-muted)] mt-0.5">Needed {halfway} wins — finished with {result.wins}.</p>
+              <span className="font-logo text-[22px] font-bold" style={{ color: "#f87171" }}>{t("gm.ssp.missed")}</span>
+              <p className="text-[12px] text-[var(--text-muted)] mt-0.5">{t("gm.ssp.needed", { need: halfway, w: result.wins })}</p>
             </div>
           )}
 
@@ -272,12 +275,12 @@ export function SeasonSimView({
               playoff gösterimi hâlâ bu. */}
           {!rhActive && result.madePlayoffs && (stage === "playoffs" || stage === "done") && (
             <div className="space-y-1.5">
-              <div className="g-season-h">Playoffs</div>
+              <div className="g-season-h">{t("gm.sr.po_title")}</div>
               {result.playoffRounds.slice(0, revealRounds).map((rd, i) => (
                 <div key={i} className="g-season-round">
-                  <span className="r">{rd.label}</span>
-                  <span className="o">vs {Math.round(rd.opp * 100)}-rated</span>
-                  <b style={{ color: rd.won ? "#4ade80" : "#f87171" }}>{rd.won ? "W" : "L"} {rd.w}–{rd.l}</b>
+                  <span className="r">{tEngine(t, rd.label)}</span>
+                  <span className="o">{t("gm.sr.vs_rated", { n: Math.round(rd.opp * 100) })}</span>
+                  <b style={{ color: rd.won ? "#4ade80" : "#f87171" }}>{rd.won ? t("gm.sr.w") : t("gm.sr.l")} {rd.w}–{rd.l}</b>
                 </div>
               ))}
             </div>
@@ -296,23 +299,23 @@ export function SeasonSimView({
           {stage === "done" && (
             <div className="g-season-final">
               <div className={`g-season-banner${!rhActive && result.champion ? " gold" : ""}`}>
-                {rhActive ? "Regular season complete"
-                  : dynasty.titles >= 3 ? <><CrownIcon size={28} /> Threepeat — dynasty complete</>
-                  : result.champion && dynasty.titles === 2 ? <><TrophyIcon size={24} /><TrophyIcon size={24} /> Back-to-back champions</>
-                  : result.champion ? <><TrophyIcon size={26} /> Champions</>
-                  : result.resultLabel}
+                {rhActive ? t("gm.sr.banner.rh")
+                  : dynasty.titles >= 3 ? <><CrownIcon size={28} /> {t("gm.sr.banner.three")}</>
+                  : result.champion && dynasty.titles === 2 ? <><TrophyIcon size={24} /><TrophyIcon size={24} /> {t("gm.sr.banner.b2b")}</>
+                  : result.champion ? <><TrophyIcon size={26} /> {t("gm.sr.banner.champ")}</>
+                  : tEngine(t, result.resultLabel)}
               </div>
               {!rhActive && dynasty.ended && dynasty.titles > 0 && !result.champion && (
                 <div className="text-[13px] text-yamabuki/90 mt-1">
-                  Dynasty over — {dynasty.titles} straight title{dynasty.titles>1?"s":""}. The league caught up.
+                  {tp("gm.ssp.dynasty_over", dynasty.titles)}
                 </div>
               )}
               <div className="text-[12px] text-[var(--text-muted)] mt-1">
                 {rhActive ? (
-                  <>{result.wins}–{result.losses} · the real bracket below decides the playoffs</>
+                  <>{t("gm.ssp.rh_sub", { w: result.wins, l: result.losses })}</>
                 ) : (
-                  <>Season {dynasty.year} · Score: <span className="text-white font-bold">{result.seasonScore}</span>
-                    <span className="text-[var(--text-faint)]"> — {result.wins} wins{result.playoffGameWins > 0 ? ` + ${result.playoffGameWins} playoff wins` : ""}{result.champion ? " + championship bonus" : ""}</span>
+                  <>{rich(t("gm.ssp.season_score", { n: dynasty.year, score: "{score}" }), { score: <span className="text-white font-bold">{result.seasonScore}</span> })}
+                    <span className="text-[var(--text-faint)]">{t("gm.ssp.wins_part", { w: result.wins })}{result.playoffGameWins > 0 ? t("gm.ssp.po_part", { n: result.playoffGameWins }) : ""}{result.champion ? t("gm.ssp.champ_part") : ""}</span>
                   </>
                 )}
               </div>
@@ -324,7 +327,7 @@ export function SeasonSimView({
               render olmaz, uyarı TEK görsel ipucu olur). */}
           {stage === "done" && leagueWarning && (
             <div className="rounded-xl p-3 text-[13px] leading-relaxed" style={{background:"rgba(248,113,113,.08)",border:"1px solid rgba(248,113,113,.3)",color:"#fca5a5"}}>
-              {leagueWarning}
+              {tEngine(t, leagueWarning)}
             </div>
           )}
 
@@ -336,19 +339,21 @@ export function SeasonSimView({
             const realLosses = result.gameSchedule.length - realWins;
             const delta = result.wins - realWins;
             const verdictColor = delta > 0 ? "#34d399" : delta < 0 ? "#f87171" : "var(--yamabuki)";
-            const verdictWord = delta > 0 ? "You improved history" : delta < 0 ? "History took a hit" : "Exactly as it happened";
+            const verdictWord = delta > 0 ? t("gm.sr.v.up") : delta < 0 ? t("gm.sr.v.down") : t("gm.sr.v.even");
             return (
               <div className="rounded-2xl p-4" style={{background:"rgba(255,177,27,.06)", boxShadow:"inset 0 1px 0 rgba(255,177,27,.3)"}}>
-                <div className="text-[12px] mb-1" style={{color:"var(--yamabuki)"}}>Verdict</div>
+                <div className="text-[12px] mb-1" style={{color:"var(--yamabuki)"}}>{t("gm.ssp.verdict")}</div>
                 <div className="text-[13px] text-gray-200 leading-relaxed">
-                  <span className="font-black" style={{color: verdictColor}}>{verdictWord}</span> — you finished{" "}
-                  <span className="font-bold text-white tabular-nums">{result.wins}–{result.losses}</span>, the real {result.realTeam} went{" "}
-                  <span className="font-bold text-white tabular-nums">{realWins}–{realLosses}</span>
-                  {delta !== 0 && <> (<span style={{color: verdictColor}} className="font-semibold">{delta > 0 ? "+" : ""}{delta} game{Math.abs(delta) === 1 ? "" : "s"}</span>)</>}.
+                  {rich(t("gm.ssp.verdict_line", { team: result.realTeam }), {
+                    word: <span className="font-black" style={{color: verdictColor}}>{verdictWord}</span>,
+                    rec: <span className="font-bold text-white tabular-nums">{result.wins}–{result.losses}</span>,
+                    real: <span className="font-bold text-white tabular-nums">{realWins}–{realLosses}</span>,
+                    delta: delta !== 0 ? <span style={{color: verdictColor}} className="font-semibold">{tp("gm.ssp.delta", Math.abs(delta), { d: `${delta > 0 ? "+" : "−"}${Math.abs(delta)}` })}</span> : null,
+                  })}
                 </div>
                 {rhSchedule?.league_rank && (
                   <div className="text-[12px] text-[var(--text-muted)] mt-1">
-                    Real record: #{rhSchedule.league_rank} of {rhSchedule.league_size} in the league that season.
+                    {t("gm.ssp.rank", { rank: rhSchedule.league_rank, size: rhSchedule.league_size })}
                   </div>
                 )}
               </div>
@@ -363,18 +368,18 @@ export function SeasonSimView({
           {stage === "done" && result.gameSchedule?.length > 0 && (
             <div className="space-y-1.5">
               <div className="text-[12px] text-[var(--text-secondary)] flex items-center gap-1.5">
-                <DnaIcon size={11} /> Game Log — {result.realTeam} · {result.realSeason}
+                <DnaIcon size={11} /> {t("gm.ssp.game_log", { team: result.realTeam, season: result.realSeason })}
               </div>
               <div className="max-h-56 overflow-y-auto space-y-0.5 pr-0.5">
                 {result.gameSchedule.map((g, i) => (
                   <div key={i} className="flex items-center gap-2 px-2 py-1 rounded-md text-[12px]"
                     style={{background: i % 2 === 0 ? "rgba(255,255,255,.02)" : "transparent"}}>
                     <span className="w-5 text-[var(--text-faint)] tabular-nums shrink-0">{g.gameNum}</span>
-                    <span className="w-8 text-[var(--text-muted)] shrink-0">{g.isHome ? "vs" : "@"}</span>
+                    <span className="w-8 text-[var(--text-muted)] shrink-0">{g.isHome ? t("gm.sr.vs") : "@"}</span>
                     <span className="flex-1 text-gray-300 truncate">{g.opponent}</span>
                     <span className="text-[var(--text-faint)] tabular-nums shrink-0">{g.realTeamPts}-{g.realOppPts}</span>
                     <span className={`w-4 text-right font-bold shrink-0 ${g.won ? "text-emerald-400" : "text-red-400"}`}>
-                      {g.won ? "W" : "L"}
+                      {g.won ? t("gm.sr.w") : t("gm.sr.l")}
                     </span>
                   </div>
                 ))}
@@ -400,12 +405,12 @@ export function SeasonSimView({
               <div className="flex-1 min-w-0">
                 <div className="text-[12px] mb-1" style={{color:"var(--text-muted)"}}>{label}</div>
                 <div className="space-y-0.5">
-                  {teams.map(t => (
-                    <div key={t.abbr} className={`flex items-center gap-2 px-1.5 py-0.5 rounded text-[12px] ${t.isUser ? "font-bold" : ""}`}
-                      style={t.isUser ? {background:"rgba(255,177,27,.14)", color:"var(--yamabuki)"} : {color:"var(--text-secondary,#d1d5db)"}}>
-                      <span className="w-4 text-right tabular-nums shrink-0" style={{color:"var(--text-faint)"}}>{t.seed}</span>
-                      <span className="flex-1 truncate">{t.abbr}</span>
-                      <span className="tabular-nums shrink-0">{t.wins}-{t.losses}</span>
+                  {teams.map(tm => (
+                    <div key={tm.abbr} className={`flex items-center gap-2 px-1.5 py-0.5 rounded text-[12px] ${tm.isUser ? "font-bold" : ""}`}
+                      style={tm.isUser ? {background:"rgba(255,177,27,.14)", color:"var(--yamabuki)"} : {color:"var(--text-secondary,#d1d5db)"}}>
+                      <span className="w-4 text-right tabular-nums shrink-0" style={{color:"var(--text-faint)"}}>{tm.seed}</span>
+                      <span className="flex-1 truncate">{tm.abbr}</span>
+                      <span className="tabular-nums shrink-0">{tm.wins}-{tm.losses}</span>
                     </div>
                   ))}
                 </div>
@@ -414,20 +419,20 @@ export function SeasonSimView({
             return (
               <div className="space-y-3 pt-2.5" style={{borderTop:"1px solid rgba(255,255,255,.07)"}}>
                 <div className="text-xs text-gray-300 uppercase tracking-widest font-semibold">
-                  The League — {rhSchedule.season}
+                  {t("gm.ssp.the_league", { season: rhSchedule.season })}
                 </div>
                 <p className="text-[12px] leading-relaxed" style={{color:"var(--text-muted)"}}>
-                  All 30 teams, simulated the same way your roster was — every real player scored through the same engine.
+                  {t("gm.ssp.league_note")}
                 </p>
                 <div className="flex gap-4">
-                  <ConfTable label="Eastern Conference" teams={standings.East} />
-                  <ConfTable label="Western Conference" teams={standings.West} />
+                  <ConfTable label={t("gm.ssp.conf_east")} teams={standings.East} />
+                  <ConfTable label={t("gm.ssp.conf_west")} teams={standings.West} />
                 </div>
                 <div className="space-y-1">
-                  <div className="text-[12px]" style={{color:"var(--text-muted)"}}>League Awards</div>
+                  <div className="text-[12px]" style={{color:"var(--text-muted)"}}>{t("gm.ssp.league_awards")}</div>
                   {leagueAwards.map((a, i) => (
                     <div key={i} className="text-[13px] text-gray-200">
-                      {a.icon} {a.label} — {a.name} <span style={{color:"var(--text-faint)"}}>({a.team})</span>
+                      {a.icon} {tEngine(t, a.label)} — {a.name} <span style={{color:"var(--text-faint)"}}>({a.team})</span>
                     </div>
                   ))}
                 </div>
@@ -438,11 +443,11 @@ export function SeasonSimView({
                 {!bracket ? (
                   <button
                     disabled={leagueLoading}
-                    title={leagueLoading ? "Advancing to the next season — wait for it to finish first" : undefined}
+                    title={leagueLoading ? t("gm.ssp.po_wait") : undefined}
                     onClick={startBracket}
                     className="w-full py-2.5 rounded-xl font-bold text-[13px] inline-flex items-center justify-center gap-1.5 disabled:opacity-40"
                     style={{background:"linear-gradient(90deg,#FFD470,#FFB11B)",color:"#000"}}>
-                    <TrophyIcon size={14} /> Simulate Playoffs
+                    <TrophyIcon size={14} /> {t("gm.ssp.sim_po")}
                   </button>
                 ) : (
                   <PlayoffBracket bracket={bracket} onUpdate={updateBracket} />
@@ -459,12 +464,12 @@ export function SeasonSimView({
               className="w-full py-3 rounded-xl font-bold transition-colors text-gray-900 disabled:opacity-60"
               style={{background:"linear-gradient(90deg,#FFD470,#FFB11B)"}}>
               {leagueLoading ? (
-                <span className="inline-flex items-center justify-center gap-1.5"><span className="inline-block animate-spin"><WheelIcon size={16} /></span> Advancing the league…</span>
+                <span className="inline-flex items-center justify-center gap-1.5"><span className="inline-block animate-spin"><WheelIcon size={16} /></span> {t("gm.sr.advancing")}</span>
               ) : (
                 <>
-                  <span className="inline-flex items-center justify-center gap-1.5"><CrownIcon size={16} /> Defend the Title — Season {dynasty.year + 1}</span>
+                  <span className="inline-flex items-center justify-center gap-1.5"><CrownIcon size={16} /> {t("gm.ssp.defend", { n: dynasty.year + 1 })}</span>
                   <span className="block text-[12px] font-medium mt-0.5 opacity-80">
-                    {dynasty.titles === 2 ? "One more for the THREEPEAT" : "The roster ages: −1.2 rating per extra season"}
+                    {dynasty.titles === 2 ? t("gm.ssp.one_more") : t("gm.ssp.ages")}
                   </span>
                 </>
               )}
@@ -489,17 +494,17 @@ export function SeasonSimView({
             return (
               <div className="space-y-2 pt-2.5" style={{borderTop:"1px solid rgba(255,255,255,.07)"}}>
                 <div className="flex items-center justify-between">
-                  <div className="text-[12px] text-[var(--text-secondary)]">{leagueAwardsCover ? "Roster Stats" : "Season Awards"}</div>
+                  <div className="text-[12px] text-[var(--text-secondary)]">{leagueAwardsCover ? t("gm.ssp.roster_stats") : t("gm.ssp.season_awards")}</div>
                   {hasPlayoffStats && (
                     <div className="flex gap-1 p-0.5 rounded-md" style={{background:"var(--bg-surface)",border:"1px solid var(--border)"}}>
                       <button onClick={()=>setStatView("regular")}
                         className="px-2 py-0.5 rounded text-[12px] font-bold">
-                        <span style={{color:statView==="regular"?"var(--text-primary)":"var(--text-faint)"}}>Regular Season</span>
+                        <span style={{color:statView==="regular"?"var(--text-primary)":"var(--text-faint)"}}>{t("gm.sr.regular")}</span>
                       </button>
                       <button onClick={()=>setStatView("playoffs")}
                         className="px-2 py-0.5 rounded text-[12px] font-bold"
                         style={{background:statView==="playoffs"?"rgba(255,177,27,.16)":"transparent"}}>
-                        <span style={{color:statView==="playoffs"?"var(--yamabuki)":"var(--text-faint)"}}>Playoffs</span>
+                        <span style={{color:statView==="playoffs"?"var(--yamabuki)":"var(--text-faint)"}}>{t("gm.sr.playoffs")}</span>
                       </button>
                     </div>
                   )}
@@ -507,11 +512,11 @@ export function SeasonSimView({
                 {!leagueAwardsCover && (result.awards?.length > 0 ? (
                   <div className="space-y-1">
                     {result.awards.map((a, i) => (
-                      <div key={i} className="text-[13px] text-gray-200">{a}</div>
+                      <div key={i} className="text-[13px] text-gray-200">{tEngine(t, a)}</div>
                     ))}
                   </div>
                 ) : (
-                  <div className="text-[12px] text-[var(--text-faint)] italic">No individual hardware this season.</div>
+                  <div className="text-[12px] text-[var(--text-faint)] italic">{t("gm.sr.no_hw")}</div>
                 ))}
                 {activeLines?.length > 0 && (() => {
                   const COLS = "grid-cols-[1fr_2.2rem_2.2rem_2.2rem_2.2rem_2.2rem_2.4rem]";
@@ -521,7 +526,7 @@ export function SeasonSimView({
                   return (
                     <div className="mt-1.5">
                       <div className={`grid ${COLS} gap-x-1 text-[12px] text-[var(--text-muted)] pb-1`}>
-                        <span>Player</span><span className="text-right">PTS</span><span className="text-right">REB</span><span className="text-right">AST</span><span className="text-right">STL</span><span className="text-right">BLK</span><span className="text-right">{showingPlayoffs ? "GP" : "3P%"}</span>
+                        <span>{t("gm.sr.th.player")}</span><span className="text-right">{t("gm.sr.th.pts")}</span><span className="text-right">{t("gm.sr.th.reb")}</span><span className="text-right">{t("gm.sr.th.ast")}</span><span className="text-right">{t("gm.sr.th.stl")}</span><span className="text-right">{t("gm.sr.th.blk")}</span><span className="text-right">{showingPlayoffs ? t("gm.sr.th.gp") : t("gm.sr.th.fg3")}</span>
                       </div>
                       {activeLines.map((l, i) => {
                         const reg = showingPlayoffs ? regByName[l.name] : null;
@@ -547,7 +552,7 @@ export function SeasonSimView({
                       })}
                       {/* Takım toplamları */}
                       <div className={`grid ${COLS} gap-x-1 text-[12px] font-bold text-white mt-1 pt-1 border-t border-white/10`}>
-                        <span>TEAM</span>
+                        <span>{t("gm.sr.team")}</span>
                         <span className="text-right tabular-nums">{tot("pts")}</span>
                         <span className="text-right tabular-nums">{tot("reb")}</span>
                         <span className="text-right tabular-nums">{tot("ast")}</span>
@@ -565,9 +570,9 @@ export function SeasonSimView({
           {/* Aktif tag etkileri */}
           {stage === "done" && result.tagNotes?.length > 0 && (
             <div className="space-y-1 pt-2.5" style={{borderTop:"1px solid rgba(255,255,255,.07)"}}>
-              <div className="text-[12px] text-[var(--text-secondary)]">Active Tag Effects</div>
+              <div className="text-[12px] text-[var(--text-secondary)]">{t("gm.ssp.tags")}</div>
               {result.tagNotes.map((n, i) => (
-                <div key={i} className="text-[12px] text-[var(--text-secondary)]">• {n}</div>
+                <div key={i} className="text-[12px] text-[var(--text-secondary)]">• {tEngine(t, n)}</div>
               ))}
             </div>
           )}
@@ -582,9 +587,9 @@ export function SeasonSimView({
           {stage === "done" && (
             <button onClick={run} disabled={leagueLoading}
               className="aura-pill-btn w-full justify-center disabled:opacity-40" style={{padding:"9px"}}>
-              <span className="inline-flex items-center gap-1.5"><LoopIcon size={14} /> Run It Back</span>
+              <span className="inline-flex items-center gap-1.5"><LoopIcon size={14} /> {t("gm.ssp.run")}</span>
               <span className="text-[12px] text-[var(--text-faint)] ml-1.5">
-                {noSave ? "(fresh dynasty — just for fun, nothing is saved)" : "(fresh dynasty — only your first counts for the board)"}
+                {noSave ? t("gm.ssp.run_nosave") : t("gm.ssp.run_note")}
               </span>
             </button>
           )}

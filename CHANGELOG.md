@@ -9,6 +9,81 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.24 — 2026-12-16
+
+### Düzeltildi (frontend)
+- Lineup oyunu dönem seçimi: ≤700px'te kartlar tek sütun, başlık yıl etiketine binmiyor (≤1100px kuralı ≤700px kuralını eziyordu). Small Ball açıklamasının Türkçesi düzeltildi.
+
+## v2.7.23 — 2026-12-16
+
+### Eklendi (frontend)
+- Türkçe arayüz Faz 6 (cila): Blog arayüzü (yazı gövdeleri İngilizce), dialog erişilebilirlik etiketleri, Higher/Lower paylaşım metni, `og:locale` tr_TR/en_US. TR taşma taraması 9 rotada temiz. Böylece site arayüzü baştan sona iki dilde; kalanlar: sunucu hata mesajları (basketball), RankIt/admin/yasal metinler kapsam dışı.
+
+## v2.7.22 — 2026-12-16
+
+### Eklendi (frontend)
+- Türkçe arayüz Faz 5c/3: Lineup oyununun tek kişilik ve arkadaşla modu, draft ekranları, sonuç/sezon ekranları, sezon simülasyonu, draft analizi, playoff tablosu, şampiyon penceresi ve paylaşım kartı iki dilde. Motor metinleri (ödül, tur adı, uyarı) hesap koduna dokunmadan `game/engineText.js` ile çevrilir. Tüm oyun rotaları artık Türkçe.
+
+## v2.7.21 — 2026-12-15
+
+### Eklendi (frontend)
+- Dil düğmesi her yerde: mobil üst çubukta her sayfada 🌐 + öteki dilin kodu (tek dokunuşla geçiş); masaüstünde küre simgeli, yüksek kontrastlı EN·TR.
+- Türkçe arayüz Faz 5b + 5c (kısmi): Predictions, tahmin listeleri, Guess; Lineup oyunu mod seçimi ve kuralları, Online Opponent, Same Screen ve ortak karşılaşma ekranları iki dilde. Tek kişilik/arkadaşla mod ve sezon simülasyonu sonraki sürümde.
+
+## v2.7.20 — 2026-12-15
+
+### Eklendi (frontend)
+- Türkçe arayüz Faz 5a: günlük oyunlar (Higher/Lower + Race, Chemistry + Draft, Daily Player + Duel, Deal or Dunk + Showdown, Cap Space), oda lobisi, liderlik tablosu ve günlük oyun şeridi iki dilde. Paylaşım metinleri ve sunucu metinleri Faz 6'ya kadar İngilizce.
+
+## v2.7.19 — 2026-12-14
+
+### Eklendi (frontend)
+- Türkçe arayüz Faz 4: Fantasy'nin tamamı (ana ekran, League Assistant, Rankings, ADP, oyuncu, Draft Plan, Mock, Simulator, Trade, Week, Schedule, Saved, Methodology) iki dilde. Asistan isteği ve Yahoo bağlantısı seçili dili taşır, asistan Türkçe cevap verir. Sunucu metinleri (takas gerekçesi, roster notları, hata detail'leri) Faz 6'ya kadar İngilizce.
+
+## v2.7.18 — 2026-12-14
+
+### Eklendi
+- (games) **Cap Space**: yeni günlük oyun. Beş maaş kademesindeki 25 oyuncudan tek bütçeyle beşini seç, beşlin günün ev takımına karşı oynasın. Tahta ayrı süreçte kurulur ve önceden ısıtılır; liderlik tablosu. Ortak maç motoru Big Games'in birikimsiz yorgunluk ve küçük kadro faul düzeltmeleriyle güncel.
+- (fantasy) Asistan sohbeti `lang` (en|tr) alır, Türkçe seçiliyse Türkçe cevap verir; Yahoo bağlantısı dile göre açılır.
+
+### Değişti
+- (frontend) Kullanılmayan RadarProfile, RoleBreakdown, PlayerNameInput bileşenleri silindi.
+
+## v2.7.17 — 2026-12-14
+
+### Eklendi (frontend)
+- Türkçe arayüz Faz 3b: Explore, Compare, Affinity, Lineups (+RoleImpactChart), Fundamentals/Glossary/About, Methodology, Leaderboard iki dilde; 6 NBA dönemi için Türkçe etiket ve özet. About'taki sürüm geçmişi İngilizce kalır.
+
+## v2.7.16 — 2026-12-14
+
+### Düzeltildi (basketball)
+- PBP rotation v8: maçta bir takım zaten kaynak sorunlu ise ve öteki takımın bozuk dönemleri yalnız n<5 ise o takım da kaynak verisi eksik sayılır. Tek başına n<5 hâlâ mismatch. RULES_VERSION=8.
+
+## v2.7.15 — 2026-12-14
+
+### Eklendi (frontend)
+- Türkçe arayüz Faz 3a: Oyuncular, oyuncu profili, G-League/NCAA/EuroLeague oyuncu listeleri ve oyuncu kartı iki dilde; 12 çekirdek arketip için Türkçe kısa tanım (`i18n/archetype.tr.js`). Sunucudan gelen metinler (prospect güçlü/zayıf yanlar, hata mesajları) Faz 6'ya kadar İngilizce.
+
+## v2.7.14 — 2026-12-14
+
+### Düzeltildi (basketball)
+- PBP rotation v7: takım verisi eksik eşiği %60 (iki takım ayrı; ikisi de eksikse maç komple kaynak sınıfı). Yeni "kaynak OUT hatası" sınıfı (aynı anda >5 kişi + dakika kutudan fazla, 48'de tıkanma). Sayaçlar `sync-health.pbp.source_missing_kinds {team, out}`. RULES_VERSION=7.
+
+## v2.7.13 — 2026-12-14
+
+### Eklendi (frontend)
+- Türkçe arayüz Faz 2: Home, giriş/kayıt/şifre/e-posta onayı, Ayarlar (4 sekme), Profil, Hesap silme, Google girişi iki dilde; tarihler dile göre.
+- Çevrilmemiş rotalarda içerik `lang="en"` (TR'de "FİLTERS" gibi noktalı İ biter); `En` ve `rich` yardımcıları; çevrilmiş dosyalarda sabit İngilizce metin bekçisi testi.
+
+## v2.7.12 — 2026-12-14
+
+### Eklendi (frontend)
+- Türkçe arayüz Faz 1: EN·TR düğmesi (üst çubuk + mobil menü), varsayılan dil kayıtlı seçim > tarayıcı > EN, `<html lang>`; `t(key, vars)`, çoğul, `fmtNumber/fmtPct/fmtDate`; kabuk (Sidebar, MobileDrawer, PageBar, Footer, 404, hata ekranları, TermsBanner) Türkçe. EN/TR anahtar eşliği testi. Plan: `docs/plans/i18n.md`.
+
+### Düzeltildi
+- (frontend) MobileDrawer'da kullanıcı kartına tıklama `navigate` tanımsız olduğu için patlıyordu.
+- (basketball) PBP: kural sürümü değişince açılıştaki revalidate artık koşar (v5/v6 atlanıyordu); açılış hatası `sync-health.pbp.startup_error`'da görünür.
+
 ## v2.7.11 — 2026-12-13
 
 ### Düzeltildi (basketball)

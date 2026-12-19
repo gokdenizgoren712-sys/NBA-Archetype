@@ -68,6 +68,7 @@ const PATHS = {
   duel:     (c) => <g stroke={c.gold}><rect x="3.5" y="6" width="9" height="13" rx="1.6" transform="rotate(-10 8 12)" /><rect x="11.5" y="5" width="9" height="13" rx="1.6" transform="rotate(10 16 11)" /></g>,
   dplayer:  (c) => <g stroke={c.gold}><circle cx="12" cy="8" r="3.2" /><path d="M5.5 20c.6-4 3.2-6 6.5-6s5.9 2 6.5 6" /><path d="M17.5 3.5l.7 1.4 1.5.2-1.1 1 .3 1.5-1.4-.8-1.4.8.3-1.5-1.1-1 1.5-.2z" /></g>,
   deal:     (c) => <g stroke={c.red}><rect x="3.5" y="8" width="17" height="11.5" rx="2" /><path d="M9 8V6a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0115 6v2M3.5 13h17M11 13v2h2v-2" /></g>,
+  capspace: (c) => <g stroke={c.teal}><path d="M4 8.5h16M4 8.5v8.5a2 2 0 002 2h12a2 2 0 002-2V8.5" /><path d="M7.5 8.5V6.5h9v2" /><path d="M12 11.5v4M10.2 13.2c.3-.8 1.1-1 1.8-1s1.6.3 1.8 1c.2.9-.8 1.2-1.8 1.4-1 .2-1.9.5-1.8 1.4.2.8 1 1 1.8 1s1.5-.2 1.8-1" /></g>,
   podium:   (c) => <g stroke={c.asagi}><path d="M3.5 20.5v-6h5.5v6M9 20.5V9h6v11.5M15 20.5v-9h5.5v9" /><path d="M3 20.5h18" /></g>,
   calendar: (c) => <g stroke={c.gray} strokeWidth="2"><rect x="3.5" y="5" width="17" height="16" rx="2" /><path d="M3.5 9.5 h17 M8 3 v4 M16 3 v4" /></g>,
 };

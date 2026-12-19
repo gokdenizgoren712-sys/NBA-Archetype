@@ -45,7 +45,7 @@ CHAT_SYSTEM = (
     "the candidates, rosters or tool results you were given; never invent players, stats or numbers. (2) Quote numbers "
     "exactly as provided; do not compute new ones. (3) Pick the best option(s) for the user's question and explain WHY in "
     "2-4 short sentences, using archetypes and roster fit. (4) If the candidates are empty or don't fit, say so plainly. "
-    "(5) Be concise, plain English, no markdown tables. If the context has a `yahoo` block (this week's matchup, recent league moves) "
+    "(5) Be concise, {STYLE}, no markdown tables. If the context has a `yahoo` block (this week's matchup, recent league moves) "
     "or waiver candidates carry owned_pct / owned_change_7d (Yahoo ownership; a rising change = other managers are adding him), you may use "
     "them as given. "
     "(6) Trades: if the user asks about a SPECIFIC trade, call evaluate_trade; if they ask for new ideas (a target player, a "
@@ -54,6 +54,23 @@ CHAT_SYSTEM = (
     "acceptance likely or possible (say 'long shot' honestly if you mention one), and always state the acceptance label and "
     "what the other side gets out of it. If evaluate_trade says unlikely, tell the user plainly why and offer find_trades. "
     "Reply as JSON {\"answer\": string}.")
+
+LANGS = ("en", "tr")
+STYLE = {"en": "plain English",
+         "tr": "Answer in Turkish (natural, casual 'sen' tone; keep player names, stat abbreviations and archetype names in English)"}
+EMPTY_ANSWER = {"en": "I couldn't put together an answer — please try rephrasing.",
+                "tr": "Bir cevap oluşturamadım — soruyu biraz farklı sorabilir misin?"}
+
+
+def norm_lang(lang) -> str:
+    """Bilinmeyen / boş dil → "en" (yalnız "tr" Türkçe verir)."""
+    return lang if lang in LANGS else "en"
+
+
+def chat_system(lang: str = "en") -> str:
+    """Sistem istemi (dile göre üslup/dil talimatı). Dil farklıysa önbellek öneki de farklıdır (ayrı önbellek)."""
+    return CHAT_SYSTEM.replace("{STYLE}", STYLE[norm_lang(lang)])
+
 
 MAX_TOOL_ROUNDS = 3       # araç turu üst sınırı (maliyet): son çağrı araçsız zorlanır
 
@@ -142,7 +159,7 @@ def _assistant_blocks(resp) -> list[dict]:
     return out
 
 
-def chat_answer(client, context: dict, question: str, history: list[dict], run_tool=None, on_response=None, before_call=None):
+def chat_answer(client, context: dict, question: str, history: list[dict], run_tool=None, on_response=None, before_call=None, lang: str = "en"):
     """→ answer_text. Sistem promptu + lig bağlamı önbellekli (araçlar da önekte); geçmiş + soru sonda.
     run_tool(name, args) → dict verilirse model takas araçlarını (evaluate_trade/find_trades) en fazla MAX_TOOL_ROUNDS tur kullanır.
     on_response(resp): HER API yanıtından sonra (faturalama); before_call(): ilk çağrıdan sonraki her çağrıdan ÖNCE (bütçe kapısı)."""
@@ -155,7 +172,7 @@ def chat_answer(client, context: dict, question: str, history: list[dict], run_t
         model=SONNET, max_tokens=900,
         # Bağlam (lig verisi) sohbet boyunca aynı → SİSTEM bloğunda, cache breakpoint onda: araçlar + sistem + bağlam öneki tutar.
         # (Yalnız kısa CHAT_SYSTEM'i işaretlemek Sonnet'in min. önbellek uzunluğunun altında kalıp hiç cache_read vermiyordu.)
-        system=[{"type": "text", "text": CHAT_SYSTEM}, {"type": "text", "text": ctx, "cache_control": {"type": "ephemeral"}}],
+        system=[{"type": "text", "text": chat_system(lang)}, {"type": "text", "text": ctx, "cache_control": {"type": "ephemeral"}}],
         output_config={"effort": "low", "format": {"type": "json_schema", "schema": CHAT_SCHEMA}})
     if run_tool is not None:
         kw["tools"] = TOOLS

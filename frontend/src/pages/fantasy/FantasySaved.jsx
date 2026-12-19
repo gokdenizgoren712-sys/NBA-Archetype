@@ -3,27 +3,24 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import { useLang } from "../../contexts/LanguageContext";
 import { SEO } from "../../hooks/useSEO";
 import { fz } from "./fantasyApi";
 import { ErrorNote, SkeletonList, formatPatch } from "./ui";
 import { useFantasy, useIsPhone } from "./useFantasy";
 
-const TABS = [["league", "Leagues"], ["mock", "Mock drafts"], ["assistant", "Assistant"]];
-const EMPTY = {
-  league: "Save a league from League settings to keep its format, size and your slot.",
-  mock: "Finish a mock draft and press Save to keep it here.",
-  assistant: "Drafts you track with the assistant show up here once saved.",
-};
+const TABS = ["league", "mock", "assistant"];
 const UNDO_MS = 6000;
-const fmtDate = (iso) => new Date(`${iso.replace(" ", "T")}Z`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
 export default function FantasySaved() {
   const f = useFantasy();
+  const { t, fmtDate } = useLang();
+  const fmtDay = (iso) => fmtDate(new Date(`${iso.replace(" ", "T")}Z`), { month: "short", day: "numeric" });
   const navigate = useNavigate();
   const phone = useIsPhone();
   const { isLoggedIn } = useAuth();
   const [params, setParams] = useSearchParams();
-  const tab = TABS.some(([k]) => k === params.get("tab")) ? params.get("tab") : "league";
+  const tab = TABS.some((k) => k === params.get("tab")) ? params.get("tab") : "league";
   const [rows, setRows] = useState(null);
   const [error, setError] = useState(null);
   const [pending, setPending] = useState({});   // id → zamanlayıcı (geri alınabilir silme)
@@ -72,7 +69,7 @@ export default function FantasySaved() {
   const duplicate = async (id) => {
     try {
       const d = await fz.drafts.get(id);
-      await fz.drafts.create({ kind: d.kind, name: `${d.name} (copy)`.slice(0, 60), format: d.format, teams: d.teams,
+      await fz.drafts.create({ kind: d.kind, name: t("fz.sv.copy", { name: d.name }).slice(0, 60), format: d.format, teams: d.teams,
                                slot: d.slot, state: d.state, result: d.result || undefined });
       load();
     } catch (e) { setError(e); }
@@ -95,42 +92,42 @@ export default function FantasySaved() {
 
   const tabBar = (
     <div style={{ display: "flex", gap: 4, boxShadow: "inset 0 -1px 0 #1a1a1a", padding: phone ? "0 8px" : 0 }}>
-      {TABS.map(([k, l]) => (
+      {TABS.map((k) => (
         <button key={k} onClick={() => setParams({ tab: k }, { replace: true })}
           style={{ flex: phone ? 1 : "none", height: phone ? 48 : 44, padding: "0 14px", border: 0, background: "transparent", cursor: "pointer",
                    color: tab === k ? "#e5e5e5" : "#8a8a8a", boxShadow: tab === k ? "inset 0 -2px 0 #e5e5e5" : "none",
-                   fontSize: phone ? 13 : 15, fontWeight: 500 }}>{l}</button>
+                   fontSize: phone ? 13 : 15, fontWeight: 500 }}>{t(`fz.sv.tab.${k}`)}</button>
       ))}
     </div>
   );
 
-  const meta = (r) => [r.format_label || "Custom", `${r.teams} teams`, r.slot ? `slot ${r.slot}` : null, fmtDate(r.updated_at)].filter(Boolean).join(" · ");
+  const meta = (r) => [r.format_label || t("fz.sv.custom"), t("fz.sv.teams", { n: r.teams }), r.slot ? t("fz.sv.slot", { n: r.slot }) : null, fmtDay(r.updated_at)].filter(Boolean).join(" · ");
 
   return (
     <>
-      <SEO title="My fantasy leagues and drafts" description="Your saved fantasy leagues, mock drafts and assistant drafts." path="/basketball/fantasy/saved" />
+      <SEO title={t("fz.sv.seo_title")} description={t("fz.sv.seo_desc")} path="/basketball/fantasy/saved" />
       <div className="fz-page" style={{ maxWidth: 960 }}>
         <div className="fz-head">
-          <p className="pa-eyebrow">Fantasy · Saved</p>
-        <h1 className="fz-h1">My leagues and drafts</h1>
-          <button className="fz-btn fz-desk-only" onClick={f.openSettings}>New league</button>
+          <p className="pa-eyebrow">{t("fz.sv.eyebrow")}</p>
+        <h1 className="fz-h1">{t("fz.sv.h1")}</h1>
+          <button className="fz-btn fz-desk-only" onClick={f.openSettings}>{t("fz.sv.new_league")}</button>
         </div>
         {!isLoggedIn ? (
           <div className="fz-state">
-            <span className="t">Sign in to see saved leagues and drafts</span>
-            <span className="b">Leagues, mock drafts and assistant drafts are kept on your account across devices.</span>
-            <button className="fz-btn sm" style={{ marginTop: 6 }} onClick={() => navigate("/login")}>Sign in</button>
+            <span className="t">{t("fz.sv.signin_t")}</span>
+            <span className="b">{t("fz.sv.signin_b")}</span>
+            <button className="fz-btn sm" style={{ marginTop: 6 }} onClick={() => navigate("/login")}>{t("fz.sv.signin")}</button>
           </div>
         ) : (
           <>
             {tabBar}
-            {error && <ErrorNote error={error} onRetry={load} what="your saved items" />}
+            {error && <ErrorNote error={error} onRetry={load} what={t("fz.sv.what")} />}
             {!rows && !error && <SkeletonList rows={4} height={64} />}
             <div style={{ display: "flex", flexDirection: "column", opacity: busy ? 0.6 : 1 }}>
               {list.map((r) => (pending[r.id] ? (
                 <div key={r.id} className="fz-row" style={{ display: "flex", alignItems: "center", gap: 12, minHeight: phone ? 68 : 64 }}>
-                  <span className="fz-sub" style={{ flex: 1 }}>Deleted {r.name}.</span>
-                  <button className="fz-link" style={{ fontSize: 14, fontWeight: 600 }} onClick={() => undo(r.id)}>Undo</button>
+                  <span className="fz-sub" style={{ flex: 1 }}>{t("fz.sv.deleted", { name: r.name })}</span>
+                  <button className="fz-link" style={{ fontSize: 14, fontWeight: 600 }} onClick={() => undo(r.id)}>{t("fz.sv.undo")}</button>
                 </div>
               ) : phone ? (
                 <div key={r.id} className="fz-row" style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 68 }}>
@@ -139,7 +136,7 @@ export default function FantasySaved() {
                     <span className="fz-meta" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{meta(r)}</span>
                   </button>
                   {r.grade && <span className="fz-num" style={{ fontSize: 17 }}>{r.grade.replace("-", "−")}</span>}
-                  <button className="fz-close" style={{ color: "#e5e5e5", width: 44, height: 44 }} aria-label={`Actions for ${r.name}`} onClick={() => setMenu(r)}>⋯</button>
+                  <button className="fz-close" style={{ color: "#e5e5e5", width: 44, height: 44 }} aria-label={t("fz.sv.actions_for", { name: r.name })} onClick={() => setMenu(r)}>⋯</button>
                 </div>
               ) : (
                 <div key={r.id} className="fz-row" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 110px auto", gap: 18, alignItems: "center", minHeight: 64 }}>
@@ -148,19 +145,19 @@ export default function FantasySaved() {
                   </div>
                   <span className="fz-num" style={{ fontSize: 18, textAlign: "right" }}>{r.grade ? r.grade.replace("-", "−") : ""}</span>
                   <div style={{ display: "flex", gap: 4 }}>
-                    <button className="fz-btn sm" onClick={() => open(r.id)}>Open</button>
-                    <button className="fz-btn sm quiet" onClick={() => duplicate(r.id)}>Duplicate</button>
-                    <button className="fz-btn sm quiet fz-muted danger" onClick={() => remove(r.id)}>Delete</button>
+                    <button className="fz-btn sm" onClick={() => open(r.id)}>{t("fz.sv.open")}</button>
+                    <button className="fz-btn sm quiet" onClick={() => duplicate(r.id)}>{t("fz.sv.duplicate")}</button>
+                    <button className="fz-btn sm quiet fz-muted danger" onClick={() => remove(r.id)}>{t("fz.sv.delete")}</button>
                   </div>
                 </div>
               )))}
               {rows && list.length === 0 && (
                 <div className="fz-state" style={{ padding: "48px 0" }}>
-                  <span className="t">Nothing here yet</span>
-                  <span className="b">{EMPTY[tab]}</span>
-                  {tab === "assistant" && <button className="fz-btn" style={{ marginTop: 6 }} onClick={() => navigate("/basketball/fantasy/assistant")}>Open draft assistant</button>}
-                  {tab === "mock" && <button className="fz-btn" style={{ marginTop: 6 }} onClick={() => navigate("/basketball/fantasy/mock")}>Start a mock draft</button>}
-                  {tab === "league" && <button className="fz-btn" style={{ marginTop: 6 }} onClick={f.openSettings}>New league</button>}
+                  <span className="t">{t("fz.sv.nothing")}</span>
+                  <span className="b">{t(`fz.sv.empty.${tab}`)}</span>
+                  {tab === "assistant" && <button className="fz-btn" style={{ marginTop: 6 }} onClick={() => navigate("/basketball/fantasy/assistant")}>{t("fz.sv.open_assistant")}</button>}
+                  {tab === "mock" && <button className="fz-btn" style={{ marginTop: 6 }} onClick={() => navigate("/basketball/fantasy/mock")}>{t("fz.sv.start_mock")}</button>}
+                  {tab === "league" && <button className="fz-btn" style={{ marginTop: 6 }} onClick={f.openSettings}>{t("fz.sv.new_league")}</button>}
                 </div>
               )}
             </div>
@@ -169,14 +166,14 @@ export default function FantasySaved() {
       </div>
       {menu && (
         <div className="fz-sheet-root" onClick={() => setMenu(null)}>
-          <div className="fz-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`Actions for ${menu.name}`} style={{ gap: 0, padding: "8px 8px 20px" }}>
+          <div className="fz-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t("fz.sv.actions_for", { name: menu.name })} style={{ gap: 0, padding: "8px 8px 20px" }}>
             <span className="fz-grip" style={{ marginBottom: 10 }} />
             <span className="fz-meta" style={{ padding: "4px 12px 8px" }}>{menu.name}</span>
-            {[["Open", () => { setMenu(null); open(menu.id); }], ["Duplicate", () => { setMenu(null); duplicate(menu.id); }]].map(([l, fn]) => (
+            {[[t("fz.sv.open"), () => { setMenu(null); open(menu.id); }], [t("fz.sv.duplicate"), () => { setMenu(null); duplicate(menu.id); }]].map(([l, fn]) => (
               <button key={l} onClick={fn} style={{ height: 52, border: 0, borderRadius: 10, background: "transparent", color: "#e5e5e5", fontSize: 16, textAlign: "left", padding: "0 12px" }}>{l}</button>
             ))}
-            <button onClick={() => remove(menu.id)} style={{ height: 52, border: 0, borderRadius: 10, background: "transparent", color: "#f87171", fontSize: 16, textAlign: "left", padding: "0 12px" }}>Delete</button>
-            <button className="fz-btn" style={{ height: 52, marginTop: 6, fontSize: 16 }} onClick={() => setMenu(null)}>Cancel</button>
+            <button onClick={() => remove(menu.id)} style={{ height: 52, border: 0, borderRadius: 10, background: "transparent", color: "#f87171", fontSize: 16, textAlign: "left", padding: "0 12px" }}>{t("fz.sv.delete")}</button>
+            <button className="fz-btn" style={{ height: 52, marginTop: 6, fontSize: 16 }} onClick={() => setMenu(null)}>{t("fz.sv.cancel")}</button>
           </div>
         </div>
       )}

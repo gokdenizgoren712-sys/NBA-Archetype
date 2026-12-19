@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import { useLang } from "../contexts/LanguageContext";
+import { rich } from "../i18n/rich.jsx";
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
@@ -8,6 +10,7 @@ const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 export const GOOGLE_CONFIGURED = !!CLIENT_ID;
 export default function GoogleSignIn({ successPath = null, mode = "signin", onLinked }) {
   const { login, token } = useAuth();
+  const { t } = useLang();
   const navigate  = useNavigate();
   const btnRef    = useRef(null);
   const [error, setError] = useState("");
@@ -29,7 +32,7 @@ export default function GoogleSignIn({ successPath = null, mode = "signin", onLi
                 body: JSON.stringify({ credential }),
               });
               const ld = await lr.json().catch(() => ({}));
-              if (!lr.ok) throw new Error(ld.detail || "Could not turn Google sign-in back on");
+              if (!lr.ok) throw new Error(ld.detail || t("auth.google.link_fail"));
               onLinked?.();
               return;
             }
@@ -39,7 +42,7 @@ export default function GoogleSignIn({ successPath = null, mode = "signin", onLi
               body: JSON.stringify({ credential }),
             });
             const d = await res.json();
-            if (!res.ok) throw new Error(d.detail || "Google sign-in failed");
+            if (!res.ok) throw new Error(d.detail || t("auth.google.fail"));
             login(d.token, d.user);
             navigate(successPath || (d.user.role === "admin" ? "/admin/articles" : "/profile"));
           } catch (e) {
@@ -62,7 +65,7 @@ export default function GoogleSignIn({ successPath = null, mode = "signin", onLi
       const script = document.querySelector('script[src*="gsi/client"]');
       if (script) script.addEventListener("load", initButton, { once: true });
     }
-  }, [login, navigate, successPath, mode, token, onLinked]);
+  }, [login, navigate, successPath, mode, token, onLinked, t]);
 
   if (!CLIENT_ID) return null;
 
@@ -76,13 +79,14 @@ export default function GoogleSignIn({ successPath = null, mode = "signin", onLi
   }
   return (
     <div className="au-google">
-      <div className="au-or">or</div>
+      <div className="au-or">{t("auth.google.or")}</div>
       <div ref={btnRef} className="btn" />
       {/* Google ile ilk giriş hesabı açar: kabul bu satırla (api/main.py TERMS_VERSION). */}
       <p>
-        By continuing with Google you agree to the{" "}
-        <a href="/terms-of-service">Terms of Service</a> and{" "}
-        <a href="/community-guidelines">Community Guidelines</a>.
+        {rich(t("auth.google.agree"), {
+          tos: <a href="/terms-of-service">{t("auth.register.tos")}</a>,
+          guidelines: <a href="/community-guidelines">{t("auth.register.guidelines")}</a>,
+        })}
       </p>
       {error && <p className="au-error">{error}</p>}
     </div>

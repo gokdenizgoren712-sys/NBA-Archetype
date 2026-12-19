@@ -5,6 +5,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hlShareText, hlEndlessShareText, newSeed, recordDaily, readGame, playedToday, shareText } from "../src/lib/arcade.js";
 
+const EN = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "i18n", "games.en.js"), "utf8");   // Faz 5: görünen metin sözlükte
 const mem = () => { const m = {}; return { getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; };
 
 test("share text: emoji grid + link, no player names", () => {
@@ -52,7 +53,7 @@ test("Higher/Lower page: sends only picks, cards are keyboard-operable, no answe
 test("Chemistry page: five-pick cap, one-try daily wording, result only from the server", () => {
   const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "pages", "daily", "Chemistry.jsx"), "utf8");
   assert.match(src, /cur\.length < 5 \? \[\.\.\.cur, name\]/);
-  assert.match(src, /Lock in \(one try\)/);
+  assert.match(EN, /Lock in \(one try\)/);
   assert.match(src, /\/chem\/submit/);
   assert.doesNotMatch(src, /\bp\.score\b/, "puzzle cards must not read a score");
 });
@@ -69,8 +70,8 @@ test("Daily Player page: combobox semantics, 8 guesses, answer read only from th
 
 test("Deal or Dunk page: banker wording, deal/dunk + swap/keep, no value read from closed boxes", () => {
   const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "pages", "daily", "DealOrDunk.jsx"), "utf8");
-  assert.match(src, /The Banker offers/);
-  assert.match(src, /Deal or Dunk\?/);
+  assert.match(EN, /The Banker offers/);
+  assert.match(EN, /Deal or Dunk\?/);
   assert.match(src, /act\("deal"\)/);
   assert.match(src, /act\("dunk"\)/);
   assert.match(src, /act\("swap"\)/);
@@ -80,11 +81,11 @@ test("Deal or Dunk page: banker wording, deal/dunk + swap/keep, no value read fr
 
 test("Deal or Dunk Lineup: warns that only chasing value can lose, gates daily on Classic, shows par", () => {
   const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "pages", "daily", "DealOrDunk.jsx"), "utf8");
-  assert.match(src, /Chasing value alone can lose/);
-  assert.match(src, /Finish today's Classic game to unlock Daily Lineup/);
+  assert.match(EN, /Chasing value alone can lose/);
+  assert.match(EN, /Finish today's Classic game to unlock Daily Lineup/);
   assert.match(src, /act\("next"\)/);
   assert.match(src, /v\.result\.par/);
-  assert.match(src, /does not count towards your score/);
+  assert.match(EN, /does not count towards your score/);
 });
 
 test("PlayerCard: size/interactive/selected/disabled/hidden props, defaults keep today's look", () => {

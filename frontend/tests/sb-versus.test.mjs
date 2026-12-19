@@ -26,14 +26,15 @@ test("draft: karşı-joker şeridi gerçek karşı-jokerleri (BAN / Force Team /
   assert.match(a, /counter\.onUse\("ban"\)/);
   assert.match(a, /counter\.onUse\("forceTeam"\)/);
   assert.match(a, /counter\.onUse\("forceYear"\)/);
-  assert.match(src("game", "ui", "VersusUi.jsx"), /Use a joker on the shared spin before you pick\./);
+  assert.match(src("i18n", "games.en.js"), /Use a joker on the shared spin before you pick\./);
 });
 
 test("seri: 7 maç çipi, seçilen maçın box score'u, 4 galibiyette 'See result'", () => {
   const a = src("game", "ui", "VersusBasketball.jsx");
   assert.match(a, /Array\.from\(\{ length: 7 \}/);
-  assert.match(a, /label: "See result"/);
-  assert.match(a, /Box score/);
+  assert.match(a, /label: t\("gm\.vs\.see_result"\)/);
+  assert.match(src("i18n", "games.en.js"), /"gm\.vs\.see_result": "See result"/);
+  assert.match(src("i18n", "games.en.js"), /Box score/);
 });
 
 test("iki taraf rengi tek yerde (versus.css), kapsam sport-theme sarmalayıcısında", () => {
@@ -76,7 +77,7 @@ test("Faz 7: kural penceresi erişilebilir (odak, Tab döngüsü, Esc), basketbo
 
 test("Faz 7: hata durumu boş durumdan ayrı (liderlik), hareket azaltma sonsuz animasyonları durduruyor", () => {
   assert.match(src("game", "ui", "LeaderboardCard.jsx"), /role="alert"/);
-  assert.match(src("game", "LeaderboardPanel.jsx"), /Could not load the leaderboard/);
+  assert.match(src("i18n", "games.en.js"), /Could not load the leaderboard/);
   assert.match(src("game", "ui", "versus.css"), /prefers-reduced-motion: reduce[\s\S]*animation: none/);
   assert.match(src("game", "ui", "sport-theme.css"), /--sb-faint: +#80808a/);
 });

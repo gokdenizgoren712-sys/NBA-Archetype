@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { useLang } from "../../contexts/LanguageContext";
 import { ERAS, ERA_PILLAR_WEIGHTS } from "../eras";
 import { useDrawFlow } from "./useDrawFlow";
 import { ReelOverlay } from "./DraftScreen";
+import { tEngine } from "../engineText";
 import {
   POSITIONS, BENCH_SLOTS, ALL_SLOTS, getPrimaryPos, getEligiblePos, posPenaltyFor, posGroupOf,
 } from "../positions";
@@ -31,7 +33,7 @@ export function capFor(lineup) {
 }
 
 const JOKER_ICON = { reTeam: "↻", reYear: "▦", reBoth: "ϟ", double: "×2", discover: "⌕" };
-const JOKER_LABEL = { reTeam: "Team", reYear: "Year", reBoth: "Both", double: "Pick 2", discover: "Discover" };
+const JOKER_KEYS = ["reTeam", "reYear", "reBoth", "double", "discover"];
 
 const COLUMNS = [
   { key: "CAP", label: "CAP" }, { key: "PTS", label: "PTS" }, { key: "REB", label: "REB" }, { key: "AST", label: "AST" },
@@ -56,13 +58,15 @@ function seatRows(lineup, { canRearrange, moveSrc, onSlotTap }) {
 
 // ── Draft ekranı (7b / 7c) ─────────────────────────────────────────────────
 export function BasketballVersusDraft({
-  title = "Same Screen", names, eraLabel, wheelMode = "round", round, totalRounds = 9, phase, activeSeat, waitingSeat,
+  title, names, eraLabel, wheelMode = "round", round, totalRounds = 9, phase, activeSeat, waitingSeat,
   season, team, statusMsg, lineups, moveSrc, canRearrange, onSlotTap, jokers, canAct = true, onUseJoker,
   players, posFilter, setPosFilter, sortKey, setSortKey, discoverActive, doubleActive, bannedName, banVoided, banPicking,
   pickedPlayer, onPick, onPlace, onCancel, counter, onConfirmBan, sport = "basketball",
   poolVisible = true, waitText, children,
   seasons = [], teamPool = [], targetSIdx = 0, targetTIdx = 0,
 }) {
+  const { t } = useLang();
+  title = title ?? t("gm.about.title.same-screen");
   const spinning = phase === "spinning";
   // Single player ile aynı çark: iki şerit kayar, sonuç gelince LOCKED damgası, sonra örtü kapanır.
   const [spinSeq, setSpinSeq] = useState(0);
@@ -76,14 +80,14 @@ export function BasketballVersusDraft({
   const j = jokers[activeSeat] || {};
   const seatProps = (seat) => ({
     seat, name: names[seat], total: 9, active: activeSeat === seat,
-    count: ALL_SLOTS.filter((p) => lineups[seat][p]).length, sub: `${capFor(lineups[seat]).budgetLeft}% cap left`,
+    count: ALL_SLOTS.filter((p) => lineups[seat][p]).length, sub: t("gm.vs.cap_left", { n: capFor(lineups[seat]).budgetLeft }),
     rows: seatRows(lineups[seat], { canRearrange: typeof canRearrange === "object" ? !!canRearrange[seat] : canRearrange, moveSrc: moveSrc[seat], onSlotTap: (pos) => onSlotTap(seat, pos) }),
   });
-  const jokerViews = Object.keys(JOKER_LABEL).map((k) => {
+  const jokerViews = JOKER_KEYS.map((k) => {
     const active = (k === "double" && doubleActive) || (k === "discover" && discoverActive);
     const used = !active && !j[k];
     return {
-      key: k, icon: JOKER_ICON[k], label: JOKER_LABEL[k], state: active ? "pressed" : used ? "used" : "ready",
+      key: k, icon: JOKER_ICON[k], label: t(`gm.vs.j.${k}`), state: active ? "pressed" : used ? "used" : "ready",
       enabled: canAct && drafting && !!j[k] && !active, onClick: () => onUseJoker(k),
     };
   });
@@ -107,16 +111,16 @@ export function BasketballVersusDraft({
 
   let mid;
   if (spinning) {
-    mid = reels ? <div className="sb-vs-spinwait" role="status" aria-label="Spinning"><span>{statusMsg || "Spinning…"}</span></div> : <SpinningCenter text="Spinning" sub={statusMsg || (wheelMode === "pick" ? `Fresh spin for ${names[activeSeat]}'s pick. Jokers lock until it lands.` : `Shared spin for round ${round}. Jokers lock until it lands.`)} />;
+    mid = reels ? <div className="sb-vs-spinwait" role="status" aria-label={t("gm.vs.spinning")}><span>{tEngine(t, statusMsg) || t("gm.vs.spinning_dots")}</span></div> : <SpinningCenter text={t("gm.vs.spinning")} sub={tEngine(t, statusMsg) || (wheelMode === "pick" ? t("gm.vs.spin_pick", { name: names[activeSeat] }) : t("gm.vs.spin_round", { n: round }))} />;
   } else if (!poolVisible) {
     mid = (
       <>
-        <SpinningCenter text="Waiting" sub={waitText || `${names[activeSeat]} is picking…`} />
+        <SpinningCenter text={t("gm.vs.waiting")} sub={waitText || t("gm.vs.is_picking", { name: names[activeSeat] })} />
         {counter?.show && <CounterStrip who={names[activeSeat]} onSkip={counter.onDismiss}
           items={[
-            { key: "ban", label: "BAN a player", enabled: counter.jokers.ban, onClick: () => counter.onUse("ban") },
-            { key: "team", label: "Force Team", enabled: counter.jokers.forceTeam, onClick: () => counter.onUse("forceTeam") },
-            { key: "year", label: "Force Year", enabled: counter.jokers.forceYear, onClick: () => counter.onUse("forceYear") },
+            { key: "ban", label: t("gm.vs.c_ban"), enabled: counter.jokers.ban, onClick: () => counter.onUse("ban") },
+            { key: "team", label: t("gm.vs.c_team"), enabled: counter.jokers.forceTeam, onClick: () => counter.onUse("forceTeam") },
+            { key: "year", label: t("gm.vs.c_year"), enabled: counter.jokers.forceYear, onClick: () => counter.onUse("forceYear") },
           ]} />}
       </>
     );
@@ -124,11 +128,11 @@ export function BasketballVersusDraft({
     const eligible = getEligiblePos(pickedPlayer);
     mid = (
       <PlacePanel name={pickedPlayer.PLAYER_NAME} arch={pickedPlayer.primary_arch || "—"} archColor={archHex(pickedPlayer.primary_arch)}
-        sub={`natural ${eligible[0]} · ${names[activeSeat]}`} hint="Pick a slot (off-position costs rating)" onCancel={onCancel}
+        sub={t("gm.vs.natural", { pos: eligible[0], name: names[activeSeat] })} hint={t("gm.vs.place_hint")} onCancel={onCancel}
         slots={POSITIONS.filter((p) => !lineups[activeSeat][p]).map((pos) => {
           const pen = posPenaltyFor(pickedPlayer, pos);
           const nat = eligible[0] === pos;
-          return { key: pos, label: pos, nat, off: !eligible.includes(pos), note: pen >= 1 ? (nat ? "natural" : "") : pen >= 0.9 ? "−10%" : "−25%", tone: pen >= 1 ? "good" : pen >= 0.9 ? "warn" : "bad", onClick: () => onPlace(pos) };
+          return { key: pos, label: pos, nat, off: !eligible.includes(pos), note: pen >= 1 ? (nat ? t("gm.vs.nat") : "") : pen >= 0.9 ? "−10%" : "−25%", tone: pen >= 1 ? "good" : pen >= 0.9 ? "warn" : "bad", onClick: () => onPlace(pos) };
         })}
         bench={BENCH_SLOTS.filter((b) => !lineups[activeSeat][b]).map((b) => ({ key: b, label: b, onClick: () => onPlace(b) }))} />
     );
@@ -137,29 +141,29 @@ export function BasketballVersusDraft({
     const counterStrip = counter?.show && (
       <CounterStrip who={names[activeSeat]} onSkip={counter.onDismiss}
         items={[
-          { key: "ban", label: "BAN a player", enabled: counter.jokers.ban, onClick: () => counter.onUse("ban") },
-          { key: "team", label: "Force Team", enabled: counter.jokers.forceTeam, onClick: () => counter.onUse("forceTeam") },
-          { key: "year", label: "Force Year", enabled: counter.jokers.forceYear, onClick: () => counter.onUse("forceYear") },
+          { key: "ban", label: t("gm.vs.c_ban"), enabled: counter.jokers.ban, onClick: () => counter.onUse("ban") },
+          { key: "team", label: t("gm.vs.c_team"), enabled: counter.jokers.forceTeam, onClick: () => counter.onUse("forceTeam") },
+          { key: "year", label: t("gm.vs.c_year"), enabled: counter.jokers.forceYear, onClick: () => counter.onUse("forceYear") },
         ]} />
     );
     mid = (
-      <PoolTable title={`${team} roster`} note={banPicking ? `${season} · ${names[waitingSeat]}: pick a player to ban` : `${season} · ratings hidden`}
+      <PoolTable title={t("gm.vs.roster_of", { team })} note={banPicking ? t("gm.vs.ban_pick", { season, name: names[waitingSeat] }) : t("gm.vs.hidden", { season })}
         sortChips={banPicking ? null : SORTS} sortKey={sortKey} onSort={setSortKey}
         filters={banPicking ? null : [{ key: "G", label: "G" }, { key: "F", label: "F" }, { key: "C", label: "C" }]} filterKey={posFilter} onFilter={setPosFilter}
-        columns={COLUMNS} rows={rows} empty="No players in this group."
-        banNote={showBan ? `${bannedName} is banned this pick. Using any joker lifts the ban.` : null} counter={counterStrip} />
+        columns={COLUMNS} rows={rows} empty={t("gm.vs.no_group")}
+        banNote={showBan ? t("gm.vs.ban_note", { name: bannedName }) : null} counter={counterStrip} />
     );
   }
 
   return (
     <VersusFrame sport={sport}>
-      <VersusHead title={title} meta={`${wheelMode === "pick" ? "Pick-based spin" : "Snake draft"} · best-of-7 · round ${round} of ${totalRounds}`}
+      <VersusHead title={title} meta={t(wheelMode === "pick" ? "gm.vs.meta_pick" : "gm.vs.meta_snake", { r: round, n: totalRounds })}
         chip={eraLabel}
-        turn={{ seat: activeSeat, who: `${names[activeSeat]}'s pick`, season: season, team, seasonLabel: "SEASON", teamLabel: "TEAM", spinning }}
+        turn={{ seat: activeSeat, who: t("gm.vs.whose_pick", { name: names[activeSeat] }), season: season, team, seasonLabel: t("gm.vs.season_lbl"), teamLabel: t("gm.vs.team_lbl"), spinning }}
         jokers={jokerViews} />
       {children}
       <VersusBody left={<SeatColumn {...seatProps(1)} />} right={<SeatColumn {...seatProps(2)} />}
-        overlay={reels ? <ReelOverlay flow={flow} entity="TEAM" /> : null}>{mid}</VersusBody>
+        overlay={reels ? <ReelOverlay flow={flow} entity={t("gm.vs.team_lbl")} /> : null}>{mid}</VersusBody>
     </VersusFrame>
   );
 }
@@ -181,9 +185,11 @@ const teamScore = (lineup, era) => {
 };
 
 export function BasketballVersusLocked({
-  title = "Same Screen", names, lineups, simEra, moveSrc, canRearrange, onSlotTap, canContinue = true, onContinue, continueLabel = "Continue to coaches",
+  title, names, lineups, simEra, moveSrc, canRearrange, onSlotTap, canContinue = true, onContinue, continueLabel,
   waitNote, sport = "basketball",
 }) {
+  const { t } = useLang();
+  title = title ?? t("gm.about.title.same-screen");
   const scores = { 1: teamScore(lineups[1], simEra), 2: teamScore(lineups[2], simEra) };
   const tapOf = (seat, slot) => !!(canRearrange?.[seat] && (lineups[seat][slot] || moveSrc[seat]));
   const spots = [1, 2].flatMap((seat) => POSITIONS.map((pos) => {
@@ -199,7 +205,7 @@ export function BasketballVersusLocked({
     const fit = scores[seat].fit;
     const lu = lineups[seat];
     return ALL_SLOTS.map((pos, idx) => {
-      const p = lu[pos]; if (!p) return { key: pos, ps: pos.startsWith("B") ? "BN" : pos, name: "Open", q: "", qColor: "" };
+      const p = lu[pos]; if (!p) return { key: pos, ps: pos.startsWith("B") ? "BN" : pos, name: t("gm.vs.open"), q: "", qColor: "" };
       const pp = !pos.startsWith("B") ? fit?.perPlayer?.[POSITIONS.indexOf(pos)] : null;
       const q = pp ? pct100(pp.quality) : Math.round((parseFloat(p.overall_score) || 0) * 100);
       return { key: pos, ps: pos.startsWith("B") ? "BN" : pos, name: p.PLAYER_NAME, sub: p.primary_arch, q, qColor: valColor(q / 100),
@@ -208,14 +214,14 @@ export function BasketballVersusLocked({
   };
   return (
     <VersusFrame sport={sport}>
-      <TitleBlock eyebrow={`${title} · DRAFT COMPLETE`} title="Rosters" accent="locked"
-        lede="Review both teams before hiring your coaches. Tap a slot on the court to rearrange one last time."
-        right={<StatusPill>Status: Review</StatusPill>} />
+      <TitleBlock eyebrow={t("gm.vs.draft_complete", { title })} title={t("gm.vs.rosters")} accent={t("gm.vs.locked")}
+        lede={t("gm.vs.locked_lede")}
+        right={<StatusPill>{t("gm.vs.status_review")}</StatusPill>} />
       <LockedLayout
         court={<VersusCourt lines={LINES} spots={spots} names={names} scores={{ 1: scores[1].pct, 2: scores[2].pct }} bench={bench} />}
         teams={[1, 2].map((s) => <TeamList key={s} seat={s} name={names[s]} score={scores[s].pct} rows={teamRows(s)} />)}>
         {waitNote ? <p className="sb-lede">{waitNote}</p>
-          : <button type="button" className="sb-btn solid cta" disabled={!canContinue} onClick={onContinue}>{continueLabel} →</button>}
+          : <button type="button" className="sb-btn solid cta" disabled={!canContinue} onClick={onContinue}>{continueLabel ?? t("gm.vs.continue")} →</button>}
       </LockedLayout>
     </VersusFrame>
   );
@@ -224,66 +230,70 @@ export function BasketballVersusLocked({
 // ── Koç sırası (7i) ────────────────────────────────────────────────────────
 const gradeColor = (g) => (g?.[0] === "A" ? "var(--sb-good)" : g?.[0] === "B" ? "var(--sb-warn)" : g?.[0] === "C" ? "var(--sb-warn-2)" : "var(--sb-bad)");
 const titleCase = (s) => (s || "").toLowerCase().replace(/(^|[\s-])\w/g, (c) => c.toUpperCase());
-const coachCard = (o) => ({ key: o.name, name: o.name, sub: `${titleCase(o.tag || "Balanced")} · ${o.years}`, grades: [["Attack", o.off, gradeColor(o.off)], ["Defence", o.def, gradeColor(o.def)]], raw: o });
 
-export function BasketballVersusHire({ title = "Same Screen", names, active, options, hired, statuses, onHire, sport = "basketball", note, canAct = true, waitTexts }) {
+export function BasketballVersusHire({ title, names, active, options, hired, statuses, onHire, sport = "basketball", note, canAct = true, waitTexts }) {
+  const { t } = useLang();
+  title = title ?? t("gm.about.title.same-screen");
+  const coachCard = (o) => ({ key: o.name, name: o.name, sub: `${titleCase(o.tag || "Balanced")} · ${o.years}`, grades: [[t("gm.vs.attack"), o.off, gradeColor(o.off)], [t("gm.vs.defence"), o.def, gradeColor(o.def)]], raw: o });
   const seats = [1, 2].map((seat) => {
     const opts = options[seat]?.length ? options[seat].map(coachCard) : hired[seat] ? [coachCard(hired[seat])] : [];
     return {
-      seat, name: names[seat], status: statuses?.[seat] || (hired[seat] ? "HIRED" : active === seat ? "PICKING…" : ""),
+      seat, name: names[seat], status: statuses?.[seat] || (hired[seat] ? t("gm.vs.hired") : active === seat ? t("gm.vs.picking") : ""),
       waiting: !hired[seat] && active !== seat && !opts.length, waitText: waitTexts?.[seat],
       options: opts, hired: hired[seat]?.name,
     };
   });
   return (
     <VersusFrame sport={sport}>
-      <TitleBlock eyebrow={`${title} · COACH HIRING`} title="Hire your" accent="coach"
-        lede={note || "Attack and defence grades shift the team score all game. Player 1 hires first, then Player 2. A hire cannot be taken back."} />
-      <VersusHire seats={seats} active={active} onHire={onHire} ctaLabel="Hire & see matchup" canAct={canAct} />
+      <TitleBlock eyebrow={t("gm.vs.coach_hiring", { title })} title={t("gm.vs.hire_your")} accent={t("gm.vs.coach")}
+        lede={note || t("gm.vs.hire_note")} />
+      <VersusHire seats={seats} active={active} onHire={onHire} ctaLabel={t("gm.vs.hire_cta")} canAct={canAct} />
     </VersusFrame>
   );
 }
 
 // ── Eşleşme (7e) ───────────────────────────────────────────────────────────
-const PILLARS = [["creation", "Creation"], ["spacing", "Spacing"], ["rim_protection", "Rim Protection"], ["perimeter_d", "Perimeter D"], ["finishing", "Finishing"]];
+const PILLARS = [["creation", "gm.vs.pil.creation"], ["spacing", "gm.vs.pil.spacing"], ["rim_protection", "gm.vs.pil.rim_protection"], ["perimeter_d", "gm.vs.pil.perimeter_d"], ["finishing", "gm.vs.pil.finishing"]];
 const weightTag = (w) => (w >= 1.2 ? "KEY" : w >= 0.95 ? "CORE" : "MINOR");
 
-export function BasketballVersusMatchup({ title = "Same Screen", names, lineups, coaches, simEra, onPlay, nextGame = 1, wins = { 1: 0, 2: 0 }, playLabel, disabled, sport = "basketball" }) {
+export function BasketballVersusMatchup({ names, lineups, coaches, simEra, onPlay, nextGame = 1, wins = { 1: 0, 2: 0 }, playLabel, disabled, sport = "basketball" }) {
+  const { t } = useLang();
   const era = simEra || ERAS[5];
   const W = ERA_PILLAR_WEIGHTS[era.id];
   const fits = { 1: computeLineupFit(POSITIONS.map((p) => lineups[1][p]).filter(Boolean), era), 2: computeLineupFit(POSITIONS.map((p) => lineups[2][p]).filter(Boolean), era) };
   if (!fits[1] || !fits[2]) return null;
   const heroes = [1, 2].map((seat) => {
     const score = pct100(fits[seat].lineupScore);
-    return { seat, name: names[seat], grade: gradeFor(score), gradeColor: GRADE_COLOR[gradeFor(score)], score, coach: coaches[seat] ? `Coach ${coaches[seat].name}` : "" };
+    return { seat, name: names[seat], grade: gradeFor(score), gradeColor: GRADE_COLOR[gradeFor(score)], score, coach: coaches[seat] ? t("gm.vs.coach_name", { name: coaches[seat].name }) : "" };
   });
-  const parts = [["Quality", "avgQuality", "45%"], ["Coverage", "coverage", "40%"], ["Chemistry", "roleFit", "15%"]].map(([label, k, weight]) => ({
-    label, weight: `weight ${weight}`, a: pct100(fits[1][k]), b: pct100(fits[2][k]), ac: valColor(fits[1][k]), bc: valColor(fits[2][k]),
+  const parts = [["gm.vs.p.quality", "avgQuality", "45%"], ["gm.vs.p.coverage", "coverage", "40%"], ["gm.vs.p.chemistry", "roleFit", "15%"]].map(([lk, k, weight]) => ({
+    label: t(lk), weight: t("gm.vs.weight", { w: weight }), a: pct100(fits[1][k]), b: pct100(fits[2][k]), ac: valColor(fits[1][k]), bc: valColor(fits[2][k]),
   }));
-  const pillars = PILLARS.map(([k, label]) => ({ label, tag: weightTag(W[k]), a: pct100(fits[1][k]), b: pct100(fits[2][k]), ac: valColor(fits[1][k]), bc: valColor(fits[2][k]) }));
+  const pillars = PILLARS.map(([k, lk]) => ({ label: t(lk), tag: t(`gm.vs.tag.${weightTag(W[k])}`), a: pct100(fits[1][k]), b: pct100(fits[2][k]), ac: valColor(fits[1][k]), bc: valColor(fits[2][k]) }));
   const wg = [1, 2].map((seat) => {
-    const scored = PILLARS.map(([k, l]) => ({ l, val: fits[seat][k], w: W[k] }));
+    const scored = PILLARS.map(([k, lk]) => ({ l: t(lk), val: fits[seat][k], w: W[k] }));
     const weapon = [...scored].sort((x, y) => y.w * y.val - x.w * x.val)[0];
     const gap = [...scored].sort((x, y) => y.w * (1 - y.val) - x.w * (1 - x.val))[0];
-    return { seat, name: names[seat], weapon: `${weapon.l} (${pct100(weapon.val)})`, gap: `${gap.l} (${pct100(gap.val)})${gap.w >= 1.2 ? ", a KEY pillar, it will cost games" : ""}` };
+    return { seat, name: names[seat], weapon: `${weapon.l} (${pct100(weapon.val)})`, gap: `${gap.l} (${pct100(gap.val)})${gap.w >= 1.2 ? t("gm.vs.key_cost") : ""}` };
   });
   return (
     <VersusFrame sport={sport}>
-      <VersusMatchup eyebrow={`SERIES MATCHUP · GAME ${nextGame}`} title="Draft" accent="analysis" chip={era.label}
-        heroes={heroes} parts={parts} pillarsTitle={`Five pillars · weighted for the ${era.label}`} pillars={pillars} wg={wg}
-        seriesLabel="BEST-OF-7 SERIES" score={`${wins[1]} - ${wins[2]}`}
-        btn={{ label: playLabel || `▶ Simulate game ${nextGame}`, onClick: onPlay, disabled }} />
+      <VersusMatchup eyebrow={t("gm.vs.matchup_eyebrow", { n: nextGame })} title={t("gm.vs.draft")} accent={t("gm.vs.analysis")} chip={t(`gm.era.${era.id}.label`)}
+        heroes={heroes} parts={parts} pillarsTitle={t("gm.vs.pillars_title", { era: t(`gm.era.${era.id}.label`) })} pillars={pillars} wg={wg}
+        seriesLabel={t("gm.vs.series_lbl")} score={`${wins[1]} - ${wins[2]}`}
+        btn={{ label: playLabel || t("gm.vs.sim_game", { n: nextGame }), onClick: onPlay, disabled }} />
     </VersusFrame>
   );
 }
 
 // ── Seri (7f / 7g) ─────────────────────────────────────────────────────────
 export function BasketballVersusSeries({ names, games, seriesW, seriesOver, selected, onSelect, onNext, onSeeResult, canPlay = true, waitNote, sport = "basketball" }) {
+  const { t } = useLang();
   const newest = games[0];
   const shown = games.find((g) => g.gameIndex === selected) || newest;
   const leader = seriesW[1] === seriesW[2] ? 0 : seriesW[1] > seriesW[2] ? 1 : 2;
-  const lead = seriesOver ? `${names[leader]} wins the series ${Math.max(seriesW[1], seriesW[2])}–${Math.min(seriesW[1], seriesW[2])}`
-    : leader === 0 ? "Series tied" : `${names[leader]} leads`;
+  const lead = seriesOver ? t("gm.vs.series_wins", { name: names[leader], a: Math.max(seriesW[1], seriesW[2]), b: Math.min(seriesW[1], seriesW[2]) })
+    : leader === 0 ? t("gm.vs.series_tied") : t("gm.vs.leads", { name: names[leader] });
   const chips = Array.from({ length: 7 }, (_, i) => {
     const g = games.find((x) => x.gameIndex === i);
     return { key: i, label: `G${i + 1}`, played: !!g, cur: !seriesOver && i === games.length, score: g ? `${g.teamPts[1]}-${g.teamPts[2]}` : "" };
@@ -291,38 +301,40 @@ export function BasketballVersusSeries({ names, games, seriesW, seriesOver, sele
   const box = (seat) => {
     const lines = [...shown.box[seat]].sort((a, b) => (a.bench === b.bench ? 0 : a.bench ? 1 : -1));
     return {
-      seat, name: names[seat], pts: shown.teamPts[seat], win: shown.winner === seat, head: ["MIN", "PTS", "REB", "AST", "STL", "BLK"],
+      seat, name: names[seat], pts: shown.teamPts[seat], win: shown.winner === seat, head: ["MIN", "PTS", "REB", "AST", "STL", "BLK"].map((h) => t(`gm.vs.h.${h}`)),
       rows: lines.map((l, i) => ({ key: i, name: last(l.name), bench: l.bench, hl: 1, cells: [l.min, l.pts, l.reb, l.ast, l.stl, l.blk] })),
     };
   };
   return (
     <VersusFrame sport={sport}>
-      <VersusSeries eyebrow={seriesOver ? "SERIES OVER" : `BEST-OF-7 · GAME ${games.length + 1}`} scoreA={seriesW[1]} scoreB={seriesW[2]}
+      <VersusSeries eyebrow={seriesOver ? t("gm.vs.series_over") : t("gm.vs.series_game", { n: games.length + 1 })} scoreA={seriesW[1]} scoreB={seriesW[2]}
         lead={lead} leadSeat={leader} chips={chips} selected={shown.gameIndex} onSelect={onSelect}
-        btn={seriesOver ? { label: "See result", onClick: onSeeResult }
-          : canPlay ? { label: `▶ Simulate game ${games.length + 1}`, onClick: onNext } : { label: waitNote || "Waiting…", onClick: () => {} }}
-        boxTitle={`Game ${shown.gameIndex + 1} · Box score`} home={`Home: ${names[shown.home]}`}
+        btn={seriesOver ? { label: t("gm.vs.see_result"), onClick: onSeeResult }
+          : canPlay ? { label: t("gm.vs.sim_game", { n: games.length + 1 }), onClick: onNext } : { label: waitNote || t("gm.vs.waiting_dots"), onClick: () => {} }}
+        boxTitle={t("gm.vs.box_title", { n: shown.gameIndex + 1 })} home={t("gm.vs.home", { name: names[shown.home] })}
         boxes={[box(1), box(2)]} cols={6} />
     </VersusFrame>
   );
 }
 
 // ── Sonuç (7h) ─────────────────────────────────────────────────────────────
-export function BasketballVersusFinal({ title = "Same Screen", names, lineups, coaches, seriesW, seriesGames, onAgain, againLabel, sport = "basketball", extra }) {
+export function BasketballVersusFinal({ title, names, lineups, coaches, seriesW, seriesGames, onAgain, againLabel, sport = "basketball", extra }) {
+  const { t, tp } = useLang();
+  title = title ?? t("gm.about.title.same-screen");
   const winner = seriesW[1] === seriesW[2] ? 0 : seriesW[1] > seriesW[2] ? 1 : 2;
   const hi = Math.max(seriesW[1], seriesW[2]); const lo = Math.min(seriesW[1], seriesW[2]);
   const cards = [1, 2].map((seat) => ({
-    seat, name: names[seat], score: seriesW[seat], win: winner === seat, coach: coaches[seat] ? `Coach ${coaches[seat].name}` : "",
+    seat, name: names[seat], score: seriesW[seat], win: winner === seat, coach: coaches[seat] ? t("gm.vs.coach_name", { name: coaches[seat].name }) : "",
     names: [...POSITIONS.map((p) => [p, true]), ...BENCH_SLOTS.map((p) => [p, false])].filter(([p]) => lineups[seat][p]).map(([p, st]) => ({ n: last(lineups[seat][p].PLAYER_NAME), st })),
   }));
   const share = async () => {
-    const text = `${winner ? names[winner] : "Tie"} ${hi}–${lo} in Same Screen on Primary Arch`;
+    const text = t("gm.vs.share_text", { who: winner ? names[winner] : t("gm.vs.tie"), hi, lo, title });
     try { if (navigator.share) await navigator.share({ text, url: location.href }); else await navigator.clipboard.writeText(`${text} ${location.href}`); } catch { /* iptal */ }
   };
   return (
     <VersusFrame sport={sport}>
-      <VersusFinal eyebrow={`${title} · FINAL`} big={winner ? "Champions" : "Tie"} winner={winner ? names[winner] : "Series level"} winnerSeat={winner}
-        summary={<><b>{winner ? `wins the series ${hi}–${lo}` : `${hi}–${lo}`}</b> · {seriesGames.length} game{seriesGames.length === 1 ? "" : "s"} played</>}
+      <VersusFinal eyebrow={t("gm.vs.final_eyebrow", { title })} big={winner ? t("gm.vs.champions") : t("gm.vs.tie")} winner={winner ? names[winner] : t("gm.vs.series_level")} winnerSeat={winner}
+        summary={<><b>{winner ? t("gm.vs.wins_series", { a: hi, b: lo }) : `${hi}–${lo}`}</b> · {tp("gm.vs.played", seriesGames.length)}</>}
         cards={cards} onAgain={onAgain} againLabel={againLabel} onShare={share} extra={extra} />
     </VersusFrame>
   );

@@ -1,4 +1,6 @@
 import { SEO } from "../../hooks/useSEO";
+import { useLang } from "../../contexts/LanguageContext";
+import { rich } from "../../i18n/rich";
 import PlayerCard from "../../components/PlayerCard";
 import RoomLobby from "./RoomLobby";
 import ConnPill from "./ConnPill";
@@ -8,18 +10,19 @@ const PATH = "/basketball/game/deal";
 
 /** Deal or Dunk Showdown (M4) — herkes aynı tahtayı eşzamanlı oynar. Durum/teklif/skor sunucuda; burada çizim + niyet. */
 export default function DealShowdown({ tabs }) {
+  const { t } = useLang();
   return (
     <div className="ax dd">
-      <SEO title="Deal or Dunk Showdown — multiplayer NBA game" description="Everyone plays the same 26 boxes. Take the banker's deal or dunk on — the best final player wins." path={PATH} />
+      <SEO title={t("gm.dsd.seo_title")} description={t("gm.dsd.seo_desc")} path={PATH} />
       <div className="ax-head">
         <div>
-          <p className="ax-eyebrow">Daily games · multiplayer</p>
-          <h1>Deal or Dunk Showdown</h1>
-          <p className="ax-sub">2–4 players, the same 26 boxes at the same time. You only see your rivals' progress — the winner is whoever ends with the most valuable player.</p>
+          <p className="ax-eyebrow">{t("gm.dsd.eyebrow")}</p>
+          <h1>{t("gm.dsd.h1")}</h1>
+          <p className="ax-sub">{t("gm.dsd.sub")}</p>
         </div>
         {tabs}
       </div>
-      <RoomLobby game="deal-showdown" title="Deal or Dunk Showdown" path={PATH}>
+      <RoomLobby game="deal-showdown" title={t("gm.dsd.h1")} path={PATH}>
         {({ room, send, msLeft }) => <Board room={room} send={send} msLeft={msLeft} />}
       </RoomLobby>
     </div>
@@ -27,19 +30,22 @@ export default function DealShowdown({ tabs }) {
 }
 
 function Box({ b, onClick }) {
+  const { t } = useLang();
   const open = b.state === "opened" || b.value != null;
   return (
-    <div className={`dd-slot ${b.state}${open ? " shown" : ""}`} aria-label={`Box ${b.i + 1}: ${b.name}${b.value != null ? `, value ${b.value}` : ", value hidden"}${b.state === "mine" ? ", your box" : ""}`}>
+    <div className={`dd-slot ${b.state}${open ? " shown" : ""}`} aria-label={t("gm.dd.box_aria", { n: b.i + 1, name: b.name, val: b.value != null ? t("gm.dd.box_val", { v: b.value }) : t("gm.dd.box_hidden"), mine: b.state === "mine" ? t("gm.dd.box_mine") : "" })}>
       <PlayerCard size="xs" interactive={false} player={b.card} rank={b.i + 1} hidden={b.card.overall_score == null ? ["rating"] : false}
         selected={b.state === "mine"} onClick={onClick} />
-      <span className={`dd-val${b.value == null ? " hid" : ""}`}>{b.value != null ? b.value : "?"}{b.state === "mine" ? " · yours" : ""}</span>
+      <span className={`dd-val${b.value == null ? " hid" : ""}`}>{b.value != null ? b.value : "?"}{b.state === "mine" ? t("gm.dd.yours") : ""}</span>
     </div>
   );
 }
 
-const STEP = { pick: "choosing a box", open: "opening boxes", offer: "with the banker", final: "last decision", done: "finished" };
+const STEP_KEYS = ["pick", "open", "offer", "final", "done"];
 
 function Board({ room, send, msLeft }) {
+  const { t, tp } = useLang();
+  const step = (p) => (STEP_KEYS.includes(p) ? t(`gm.dsd.step.${p}`) : "");
   const g = room.game_view;
   const v = g.me;
   const names = Object.fromEntries(room.players.map((p) => [p.pid, p.name]));
@@ -50,65 +56,65 @@ function Board({ room, send, msLeft }) {
   const finished = g.over;
   const results = g.results;
   return (
-    <section aria-label="Showdown board">
+    <section aria-label={t("gm.dsd.board_aria")}>
       <div className="ax-bar" aria-live="polite">
         <span>
-          {finished ? "Final results"
-            : phase === "pick" ? "Pick your box"
-            : phase === "open" ? `Round ${v.round}/${v.rounds} · open ${v.left} more ${v.left === 1 ? "box" : "boxes"}`
-            : phase === "offer" ? `Round ${v.round}/${v.rounds} · the banker is calling`
-            : phase === "final" ? "Two boxes left"
-            : "Locked in — waiting for the others…"}
+          {finished ? t("gm.dsd.final")
+            : phase === "pick" ? t("gm.dd.pick")
+            : phase === "open" ? tp("gm.dd.open", v.left, { round: v.round, rounds: v.rounds, left: v.left })
+            : phase === "offer" ? t("gm.dd.calling", { round: v.round, rounds: v.rounds })
+            : phase === "final" ? t("gm.dd.two_left")
+            : t("gm.dsd.locked_wait")}
         </span>
-        <span>{!finished && secs != null ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : ""}{!finished ? ` · ${opened} opened` : ""}</span>
+        <span>{!finished && secs != null ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : ""}{!finished ? ` · ${t("gm.dd.opened", { n: opened })}` : ""}</span>
       </div>
 
       {!finished && phase === "offer" && v.offer && (
-        <div className="ax-result dd-offer" role="dialog" aria-label="Banker offer">
-          <p className="ax-eyebrow">The Banker</p>
-          <p className="dd-offer-text">The Banker offers <strong>{v.offer.season} {v.offer.name}</strong> — Deal or Dunk?</p>
+        <div className="ax-result dd-offer" role="dialog" aria-label={t("gm.dd.offer_aria")}>
+          <p className="ax-eyebrow">{t("gm.dd.banker")}</p>
+          <p className="dd-offer-text">{rich(t("gm.dd.offers"), { player: <strong>{v.offer.season} {v.offer.name}</strong> })}</p>
           <div className="dd-vault"><PlayerCard size="lg" interactive={false} player={v.offer.card} season={v.offer.season} /></div>
           <div className="ax-score">{v.offer.value}</div>
           <div className="ax-actions">
-            <button type="button" className="ax-btn" onClick={() => act("deal")}>Deal</button>
-            <button type="button" className="ax-btn ghost" onClick={() => act("dunk")}>Dunk</button>
+            <button type="button" className="ax-btn" onClick={() => act("deal")}>{t("gm.dd.deal")}</button>
+            <button type="button" className="ax-btn ghost" onClick={() => act("dunk")}>{t("gm.dd.dunk")}</button>
           </div>
         </div>
       )}
       {!finished && phase === "final" && (
         <div className="ax-result dd-offer">
-          <p className="ax-eyebrow">Last decision</p>
-          <p className="dd-offer-text">Two boxes left — yours and one more. Swap, or keep yours?</p>
+          <p className="ax-eyebrow">{t("gm.dd.last")}</p>
+          <p className="dd-offer-text">{t("gm.dd.last_text")}</p>
           <div className="ax-actions">
-            <button type="button" className="ax-btn" onClick={() => act("swap")}>Swap</button>
-            <button type="button" className="ax-btn ghost" onClick={() => act("keep")}>Keep mine</button>
+            <button type="button" className="ax-btn" onClick={() => act("swap")}>{t("gm.dd.swap")}</button>
+            <button type="button" className="ax-btn ghost" onClick={() => act("keep")}>{t("gm.dd.keep")}</button>
           </div>
         </div>
       )}
       {!finished && phase === "done" && v.result && (
         <div className="ax-result">
-          <p className="ax-eyebrow">You finished</p>
+          <p className="ax-eyebrow">{t("gm.dsd.finished")}</p>
           <div className="dd-vault"><PlayerCard size="sm" interactive={false} player={v.result.card} season={v.result.season} /></div>
           <div className="ax-score">{v.result.score}</div>
-          <p className="ax-note">The others are still playing — results open when everyone is done.</p>
+          <p className="ax-note">{t("gm.dsd.others_playing")}</p>
         </div>
       )}
 
-      <div className="dd-grid" role="group" aria-label="Boxes">
+      <div className="dd-grid" role="group" aria-label={t("gm.dd.boxes_aria")}>
         {v.boxes.map((b) => (
           <Box key={b.i} b={b} onClick={!finished && ((phase === "pick" && b.state === "closed") || (phase === "open" && b.state === "closed")) ? () => act(phase === "pick" ? "pick" : "open", b.i) : undefined} />
         ))}
       </div>
 
-      <ol className="hr-board" aria-label="Players">
+      <ol className="hr-board" aria-label={t("gm.dsd.players_aria")}>
         {room.players.map((p) => {
           const o = g.others[p.pid];
           const r = results?.[p.pid];
           return (
             <li key={p.pid} className={r?.winner ? "win" : ""}>
-              <strong>{r?.winner ? "👑 " : ""}{names[p.pid]}{p.pid === room.you ? " (you)" : ""}<ConnPill player={p} /></strong>
+              <strong>{r?.winner ? "👑 " : ""}{names[p.pid]}{p.pid === room.you ? ` ${t("gm.dsd.you")}` : ""}<ConnPill player={p} /></strong>
               <span className="ax-note">
-                {r ? `${r.end.season} ${r.end.name} · ${r.end.route === "deal" ? `deal in round ${r.end.round}` : r.end.route}` : p.pid === room.you ? STEP[phase] : o?.done ? "finished ✓" : `${STEP[o?.phase] || ""}${o?.phase === "open" ? ` · ${o.opened} opened` : ""}`}
+                {r ? t("gm.dsd.end_line", { season: r.end.season, name: r.end.name, route: r.end.route === "deal" ? t("gm.dsd.end_deal", { r: r.end.round }) : r.end.route === "swap" ? t("gm.dsd.end_swap") : r.end.route === "keep" ? t("gm.dsd.end_keep") : r.end.route }) : p.pid === room.you ? step(phase) : o?.done ? t("gm.dsd.o_done") : o?.phase === "open" ? t("gm.dsd.o_open", { step: step(o.phase), n: o.opened }) : step(o?.phase)}
               </span>
               <span className="hr-pts">{r ? r.score : ""}</span>
             </li>

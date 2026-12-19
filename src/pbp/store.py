@@ -374,6 +374,15 @@ class Store:
             return {r["tbl"]: r["n"] for r in c.execute(
                 "SELECT tbl, COUNT(*) n FROM pbp_backfill WHERE status='empty' AND note LIKE 'source_missing%' GROUP BY tbl")}
 
+    def source_missing_kinds(self) -> dict:
+        """{tür: maç} — 'team' (takım verisi eksik) / 'out' (OUT zamanı hatalı) / 'other'; yalnız rotation+pbp 'empty' kaynak maçları."""
+        out = {"team": 0, "out": 0}
+        with self._conn() as c:
+            for r in c.execute("SELECT note FROM pbp_backfill WHERE status='empty' AND note LIKE 'source_missing%'"):
+                n = r["note"] or ""
+                out["out" if "source_missing_out" in n else "team"] += 1
+        return out
+
     def requeue(self, tbl: str, status: str = "mismatch", season: str | None = None,
                 limit: int | None = None, note_prefix: str | None = None) -> int:
         """Durumdaki maçları 'error'a (deneme 0) çevirir → işçi yeniden çeker. Dönüş: kuyruğa alınan sayı.
@@ -504,6 +513,10 @@ class Store:
         tmp = self.auto_path.with_name("._auto.json.tmp")
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
         os.replace(tmp, self.auto_path)
+
+    def mismatch_total(self) -> int:
+        with self._conn() as c:
+            return c.execute("SELECT COUNT(*) FROM pbp_backfill WHERE status='mismatch' AND tbl IN ('pbp','rotation')").fetchone()[0]
 
     def mismatches_without_detail(self) -> int:
         with self._conn() as c:

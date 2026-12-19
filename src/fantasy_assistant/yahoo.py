@@ -69,9 +69,14 @@ def verify_state(secret: str, state: str, now: float | None = None) -> tuple[str
         raise YahooError("Invalid sign-in state. Please start again.")
 
 
-def authorize_url(client_id: str, redirect_uri: str, state: str, challenge: str) -> str:
+YAHOO_LANG = {"en": "en-us", "tr": "tr-tr"}
+
+
+def authorize_url(client_id: str, redirect_uri: str, state: str, challenge: str, lang: str = "en") -> str:
+    """lang: "en" | "tr" → Yahoo `language` (en-us | tr-tr); bilinmeyen → en-us."""
     return AUTH_URL + "?" + urlencode({"client_id": client_id, "redirect_uri": redirect_uri, "response_type": "code", "scope": SCOPE,
-                                       "state": state, "code_challenge": challenge, "code_challenge_method": "S256", "language": "en-us"})
+                                       "state": state, "code_challenge": challenge, "code_challenge_method": "S256",
+                                       "language": YAHOO_LANG.get((lang or "en").lower()[:2], "en-us")})
 
 
 # ── Token şifreleme (Fernet; anahtar sunucu sırrından türetilir) ───────────

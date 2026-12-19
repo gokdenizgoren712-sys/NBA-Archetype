@@ -4,6 +4,7 @@ import ExploreHeader from "../components/explore/ExploreHeader";
 import { FUNDAMENTALS_TABS } from "./Glossary";
 import { CORE_COMPONENTS, MODIFIER_COMPONENTS } from "../data/glossary";
 import { ARCHETYPE_COLOR } from "../constants/archetypeColors";
+import { useLang } from "../contexts/LanguageContext";
 import "./fundamentals.css";
 
 // ── Fundamentals · About & method (handoff 17a) ─────────────────────────────
@@ -12,6 +13,81 @@ import "./fundamentals.css";
 // açılır kartlar kalktı; her bölüm doğrudan ilgili sayfaya bağlanıyor.
 
 const CHANGELOG = [
+  {
+    version: "v2.7.23", date: "December 2026",
+    label: "Primary Arch in Turkish",
+    items: [
+      "The whole site, from player pages and Fantasy to every game, now speaks Turkish; switch with the EN · TR button in the top bar",
+    ],
+  },
+  {
+    version: "v2.7.22", date: "December 2026",
+    label: "Türkçe: Lineup game",
+    items: [
+      "The whole Lineup game, from the draft to the season sim and playoffs, is now available in Turkish",
+    ],
+  },
+  {
+    version: "v2.7.21", date: "December 2026",
+    label: "Language switch everywhere",
+    items: [
+      "The EN · TR switch is now in the top bar on every page, on phones too",
+      "Predictions, Guess and most Lineup game modes are now available in Turkish",
+    ],
+  },
+  {
+    version: "v2.7.20", date: "December 2026",
+    label: "Türkçe: daily games",
+    items: [
+      "All daily games, including Cap Space, Higher/Lower and Deal or Dunk, are now available in Turkish",
+    ],
+  },
+  {
+    version: "v2.7.19", date: "December 2026",
+    label: "Türkçe: Fantasy",
+    items: [
+      "Every Fantasy tool is now available in Turkish, from Rankings and the Mock draft to Trade and This week",
+      "With Turkish selected, the League Assistant answers in Turkish",
+    ],
+  },
+  {
+    version: "v2.7.18", date: "December 2026",
+    label: "Cap Space",
+    items: [
+      "Cap Space, a new daily game: pick any five of 25 players across five salary tiers under one budget, then see how your lineup plays against the day's house team",
+    ],
+  },
+  {
+    version: "v2.7.17", date: "December 2026",
+    label: "Türkçe: explore and compare",
+    items: [
+      "Explore, Compare, Affinity, Lineups, Glossary, Methodology and the Leaderboard are now available in Turkish",
+    ],
+  },
+  {
+    version: "v2.7.15", date: "December 2026",
+    label: "Türkçe: players",
+    items: [
+      "Player lists, player profiles and player cards are now available in Turkish, including the G League, NCAA and EuroLeague lists",
+      "Short Turkish descriptions for all 12 core archetypes",
+    ],
+  },
+  {
+    version: "v2.7.13", date: "December 2026",
+    label: "Türkçe: home and account",
+    items: [
+      "Home, sign in, sign up, password reset, Settings and Profile are now available in Turkish",
+      "Dates follow your language",
+    ],
+  },
+  {
+    version: "v2.7.12", date: "December 2026",
+    label: "Türkçe, first steps",
+    items: [
+      "New EN · TR switch in the top bar and the mobile menu; the site follows your browser language the first time",
+      "Menus, navigation, footer and error pages now come in Turkish; the pages themselves follow step by step",
+    ],
+  },
   {
     version: "v2.7.6", date: "December 2026",
     label: "Yahoo across Fantasy",
@@ -273,41 +349,19 @@ const CHANGELOG = [
 ];
 
 const SECTIONS = [
-  {
-    h: "Identities, not just numbers",
-    p: "Every player is more than a stat line. Their role on the floor, what they give the team's system and the pressure they put on opponents together form an archetype. The goal is a reference that bridges scouting jargon and statistical depth: see at a glance whether a player is an \"Ecosystem Engine\" or a \"Pressure Three-Level Creator\", test how a lineup fits, and compare across eras.",
-  },
-  {
-    h: "Archetype tagging",
-    p: `${CORE_COMPONENTS.length} core archetypes (Ecosystem, Engine, Anchor, Spacer…) and ${MODIFIER_COMPONENTS.length} modifier tags (Pressure, Gravity, Stretch…) give each player a layered identity. The tags start from a hand-written jargon dictionary; the metrics validate and extend those definitions.`,
-    link: "/basketball/glossary", label: "Browse the glossary",
-  },
-  {
-    h: "Percentile-based scoring",
-    p: "Raw statistics don't compare across eras. Every metric is turned into a within-season percentile rank — the only fair way to put a 1990 player and a 2025-26 player on the same scale. It works the same way across leagues: G League, NCAA and EuroLeague players are ranked within their own league.",
-    link: "/basketball/methodology", label: "Read the methodology",
-  },
-  {
-    h: "Lineup compatibility",
-    p: "A compatibility engine built on functional role slots (primary creation, floor spacing, interior defense…) scores five-man units on five pillars, with real lineup data from the current season blended in where it exists.",
-    link: "/basketball/lineups", label: "Build a lineup",
-  },
-  {
-    h: "Historical depth",
-    p: "Every season from 1983-84 onward. Fallback signatures stand in for the tracking and hustle metrics older seasons don't have, so Michael Jordan and Shai Gilgeous-Alexander are judged inside the same framework.",
-    link: "/basketball/players", label: "Explore a historical season",
-  },
-  {
-    h: "Philosophy",
-    p: "A player isn't simply good or bad — they fit or they don't, in the right system and roster. Nikola Jokić can be the centre of a five-man unit or create redundancy next to another dominant Force. We trust the data, but it doesn't tell the whole story; that's why the calculations come with lineup explanations, role breakdowns and win correlations.",
-  },
+  { k: "s0" },
+  { k: "s1", link: "/basketball/glossary" },
+  { k: "s2", link: "/basketball/methodology" },
+  { k: "s3", link: "/basketball/lineups" },
+  { k: "s4", link: "/basketball/players" },
+  { k: "s5" },
 ];
 
 const FACTS = [
-  { v: CORE_COMPONENTS.length, l: "Core archetypes", c: "#FFB11B" },
-  { v: MODIFIER_COMPONENTS.length, l: "Modifier tags", c: "#60a5fa" },
-  { v: "1983", l: "First season on record", c: "#4ade80" },
-  { v: 4, l: "Basketball leagues scored", c: "#fb7185" },
+  { v: CORE_COMPONENTS.length, k: "core", c: "#FFB11B" },
+  { v: MODIFIER_COMPONENTS.length, k: "mods", c: "#60a5fa" },
+  { v: "1983", k: "first", c: "#4ade80" },
+  { v: 4, k: "leagues", c: "#fb7185" },
 ];
 
 function Release({ entry, first }) {
@@ -325,47 +379,45 @@ function Release({ entry, first }) {
 }
 
 export default function AboutContent() {
+  const { t, lang } = useLang();
   return (
-    <div className="fg-page">
+    <div className="fg-page" lang={lang}>
       <div className="fg-inner">
         <ExploreHeader title="Fundamentals" active="about" tabs={FUNDAMENTALS_TABS} />
 
         <div className="fa-grid">
           <div className="fa-main">
             {SECTIONS.map(s => (
-              <section key={s.h}>
-                <h2>{s.h}</h2>
-                <p>{s.p}</p>
-                {s.link && <Link to={s.link}>{s.label} →</Link>}
+              <section key={s.k}>
+                <h2>{t(`ab.${s.k}.h`)}</h2>
+                <p>{t(`ab.${s.k}.p`, { core: CORE_COMPONENTS.length, mods: MODIFIER_COMPONENTS.length })}</p>
+                {s.link && <Link to={s.link}>{t(`ab.${s.k}.l`)} →</Link>}
               </section>
             ))}
             <section className="fa-by">
-              <h2>Created by</h2>
+              <h2>{t("ab.by")}</h2>
               <p><span className="av">GG</span>Gökdeniz Gören</p>
             </section>
-            <p className="fa-disc">
-              Not an official NBA product. Data comes from stats.nba.com via the nba_api library, with Basketball-Reference BPM for NBA seasons.
-              Archetype definitions and tags are original interpretive work.
-            </p>
+            <p className="fa-disc">{t("ab.disc")}</p>
           </div>
 
           <aside className="fa-side">
             {FACTS.map(f => (
-              <div key={f.l} className="fa-fact">
+              <div key={f.k} className="fa-fact">
                 <b style={{ color: f.c, textShadow: `0 0 20px ${f.c}55` }}>{f.v}</b>
-                <span>{f.l}</span>
+                <span>{t(`ab.fact.${f.k}`)}</span>
               </div>
             ))}
             <div className="fa-colors">
-              <span className="k">Archetype colors</span>
+              <span className="k">{t("ab.colors")}</span>
               <div>
                 {Object.entries(ARCHETYPE_COLOR).map(([n, c]) => (
-                  <span key={n}><i style={{ background: c, boxShadow: `0 0 8px ${c}` }} />{n}</span>
+                  <span key={n} lang="en"><i style={{ background: c, boxShadow: `0 0 8px ${c}` }} />{n}</span>
                 ))}
               </div>
             </div>
-            <div className="fa-releases">
-              <span className="k">Release notes</span>
+            <div className="fa-releases" lang="en">
+              <span className="k" lang={lang}>{t("ab.releases")}</span>
               {CHANGELOG.map((e, i) => <Release key={e.version} entry={e} first={i === 0} />)}
             </div>
           </aside>

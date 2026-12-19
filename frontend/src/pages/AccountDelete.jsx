@@ -9,11 +9,15 @@ import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { SEO } from "../hooks/useSEO";
 import { Button, Field, Panel } from "../components/ui";
+import { useLang } from "../contexts/LanguageContext";
+import { rich } from "../i18n/rich.jsx";
+import En from "../components/En";
 import "./settings.css";
 
 export default function AccountDelete() {
   const { token, isLoggedIn, logout } = useAuth();
   const navigate = useNavigate();
+  const { t, tl } = useLang();
   const [me, setMe] = useState(null);
   const [value, setValue] = useState("");
   const [state, setState] = useState("idle");   // idle | working | done
@@ -41,7 +45,7 @@ export default function AccountDelete() {
         body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || "Could not delete the account");
+      if (!res.ok) throw new Error(data.detail || t("delete.fail"));
       setState("done");
       logout();
     } catch (err) {
@@ -52,10 +56,10 @@ export default function AccountDelete() {
   if (state === "done") return (
     <div className="ad-gone pa-grid">
       <section>
-        <p className="pa-eyebrow">Account deleted</p>
-        <h1 className="pa-h1">Your account<br />is gone</h1>
-        <p className="pa-sys-body" style={{ textAlign: "center" }}>Your profile and everything tied to it were removed. Thanks for being here.</p>
-        <Button as={Link} to="/" variant="outline">Back to Primary Arch</Button>
+        <p className="pa-eyebrow">{t("delete.gone_eyebrow")}</p>
+        <h1 className="pa-h1">{t("delete.gone_a")}<br />{t("delete.gone_b")}</h1>
+        <p className="pa-sys-body" style={{ textAlign: "center" }}>{t("delete.gone_body")}</p>
+        <Button as={Link} to="/" variant="outline">{rich(t("delete.back"), { brand: <En>Primary Arch</En> })}</Button>
       </section>
     </div>
   );
@@ -63,28 +67,28 @@ export default function AccountDelete() {
   if (!isLoggedIn) return null;
   return (
     <>
-    <SEO title="Delete account" description="Delete your Primary Arch account." path="/account/delete" noindex />
+    <SEO title={tl("Delete account")} description={t("delete.desc")} path="/account/delete" noindex />
     <div className="ad-page">
       <Panel pad className="ad-card">
-        <h1 className="ad-h1">Delete account</h1>
+        <h1 className="ad-h1">{tl("Delete account")}</h1>
         <p>
-          {me ? <>Signed in as <strong>@{me.username}</strong>. </> : null}
-          This permanently deletes your Primary Arch account and everything tied to it, in RankIt too:
+          {me ? <>{rich(t("delete.signed_as"), { name: <strong>@{me.username}</strong> })} </> : null}
+          {t("delete.intro")}
         </p>
         <ul>
-          <li>your profile, email address and password</li>
-          <li>RankIt diary, ratings, reviews, comments, lists and follows</li>
-          <li>game scores, saved players, lineups and rosters</li>
+          <li>{t("delete.li1")}</li>
+          <li>{t("delete.li2")}</li>
+          <li>{t("delete.li3")}</li>
         </ul>
-        <p>Articles you wrote stay published without your name. This can't be undone.</p>
+        <p>{t("delete.note")}</p>
         <form onSubmit={submit}>
-          <Field label={me?.has_password ? "Enter your password to confirm" : `Type your username${me ? ` (${me.username})` : ""} to confirm`}
+          <Field label={me?.has_password ? t("delete.label_pw") : me ? t("delete.label_name_with", { name: me.username }) : t("delete.label_name")}
             required autoComplete={me?.has_password ? "current-password" : "off"} type={me?.has_password ? "password" : "text"}
             value={value} onChange={(e) => setValue(e.target.value)} error={error} />
           <Button type="submit" variant="outline" size={54} block className="ad-del" disabled={!me || !value || state === "working"}>
-            {state === "working" ? "Deleting…" : "Delete my account"}
+            {state === "working" ? t("delete.busy") : t("delete.btn")}
           </Button>
-          <Link to="/settings?tab=data" className="ad-keep">Keep my account</Link>
+          <Link to="/settings?tab=data" className="ad-keep">{t("delete.keep")}</Link>
         </form>
       </Panel>
     </div>

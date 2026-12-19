@@ -4,6 +4,7 @@ import { TIER_COLOR } from "../constants/prospectTiers";
 import { api } from "../api";
 import { getAwardBadges } from "../game/awards";
 import { useCurrentSeason } from "../hooks/useCurrentSeason";
+import { useLang } from "../contexts/LanguageContext";
 import "./PlayerCard.css";
 
 const AWARD_STYLE = {
@@ -11,7 +12,7 @@ const AWARD_STYLE = {
   DPOY:  { color: "#38bdf8", label: (c) => `DPOY×${c}` },
   RING:  { color: "#fbbf24", label: (c) => `🏆×${c}` },
   FMVP:  { color: "#fb923c", label: (c) => `FMVP×${c}` },
-  SIXTH: { color: "#f97316", label: () => "6th Man" },
+  SIXTH: { color: "#f97316", label: (_c, t) => t("card.award_sixth") },
 };
 
 // Gerçek NBA ödül geçmişi (kariyer toplamları) — game/awards.js'in sahip
@@ -21,10 +22,10 @@ const AWARD_STYLE = {
 // Sadece gerçek/doğrulanabilir ödülleri kapsar (MVP/DPOY/FMVP/şampiyonluk
 // yüzüğü/6. Adam) — Versatile/Timeless/Duo gibi oyuna özgü kavramlar
 // KASITLI OLARAK dışarıda bırakıldı (kullanıcı kararı).
-function awardBadges(name) {
+function awardBadges(name, t) {
   return getAwardBadges(name).map(({ key, count }) => {
     const s = AWARD_STYLE[key];
-    return { label: s.label(count), color: s.color };
+    return { label: s.label(count, t), color: s.color };
   });
 }
 
@@ -63,15 +64,16 @@ const OUTCOME_COLOR = {
 
 /* ── Per-league behavior: detail endpoint, small-sample cutoff, prospect copy ── */
 const LEAGUE_CONFIG = {
-  gleague:    { fetchDetail: (name, season) => api.gleaguePlayerScores(name, season),    smallSample: 15, ceilingNote: "NBA readiness → age-projected ceiling" },
-  ncaa:       { fetchDetail: (name, season) => api.ncaaPlayerScores(name, season),       smallSample: 15, ceilingNote: "NBA readiness (SOS-adjusted) → age-projected ceiling" },
-  euroleague: { fetchDetail: (name, season) => api.euroleaguePlayerScores(name, season), smallSample: 8,  ceilingNote: "Production vs. EuroLeague pro pool → age-projected ceiling" },
+  gleague:    { fetchDetail: (name, season) => api.gleaguePlayerScores(name, season),    smallSample: 15, ceilingKey: "card.ceiling_note_gleague" },
+  ncaa:       { fetchDetail: (name, season) => api.ncaaPlayerScores(name, season),       smallSample: 15, ceilingKey: "card.ceiling_note_ncaa" },
+  euroleague: { fetchDetail: (name, season) => api.euroleaguePlayerScores(name, season), smallSample: 8,  ceilingKey: "card.ceiling_note_euroleague" },
 };
 
-function topPctLabel(pct) {
+// Dile göre yüzde: EN "5%", TR "%5"; <1% için "<" öneki.
+function topPctLabel(pct, fmtPct) {
   if (pct == null) return null;
   const p = Math.round(pct * 100);
-  return p >= 99 ? "<1%" : `${100 - p}%`;
+  return p >= 99 ? `<${fmtPct(0.01)}` : fmtPct((100 - p) / 100);
 }
 
 /* ── Mini radar (trig-generated, no chart lib — keeps the card light) ── */
@@ -145,40 +147,41 @@ export function MiniCareerChart({ seasons }) {
 
 /* ── Prospect tab content (G-League / NCAA / EuroLeague) ────────────── */
 function ProspectPanel({ prospect, ceilingNote }) {
-  if (!prospect) return <div className="pcard-empty">No prospect data</div>;
+  const { t } = useLang();
+  if (!prospect) return <div className="pcard-empty">{t("card.no_prospect")}</div>;
   const tierColor = TIER_COLOR[prospect.tier] || "var(--accent)";
   return (
     <>
       <div className="pcard-prospect-head">
         <div>
           <div className="pcard-prospect-grade" style={{ color: tierColor }}>{prospect.grade}</div>
-          <div className="pcard-section-lbl" style={{ margin: 0 }}>Prospect Grade</div>
+          <div className="pcard-section-lbl" style={{ margin: 0 }}>{t("card.prospect_grade")}</div>
         </div>
         <span className="pcard-tier-badge" style={{ color: tierColor, borderColor: tierColor + "55", background: tierColor + "22" }}>
-          {prospect.tier}
+          {t(`tier.${prospect.tier}`)}
         </span>
       </div>
 
       <div className="pcard-ceiling">
         <div className="pcard-ceiling-labels">
-          <span>Floor <b>{prospect.floor}</b></span>
-          <span>Ceiling <b>{prospect.ceiling}</b></span>
+          <span>{t("card.floor")} <b>{prospect.floor}</b></span>
+          <span>{t("card.ceiling")} <b>{prospect.ceiling}</b></span>
         </div>
         <div className="pcard-arch-track"><div style={{ width: `${prospect.ceiling}%`, background: `linear-gradient(90deg, var(--accent), ${tierColor})` }} /></div>
         <div className="pcard-ceiling-note">{ceilingNote}</div>
         {prospect.ceiling_validated === false && (
-          <div className="pcard-ceiling-warn">⚠ Floor is validated · ceiling/grade are model estimates</div>
+          <div className="pcard-ceiling-warn">{t("card.ceiling_warn")}</div>
         )}
       </div>
 
       {(prospect.strengths?.length > 0 || prospect.weaknesses?.length > 0) && (
         <div className="pcard-sw-grid">
           <div>
-            <div className="pcard-section-lbl" style={{ color: "#10b981" }}>Strengths</div>
+            <div className="pcard-section-lbl" style={{ color: "#10b981" }}>{t("card.strengths")}</div>
             {(prospect.strengths || []).map(s => <span key={s} className="pcard-sw-chip good">{s}</span>)}
           </div>
           <div>
-            <div className="pcard-section-lbl" style={{ color: "#ef4444" }}>Weaknesses</div>
+            <div className="pcard-section-lbl" style={{ color: "#ef4444" }}>{t("card.weaknesses")}</div>
             {(prospect.weaknesses || []).map(w => <span key={w} className="pcard-sw-chip bad">{w}</span>)}
           </div>
         </div>
@@ -186,12 +189,12 @@ function ProspectPanel({ prospect, ceilingNote }) {
 
       {(prospect.comparables?.length > 0) && (
         <>
-          <div className="pcard-section-lbl" style={{ marginTop: 10 }}>Similar to</div>
+          <div className="pcard-section-lbl" style={{ marginTop: 10 }}>{t("card.similar_to")}</div>
           {prospect.comparables.map((c, i) => (
             <div key={i} className="pcard-sim-row">
-              <div className="pcard-sim-name">{c.name}</div>
+              <div className="pcard-sim-name" lang="en">{c.name}</div>
               <div className="pcard-sim-pct">
-                <div className="v" style={{ color: OUTCOME_COLOR[c.outcome] || "var(--accent)" }}>{c.outcome}</div>
+                <div className="v" style={{ color: OUTCOME_COLOR[c.outcome] || "var(--accent)" }}>{OUTCOME_COLOR[c.outcome] ? t(`outcome.${c.outcome}`) : c.outcome}</div>
                 {c.peak_bpm != null && <div className="l">BPM {c.peak_bpm}</div>}
               </div>
             </div>
@@ -204,20 +207,21 @@ function ProspectPanel({ prospect, ceilingNote }) {
 
 /* Big Games kart alt bölümü: OFF / DEF / CHEM + (≤2 rozet, +N) + maaş. Tüm değerler sunucudan (cards.py). */
 function GameStats({ game }) {
+  const { t } = useLang();
   const b = game.badges || [];
   return (
     <div className="pcard-gstats">
       <div className="pcard-stat-row">
-        <div><div className="pcard-stat-val hi">{game.off}</div><div className="pcard-stat-lbl">OFF</div></div>
-        <div><div className="pcard-stat-val">{game.dfn}</div><div className="pcard-stat-lbl">DEF</div></div>
-        <div><div className="pcard-stat-val">{game.chem}</div><div className="pcard-stat-lbl">CHEM</div></div>
+        <div><div className="pcard-stat-val hi">{game.off}</div><div className="pcard-stat-lbl">{t("gm.card.off")}</div></div>
+        <div><div className="pcard-stat-val">{game.dfn}</div><div className="pcard-stat-lbl">{t("gm.card.def")}</div></div>
+        <div><div className="pcard-stat-val">{game.chem}</div><div className="pcard-stat-lbl">{t("gm.card.chem")}</div></div>
       </div>
       <div className="pcard-gfoot">
         <span className="pcard-gbadges">
           {b.slice(0, 2).map((x) => <span key={x.name} className="pcard-gbadge" title={`${x.name} ${x.power}`}>{tl(x.name)}</span>)}
           {b.length > 2 && <span className="pcard-gbadge more">+{b.length - 2}</span>}
         </span>
-        {game.salary != null && <span className="pcard-gsalary" title="Salary">${game.salary}</span>}
+        {game.salary != null && <span className="pcard-gsalary" title={t("gm.card.salary")}>${game.salary}</span>}
       </div>
     </div>
   );
@@ -236,6 +240,7 @@ const ALL_FIELDS = ["name", "photo", "arch", "rating", "pts", "reb", "ast", "tea
 export default function PlayerCard({ player, rank, onClick, discover, season, expandable = false, league = "nba", defaultExpanded = false, compact = false, profileHref,
   size = "md", interactive = true, selected = false, disabled = false, hidden = false, game = null }) {
   const currentSeason = useCurrentSeason();
+  const { t, lang, fmtPct } = useLang();
   const hid = new Set(hidden === true ? ALL_FIELDS : Array.isArray(hidden) ? hidden : []);
   const H = (f) => hid.has(f);
   if (!interactive) { expandable = false; defaultExpanded = false; } else { game = null; }
@@ -255,11 +260,11 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
 
   const hasOverall = player.overall_score != null && !H("rating");
   const overall = hasOverall ? Math.round(player.overall_score * 100) : null;
-  const topPct = H("toppct") ? null : topPctLabel(player.overall_pct);
+  const topPct = H("toppct") ? null : topPctLabel(player.overall_pct, fmtPct);
   const pts = player.PTS != null && !H("pts") ? Number(player.PTS).toFixed(1) : null;
   const reb = player.REB != null && !H("reb") ? Number(player.REB).toFixed(1) : null;
   const ast = player.AST != null && !H("ast") ? Number(player.AST).toFixed(1) : null;
-  const awards = H("name") || !expandable ? [] : awardBadges(player.PLAYER_NAME);
+  const awards = H("name") || !expandable ? [] : awardBadges(player.PLAYER_NAME, t);
 
   const cardRef = useRef(null);
   const [expanded, setExpanded] = useState(!!defaultExpanded);
@@ -341,20 +346,20 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
 
   const tabs = isNBA
     ? [
-        ["radar", "Radar"], ["scores", "Archs"], ["mods", "Mods"],
-        ...(isCurrent ? [["similar", "Similar"]] : []),
-        ["career", "Career"],
+        ["radar", t("card.tab_radar")], ["scores", t("card.tab_archs")], ["mods", t("card.tab_mods")],
+        ...(isCurrent ? [["similar", t("card.tab_similar")]] : []),
+        ["career", t("card.tab_career")],
       ]
     : league === "euroleague"
-      ? [...(detail?.prospect ? [["prospect", "Prospect"]] : []), ["radar", "Radar"], ["scores", "Archs"]]
-      : [["prospect", "Prospect"], ["radar", "Radar"], ["scores", "Archs"]];
+      ? [...(detail?.prospect ? [["prospect", t("card.tab_prospect")]] : []), ["radar", t("card.tab_radar")], ["scores", t("card.tab_archs")]]
+      : [["prospect", t("card.tab_prospect")], ["radar", t("card.tab_radar")], ["scores", t("card.tab_archs")]];
 
   const sortedMods = detail?.active_modifiers?.length
     ? [...detail.active_modifiers].sort((a, b) => (detail.modifier_scores?.[b] || 0) - (detail.modifier_scores?.[a] || 0))
     : [];
 
   return (
-    <div className={`pcard-stage${compact ? " compact" : ""}${SIZES.includes(size) ? ` pcs pcs-${size}` : ""}`}>
+    <div lang={lang} className={`pcard-stage${compact ? " compact" : ""}${SIZES.includes(size) ? ` pcs pcs-${size}` : ""}`}>
       <div
         ref={cardRef}
         className={`pcard${expanded ? " pcard-expanded" : ""}${discover ? " pcard-discover" : ""}${interactive ? "" : " pcard-game"}${selected ? " pcard-selected" : ""}${disabled ? " pcard-disabled" : ""}${hid.size ? " pcard-masked" : ""}${game ? ` pcard-rar pcard-rar-${game.rarity}${game.glow ? " pcard-rar-glow" : ""}` : ""}`}
@@ -378,27 +383,27 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
           {game ? <span className={`pcard-gamerar r-${game.rarity}`}>{game.rarity}</span>
             : hasOverall ? <span className="pcard-rating">{overall}</span>
             : H("rating") ? <span className="pcard-gp">?</span>
-            : <span className="pcard-gp">{player.GP || 0} gp</span>}
+            : <span className="pcard-gp">{t("card.gp", { n: player.GP || 0 })}</span>}
         </div>
 
         <div className="pcard-photo">
           <div className="pcard-photo-glow" />
-          {topPct && <span className="pcard-toppct">top {topPct}</span>}
+          {topPct && <span className="pcard-toppct">{t("card.top", { pct: topPct })}</span>}
           {H("photo") && <div className="pcard-photo-mask" aria-hidden="true">?</div>}
           {!H("photo") && imgSrc
-            ? <img src={imgSrc} alt={arch} className="pcard-photo-img" loading="lazy" />
+            ? <img src={imgSrc} alt={arch} lang="en" className="pcard-photo-img" loading="lazy" />
             : <div className="pcard-photo-fallback" />}
           <div className="pcard-photo-fade" />
         </div>
 
         <div className="pcard-nameband">
-          <h3 className={`pcard-name${H("name") ? " pcard-hid" : ""}`}>{H("name") ? "? ? ?" : player.PLAYER_NAME}</h3>
+          <h3 lang="en" className={`pcard-name${H("name") ? " pcard-hid" : ""}`}>{H("name") ? "? ? ?" : player.PLAYER_NAME}</h3>
           <div className="pcard-meta">
-            <span className="pcard-team">
+            <span className="pcard-team" lang="en">
               {H("team") ? "—" : <>{player.TEAM_ABBREVIATION}{player.POSITION ? ` · ${player.POSITION}` : ""}
               {seasonTag ? ` · ${seasonTag}` : ""}</>}
             </span>
-            {arch && <><span className="pcard-dot">·</span><span className="pcard-arch">{arch}</span></>}
+            {arch && <><span className="pcard-dot">·</span><span className="pcard-arch" lang="en">{arch}</span></>}
           </div>
         </div>
 
@@ -414,20 +419,20 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
 
         {!game && (player.league || (player.GP != null && Number(player.GP) < smallSampleThreshold)) && (
           <div className="pcard-tags">
-            {player.league && player.league !== "nba" && <span className="pcard-league-tag">{player.league}</span>}
-            {player.GP != null && Number(player.GP) < smallSampleThreshold && <span className="pcard-sample-tag">small sample</span>}
+            {player.league && player.league !== "nba" && <span className="pcard-league-tag" lang="en">{player.league}</span>}
+            {player.GP != null && Number(player.GP) < smallSampleThreshold && <span className="pcard-sample-tag">{t("card.small_sample")}</span>}
           </div>
         )}
 
         {expandable && (
           <>
             <div className="pcard-peek" onClick={(e) => { e.stopPropagation(); toggleExpand(); }}>
-              <span>Full Profile</span><span className="pcard-chev">▾</span>
+              <span>{t("card.full_profile")}</span><span className="pcard-chev">▾</span>
             </div>
             <div className="pcard-expand-wrap">
               <div className="pcard-expand-inner">
                 <div className="pcard-detail">
-              {profileHref && <Link to={profileHref} className="pcard-profile-link" onClick={e => e.stopPropagation()}>Open profile page →</Link>}
+              {profileHref && <Link to={profileHref} className="pcard-profile-link" onClick={e => e.stopPropagation()}>{t("card.open_profile")}</Link>}
                   {awards.length > 0 && (
                     <div className="pcard-award-row" onClick={(e) => e.stopPropagation()}>
                       {awards.map(a => (
@@ -445,7 +450,7 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
                   </div>
                   <div className="pcard-tabcontent" onClick={(e) => e.stopPropagation()}>
                     {detailLoading && !detail && tab !== "similar" && tab !== "career" && (
-                      <div className="pcard-loading">Loading…</div>
+                      <div className="pcard-loading">{t("ui.loading_dots")}</div>
                     )}
 
                     {tab === "radar" && detail && (
@@ -457,12 +462,12 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
                           ))}
                         </div>
                         <div className="pcard-radar-summary">
-                          <span style={{ color: "var(--accent)", fontWeight: 700 }}>{detail.primary_arch || arch}</span>
+                          <span lang="en" style={{ color: "var(--accent)", fontWeight: 700 }}>{detail.primary_arch || arch}</span>
                           {detail.overall_score != null && (
                             <>
                               {" · "}
                               <span style={{ color: "var(--accent)", fontWeight: 700 }}>{Math.round(detail.overall_score * 100)}</span>
-                              {detail.overall_pct != null && <> top {topPctLabel(detail.overall_pct)}</>}
+                              {detail.overall_pct != null && <> {t("card.top", { pct: topPctLabel(detail.overall_pct, fmtPct) })}</>}
                             </>
                           )}
                         </div>
@@ -471,10 +476,10 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
 
                     {tab === "scores" && detail && (
                       <>
-                        <div className="pcard-section-lbl">Core Archetypes</div>
+                        <div className="pcard-section-lbl">{t("card.core_archs")}</div>
                         {!isNBA && (
                           <div className="pcard-arch-note">
-                            Primary archetype is picked by how much a player stands out from their league's peers, not by the highest raw bar — tracking data is limited outside the NBA, so raw scores cluster on a few archetypes.
+                            {t("card.arch_note")}
                           </div>
                         )}
                         {CORE.map(name => {
@@ -482,7 +487,7 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
                           const isPrimary = name === (detail.primary_arch || arch);
                           return (
                             <div key={name} className={`pcard-arch-item${isPrimary ? " primary" : ""}`}>
-                              <span className="lbl">{name}</span>
+                              <span className="lbl" lang="en">{name}</span>
                               <div className="pcard-arch-track"><div style={{ width: `${v}%` }} /></div>
                               <span className="val">{v}</span>
                             </div>
@@ -494,60 +499,60 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
                     {tab === "mods" && detail && (
                       sortedMods.length > 0 ? (
                         <>
-                          <div className="pcard-section-lbl">Active Modifiers</div>
+                          <div className="pcard-section-lbl">{t("card.active_mods")}</div>
                           <div className="pcard-chip-row">
-                            {sortedMods.map(m => <span key={m} className="pcard-chip">{tl(m)}</span>)}
+                            {sortedMods.map(m => <span key={m} className="pcard-chip" lang="en">{tl(m)}</span>)}
                           </div>
                           {sortedMods.map(m => {
                             const v = Math.round((detail.modifier_scores?.[m] || 0) * 100);
                             return (
                               <div key={m} className="pcard-arch-item">
-                                <span className="lbl">{tl(m)}</span>
+                                <span className="lbl" lang="en">{tl(m)}</span>
                                 <div className="pcard-arch-track"><div style={{ width: `${v}%` }} /></div>
                                 <span className="val">{v}</span>
                               </div>
                             );
                           })}
                         </>
-                      ) : <div className="pcard-empty">No active modifiers</div>
+                      ) : <div className="pcard-empty">{t("card.no_mods")}</div>
                     )}
 
                     {tab === "prospect" && detail && (
-                      <ProspectPanel prospect={detail.prospect} ceilingNote={leagueCfg?.ceilingNote} />
+                      <ProspectPanel prospect={detail.prospect} ceilingNote={leagueCfg?.ceilingKey ? t(leagueCfg.ceilingKey) : null} />
                     )}
 
                     {tab === "similar" && isCurrent && (
-                      similarLoading ? <div className="pcard-loading">Loading…</div> :
+                      similarLoading ? <div className="pcard-loading">{t("ui.loading_dots")}</div> :
                       (similar?.length ? similar.map((p, i) => (
                         <div key={i} className="pcard-sim-row">
                           <div>
-                            <div className="pcard-sim-name">{p.name}</div>
-                            <div className="pcard-sim-meta">{p.team} · {p.position} · <span className="a">{p.primary_arch}</span></div>
+                            <div className="pcard-sim-name" lang="en">{p.name}</div>
+                            <div className="pcard-sim-meta" lang="en">{p.team} · {p.position} · <span className="a">{p.primary_arch}</span></div>
                           </div>
                           <div className="pcard-sim-pct">
                             <div className="v">{Math.round(p.similarity * 100)}%</div>
-                            <div className="l">similarity</div>
+                            <div className="l">{t("card.similarity")}</div>
                           </div>
                         </div>
-                      )) : <div className="pcard-empty">No data</div>)
+                      )) : <div className="pcard-empty">{t("card.no_data")}</div>)
                     )}
 
                     {tab === "career" && (
-                      careerLoading ? <div className="pcard-loading">Loading…</div> :
-                      career?.error ? <div className="pcard-empty">Career data not available</div> :
+                      careerLoading ? <div className="pcard-loading">{t("ui.loading_dots")}</div> :
+                      career?.error ? <div className="pcard-empty">{t("card.no_career")}</div> :
                       career?.seasons ? (
                         <>
-                          <div className="pcard-section-lbl">Overall Trajectory</div>
+                          <div className="pcard-section-lbl">{t("card.trajectory")}</div>
                           <MiniCareerChart seasons={career.seasons} />
-                          <div className="pcard-section-lbl" style={{ marginTop: 10 }}>Season-by-Season</div>
+                          <div className="pcard-section-lbl" style={{ marginTop: 10 }}>{t("card.season_by_season")}</div>
                           {career.seasons.slice().reverse().map((s, i) => {
                             const score = s.overall_score != null ? Math.round(s.overall_score * 100) : null;
                             const isCur = s.season === currentSeason;
                             return (
                               <div key={i} className={`pcard-season-row${isCur ? " cur" : ""}`}>
                                 <span className="yr">{s.season}</span>
-                                <span className="tm">{s.team}</span>
-                                <span className="arc">{s.primary_arch || "—"}</span>
+                                <span className="tm" lang="en">{s.team}</span>
+                                <span className="arc" lang="en">{s.primary_arch || "—"}</span>
                                 <span className="stat">
                                   {s.pts != null ? `${s.pts}p` : ""}{s.reb != null ? ` ${s.reb}r` : ""}{s.ast != null ? ` ${s.ast}a` : ""}
                                 </span>

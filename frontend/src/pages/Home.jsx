@@ -1,6 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { SEO } from "../hooks/useSEO";
 import { Button } from "../components/ui";
+import En from "../components/En";
+import { useLang } from "../contexts/LanguageContext";
 import "./home.css";
 
 // ── Kök ana ekran ───────────────────────────────────────────────────────────
@@ -12,80 +14,60 @@ import "./home.css";
 // başlık iki satıra kaysa da özellik satırları ve düğmeler hizada kalır. Kabuk yok
 // (App `bare`), logo + hesap PageBar'da.
 
+// Metinler i18n/home.{en,tr}.js'te (anahtar: home.<key>.*); burada yalnız yapı. Lig adları marka terimi: <En>.
 const ENTRIES = [
-  {
-    key: "analysis", title: "Basketball Analysis", short: "Analysis", path: "/basketball/players", accent: "#FFB11B",
-    blurb: "Scout every player by what they actually do, not just their position.",
-    features: [
-      ["Scout", "Four leagues, every player read by archetype."],
-      ["Explore", "League map, head-to-head compare and archetype affinity."],
-      ["Lineups", "Fit any five together and study real lineups."],
-    ],
-    chipsLabel: "Leagues",
-    chips: ["NBA", "G League", "NCAA", "EuroLeague"],
-  },
-  {
-    key: "games", title: "Games", short: "Games", path: "/basketball/game", accent: "#FFB11B",
-    blurb: "Spin a team and an era, draft a lineup, or run your fantasy league.",
-    features: [
-      ["Lineup Builder", "Spin, draft nine, simulate a season. Solo, same screen or online."],
-      ["Season picks", "Pre-season win totals, conference order and the champion, with friends."],
-      ["Fantasy Basketball", "Rankings, draft plans, mock drafts and a season simulator."],
-    ],
-    chipsLabel: "Modes",
-    chips: ["Lineup Builder", "Predictions", "Fantasy", "Leaderboard"],
-  },
-  {
-    key: "rankit", title: "RankIt", short: "RankIt", path: "/rankit", accent: "#FFB11B",
-    blurb: "Rate every match you watch and follow people whose taste you trust.",
-    features: [
-      ["Rate", "Score the matches you watch, live or after the whistle."],
-      ["Diary", "Keep a match diary and write reviews."],
-      ["Lists", "Build lists, hunt collections, follow people."],
-    ],
-    chipsLabel: "Features",
-    chips: ["Diary", "Reviews", "Lists", "People"],
-  },
+  { key: "analysis", path: "/basketball/players", accent: "#FFB11B",
+    chips: [["NBA", true], ["G League", true], ["NCAA", true], ["EuroLeague", true]] },
+  { key: "games", path: "/basketball/game", accent: "#FFB11B",
+    chips: [["home.chip.lineup_builder"], ["home.chip.predictions"], ["home.chip.fantasy"], ["home.chip.leaderboard"]] },
+  { key: "rankit", path: "/rankit", accent: "#FFB11B",
+    chips: [["home.chip.diary"], ["home.chip.reviews"], ["home.chip.lists"], ["home.chip.people"]] },
 ];
 
 export default function Home() {
   const navigate = useNavigate();
+  const { t, tp } = useLang();
   return (
     <div className="ss-page">
       {/* title verilmiyor — SEO bileşeni varsayılan marka başlığını kuruyor. */}
       <SEO
-        description="Identify every basketball player's true role. Archetype scouting across the NBA, G League, NCAA and EuroLeague, lineup and fantasy basketball games, plus RankIt for rating the matches you watch."
+        description={t("home.seo_desc")}
         path="/"
       />
 
       <header className="ss-head">
         <div>
-          <p className="pa-eyebrow">Choose where to start · 3 sections</p>
-          <h1 className="pa-h1">Read the game <span className="sl">/</span> <span className="gd">by archetype</span></h1>
+          <p className="pa-eyebrow">{t("home.eyebrow")}</p>
+          <h1 className="pa-h1">{t("home.title_a")} <span className="sl">/</span> <span className="gd">{t("home.title_b")}</span></h1>
         </div>
-        <p className="ss-intro">Scout basketball players by what they actually do, play lineup and fantasy games, or rate the matches you watch.</p>
+        <p className="ss-intro">{t("home.intro")}</p>
       </header>
 
       <div className="ss-sports">
-        {ENTRIES.map((e, i) => (
+        {ENTRIES.map((e, i) => {
+          const k = (f) => t(`home.${e.key}.${f}`);
+          return (
           <section key={e.key} className="pa-panel ss-card" onClick={() => navigate(e.path)} style={{ "--m": e.accent }} aria-labelledby={`ss-${e.key}`}>
             <div className="ss-card-top">
-              <span className="pa-eyebrow">0{i + 1} / {e.short}</span>
-              <span className="pa-eyebrow">{e.chips.length} {e.chipsLabel.toLowerCase()}</span>
+              <span className="pa-eyebrow">0{i + 1} / {k("short")}</span>
+              <span className="pa-eyebrow">{tp(`home.${e.key}.count`, e.chips.length)}</span>
             </div>
-            <h2 id={`ss-${e.key}`} className="ss-title">{e.title}<b>.</b></h2>
-            <p className="ss-blurb">{e.blurb}</p>
+            <h2 id={`ss-${e.key}`} className="ss-title">{k("title")}<b>.</b></h2>
+            <p className="ss-blurb">{k("blurb")}</p>
             <ul className="ss-feats">
-              {e.features.map(([t, d], n) => (
-                <li key={t}><span className="n">0{n + 1}</span><div><b>{t}</b><span>{d}</span></div></li>
+              {[1, 2, 3].map((n) => (
+                <li key={n}><span className="n">0{n}</span><div><b>{k(`f${n}t`)}</b><span>{k(`f${n}d`)}</span></div></li>
               ))}
             </ul>
             <div className="ss-card-foot">
-              <ul className="ss-leagues" aria-label={e.chipsLabel}>{e.chips.map((c) => <li key={c} className="pa-chip">{c}</li>)}</ul>
-              <Button variant="outline" size={48} className="ss-enter" onClick={(ev) => { ev.stopPropagation(); navigate(e.path); }}>Enter {e.short} →</Button>
+              <ul className="ss-leagues" aria-label={k("chips_label")}>
+                {e.chips.map(([c, brand]) => <li key={c} className="pa-chip">{brand ? <En>{c}</En> : t(c)}</li>)}
+              </ul>
+              <Button variant="outline" size={48} className="ss-enter" onClick={(ev) => { ev.stopPropagation(); navigate(e.path); }}>{k("enter")}</Button>
             </div>
           </section>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

@@ -29,8 +29,9 @@ from .derive import lineup_stints, merge_overlaps, player_minutes, ON_COURT
 
 # Mutabakat kurallarının sürümü: kurallar değişince artırılır → sunucudaki otomatik revalidate/requeue
 # işaretleri (store._auto.json) bu değerle eşleşmezse yeniden çalışır (her deploy'da değil, kural değişince).
-RULES_VERSION = "6"
+RULES_VERSION = "8"
 MINUTES_TOLERANCE = 1.0
+SOURCE_MISSING_RATIO = 0.6        # takımın rotasyon dakikası < kutunun %60'ı → kaynak verisi eksik (iki takım için ayrı uygulanır)
 MAX_EXAMPLES = 5                  # kural başına gösterilen oyuncu sayısı
 HEAD_ROWS = 4                     # ham olaydan gösterilen ilk satır sayısı
 DETAIL_MAX_CHARS = 6000           # sqlite'a yazılan JSON üst sınırı (geçerse süzülür)
@@ -232,15 +233,43 @@ def check_rotation(rotation: pd.DataFrame, box: pd.DataFrame | None = None) -> C
             bt = box.assign(_m=box_min).groupby("TEAM_ID")["_m"].sum()
             dur = ((rotation["OUT_TIME_REAL"] - rotation["IN_TIME_REAL"]).clip(lower=0) / 600.0)
             rt = dur.groupby(rotation["TEAM_ID"]).sum()
-            missing = [int(t) for t, v in bt.items() if v > 0 and float(rt.get(t, 0.0)) < 0.1 * v]
+            missing = [int(t) for t, v in bt.items() if v > 0 and float(rt.get(t, 0.0)) < SOURCE_MISSING_RATIO * v]
     if missing:
         rotation = rotation[~rotation["TEAM_ID"].isin(missing)]
         box = box[~box["TEAM_ID"].isin(missing)]
     stints = lineup_stints(rotation)
+    # Kaynakta OUT zamanı eksik/yanlış: bazı oyuncuların stint'i maç sonuna uzar → aynı takımda 6-7 kişi + rotasyon dakikası
+    # kutudan fazla (ör. 48.0'da tıkanır). Hem aşırı kalabalık dönemi hem fazla dakikası olan takım 'kaynak OUT hatası' sayılır.
+    bad_out: list[int] = []
+    if box is not None and not box.empty and "MIN" in box.columns and "PLAYER_ID" in box.columns and not stints.empty:
+        over_teams = set(int(t) for t in stints.loc[stints["N_ON_COURT"] > ON_COURT, "TEAM_ID"])
+        if over_teams:
+            pm = player_minutes(rotation).set_index("PERSON_ID")["MIN"]
+            bm = pd.to_numeric(box.set_index("PLAYER_ID")["MIN"], errors="coerce").dropna()
+            both0 = pm.reindex(bm.index).dropna()
+            over_p = both0[(both0 - bm.reindex(both0.index)) > MINUTES_TOLERANCE].index
+            team_of = rotation.drop_duplicates("PERSON_ID").set_index("PERSON_ID")["TEAM_ID"]
+            over_min_teams = set(int(team_of[p]) for p in over_p if p in team_of.index)
+            bad_out = sorted(over_teams & over_min_teams)
+    if bad_out:
+        rotation = rotation[~rotation["TEAM_ID"].isin(bad_out)]
+        box = box[~box["TEAM_ID"].isin(bad_out)] if "TEAM_ID" in box.columns else box
+        stints = lineup_stints(rotation)
     bad = stints[stints["N_ON_COURT"] != ON_COURT]
+    # Aynı maçta bir takım zaten kaynak sorunlu yakalandıysa ve öteki takımda YALNIZ eksik (n<5, hiç n>5 yok) dönemler varsa,
+    # o da satır eksikliğidir (canlı: 0022300503, 0022400236) → o takım da kaynak sınıfı. Tek başına n<5 (kaynak sorunu yoksa) mismatch kalır.
+    if (missing or bad_out) and len(bad) and not (bad["N_ON_COURT"] > ON_COURT).any():
+        low = sorted(set(int(t) for t in bad["TEAM_ID"]))
+        missing = sorted(set(missing) | set(low))
+        rotation = rotation[~rotation["TEAM_ID"].isin(low)]
+        box = box[~box["TEAM_ID"].isin(low)] if (box is not None and "TEAM_ID" in box.columns) else box
+        stints = lineup_stints(rotation)
+        bad = stints[stints["N_ON_COURT"] != ON_COURT]
     detail: dict = {"table": "rotation", "rows": int(raw_rows), "rows_after_merge": int(len(rotation)), "stints": int(len(stints))}
     if missing:
         detail["source_missing_teams"] = missing
+    if bad_out:
+        detail["source_bad_out_teams"] = bad_out
     if "SIDE" in rotation.columns:
         detail["rows_by_side"] = {str(k): int(v) for k, v in rotation["SIDE"].value_counts().items()}
     detail["null_time_rows"] = int(rotation[["IN_TIME_REAL", "OUT_TIME_REAL"]].isna().any(axis=1).sum())
@@ -266,12 +295,17 @@ def check_rotation(rotation: pd.DataFrame, box: pd.DataFrame | None = None) -> C
             detail["players_in_box_not_in_rotation"] = int((~b.index.isin(mins.index)).sum())
             detail["min_examples"] = [{"player_id": int(pid), "box": round(float(b[pid]), 2),
                                        "rotation": round(float(both[pid]), 2)} for pid in worst.index]
-    if missing and res.ok:                              # yalnız eksik takım(lar) sorunlu → kaynak verisi eksik
+    src_tokens = []
+    if missing:
+        src_tokens.append("source_missing:" + ",".join(str(t) for t in missing))
+    if bad_out:
+        src_tokens.append("source_missing_out:" + ",".join(str(t) for t in bad_out))
+    if src_tokens and res.ok:                           # yalnız kaynak sorunlu takım(lar) → mismatch değil, kaynak sınıfı
         res.ok = False
         res.source_missing = True
-        res.problems.append("source_missing:" + ",".join(str(t) for t in missing))
-    elif missing:
-        res.problems.append("source_missing:" + ",".join(str(t) for t in missing))
+        res.problems = src_tokens
+    elif src_tokens:
+        res.problems.extend(src_tokens)
     if not res.ok:
         res.detail = detail
     return res

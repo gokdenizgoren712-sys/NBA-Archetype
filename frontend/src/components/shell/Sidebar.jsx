@@ -5,6 +5,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import PaIcon from "./PaIcon";
 import { NAV, SECTION_ACCENT, SECTION_HOME, isActive } from "./nav";
 import { useNavSection, useSidebarCollapsed } from "./useShell";
+import { useLang } from "../../contexts/LanguageContext";
 
 // ── Masaüstü kenar çubuğu (handoff v2 PaSidebar) ──────────────────────────
 // 220px etiketli / 72px ikon. Eski 64px rayın yerine: logo, spor anahtarı ve
@@ -13,9 +14,10 @@ import { useNavSection, useSidebarCollapsed } from "./useShell";
 
 export function SectionSwitch({ section, compact = false }) {
   const navigate = useNavigate();
-  const opts = [["analysis", "nba", "Analysis"], ["games", "game", "Games"]];
+  const { t } = useLang();
+  const opts = [["analysis", "nba", t("shell.section_analysis")], ["games", "game", t("shell.section_games")]];
   return (
-    <div className={`pa-sport${compact ? " compact" : ""}`} role="tablist" aria-label="Section">
+    <div className={`pa-sport${compact ? " compact" : ""}`} role="tablist" aria-label={t("shell.section")}>
       {opts.map(([key, icon, label]) => {
         const on = section === key;
         return (
@@ -35,6 +37,7 @@ export default function Sidebar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { isAdmin } = useAuth();
+  const { t, tl } = useLang();
   const section = useNavSection();
   const [collapsed, toggle] = useSidebarCollapsed();
   const accent = SECTION_ACCENT[section];
@@ -42,20 +45,21 @@ export default function Sidebar() {
 
   // Bileşen değil düz fonksiyon: her render'da yeni bir bileşen tipi yaratıp
   // NavLink'leri yeniden bağlamasın.
-  const item = ({ to, icon, label, dot, also, exclude, custom, onClick, kids }) => {
+  const item = ({ to, icon, label: rawLabel, dot, also, exclude, custom, onClick, kids }) => {
+    const label = tl(rawLabel);
     const on = !onClick && isActive({ to, also, exclude }, pathname);
     // Alt sayfalar (Fantasy): öğe etkinken ve çubuk açıkken altında listelenir.
     if (kids && on && !collapsed) {
       return (
         <div key={to} className="pa-nav-kids-wrap">
-          {item({ to, icon, label, dot, also, exclude, custom })}
+          {item({ to, icon, label: rawLabel, dot, also, exclude, custom })}
           <div className="pa-nav-kids">
             {kids.map((k) => {
               const kOn = isActive(k, pathname);
               return (
                 <NavLink key={k.to} to={k.to} end={!!k.exact} className={`pa-nav-kid${kOn ? " on" : ""}`}
                   aria-current={kOn ? "page" : undefined}>
-                  <span>{k.label}</span>{kOn && <i />}
+                  <span>{tl(k.label)}</span>{kOn && <i />}
                 </NavLink>
               );
             })}
@@ -81,7 +85,7 @@ export default function Sidebar() {
   return (
     <div className={`pa-side-slot${collapsed ? " collapsed" : ""}`}>
     <aside className={`pa-side${collapsed ? " collapsed" : ""}`} style={{ "--acc": accent }}>
-      <button className="pa-side-logo" onClick={() => navigate("/")} aria-label="Primary Arch — home">
+      <button className="pa-side-logo" onClick={() => navigate("/")} aria-label={t("shell.home_aria")}>
         <Logo size={collapsed ? 30 : 28} />
         {!collapsed && (
           <span className="pa-wordmark"><b className="w">PRIMARY</b> <b className="g">ARCH</b></span>
@@ -90,12 +94,12 @@ export default function Sidebar() {
 
       <SectionSwitch section={section} compact={collapsed} />
 
-      <nav className="pa-nav" aria-label="Main">
+      <nav className="pa-nav" aria-label={t("shell.main_nav")}>
         {groups.map((g, gi) => (
           <div key={g.title} className="pa-nav-group">
             {collapsed
               ? gi > 0 && <span className="pa-nav-rule" />
-              : <span className="pa-nav-title">{g.title}</span>}
+              : <span className="pa-nav-title">{tl(g.title)}</span>}
             {g.items.map(it => item(it))}
           </div>
         ))}
@@ -106,7 +110,7 @@ export default function Sidebar() {
         {isAdmin && item({ to: "/admin/data", icon: "admin", label: "Admin",
                            also: pathname.startsWith("/admin") ? [pathname.replace(/\/+$/, "")] : [] })}
         {/* Veri yenileme Admin › Data'da (handoff) — kabukta artık yok. */}
-        {item({ icon: collapsed ? "expand" : "collapse", label: collapsed ? "Expand" : "Collapse", onClick: toggle })}
+        {item({ icon: collapsed ? "expand" : "collapse", label: collapsed ? t("shell.expand") : t("shell.collapse"), onClick: toggle })}
       </div>
     </aside>
     </div>

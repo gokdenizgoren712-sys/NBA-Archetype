@@ -487,3 +487,12 @@ def test_missing_guid_is_adopted_from_first_users_response_and_keeps_one_account
     assert r.status_code == 409 and "already connected to another" in r.json()["detail"]
     with DB.get_conn() as conn:
         assert [x[0] for x in conn.execute("SELECT user_id FROM yahoo_connections")] == [9101]
+
+
+def test_authorize_url_language_follows_lang_param(env):
+    c, _, _ = env
+    q = lambda url: parse_qs(urlparse(url).query)["language"][0]  # noqa: E731
+    assert q(c.get("/api/fantasy/yahoo/connect").json()["url"]) == "en-us"
+    assert q(c.get("/api/fantasy/yahoo/connect", params={"lang": "tr"}).json()["url"]) == "tr-tr"
+    assert q(c.get("/api/fantasy/yahoo/connect", params={"lang": "xx"}).json()["url"]) == "en-us"
+    assert Y.YAHOO_LANG == {"en": "en-us", "tr": "tr-tr"}
