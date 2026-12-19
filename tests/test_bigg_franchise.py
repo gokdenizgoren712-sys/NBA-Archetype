@@ -68,6 +68,11 @@ def U(_U):
     return _U
 
 
+def sim_step(U, st):
+    """Bir sim adımı: bekleyen karar anı varsa varsayılan seçenekle çöz, yoksa 10 maçlık blok (R2: karar anları blokları böler)."""
+    F.act(U, st, F.default_decision(st) if st.get("pending") else {"type": "sim_block"})
+
+
 def bot_run(U, seed, tactic="zone", on_step=None):
     """Bot: draft'ta en yüksek overall_pct; kadro = en iyi beşli + tavana sığan en iyi yedekler."""
     st = F.new_run(U, seed)
@@ -90,7 +95,7 @@ def bot_run(U, seed, tactic="zone", on_step=None):
                 chosen = sorted(owned, key=lambda c: c["salary"])[:F.ROSTER]
             F.act(U, st, {"type": "set_roster", "order": [c["id"] for c in chosen]})
         elif ph == "regular":
-            F.act(U, st, {"type": "sim_block"})
+            sim_step(U, st)
         elif ph == "playoffs":
             F.act(U, st, {"type": "series_tactic", "tactic": tactic})
         elif ph == "season_end":
@@ -220,9 +225,9 @@ def test_playoff_agaci_ve_puan(U):
     F.act(U, st, {"type": "draft_pick", "id": st["draft"]["ids"][0]})
     _strong_roster(U, st)
     F.act(U, st, {"type": "set_roster", "order": st["teams"][0]["roster"]})
-    for _ in range(9):
+    for _ in range(14):
         if st["phase"] != "regular": break
-        F.act(U, st, {"type": "sim_block"})
+        sim_step(U, st)
     assert st["day"] == F.GAMES and sum(t["w"] + t["l"] for t in st["teams"]) == F.TEAMS * F.GAMES
     assert all(t["w"] + t["l"] == F.GAMES for t in st["teams"])                              # herkes 82 maç
     assert st["playoffs"]["user_in"], "güçlü kadro playoff'a girmeli"
@@ -259,9 +264,9 @@ def test_playoff_disi_kalan_oyuncu_otomatik_biter(U):
         pass
     st["teams"][0]["roster"] = [c["id"] for c in sorted(U.all, key=lambda c: c["off"] + c["dfn"])[:8]]
     st["day"] = 0
-    for _ in range(9):
+    for _ in range(14):
         if st["phase"] != "regular": break
-        F.act(U, st, {"type": "sim_block"})
+        sim_step(U, st)
     if st["playoffs"]["user_in"]:
         pytest.skip("bu tohumda oyuncu yine de girdi")
     assert st["phase"] == "season_end" and st["history"][-1]["made_playoffs"] is False and st["history"][-1]["points"] == 0
@@ -311,7 +316,7 @@ def test_gizlilik_gelecek_kart_ve_tohum_yok(U):
         ph = st["phase"]
         if ph == "draft": F.act(U, st, {"type": "draft_pick", "id": st["draft"]["ids"][0]})
         elif ph == "roster": F.act(U, st, {"type": "set_roster", "order": sorted(st["teams"][0]["roster"], key=lambda i: F._card(U, st, i)["salary"])[:8]})
-        elif ph == "regular": F.act(U, st, {"type": "sim_block"})
+        elif ph == "regular": sim_step(U, st)
         elif ph == "playoffs": F.act(U, st, {"type": "series_tactic", "tactic": "zone"})
         else: F.act(U, st, {"type": "next_season"})
     v = F.view(U, st)
@@ -358,7 +363,9 @@ def drive(c, run_id, token, view, steps=400):
         elif ph == "roster":
             ros = sorted(view["roster"], key=lambda x: x["salary"])[:F.ROSTER]
             a = {"type": "set_roster", "order": [x["id"] for x in ros]}
-        elif ph == "regular": a = {"type": "sim_block"}
+        elif ph == "regular":
+            pd_ = view.get("pending_decision")
+            a = {"type": "decision_choose", "choice": pd_["options"][0], **({"id": pd_["cards"][0]["id"]} if pd_["kind"] == "chem" else {})} if pd_ else {"type": "sim_block"}
         elif ph == "playoffs": a = {"type": "series_tactic", "tactic": "switch"}
         else: a = {"type": "next_season"}
         r = c.post(f"/api/arcade/franchise/{run_id}/act", json={"token": token, "action": a})
