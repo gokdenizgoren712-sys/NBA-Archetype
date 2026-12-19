@@ -222,6 +222,7 @@ export const tr = {
   duel_cup_you_watch: "İzliyorsun",
   duel_cup_champion: "Şampiyon: {name}",
   duel_cup_won: "Kupayı kazandın! +4 puan",
+  duel_cup_pts: "{n} puan",
   duel_cup_points: "Puan: şampiyon 4 · finalist 3 · yarı finalist 2",
   duel_cup_watching: "Canlı: {a} – {b}",
   duel_cup_waiting: "Bu maç bekleniyor…",

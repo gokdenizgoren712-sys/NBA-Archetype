@@ -222,6 +222,7 @@ export const en = {
   duel_cup_you_watch: "You are watching",
   duel_cup_champion: "Champion: {name}",
   duel_cup_won: "You won the cup! +4 pts",
+  duel_cup_pts: "{n} pts",
   duel_cup_points: "Points: champion 4 · finalist 3 · semifinalist 2",
   duel_cup_watching: "Live: {a} vs {b}",
   duel_cup_waiting: "Waiting for this match…",
