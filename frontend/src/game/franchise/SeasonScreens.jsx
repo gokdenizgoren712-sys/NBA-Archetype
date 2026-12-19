@@ -21,9 +21,11 @@ export function SeasonSim({ view, onSim, onSimAll, busy }) {
         <div className="fr-record" aria-live="polite"><span>{t("fr_record")}</span><b>{me?.w ?? 0}–{me?.l ?? 0}</b><small>#{me?.rank ?? "-"} · {view.day}/{view.games}</small></div>
         <div className="fr-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPct(view)} aria-label={t("fr_progress")}><i style={{ width: `${progressPct(view)}%` }} /></div>
         <div className="ax-actions">
-          <button type="button" className="ax-btn" disabled={busy} onClick={onSim}>{t("fr_sim10")}</button>
-          <button type="button" className="ax-btn ghost" disabled={busy} onClick={onSimAll}>{t("fr_sim_all")}</button>
+          <button type="button" className="ax-btn fr-tap" disabled={busy || !!view.pending_decision} onClick={onSim}>{t("fr_sim10")}</button>
+          <button type="button" className="ax-btn ghost fr-tap" disabled={busy || !!view.pending_decision} onClick={onSimAll}>{t("fr_sim_all")}</button>
         </div>
+        {view.pending_decision ? <p className="ax-note" role="status">{t("fr_dc_wait")}</p> : view.decisions_left > 0 && <p className="ax-note">{t("fr_dc_left", { n: view.decisions_left })}</p>}
+        {view.effects?.length > 0 && <p className="ax-note" role="status">{t("fr_effects", { list: view.effects.map((e) => e.kind).join(", ") })}</p>}
       </div>
       <div className="fr-sim-body">
         <table className="fr-standings" aria-label={t("fr_standings")}>

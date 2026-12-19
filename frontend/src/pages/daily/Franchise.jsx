@@ -7,7 +7,10 @@ import { RunMap, StartScreen, RunEnd } from "../../game/franchise/RunScreens";
 import DraftScreen from "../../game/franchise/DraftScreen";
 import RosterBoard from "../../game/franchise/RosterBoard";
 import { SeasonSim, PlayoffView, SeasonEnd } from "../../game/franchise/SeasonScreens";
-import { parseSavedRun, PHASE_LABEL } from "../../game/franchise/franchiseModel";
+import { JokerOffer, JokerStrip } from "../../game/franchise/JokerCards";
+import { MarketPanel, TradePanel } from "../../game/franchise/MarketTrade";
+import DecisionCard from "../../game/franchise/DecisionCard";
+import { parseSavedRun, PHASE_LABEL, rosterKey } from "../../game/franchise/franchiseModel";
 import "../../game/duel/duel.css";
 import "../../game/franchise/franchise.css";
 import "./arcade.css";
@@ -72,7 +75,7 @@ export default function Franchise() {
     loop.current = true;
     try {
       let v = view;
-      for (let i = 0; i < 12 && v && v.phase === "regular"; i++) v = await act({ type: "sim_block" });
+      for (let i = 0; i < 16 && v && v.phase === "regular" && !v.pending_decision; i++) v = await act({ type: "sim_block" });   // karar anında durur
     } finally { loop.current = false; }
   };
 
@@ -95,8 +98,21 @@ export default function Franchise() {
           <RunMap view={view} compact={mobile && ["draft", "roster", "regular", "playoffs"].includes(view.phase)} />
           {err && <p className="duel-err" role="alert">{err}</p>}
           {view.phase === "draft" && <DraftScreen key={`d${view.season}`} view={view} busy={busy} onPick={(id) => act({ type: "draft_pick", id })} />}
-          {view.phase === "roster" && <RosterBoard key={`r${view.season}:${view.roster.length}`} view={view} busy={busy} error="" onStrength={previewStrength}
-            onConfirm={(order) => act({ type: "set_roster", order })} />}
+          {view.phase === "roster" && (
+            <div className="fr-hub">
+              {view.joker_offer && <JokerOffer key={`jo${view.season}`} view={view} busy={busy} onPick={(id, drop) => act({ type: "joker_pick", id, ...(drop ? { drop } : {}) })} />}
+              {(view.jokers.length > 0 || view.joker_offer) && <JokerStrip view={view} busy={busy} onDrop={(id) => act({ type: "joker_drop", id })} />}
+              <RosterBoard key={`r${view.season}:${rosterKey(view)}`} view={view} busy={busy} error="" onStrength={previewStrength}
+                onConfirm={(order) => act({ type: "set_roster", order })} />
+              {view.market && <details open={!view.market.bought}><summary>{t("fr_mk_title")}</summary>
+                <MarketPanel key={`m${view.season}:${view.market.bought}`} view={view} busy={busy} onBuy={(id, drop) => act({ type: "market_buy", id, ...(drop.length ? { drop } : {}) })} /></details>}
+              <details><summary>{t("fr_td_title")} · {t("fr_td_tokens", { n: view.trade.left })}</summary>
+                <TradePanel key={`t${view.season}:${view.trade.left}:${view.trade.offer ? 1 : 0}`} view={view} busy={busy}
+                  onPropose={(give, team) => act({ type: "trade_propose", give, team })} onAnswer={(ok) => act({ type: ok ? "trade_accept" : "trade_decline" })} /></details>
+            </div>
+          )}
+          {view.phase === "regular" && view.pending_decision && <DecisionCard view={view} busy={busy} onChoose={(choice, id) => act({ type: "decision_choose", choice, ...(id ? { id } : {}) })} />}
+          {view.phase === "regular" && view.jokers.length > 0 && <JokerStrip view={view} busy={busy} />}
           {view.phase === "regular" && <SeasonSim view={view} busy={busy} onSim={() => act({ type: "sim_block" })} onSimAll={simAll} />}
           {(view.phase === "playoffs" || view.phase === "season_end") && <PlayoffView view={view} busy={busy} onTactic={(tactic) => act({ type: "series_tactic", tactic })} />}
           {view.phase === "season_end" && <SeasonEnd view={view} busy={busy} last={view.season >= view.seasons} onNext={() => act({ type: "next_season" })} />}

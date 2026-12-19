@@ -15,7 +15,7 @@ sys.path.insert(0, ROOT.as_posix())
 from src.arcade import franchise as F  # noqa: E402
 
 _U = None
-EV_BOT = False             # False: en yüksek b (planlayıcı tanımı); True: beklenen değer b·P(koşul)
+EV_BOT = True              # True (varsayılan): beklenen değer b·P(koşul); --max-b: en yüksek b
 
 
 def _roster_order(U, st, ids):
@@ -120,9 +120,9 @@ def summarize(rows):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--runs", type=int, default=50); ap.add_argument("--procs", type=int, default=4); ap.add_argument("--base", action="store_true"); ap.add_argument("--ev", action="store_true")
+    ap.add_argument("--runs", type=int, default=50); ap.add_argument("--procs", type=int, default=4); ap.add_argument("--base", action="store_true"); ap.add_argument("--max-b", action="store_true")
     a = ap.parse_args()
-    EV_BOT = a.ev
+    EV_BOT = not a.max_b
     F._universe()
     with Pool(a.procs) as p:
         rows = p.map(play, [(f"bal{i}", not a.base) for i in range(a.runs)])
