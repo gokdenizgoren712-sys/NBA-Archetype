@@ -107,7 +107,7 @@ def play(args, U=None):
         else:
             F.act(U, st, {"type": "next_season"})
     titles = sum(1 for h in st["history"] if h["title"])
-    return {"titles": titles, "seasons": len(st["history"]), "jokers": st["jokers"], "picked": picked, "score": st["score"], "mode": mode}
+    return {"titles": titles, "seasons": len(st["history"]), "jokers": st["jokers"], "picked": picked, "score": st["score"], "mode": mode, "wins": [h["record"][0] for h in st["history"]], "po": sum(1 for h in st["history"] if h["made_playoffs"])}
 
 
 def summarize(rows):
@@ -149,12 +149,14 @@ def calibrate(a, target=0.25, rounds=5, expo=0.5):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--runs", type=int, default=50); ap.add_argument("--procs", type=int, default=4); ap.add_argument("--base", action="store_true"); ap.add_argument("--max-b", action="store_true"); ap.add_argument("--gamma", type=float, default=None); ap.add_argument("--mode", default="campaign"); ap.add_argument("--joker-k", type=float, default=None); ap.add_argument("--calibrate", action="store_true")
+    ap.add_argument("--runs", type=int, default=50); ap.add_argument("--procs", type=int, default=4); ap.add_argument("--base", action="store_true"); ap.add_argument("--max-b", action="store_true"); ap.add_argument("--gamma", type=float, default=None); ap.add_argument("--mode", default="campaign"); ap.add_argument("--joker-k", type=float, default=None); ap.add_argument("--calibrate", action="store_true"); ap.add_argument("--slots", type=int, default=None)
     a = ap.parse_args()
     EV_BOT = not a.max_b
     if a.calibrate:
         calibrate(a)
         sys.exit(0)
+    if a.slots is not None:
+        F.FJ.MAX_JOKERS = a.slots
     if a.joker_k is not None:
         F.FJ.JOKER_K = a.joker_k
     if a.gamma is not None:

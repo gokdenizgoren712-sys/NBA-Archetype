@@ -51,7 +51,8 @@ SCORE_ROUND = 15             # kazanılan her playoff turu
 SCORE_MVP = 25               # sezon MVP'si oyuncunun kartıysa
 SCORE_ALL_LEAGUE = 5         # All-League 1. beşinde oyuncunun her kartı
 DYNASTY_STEP = 0.25          # üst üste şampiyonlukta o sezonun şampiyonluk puanı ×(1 + 0.25·(seri−1))
-CAPPED_FRAC = 0.75           # "$20 front office" modu: maaş tavanı ×0.75
+CAPPED_FRAC = 0.85           # "$20 front office" modu: maaş tavanı ×0.75
+DRAFT_LOTTERY_K = 1.0         # R3c: oyuncunun draft adayı çekimi önceki sezon sıralamasına bağlı (kötü sezon → yüksek nadirlik ağırlığı yükselir)
 AI_TOP_TIER = 4             # R3b ikinci düğme: önceki sezon ilk 4 AI takımın tavanı sezon başına AI_TOP_CAP_STEP artar (0 = kapalı)
 AI_TOP_CAP_STEP = 0
 AI_DRAFT_LOOK = 1            # AI draftta kaç adaya bakar (1 = ağırlıklı çekilen ilk aday; 3 = oyuncu gibi en değerlisini seçer)
@@ -337,14 +338,22 @@ def _unique_shorts(st: dict) -> None:
         taken.add(sh)
 
 
+def _standing_pos(st: dict) -> float:
+    """Oyuncunun önceki sezon sırası 0 (en kötü) … 1 (en iyi); ilk sezonda/kayıt yokken nötr 0,5. (Lottery: iyi çaylak şansı kötü sezonda artar.)"""
+    order = st.get("prev_order")
+    return order.index(0) / (len(order) - 1) if order and 0 in order and len(order) > 1 else 0.5
+
+
 def _open_draft(U: Universe, st: dict) -> None:
     r = rng(st["seed"], "draft", st["season"])
     used = _names_in_use(U, st)
     pool = [c for c in U.rookies if fold(c["name"]) not in used]
     cand = []
     n_cand = DRAFT_CHOICES + (1 if (st.get("opts") or {}).get("scout4") else 0)        # meta kilidi: 4. aday (seçenek, güç değil)
+    pos = _standing_pos(st)
+    expo = 1 + DRAFT_LOTTERY_K * (0.5 - pos)       # pos 0 (en kötü) → üs 1,5: nadirlik ağırlıkları açılır; pos 1 (şampiyon sınıfı) → üs 0,5: düzleşir
     while len(cand) < min(n_cand, len(pool)):
-        w = [RARITY_WEIGHT.get(c["rarity"], 1) for c in pool]
+        w = [RARITY_WEIGHT.get(c["rarity"], 1) ** expo for c in pool]
         pick = r.choices(pool, weights=w)[0]
         cand.append(pick)
         pool = [c for c in pool if fold(c["name"]) != fold(pick["name"])]

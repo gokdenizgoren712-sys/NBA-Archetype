@@ -198,8 +198,21 @@ def public(j: dict, active: Optional[bool] = None, who=None) -> dict:
     return out
 
 
+def _archs(j: dict) -> set:
+    """Jokerin dayandığı arketipler (teklifte çakışma denetimi): ikili → iki arketip; modifier → kural arketipleri + kimliği (aynı modifier tekrarlanmaz)."""
+    return set(j["pair"]) if j["kind"] == "pair" else set(j["rule"]["archs"]) | {j["id"]}
+
+
 def offer(catalog: list, owned: list, seed: str, season: int) -> list:
-    """Draft sonrası "3'ten 1": sahip olunmayanlardan tohumlu 3 joker id'si."""
+    """Draft sonrası "3'ten 1": sahip olunmayanlardan tohumlu OFFER_N joker id'si. Çekim ağırlığı w ∝ c_j² (kalibrasyon: çok seçilen joker daha seyrek,
+    az seçilen daha sık teklif edilir) ve teklif içinde aynı arketipi paylaşan joker tekrarlanmaz (imkânsızsa gevşer)."""
     left = [j for j in catalog if j["id"] not in owned]
     r = rng(seed, "joker-offer", season)
-    return [j["id"] for j in r.sample(left, min(OFFER_N, len(left)))]
+    out: list = []
+    used: set = set()
+    while left and len(out) < OFFER_N:
+        cand = [j for j in left if not (_archs(j) & used)] or left
+        pick = r.choices(cand, weights=[j.get("c", 1.0) ** 2 for j in cand])[0]
+        out.append(pick["id"]); used |= _archs(pick)
+        left = [j for j in left if j["id"] != pick["id"]]
+    return out

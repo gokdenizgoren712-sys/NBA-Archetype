@@ -11,6 +11,13 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Big Games İŞ-13c (R3c) — Franchise son denge turu
+**Değişti**
+- Oyuncunun draft adayı çekimi önceki sezon sıralamasına bağlı (lottery): ağırlık = nadirlik^(1+K·(0,5−pos)), pos 0 (en kötü) … 1 (en iyi), `DRAFT_LOTTERY_K=1,0`. `START_CAP_FRAC` 0,70→0,80 denendi, etkisi yok (havuz bench/rotation sınırlı) → 0,70'te kaldı.
+- capped: `CAPPED_FRAC` 0,75→0,85 (kampanyanın ~0,4–0,5'i s/s ✓).
+- Joker teklifi: çekim ağırlığı ∝ c_j², teklif içinde aynı arketipi paylaşan joker tekrarlanmaz; kalibrasyon (N=60, daily) yeni kuralla yeniden üretildi. Slot 5→4 denendi (max %42 → değişmedi), 5'te kaldı.
+**Ölçüm (N=20–60; EV botu)**: campaign ort. şampiyonluk 0,95 / 0 oranı %50 / %9,5 s/s; capped 0,4 / %70 / %4; daily 0,22 / %82 / %4,3 (joker max %42); era 80s %7,5, 90s %8, 00s %9,5, 10s %7,5 s/s (aşırı sapma yok). Hedefler (ort. 1–2 VE 0 oranı ≤%25, joker ≤%30) birlikte TUTMADI: 0 oranı bot/oyuncu tarafı (yıllar arası dalgalı kadro + playoff varyansı), joker oranı yapısal (kalibrasyon 5 turda yakınsamıyor).
+
 ### Big Games İŞ-13b (R3b) — Franchise denge: AI ekonomisi, capped yalnız oyuncuya, joker kalibrasyonu
 **Değişti**
 - AI takımlar oyuncuyla aynı ekonomiyle yaşar: her sezon geçişinde ters standings sırasıyla 1 çaylak draft (oyuncunun adayları dışından, `AI_DRAFT_LOOK=1`) + tavan altındaysa değer/maaş-açgözlü 1 serbest oyuncu imzası (`AI_FA_SAMPLE=15`); kadro ≤8, tavan aşılmaz. İkinci düğme (`AI_TOP_CAP_STEP`, ilk 4 AI'nın tavan artışı) hazır, kapalı (0).
