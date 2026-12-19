@@ -14,6 +14,7 @@ Kurallar (dispatcher brief'i):
 from __future__ import annotations
 
 import base64
+import os
 import hashlib
 import hmac
 import json
@@ -399,7 +400,18 @@ class FranchiseActBody(BaseModel):
     token: Optional[str] = None
 
 
-@router.post("/franchise/new")
+def franchise_enabled() -> bool:
+    """Franchise Roguelike canlıda KAPALI (sürüm kesimi 2026-12-19); FRANCHISE_ENABLED=1 ile açılır (ön yüz bayrağı:
+    frontend/src/constants/features.js). Her istekte okunur → testler ortam değişkeniyle açar."""
+    return os.environ.get("FRANCHISE_ENABLED", "0") == "1"
+
+
+def _require_franchise():
+    if not franchise_enabled():
+        raise HTTPException(404, "Not found")
+
+
+@router.post("/franchise/new", dependencies=[Depends(_require_franchise)])
 def franchise_new(request: Request, user=Depends(get_optional_user)):
     if _fr_limited(_duel_key(request, user)):
         raise HTTPException(429, "Too many new runs — slow down")
@@ -413,7 +425,7 @@ def franchise_new(request: Request, user=Depends(get_optional_user)):
     return {"run_id": run_id, "token": token, "view": fr.view(U, st)}
 
 
-@router.get("/franchise/mine")
+@router.get("/franchise/mine", dependencies=[Depends(_require_franchise)])
 def franchise_mine(user=Depends(get_optional_user)):
     """Girişli kullanıcının en son güncellenen BİTMEMİŞ koşusu (token'sız devam için); yoksa run=null."""
     if user is None:
@@ -432,7 +444,7 @@ class FranchiseStrengthBody(BaseModel):
     token: Optional[str] = None
 
 
-@router.post("/franchise/{run_id}/strength")
+@router.post("/franchise/{run_id}/strength", dependencies=[Depends(_require_franchise)])
 def franchise_strength(run_id: str, body: FranchiseStrengthBody, user=Depends(get_optional_user)):
     """Kadro tahtası önizlemesi (beşli gücü + pair_fit); kartlar koşunun kendi kartlarından çözülür."""
     with get_conn() as conn:
@@ -443,14 +455,14 @@ def franchise_strength(run_id: str, body: FranchiseStrengthBody, user=Depends(ge
         raise HTTPException(400, {"code": e.code, "message": str(e)})
 
 
-@router.get("/franchise/{run_id}")
+@router.get("/franchise/{run_id}", dependencies=[Depends(_require_franchise)])
 def franchise_get(run_id: str, token: Optional[str] = Query(None), user=Depends(get_optional_user)):
     with get_conn() as conn:
         row = _fr_load(conn, run_id, token, user)
     return {"run_id": run_id, "view": fr.view(fr._universe(), json.loads(row["state_json"]))}
 
 
-@router.post("/franchise/{run_id}/act")
+@router.post("/franchise/{run_id}/act", dependencies=[Depends(_require_franchise)])
 def franchise_act(run_id: str, body: FranchiseActBody, user=Depends(get_optional_user)):
     U = fr._universe()
     with _fr_lock(run_id):

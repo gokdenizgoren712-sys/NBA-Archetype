@@ -10,6 +10,19 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **Card Duel — yeni kart düellosu** (`/basketball/game/duel`, menüde Play altında). Gerçek oyuncu kartlarıyla (OFF/DEF/CHEM
+  statüleri persantilden, nadirlik çerçevesi, modifier rozetleri) maaş tavanı altında 12 kartlık deste kur; 4 çeyrek boyunca her
+  çeyrek gizli beşli + taktik seç (aynı anda açılır), sonra sırayla savunma eşleşmesi yap. Sunucu-otoriter, tohumlu maç motoru.
+  Modlar:
+  - **Vs AI** — 3 zorluk (Easy / Medium / Hard), 5 hazır deste, deste kurucu.
+  - **Play a friend** — 5 haneli kodla özel oda / davet bağlantısı; hamle süresi 30 sn (dolunca AI oynar), kopan oyuncunun yerine AI.
+  - **Ranked** — girişli 1v1, Elo derecesi (mevsim = takvim çeyreği), puana yakın rakiple eşleştirme, liderlik tablosu.
+  - **Cup** — 3–4 kişilik oda turnuvası (yarı final + final); elenenler izleyici olarak maçı görür.
+  - **Daily** — herkese aynı 40 kartlık havuz ve aynı rakip; günde tek deneme, en büyük sayı farkı kazanır.
+  - **History** — gerçek şampiyon kadrolarına karşı 10 basamaklı merdiven ("Chicago '96" gibi yalnız şehir + sezon; logo yok).
+  Takım kimlikleri uydurma (ad + rozet); gerçek NBA takım adı/logosu kullanılmaz, oyuncu adları gerçek.
+
 ## v2.7.18 — 2026-12-14 (main'e çıktı)
 
 ### Eklendi

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { en } from "../src/i18n/en.js";
 import { tr } from "../src/i18n/tr.js";
 import { NAV } from "../src/components/shell/nav.js";
+import { FRANCHISE_ENABLED } from "../src/constants/features.js";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
 const read = (...p) => readFileSync(join(SRC, ...p), "utf8");
@@ -40,10 +41,12 @@ test("no game logic on the client: no randomness, results only from the server",
   assert.doesNotMatch(page, /\b(80|FRANCHISE_CAP)\b/);                       // maaş tavanı API'den (view.cap)
 });
 
-test("route, nav item (Play group) and breadcrumb are wired", () => {
-  assert.match(read("App.jsx"), /\/basketball\/game\/franchise"[^>]*Franchise/);
+test("route, nav item (Play group) and breadcrumb are wired — behind FRANCHISE_ENABLED", () => {
+  assert.match(read("App.jsx"), /\/basketball\/game\/franchise"[^>]*FRANCHISE_ENABLED \? <Franchise \/> : <Navigate to="\/basketball\/game"/);
   const play = NAV.games.find((g) => g.title === "Play").items;
-  assert.ok(play.some((i) => i.to === "/basketball/game/franchise" && i.label === "Franchise" && i.icon === "franchise"));
+  const has = play.some((i) => i.to === "/basketball/game/franchise" && i.label === "Franchise" && i.icon === "franchise");
+  assert.equal(has, FRANCHISE_ENABLED, "nav item follows the flag");
+  assert.equal(FRANCHISE_ENABLED, false, "release cut 2026-12-19: Franchise hidden");
   assert.ok(NAV.games[0].items[0].exclude.includes("/basketball/game/franchise"));
   assert.match(read("components", "shell", "nav.js"), /game\\\/franchise\$\/, \["Play", "Franchise"\]/);
 });

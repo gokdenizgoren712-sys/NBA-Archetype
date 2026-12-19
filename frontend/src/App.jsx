@@ -1,3 +1,4 @@
+import { FRANCHISE_ENABLED } from "./constants/features";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import "./components/ui/ui.css";
 import { useState, useCallback, lazy, Suspense } from "react";
@@ -216,7 +217,7 @@ function AppInner() {
               <Route path="/basketball/game/daily-player"   element={<DailyPlayer />} />
               <Route path="/basketball/game/deal"           element={<DealOrDunk />} />
               <Route path="/basketball/game/duel"           element={<CardDuel />} />
-              <Route path="/basketball/game/franchise"      element={<Franchise />} />
+              <Route path="/basketball/game/franchise"      element={FRANCHISE_ENABLED ? <Franchise /> : <Navigate to="/basketball/game" replace />} />
               <Route path="/basketball/game/cap-space"      element={<CapSpace />} />
               <Route path="/basketball/game/predictions"    element={<Predictions />} />
               <Route path="/basketball/game/predictions/mine/:kind?" element={<PredictionLists />} />

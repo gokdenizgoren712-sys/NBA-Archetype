@@ -3237,7 +3237,7 @@ def _franchise_warm_worker():
         print(f"[startup] Franchise warm-up failed: {_e}", flush=True)
 
 
-if _rankit_jobs_on():
+if _rankit_jobs_on() and os.environ.get("FRANCHISE_ENABLED", "0") == "1":   # Franchise canlıda kapalı → ısıtma yok
     _threading.Thread(target=_franchise_warm_worker, daemon=True).start()
 
 try:

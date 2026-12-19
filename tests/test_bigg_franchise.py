@@ -24,6 +24,13 @@ from src.arcade import cards as C  # noqa: E402
 from src.arcade import franchise as F  # noqa: E402
 from src.arcade import match as M  # noqa: E402
 
+
+@pytest.fixture(autouse=True)
+def _franchise_on(monkeypatch):
+    """Franchise canlıda kapalı (FRANCHISE_ENABLED); testlerde açık."""
+    monkeypatch.setenv("FRANCHISE_ENABLED", "1")
+
+
 SEASONS = [f"{y}-{(y + 1) % 100:02d}" for y in range(2000, 2012)]
 
 
@@ -463,3 +470,17 @@ def test_warm_evreni_isitir(U, monkeypatch):
     monkeypatch.setattr(F, "_universe", lambda: U)
     w = F.warm()
     assert w["cards"] == len(U.by_id) and w["rookies"] == len(U.rookies)
+
+
+def test_franchise_kapaliyken_uclar_404(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from api import arcade as AR
+    monkeypatch.setenv("FRANCHISE_ENABLED", "0")
+    app = FastAPI(); app.include_router(AR.router)
+    c = TestClient(app)
+    assert c.post("/api/arcade/franchise/new").status_code == 404
+    assert c.get("/api/arcade/franchise/mine").status_code == 404
+    assert c.get("/api/arcade/franchise/x?token=y").status_code == 404
+    assert c.post("/api/arcade/franchise/x/act", json={"token": "y", "action": {"type": "next_season"}}).status_code == 404
+
