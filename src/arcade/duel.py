@@ -207,17 +207,22 @@ class Store:
         self._hits = {k: [t for t in v if now - t < CREATE_WINDOW] for k, v in self._hits.items()
                       if any(now - t < CREATE_WINDOW for t in v)}
 
-    def create(self, deck: list, ai: list, level: str, user_id: Optional[int], season: str, seed: Optional[str] = None) -> tuple:
+    def create(self, deck: list, ai: list, level: str, user_id: Optional[int], season: str, seed: Optional[str] = None,
+               opponent: Optional[dict] = None, ai_cap: Optional[int] = M.SALARY_CAP, extra: Optional[dict] = None) -> tuple:
+        """opponent: hazır rakip kimliği (günlük/tarih modu); ai_cap=None → rakip destesi tavansız (gerçek kadro), insan destesi yine tavan altında."""
         self.purge()
         if len(self.m) >= self.max:
             raise DuelError("Too many active matches, try again soon", 503)
         seed = seed or M.new_seed()
-        opp = team_identity(f"opp:{seed}")
-        st = M.new_match(deck, ai, seed, names=("You", opp["name"]))
+        opp = opponent or team_identity(f"opp:{seed}")
+        if ai_cap is None:
+            M.validate_deck(deck)
+            M.validate_deck(ai, cap=10 ** 9)
+        st = M.new_match(deck, ai, seed, names=("You", opp["name"]), validate=ai_cap is not None)
         mid = secrets.token_urlsafe(12)
         now = self.clock()
         self.m[mid] = {"state": st, "level": level, "user_id": user_id, "created": now, "last": now,
-                       "decks": (deck, ai), "opponent": opp, "season": season, "saved": False}
+                       "decks": (deck, ai), "opponent": opp, "season": season, "saved": False, **(extra or {})}
         _ai_advance(st, level)
         return mid, self.m[mid]
 

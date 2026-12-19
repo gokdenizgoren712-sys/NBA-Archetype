@@ -52,7 +52,7 @@ export default function CupRoom({ room, send, msLeft, path }) {
     <section className="duel-cup" aria-label={t("duel_cup_title")}>
       <div className="duel-cup-head">
         <p className="ax-eyebrow">{t("duel_cup_title")} · {t("duel_cup_seed", { n: s?.seedYou })}</p>
-        <p role="status" aria-live="polite"><b>{room.state === "finished" ? (s.champion === room.you ? t("duel_cup_won") : t("duel_cup_champion", { name: champName || "?" })) : view.role === "player" ? t("duel_cup_you_play", { stage: t(cupStageKey(view.match.room.match_id)) }) : t("duel_cup_you_watch")}</b>{me && room.state === "finished" ? ` · ${me.score} pts` : ""}</p>
+        <p role="status" aria-live="polite"><b>{room.state === "finished" ? (s.champion === room.you ? t("duel_cup_won") : t("duel_cup_champion", { name: champName || "?" })) : view.role === "player" ? t("duel_cup_you_play", { stage: t(cupStageKey(view.match.room.match_id)) }) : t("duel_cup_you_watch")}</b>{me && room.state === "finished" ? ` · ${t("duel_cup_pts", { n: me.score })}` : ""}</p>
       </div>
       <Bracket view={view} you={room.you} />
       {view.role === "player" && view.match && <OnlineMatch room={{ ...room, game_view: view.match, ms_left: view.match.room.ms_left, _at: room._at }} send={send} msLeft={msLeft} path={path} />}

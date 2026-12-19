@@ -152,3 +152,11 @@
 .duel-spec { display: grid; gap: 6px; background: var(--bg-card, rgba(255,255,255,.04)); border-radius: 12px; padding: 10px 12px; } .duel-spec-score { margin: 0; font-size: 15px; display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; } .duel-spec-score span { font-weight: 800; font-size: 20px; }
 .duel-spec-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .duel-spec-sides ul, .duel-spec-log { margin: 4px 0 0; padding-left: 16px; font-size: 12px; } .duel-spec-sides i { font-style: normal; color: var(--text-secondary); }
 @media (max-width: 560px) { .duel-spec-sides { grid-template-columns: 1fr; } .duel-rk-stats dd { font-size: 15px; } }
+
+/* ── Günlük + Tarih (D3b) ── */
+.duel-daily { display: grid; gap: 12px; } .duel-daily-opp { display: flex; align-items: center; gap: 10px; } .duel-daily-opp small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); }
+.duel-daily-result { margin: 0; text-align: center; }
+.duel-ladder { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .duel-ladder button { width: 100%; display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; text-align: left; background: var(--bg-card, rgba(255,255,255,.04)); border: 1px solid transparent; border-radius: 10px; padding: 8px 10px; color: inherit; cursor: pointer; }
+.duel-ladder li.sel button { border-color: var(--accent, #FFB11B); } .duel-ladder li.locked button { opacity: .45; cursor: not-allowed; } .duel-ladder li.done em { color: #4ade80; } .duel-ladder em { font-style: normal; font-size: 11px; color: var(--text-secondary); }
+.duel-mono { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #3b3b3b; color: #fff; font-weight: 800; } .duel-hist-name { display: grid; } .duel-hist-name small { font-size: 11px; color: var(--text-secondary); }
+.duel-hist-preview { display: grid; gap: 6px; }

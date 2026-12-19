@@ -9,6 +9,8 @@ import DeckBuilder from "../../game/duel/DeckBuilder";
 import MatchBoard from "../../game/duel/MatchBoard";
 import RankedDuel from "../../game/duel/RankedDuel";
 import CupRoom from "../../game/duel/CupRoom";
+import DailyDuel from "../../game/duel/DailyDuel";
+import HistoryDuel from "../../game/duel/HistoryDuel";
 import { DECK_SIZE, canAdd, parseSavedDeck } from "../../game/duel/duelModel";
 import "../../game/duel/duel.css";
 import "./arcade.css";
@@ -119,9 +121,11 @@ export default function CardDuel() {
       <button type="button" aria-pressed={mode === "friend"} onClick={() => setMode("friend")}>{t("duel_tab_friend")}</button>
       <button type="button" aria-pressed={mode === "ranked"} onClick={() => { setMode("ranked"); setEditing(false); }}>{t("duel_tab_ranked")}</button>
       <button type="button" aria-pressed={mode === "cup"} onClick={() => { setMode("cup"); setEditing(false); }}>{t("duel_tab_cup")}</button>
+      <button type="button" aria-pressed={mode === "daily"} onClick={() => { setMode("daily"); setEditing(false); }}>{t("duel_tab_daily")}</button>
+      <button type="button" aria-pressed={mode === "history"} onClick={() => { setMode("history"); setEditing(false); }}>{t("duel_tab_history")}</button>
     </div>
   );
-  const friend = mode === "friend" || mode === "cup" || mode === "ranked";     // oda tabanlı sekmeler: deste kurucu "kullan" modunda
+  const friend = mode === "friend" || mode === "cup" || mode === "ranked" || mode === "history";     // oda tabanlı sekmeler: deste kurucu "kullan" modunda
   const builder = (
     <DeckBuilder seasons={seasons} season={season} onSeason={setSeason} pool={pool} loading={loading} deck={deck} onAdd={add} onRemove={remove}
       onClear={() => { setDeck([]); setErr(""); }} cap={cap} minSalary={minSalary} presets={presets} onPreset={loadPreset} level={level} onLevel={setLevel}
@@ -139,8 +143,10 @@ export default function CardDuel() {
         </div>
         {stage === "build" && !rankedRoom && tabs}
       </div>
-      {friend
-        ? (editing ? builder : mode === "ranked" ? (rankedRoom ? (
+      {mode === "daily" ? <DailyDuel /> : friend
+        ? (editing ? builder : mode === "history" ? (
+          <HistoryDuel deck={deck} presets={presets} cap={cap} choice={roomChoice} onChoice={setRoomChoice} onEdit={() => setEditing(true)} />
+        ) : mode === "ranked" ? (rankedRoom ? (
           <RoomLobby game="card-duel" title={t("duel_title")} path={PATH} hideReady startReady={() => false}>
             {({ room, send, msLeft }) => <OnlineMatch room={room} send={send} msLeft={msLeft} path={PATH} />}
           </RoomLobby>) : (

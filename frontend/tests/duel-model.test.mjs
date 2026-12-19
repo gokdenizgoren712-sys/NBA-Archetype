@@ -148,3 +148,11 @@ test("ranked + cup helpers", async () => {
   assert.deepEqual(m.cupSummary(v), { done: 1, total: 3, live: ["SF2"], champion: null, seedYou: 1, players: 3, spectator: true });
   assert.equal(m.cupSummary({}), null);
 });
+
+test("daily + history helpers", async () => {
+  const m = await import("../src/game/duel/duelModel.js");
+  assert.equal(m.rungState(0, 0), "current"); assert.equal(m.rungState(0, 3), "done"); assert.equal(m.rungState(4, 3), "locked"); assert.equal(m.rungState(9, 9, true), "done");
+  assert.deepEqual(m.parseGuestLadder('{"seed":"abc123xy","unlocked":4}'), { seed: "abc123xy", unlocked: 4 });
+  assert.equal(m.parseGuestLadder('{"seed":"BAD!","unlocked":4}'), null); assert.equal(m.parseGuestLadder('{"seed":"abc123xy","unlocked":11}'), null); assert.equal(m.parseGuestLadder("nope"), null); assert.equal(m.parseGuestLadder(null), null);
+  assert.equal(m.marginLabel(12), "+12"); assert.equal(m.marginLabel(-5), "\u22125"); assert.equal(m.marginLabel(0), "\u00b10");
+});
