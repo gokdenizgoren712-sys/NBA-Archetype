@@ -95,8 +95,8 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 
 - 10.000 bot maçında sınıf grubu (taşıyıcı/bitirici/savunma/sistem) kazanma oranı %45–55.
 - Efsane-ağırlıklı deste vs. uyumlu Rotasyon destesi ≤ %65.
-- Hiçbir joker koşuların > %30'unda seçilmez.
-- Orta bot 10 sezonda ort. 1–2 şampiyonluk; 0 şampiyonluk oranı ≤ %25.
+- Hiçbir joker 5 sezonluk koşuların > %35'inde, 10 sezonluk kampanyanın > %55'inde seçilmez (EV botu). *(12-19 kullanıcı kararı A; önce > %30)*
+- Orta bot 10 sezonda ort. 1–2 şampiyonluk; 0 şampiyonluk oranı ≤ %45. *(12-19 kullanıcı kararı A; önce ≤ %25 — ort. ~1'de Poisson gereği ≥%35)* Denge ayar turları kapandı.
 - Dönem başına ortalama statü farkı ≤ 3 puan.
 
 ## İş paketleri
@@ -161,7 +161,7 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 
 ## Açık riskler
 
-- **Roguelike hedefleri birlikte tutmuyor olabilir (12-19):** ort. 1–2 şampiyonluk + 0 oranı ≤%25 Poisson gereği ort. ≈1.4+ ister;
+- **[KAPANDI 12-19 — kullanıcı kararı A]** Roguelike hedefleri birlikte tutmuyor olabilir: ort. 1–2 şampiyonluk + 0 oranı ≤%25 Poisson gereği ort. ≈1.4+ ister;
   joker ≤%30 seçilme EV botunda yapısal olarak zor (5 seçim, katalog ~33). İŞ-13d sonrası tutmazsa kullanıcıya hedef düzeltmesi önerilecek.
 
 - **Roguelike zorluğu (R1 ölçümü):** orta bot 5 sezonda şampiyonluk %6.8/sezon (50 koşu: %72 koşu 0 şampiyonluk). R3 hedefi

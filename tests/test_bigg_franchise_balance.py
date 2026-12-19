@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Franchise R2 denge testi (`-m balance`): EV botu (b × koşul olasılığı) gerçek kart evreninde N koşu × 5 sezon. N küçük (env BIGG_BAL_RUNS, varsayılan 8);
-tam ölçüm için scripts/bigg_franchise_balance.py --runs 50. Sınırlar gürültü payı bırakır: şampiyonluk/sezon makul aralıkta, EV botuyla hiçbir joker koşuların >%30'unda seçilmez (N≥24)."""
+tam ölçüm için scripts/bigg_franchise_balance.py --runs 50. Sınırlar gürültü payı bırakır: şampiyonluk/sezon makul aralıkta, EV botuyla hiçbir joker 5 sezonluk koşuların >%35'inde, 10 sezonluk kampanyanın >%55'inde seçilmez (N≥24/20).
+Hedefler kullanıcı kararıyla güncellendi (2026-12-19, seçenek A): 10 sezonda ort. 1–2 şampiyonluk ve 0 oranı ≤%45."""
 
 import os
 import sys
@@ -22,11 +23,12 @@ def test_joker_dengesi_orta_bot():
     rows = [B.play((f"bal{i}", True), U) for i in range(n)]
     s = B.summarize(rows)
     assert 0.04 <= s["title_per_season"] <= 0.40, s                  # hedef %12–18; küçük N'de geniş bant
-    assert s["max_joker_rate"] <= 0.30 or n < 24, s                   # hedef: EV botuyla hiçbir joker koşuların >%30'unda değil (N≥24 denetler). Ölçüm γ=1.0: ~%45 (rapor edildi)
+    assert s["max_joker_rate"] <= 0.35 or n < 24, s                   # hedef (A, 12-19): 5 sezonluk koşuda max joker ≤%35 (N≥24 denetler); ölçüm %31.7
 
 
 def test_kampanya_10_sezon_dengesi():
-    """Orta bot 10 sezonluk kampanya: ortalama şampiyonluk 1–2, 0 şampiyonluk oranı ≤%25 (N≥20'de denetlenir; küçük N env BIGG_BAL_RUNS10, varsayılan 4)."""
+    """Orta bot 10 sezonluk kampanya: ortalama şampiyonluk 1–2, 0 şampiyonluk oranı ≤%45, max joker ≤%55 (hedef A, 12-19;
+    N≥20'de denetlenir; küçük N env BIGG_BAL_RUNS10, varsayılan 4)."""
     import bigg_franchise_balance as B
     n = int(os.environ.get("BIGG_BAL_RUNS10", "4"))
     U = B.F._universe()
@@ -35,4 +37,5 @@ def test_kampanya_10_sezon_dengesi():
     assert all(r["seasons"] == 10 for r in rows)
     assert 0.0 <= s["mean_titles_per_run"] <= 4.0, s
     if n >= 20:
-        assert 1.0 <= s["mean_titles_per_run"] <= 2.0 and s["zero_title_rate"] <= 0.25, s
+        assert 1.0 <= s["mean_titles_per_run"] <= 2.0 and s["zero_title_rate"] <= 0.45, s
+        assert s["max_joker_rate"] <= 0.55, s

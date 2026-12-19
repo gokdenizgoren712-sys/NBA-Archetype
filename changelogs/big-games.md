@@ -11,6 +11,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+- **Franchise denge hedefleri güncellendi (kullanıcı kararı A, 12-19):** 10 sezonda ort. 1–2 şampiyonluk + 0 oranı ≤%45; joker
+  max seçilme ≤%35 (5 sezon) / ≤%55 (10 sezon). `tests/test_bigg_franchise_balance.py` bantları buna göre; ayar turları kapandı.
+
 ### Big Games İŞ-17/18 (R4 L2+L3) — Ortak Draft Ligi (oda sürücüsü + ön yüz)
 **Eklendi**
 - `src/arcade/franchise_league.py`: `FranchiseLeagueDriver` (oda oyunu `franchise-league`, 2–4 kişi; `rooms.GATES` ile Franchise bayrağı kapalıyken oda kurulamaz/geri yüklenmez). Yılan draft 45 sn → bot, kadro 60 sn → AI otomatik kadro (`auto_roster`), karar anı 30 sn → varsayılan, insan takas teklifi 60 sn → düşer (`htrade_expire` eylemi, replay'de de oynanır), playoff taktik 30 sn → zone, sezon simü sunucuda otomatik (bloklar arası 1,5 sn), sezon sonu herkes onayı/25 sn; kopma (60 sn) ya da ayrılma → kalıcı AI; `view` = `franchise.view(me)` + oda meta (sıra kimde, sayaçlar, hazır/bağlı/AI); dump/load. Bitişte sıralama + girişliler için `arcade_runs` mode='league' (replay ile arka planda doğrulanır, `detail.verified`).
