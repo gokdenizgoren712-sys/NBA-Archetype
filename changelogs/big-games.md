@@ -11,6 +11,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Big Games İŞ-17/18 (R4 L2+L3) — Ortak Draft Ligi (oda sürücüsü + ön yüz)
+**Eklendi**
+- `src/arcade/franchise_league.py`: `FranchiseLeagueDriver` (oda oyunu `franchise-league`, 2–4 kişi; `rooms.GATES` ile Franchise bayrağı kapalıyken oda kurulamaz/geri yüklenmez). Yılan draft 45 sn → bot, kadro 60 sn → AI otomatik kadro (`auto_roster`), karar anı 30 sn → varsayılan, insan takas teklifi 60 sn → düşer (`htrade_expire` eylemi, replay'de de oynanır), playoff taktik 30 sn → zone, sezon simü sunucuda otomatik (bloklar arası 1,5 sn), sezon sonu herkes onayı/25 sn; kopma (60 sn) ya da ayrılma → kalıcı AI; `view` = `franchise.view(me)` + oda meta (sıra kimde, sayaçlar, hazır/bağlı/AI); dump/load. Bitişte sıralama + girişliler için `arcade_runs` mode='league' (replay ile arka planda doğrulanır, `detail.verified`).
+- Ön yüz: Franchise mod ekranında "League with friends" (RoomLobby + davet bağlantısı), `LeagueRoom.jsx` (oyuncu çubuğu + sayaçlar, yılan draft/sıra göstergesi, kadro/joker/pazar/YZ takası, insan-insan takas kutusu — gelen/giden teklif + kalan sn, karar anı, playoff "waiting for N players", sezon sonu onayı, lig sıralaması), `leagueModel.js`. `franchise.view` lig için diğer insanların kadrolarını (takas için) ve `league.rosters` döner; `replay(total=)`.
+- Testler: `tests/test_bigg_franchise_league_room.py` (bayrak, istemci kısıtları/sıra, tüm süre aşımı yolları + her karede gizlilik taraması, kopma→AI, dump/load, bitiş + arcade_runs + replay, 2 WS istemcisiyle 1 sezon).
+
 ### Big Games İŞ-16 (R4 L1) — Franchise motoru çok insanlı (lig altyapısı)
 **Eklendi**
 - `new_run(..., humans=n)`: n insan + (20−n) AI takım; her insanın ayrı zayıf başlangıcı, ayrı joker teklifi/pazar vitrini/takas jetonu/karar anı/skor/geçmiş. Kişisel durum erişimcisi `_H(st, me)`: insan 0 eski düz durumda (R1–R3 kayıtları ve testleri değişmeden çalışır; göç gerekmedi, `_ensure` eksik alanları doldurur), diğer insanlar `teams[i]["h"]` altında.

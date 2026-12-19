@@ -159,3 +159,13 @@ test("R4 race helpers: url + search parsing", async () => {
   assert.equal(m.raceUrl("ab-_9", "https://x.test"), "https://x.test/basketball/game/franchise?race=ab-_9");
   assert.equal(m.raceFromSearch("?race=abc123&x=1"), "abc123"); assert.equal(m.raceFromSearch(""), ""); assert.equal(m.raceFromSearch("?a=1"), "");
 });
+
+test("R4 league helpers: countdown + status + snake label", async () => {
+  const m = await import("../src/game/franchise/leagueModel.js");
+  assert.equal(m.secsLeft(45000, 0), 45); assert.equal(m.secsLeft(45000, 1200), 44); assert.equal(m.secsLeft(500, 9000), 0); assert.equal(m.secsLeft(null, 0), null);
+  const v = { phase: "draft", room: { you: 1, on_clock: 1 }, league: { humans: [{ team: 0, ready: false }, { team: 1, ready: true }] } };
+  assert.deepEqual(m.leagueStatus(v), { phase: "draft", draftClock: 1, yourTurn: true, iAmReady: false, pendingDecision: false, inSeries: false });
+  const r = { phase: "roster", room: { you: 1 }, league: { humans: [{ team: 1, ready: true }] }, pending_decision: {}, playoffs: { user_in: true, out: false } };
+  assert.equal(m.leagueStatus(r).iAmReady, true); assert.equal(m.leagueStatus(r).pendingDecision, true); assert.equal(m.leagueStatus(r).inSeries, true);
+  assert.equal(m.snakeLabel([0, 1, 2, 2, 1, 0]), "1·2·3·3·2·1");
+});

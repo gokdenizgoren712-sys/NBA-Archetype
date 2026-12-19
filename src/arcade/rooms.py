@@ -39,7 +39,8 @@ STALE_SECONDS = 15.0         # kalp atışı (ping) atan istemci bu kadar sessiz
 RESTORE_GRACE = 240          # yeniden başlatma sonrası: istemcilerin dönmesi için boşta-temizlik payı (sn)
 RESTORE_MIN_LEFT = 20.0      # geri yüklenen oyunda süreli turun en az kalan süresi (kesinti oyuncuya yazılmasın)
 RESTORE_MAX_AGE = 30 * 60    # bundan eski kayıt geri yüklenmez (sn, duvar saati)
-ROOM_GAMES = ("chemistry-draft", "hl-race", "daily-duel", "deal-showdown", "card-duel", "card-duel-cup")
+ROOM_GAMES = ("chemistry-draft", "hl-race", "daily-duel", "deal-showdown", "card-duel", "card-duel-cup", "franchise-league")
+GATES: dict = {}          # oyun → () -> bool; kapalıysa o oda oyunu kurulamaz/geri yüklenmez (ör. franchise-league: FRANCHISE_ENABLED bayrağı)
 
 
 def _np_scalar(o):
@@ -220,6 +221,8 @@ class Manager:
     def create(self, game: str, nickname: str, user_id: Optional[int] = None) -> tuple[Room, Player]:
         if game not in ROOM_GAMES:
             raise RoomError(f"Unknown game '{game}'", "unknown_game")
+        if game in GATES and not GATES[game]():
+            raise RoomError(f"Unknown game '{game}'", "unknown_game")               # bayrak kapalı: varlığı sızdırılmaz
         self.sweep()
         if len(self.rooms) >= MAX_ROOMS:
             raise RoomError("The server is full right now — try again in a few minutes", "server_full")
@@ -468,7 +471,7 @@ class Manager:
         """Kayıttan oda kur. `elapsed` = kayıttan bu yana geçen duvar saati (sn). Oyuncular bağlantısız başlar; aynı token ile
         WebSocket'e dönünce tahta geri gelir. Geri yüklenemeyen oda (bozuk/uyumsuz kayıt) None döner."""
         try:
-            if blob.get("v") != 1 or blob["game"] not in ROOM_GAMES or blob["state"] not in STATES:
+            if blob.get("v") != 1 or blob["game"] not in ROOM_GAMES or blob["state"] not in STATES or (blob["game"] in GATES and not GATES[blob["game"]]()):
                 return None
             if elapsed > RESTORE_MAX_AGE or blob["code"] in self.rooms:
                 return None

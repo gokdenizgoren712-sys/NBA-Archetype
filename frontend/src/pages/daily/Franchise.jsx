@@ -6,6 +6,9 @@ import useMediaQuery from "../../hooks/useMediaQuery";
 import { RunMap, RunEnd } from "../../game/franchise/RunScreens";
 import ModeScreen from "../../game/franchise/ModeScreen";
 import { RaceScreen, RaceEnd } from "../../game/franchise/RaceScreen";
+import LeagueRoom from "../../game/franchise/LeagueRoom";
+import RoomLobby from "./RoomLobby";
+import { codeFromSearch, roomInfo } from "../../lib/rooms";
 import { useAuth } from "../../contexts/AuthContext";
 import DraftScreen from "../../game/franchise/DraftScreen";
 import RosterBoard from "../../game/franchise/RosterBoard";
@@ -31,6 +34,7 @@ export default function Franchise() {
   const [meta, setMeta] = useState(null);                 // Front Office (yalnız girişli)
   const [daily, setDaily] = useState(null);
   const [board, setBoard] = useState(null);
+  const [league, setLeague] = useState(() => !!codeFromSearch(globalThis.location?.search));          // ?room=KOD ya da "League with friends"
   const [raceCode] = useState(() => raceFromSearch(globalThis.location?.search));      // ?race=<kod>
   const [run, setRun] = useState(null);                 // {run_id, token}
   const [view, setView] = useState(null);
@@ -67,6 +71,14 @@ export default function Franchise() {
       writeRun(next); setSaved(next); setRun(next); setView(r.view);
     } catch (e) { setErr(msg(e, t("fr_err_new"))); } finally { setBusy(false); }
   };
+
+  useEffect(() => {                                       // ?room= başka bir oyunun odasıysa (ör. düello) lig ekranı açılmasın
+    const code = codeFromSearch(globalThis.location?.search);
+    if (!code) return undefined;
+    let live = true;
+    roomInfo(code).then((r) => { if (live && r.game !== "franchise-league") setLeague(false); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
 
   const startRace = async (code) => {
     setBusy(true); setErr("");
@@ -132,7 +144,11 @@ export default function Franchise() {
         </div>
         {view && <button type="button" className="ax-btn ghost" onClick={leave}>{t("fr_exit")}</button>}
       </div>
-      {!view && raceCode ? <RaceScreen code={raceCode} onPlay={startRace} busy={busy} error={err} /> : !view ? <ModeScreen meta={meta} daily={daily} board={board} onStart={newRun} onDaily={startDaily} onUnlock={unlock} onResume={resume} resume={resumeInfo} busy={busy} error={err} /> : (
+      {league && !view ? (
+        <RoomLobby game="franchise-league" title={t("fr_lg_title")} path={PATH} lobbyExtra={() => <p className="ax-note">{t("fr_lg_sub")}</p>}>
+          {({ room, send, msLeft }) => <LeagueRoom room={room} send={send} msLeft={msLeft} path={PATH} />}
+        </RoomLobby>
+      ) : !view && raceCode ? <RaceScreen code={raceCode} onPlay={startRace} busy={busy} error={err} /> : !view ? <ModeScreen meta={meta} daily={daily} board={board} onStart={newRun} onDaily={startDaily} onUnlock={unlock} onLeague={() => setLeague(true)} onResume={resume} resume={resumeInfo} busy={busy} error={err} /> : (
         <>
           <RunMap view={view} compact={mobile && ["draft", "roster", "regular", "playoffs"].includes(view.phase)} />
           {err && <p className="duel-err" role="alert">{err}</p>}

@@ -4,7 +4,7 @@ import { useLang } from "../../contexts/LanguageContext";
 import { RUN_MODES, modeState, coachEffect, newRunBody } from "./franchiseModel";
 
 /** Mod seçimi + Front Office (meta) + günlük koşu tablosu. Kilit/puan/öğeler sunucudan (meta); burada yalnız çizim + niyet. */
-export default function ModeScreen({ meta, daily, board, onStart, onDaily, onUnlock, onResume, resume, busy, error }) {
+export default function ModeScreen({ meta, daily, board, onStart, onDaily, onUnlock, onResume, resume, busy, error, onLeague }) {
   const { t } = useLang();
   const [coach, setCoach] = useState("");
   const [scout4, setScout4] = useState(false);
@@ -51,6 +51,9 @@ export default function ModeScreen({ meta, daily, board, onStart, onDaily, onUnl
           );
         })}
       </ul>
+
+      <ul className="fr-modes"><li className="fr-mode"><b>{t("fr_lg_mode")}</b><small>{t("fr_lg_mode_sub")}</small><small>{t("fr_mode_seasons", { n: 5 })}</small>
+        <button type="button" className="ax-btn fr-tap" disabled={busy} onClick={onLeague}>{t("fr_mode_start")}</button></li></ul>
 
       {meta && (
         <div className="fr-fo" aria-label={t("fr_fo_title")}>

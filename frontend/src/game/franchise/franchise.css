@@ -120,3 +120,8 @@ button.fr-joker { cursor: pointer; min-height: 44px; } .fr-joker.sel { outline: 
 .fr-race-col { display: grid; gap: 4px; align-content: start; background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: var(--radius-frame); padding: 10px 12px; min-width: 0; } .fr-race-col small { color: var(--text-secondary); }
 .fr-race-seasons { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; font-size: 11px; font-variant-numeric: tabular-nums; } .fr-race-seasons li.champ { color: #f5c542; font-weight: 700; }
 @media (max-width: 640px) { .fr-race-grid { grid-template-columns: 1fr 1fr; } }
+
+/* ── R4: lig ── */
+.fr-lg-bar { display: grid; gap: 6px; margin: 8px 0 12px; } .fr-lg-players { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.fr-lg-players li { display: grid; background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: var(--radius); padding: 6px 10px; min-width: 0; } .fr-lg-players li.me { border-color: var(--accent, #FFB11B); } .fr-lg-players li.ai { opacity: .7; }
+.fr-lg-players small { color: var(--text-secondary); font-size: 11px; } .fr-league { display: grid; gap: 8px; min-width: 0; } .fr-lg-rank li { grid-template-columns: 40px 1fr auto; }
