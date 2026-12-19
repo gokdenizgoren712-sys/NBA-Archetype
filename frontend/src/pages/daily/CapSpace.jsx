@@ -23,7 +23,11 @@ function Tile({ c, on, disabled, onToggle }) {
       aria-label={t("gm.cap.tile_aria", { name: c.name, pos: c.pos, arch: c.arch, salary: c.salary, off: c.off, dfn: c.dfn, chem: c.chem })}>
       <span className="cs-card"><PlayerCard size="xs" interactive={false} player={c.card} /></span>
       <span className="cs-price" aria-hidden="true">${c.salary}</span>
-      <span className="cs-stats" aria-hidden="true">{c.off}<i>{t("gm.cap.off")}</i> {c.dfn}<i>{t("gm.cap.def")}</i> {c.chem}<i>{t("gm.cap.chm")}</i></span>
+      <span className="cs-stats" aria-hidden="true">
+        <span><b>{c.off}</b><i>{t("gm.cap.off")}</i></span>
+        <span><b>{c.dfn}</b><i>{t("gm.cap.def")}</i></span>
+        <span><b>{c.chem}</b><i>{t("gm.cap.chm")}</i></span>
+      </span>
     </button>
   );
 }

@@ -11,6 +11,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.7.25 — 2026-12-19 (main'e çıktı)
+
+### Düzeltildi
+- **Düzeltme — Cap Space rating satırı + günlük oyun taşma sertleştirmesi**: kart altındaki OFF/DEF/CHM satırı 3 eşit hücreli ızgara (büyük sayı üstte, etiket altta; komşu kartla birleşme/taşma yok; 360–1440 px, EN/TR doğrulandı). Deal or Dunk kutu değeri, Higher/Lower değeri ve HL Race satır adı dar ekranda kırılıp taşmıyor. Chemistry/Daily Player/lobi ekranları sahte API ile açılamadığı için yalnız CSS incelemesi yapıldı.
+
 ## v2.7.24 — 2026-12-16 (main'e çıktı)
 
 ## v2.7.23 — 2026-12-16 (main'e çıktı)

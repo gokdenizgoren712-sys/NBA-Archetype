@@ -14,6 +14,13 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.7.25", date: "December 2026",
+    label: "Cap Space cards",
+    items: [
+      "Cap Space ratings now sit neatly under each card on phones, and long values in Deal or Dunk and Higher/Lower no longer spill over",
+    ],
+  },
+  {
     version: "v2.7.23", date: "December 2026",
     label: "Primary Arch in Turkish",
     items: [
