@@ -13,6 +13,7 @@ import { useLang } from "../contexts/LanguageContext";
 import { rich } from "../i18n/rich.jsx";
 import En from "../components/En";
 import "./settings.css";
+import { errorText } from "../i18n/apiError";
 
 export default function AccountDelete() {
   const { token, isLoggedIn, logout } = useAuth();
@@ -45,7 +46,7 @@ export default function AccountDelete() {
         body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || t("delete.fail"));
+      if (!res.ok) throw new Error(errorText(t, data) || t("delete.fail"));
       setState("done");
       logout();
     } catch (err) {

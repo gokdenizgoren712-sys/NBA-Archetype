@@ -23,6 +23,7 @@ import { apiUrl } from "../lib/apiOrigin";
 import { useLineupDraft } from "../game/useLineupDraft";
 import { finalScore } from "../game/draftScore";
 import "../game/game.css";
+import { errorText } from "../i18n/apiError";
 
 // Not: aşağıdaki hex haritaları CSS custom property'lere (accent / glow) besleniyor;
 // Tailwind sınıfı ile alfa-suffix birleştirilemediği için gerçek hex gerekiyor.
@@ -117,7 +118,7 @@ function ScoreReveal({ fit, lineup, primaryCount, onReset, lang, affinityMatrix,
     })
       .then(r => r.json().then(d => ({ ok: r.ok, d })))
       .then(({ ok, d }) => {
-        if (!ok) { setSaveStatus("error"); setSaveErr(d.detail || t("gm.sg.save_fail")); return; }
+        if (!ok) { setSaveStatus("error"); setSaveErr(errorText(t, d) || t("gm.sg.save_fail")); return; }
         setSaveStatus("saved");
       })
       .catch(() => { setSaveStatus("error"); setSaveErr(t("gm.sg.conn_err")); });

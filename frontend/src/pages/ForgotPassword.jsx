@@ -4,6 +4,7 @@ import { SEO } from "../hooks/useSEO";
 import AuthLayout, { AuthField } from "../components/auth/AuthLayout";
 import { useLang } from "../contexts/LanguageContext";
 import { rich } from "../i18n/rich.jsx";
+import { errorText } from "../i18n/apiError";
 
 // Handoff 17d (Forgot). Hesabın var olup olmadığını söylemiyoruz — gönderildi
 // ekranı her durumda aynı (e-posta avlamaya karşı).
@@ -24,7 +25,7 @@ export default function ForgotPassword() {
         body: JSON.stringify({ email }),
       });
       const d = await res.json();
-      if (!res.ok) throw new Error(d.detail || t("auth.link_fail"));
+      if (!res.ok) throw new Error(errorText(t, d) || t("auth.link_fail"));
       setSent(true);
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }

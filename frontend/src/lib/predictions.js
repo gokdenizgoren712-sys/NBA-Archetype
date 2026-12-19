@@ -1,5 +1,6 @@
 // Predictions — API istemcisi + saf biçim yardımcıları (node:test ile test edilir).
 import { apiUrl } from "./apiOrigin.js";
+import { errorTextNow } from "../i18n/apiError.js";
 
 export const KINDS = [["mvp", "MVP Ladder"], ["all-star", "All-Star"], ["all-nba", "All-NBA"], ["awards", "Awards"]];
 
@@ -34,8 +35,8 @@ export async function listReq(method, path, body) {
   try { const t = localStorage.getItem(TOKEN_KEY); if (t) headers.Authorization = `Bearer ${t}`; } catch { /* özel mod */ }
   const res = await fetch(apiUrl(`/api/prediction-lists${path}`), { method, headers, cache: "no-store", body: body !== undefined ? JSON.stringify(body) : undefined });
   if (!res.ok) {
-    let d; try { d = (await res.json()).detail; } catch { /* gövde yok */ }
-    const e = new Error(typeof d === "string" ? d : `Request failed (${res.status})`); e.status = res.status; throw e;
+    let b; try { b = await res.json(); } catch { /* gövde yok */ }
+    const e = new Error(typeof b?.detail === "string" ? errorTextNow(b) : `Request failed (${res.status})`); e.status = res.status; throw e;
   }
   return res.json();
 }

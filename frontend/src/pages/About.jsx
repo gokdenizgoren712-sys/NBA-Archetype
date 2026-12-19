@@ -14,6 +14,13 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.9.2", date: "December 2026",
+    label: "Error messages in Turkish",
+    items: [
+      "Error messages from the server (sign-in, account, games, Fantasy) now appear in your chosen language",
+    ],
+  },
+  {
     version: "v2.9.1", date: "December 2026",
     label: "Legal pages in Turkish",
     items: [

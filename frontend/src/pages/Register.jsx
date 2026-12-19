@@ -9,6 +9,7 @@ import { useLang } from "../contexts/LanguageContext";
 import { rich } from "../i18n/rich.jsx";
 import En from "../components/En";
 import AuthLayout, { AuthField } from "../components/auth/AuthLayout";
+import { errorText } from "../i18n/apiError";
 
 const BASE = "/api";
 
@@ -44,7 +45,7 @@ export default function Register() {
         body: JSON.stringify({ email: form.email, username: form.username, password: form.password, accept_terms: true }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || t("auth.register.fail"));
+      if (!res.ok) throw new Error(errorText(t, data) || t("auth.register.fail"));
       login(data.token, data.user);
       navigate(nextPath || (data.user.role === "admin" ? "/admin/articles" : "/profile"));
     } catch (e) {
