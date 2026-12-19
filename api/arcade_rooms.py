@@ -75,6 +75,10 @@ def _card_lookup(card_id: str):
 
 rm.DRIVERS["card-duel"] = CardDuelDriver(_card_lookup)
 rm.DRIVERS["card-duel-cup"] = CupDriver(_card_lookup)
+from . import arcade as _arc  # noqa: E402
+from src.arcade.franchise_league import FranchiseLeagueDriver  # noqa: E402
+rm.DRIVERS["franchise-league"] = FranchiseLeagueDriver()
+rm.GATES["franchise-league"] = _arc.franchise_enabled          # Franchise bayrağı kapalıyken lig odası kurulamaz/geri yüklenmez
 MANAGER = rm.Manager()
 CONNS: dict[str, dict[str, WebSocket]] = {}          # oda kodu -> {token: ws}
 MAX_FRAME = 4000
@@ -118,6 +122,8 @@ def _persist(room: rm.Room) -> None:
         _record_duel(room)
     elif room.game == "card-duel-cup" and room.state == "finished":
         _record_cup(room)
+    elif room.game == "franchise-league" and room.state == "finished":
+        _record_league(room)
 
 
 def _record_duel(room: rm.Room) -> None:
@@ -166,6 +172,54 @@ def _record_cup(room: rm.Room) -> None:
                 detail = {"room": room.code, "players": len(room.players), "placement_points": p.score, "champion": d.get("champion") == p.token, "matches": mine}
                 c.execute("INSERT INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
                           (p.user_id, "duel", day_key(), "cup", p.score, json.dumps(detail)))
+    except Exception:
+        pass
+
+
+def _record_league(room: rm.Room) -> None:
+    """Biten Franchise ligi: girişli oyuncular için arcade_runs (game='franchise', mode='league', score = o insanın skoru). detail: tohum + TÜM hamle kaydı +
+    sıralama; replay doğrulaması ağır olduğu için arka plan iş parçacığında yapılır ve satırın `verified` alanı güncellenir."""
+    d = room.data
+    if not d or d.get("saved") or "st" not in d:
+        return
+    d["saved"] = True
+    st = d["st"]
+    from src.arcade import franchise as FR
+    ranking = sorted(({"team": i, "score": FR._H(st, i)["score"]} for i in FR._humans(st)), key=lambda x: -x["score"])
+    rows = []
+    try:
+        from src.arcade.common import day_key
+        with get_conn() as c:
+            for p in room.players:
+                if p.user_id is None:
+                    continue
+                me = d["me"][p.token]
+                detail = {"room": room.code, "humans": len(room.players), "me": me, "seed": st["seed"], "moves": st["moves"], "ranking": ranking, "total": st["total"],
+                          "placement": 1 + [r["team"] for r in ranking].index(me), "verified": None}
+                cur = c.execute("INSERT INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
+                                (p.user_id, "franchise", day_key(), "league", FR._H(st, me)["score"], json.dumps(detail)))
+                rows.append(cur.lastrowid)
+    except Exception:
+        return
+    if rows:
+        import threading
+        threading.Thread(target=verify_league_runs, args=(rows,), daemon=True, name="league-verify").start()
+
+
+def verify_league_runs(ids: list) -> None:
+    """Lig kayıtlarını replay ile doğrula (hamle kaydından yeniden oyna): her insanın skoru arcade_runs.score ile birebir mi? detail.verified ← True/False."""
+    from src.arcade import franchise as FR
+    try:
+        U = FR._universe()
+        with get_conn() as c:
+            for rid in ids:
+                row = c.execute("SELECT score, detail_json FROM arcade_runs WHERE id=?", (rid,)).fetchone()
+                if not row:
+                    continue
+                det = json.loads(row["detail_json"])
+                rp = FR.replay(U, det["seed"], det["moves"], humans=det["humans"], total=det.get("total"))
+                det["verified"] = bool(FR._H(rp, det["me"])["score"] == row["score"] and rp["phase"] == "finished")
+                c.execute("UPDATE arcade_runs SET detail_json=? WHERE id=?", (json.dumps(det), rid))
     except Exception:
         pass
 

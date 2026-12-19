@@ -297,7 +297,8 @@ def new_run(U: Universe, seed: str, mode: str = "campaign", opts: Optional[dict]
     st = {"v": 2, "humans": list(range(humans)), "seed": seed, "mode": mode, "era": era, "opts": opts, "total": DAILY_SEASONS if mode == "daily" else SEASONS, "streak": 0,
           **({"cap": cap} if capped else {}), "season": 1, "phase": "draft", "moves": [], "extra": {}, "teams": [], "history": [], "score": 0,
           "day": 0, "block": [], "draft": None, "playoffs": None, "season_end": None,
-          "jokers": [], "joker_offer": None, "market": None, "trade": {"tokens": 0, "offer": None}, "decisions": [], "pending": None, "effects": []}
+          "jokers": [], "joker_offer": None, "market": None, "trade": {"tokens": 0, "offer": None}, "decisions": [], "pending": None, "effects": [],
+          "ready": [], "htrades": []}
     r = rng(seed, "league")
     ra = rng(seed, "start-pool")
     base = U.all
@@ -1197,6 +1198,8 @@ def act(U: Universe, st: dict, action: dict, me: int = 0) -> dict:
         htrade_propose(U, st, action, me)
     elif t == "htrade_answer":
         htrade_answer(U, st, bool(action.get("accept")), me)
+    elif t == "htrade_expire":                                              # L2 sürücüsü: 60 sn dolan açık insan teklifleri (replay'de de oynanır)
+        htrade_expire(st)
     else:
         raise FranchiseError("Unknown action", "bad_action")
     st["moves"].append(snap)
@@ -1248,6 +1251,23 @@ def htrade_answer(U, st, accept: bool, me: int = 0) -> None:
         o["status"] = "accepted"
     else:
         o["status"] = "declined"
+
+
+def auto_roster(U: Universe, st: dict, me: int = 0) -> list:
+    """Süre dolunca/AI devralınca otomatik kadro: mevcut kartlardan değer sırasıyla açgözlü, tavan altında, beşli için kalan slotlara en ucuz payı bırakarak
+    (≥5, ≤8); gerekirse en düşük değerliler bırakılır. Dönüş: set_roster `order` listesi (ilk 5 starter)."""
+    cs = sorted(_cards(U, st, st["teams"][me]["roster"]), key=lambda c: (-value(c), c["id"]))
+    cheap = sorted(c["salary"] for c in cs)
+    out, spent = [], 0
+    for c in cs:
+        if len(out) == ROSTER:
+            break
+        need = max(0, STARTERS - len(out) - 1)
+        if spent + c["salary"] + sum(cheap[:need]) <= _cap(st):
+            out.append(c); spent += c["salary"]
+    if len(out) < STARTERS:
+        out = sorted(cs, key=lambda c: (c["salary"], c["id"]))[:STARTERS]
+    return [c["id"] for c in sorted(out, key=lambda c: (-value(c), c["id"]))]
 
 
 def htrade_expire(st: dict) -> int:
@@ -1329,8 +1349,10 @@ def _next_season(U, st) -> None:
 
 
 # ── Replay (hile önleme / doğrulama) ──────────────────────────────────────────────
-def replay(U: Universe, seed: str, moves: list, mode: str = "campaign", opts: Optional[dict] = None, humans: int = 1) -> dict:
+def replay(U: Universe, seed: str, moves: list, mode: str = "campaign", opts: Optional[dict] = None, humans: int = 1, total: Optional[int] = None) -> dict:
     st = new_run(U, seed, mode, opts, humans)
+    if total:
+        st["total"] = total                                                    # lig: 5 sezon (new_run varsayılanı kampanya 10)
     for m in moves:
         act(U, st, m, m.get("me", 0))
     return st
