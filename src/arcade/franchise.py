@@ -1111,7 +1111,8 @@ def view(U: Universe, st: dict) -> dict:
                      "w": t["w"], "l": t["l"], "rating": round(power[t["i"]], 1), "you": t["i"] == 0} for t in st["teams"]),
                     key=lambda x: (-x["w"], -x["rating"]))
     out = {"phase": st["phase"], "season": st["season"], "seasons": _total(st), "score": st["score"], "cap": _cap(st), "mode": st.get("mode", "campaign"), "streak": st.get("streak", 0),
-           "coach": (st.get("opts") or {}).get("coach"), "roster_size": ROSTER, "starters": STARTERS,
+           "coach": (st.get("opts") or {}).get("coach"),
+           "race_code": st.get("race"), "roster_size": ROSTER, "starters": STARTERS,
            "roster": ros, "salary": _salary(ros), "standings": stand, "day": st["day"], "games": GAMES, "history": st["history"], "block": st["block"]}
     if len(ros) >= STARTERS:
         top = ros[:STARTERS] if st["phase"] in ("regular", "playoffs") else best_five(ros)

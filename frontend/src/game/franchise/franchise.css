@@ -114,3 +114,9 @@ button.fr-joker { cursor: pointer; min-height: 44px; } .fr-joker.sel { outline: 
 .fr-field { display: grid; gap: 4px; font-size: 12px; color: var(--text-secondary); } .fr-field select { min-height: 44px; border-radius: var(--radius); } .fr-check { display: flex; gap: 8px; align-items: center; min-height: 44px; }
 .fr-awards { display: grid; gap: 8px; margin: 12px 0; } .fr-aw-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; } .fr-aw-all { min-width: 0; flex: 1 1 260px; }
 @media (max-width: 640px) { .fr-modes { grid-template-columns: 1fr; } .fr-map { grid-template-columns: repeat(5, minmax(0, 1fr)); } .fr-aw-row { flex-direction: column; } }
+
+/* ── R4: yarış ── */
+.fr-race { display: grid; gap: 10px; margin: 12px 0; } .fr-race-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.fr-race-col { display: grid; gap: 4px; align-content: start; background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: var(--radius-frame); padding: 10px 12px; min-width: 0; } .fr-race-col small { color: var(--text-secondary); }
+.fr-race-seasons { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; font-size: 11px; font-variant-numeric: tabular-nums; } .fr-race-seasons li.champ { color: #f5c542; font-weight: 700; }
+@media (max-width: 640px) { .fr-race-grid { grid-template-columns: 1fr 1fr; } }

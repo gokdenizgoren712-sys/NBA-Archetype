@@ -265,3 +265,12 @@ export function awardRows(aw) {
   if (!aw) return null;
   return { mvp: aw.mvp, mvpYou: !!aw.mvp_you, allLeague: aw.all_league || [], alYou: aw.all_league_you || 0, streak: aw.streak || 0, dynasty: (aw.streak || 0) >= 2 };
 }
+
+
+/** Yarış bağlantısı: aynı sayfa + ?race=<kod> (kod imzalı+gizli; tohum açık değil). */
+export function raceUrl(code, origin = globalThis.location?.origin || "") {
+  return `${origin}/basketball/game/franchise?race=${encodeURIComponent(code)}`;
+}
+export function raceFromSearch(search) {
+  try { return new URLSearchParams(search).get("race") || ""; } catch { return ""; }
+}

@@ -153,3 +153,9 @@ test("R3 helpers: 10-season map, mode states, coach effect, new-run body, awards
   assert.equal(m.awardRows(null), null);
   assert.deepEqual(m.awardRows({ mvp: { id: "a" }, mvp_you: true, all_league: [1, 2], all_league_you: 2, streak: 2 }), { mvp: { id: "a" }, mvpYou: true, allLeague: [1, 2], alYou: 2, streak: 2, dynasty: true });
 });
+
+test("R4 race helpers: url + search parsing", async () => {
+  const m = await import("../src/game/franchise/franchiseModel.js");
+  assert.equal(m.raceUrl("ab-_9", "https://x.test"), "https://x.test/basketball/game/franchise?race=ab-_9");
+  assert.equal(m.raceFromSearch("?race=abc123&x=1"), "abc123"); assert.equal(m.raceFromSearch(""), ""); assert.equal(m.raceFromSearch("?a=1"), "");
+});
