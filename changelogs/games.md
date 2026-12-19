@@ -10,6 +10,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.8.0 — 2026-12-19 (main'e çıktı)
+
 ### Eklendi
 - **Card Duel — yeni kart düellosu** (`/basketball/game/duel`, menüde Play altında). Gerçek oyuncu kartlarıyla (OFF/DEF/CHEM
   statüleri persantilden, nadirlik çerçevesi, modifier rozetleri) maaş tavanı altında 12 kartlık deste kur; 4 çeyrek boyunca her

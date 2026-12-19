@@ -11,6 +11,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+<<<<<<< HEAD
 ### Big Games İŞ-11 (R2) — Franchise backend: joker kartlar, pazar, takas, karar anları
 **Eklendi**
 - `src/arcade/franchise_jokers.py`: otomatik joker kataloğu — matriste köşegen dışı en yüksek 30 arketip ikilisi + 4 modifier jokeri (Five-Out, Grit & Grind, Heliocentric Bargain, Twin Towers); etki `b = JOKER_K·(uyum − AFF_BASE)` × nadirlik çarpanı (matristen türer, elle bonus yok); nadirlik koşulun rastgele 8'li kadroda tutma olasılığından (Monte Carlo); etkiler starter KOPYALARINA uygulanır (orijinal kart bozulmaz).
@@ -18,6 +19,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - Görünüm: `jokers` (aktif/pasif + etkileyen kartlar), `joker_offer`, `market`, `trade` (`left`, `offer`, `no_offer`), `pending_decision`, `decisions_left`, `effects`.
 - Denge: `scripts/bigg_franchise_balance.py` (50 koşu × 5 sezon, orta bot) ve `tests/test_bigg_franchise_balance.py` (`-m balance`, N env ile). R1 tabanı %7,2 → R2 %15,6 şampiyonluk/sezon.
 - Testler: `tests/test_bigg_franchise_r2.py`; mevcut franchise testleri karar anlarını çözen `sim_step` yardımcısına geçirildi.
+=======
+## v2.8.0 — 2026-12-19 (main'e çıktı)
+>>>>>>> origin/main
 
 ### Big Games İŞ-10 (D3b) — Günlük meydan okuma + Tarih modu (backend)
 **Eklendi**
