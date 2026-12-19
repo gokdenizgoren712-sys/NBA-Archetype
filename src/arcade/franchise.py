@@ -25,10 +25,13 @@ from src.arcade import match as M
 from src.arcade import match_ai as AI
 from src.arcade.common import rng
 from src.arcade import franchise_jokers as FJ
+from src.arcade import franchise_meta as FM
 from src.arcade.teams import team_identity
 
 # ── Oyun kuralları ──────────────────────────────────────────────────────────────
-SEASONS = 5                  # R1: 5 sezonluk koşu (R3'te 10)
+SEASONS = 10                 # R3: kampanya 10 sezon
+DAILY_SEASONS = 5            # günlük koşu 5 sezon
+LEGACY_SEASONS = 5           # R1/R2 dönemi kayıtlı koşular (st["total"] yok) 5 sezonluktu
 TEAMS = 20                   # oyuncu + 19 AI takım
 ROSTER = 8                   # 5 starter + 3 yedek
 STARTERS = M.LINEUP_SIZE
@@ -45,6 +48,12 @@ ROTATE_AFTER = 2             # starter üst üste bu kadar çeyrek oynadıysa yo
 MAX_SWAPS = 2                # çeyrek başına en çok değişiklik
 SCORE_TITLE = 100            # şampiyonluk
 SCORE_ROUND = 15             # kazanılan her playoff turu
+SCORE_MVP = 25               # sezon MVP'si oyuncunun kartıysa
+SCORE_ALL_LEAGUE = 5         # All-League 1. beşinde oyuncunun her kartı
+DYNASTY_STEP = 0.25          # üst üste şampiyonlukta o sezonun şampiyonluk puanı ×(1 + 0.25·(seri−1))
+CAPPED_FRAC = 0.75           # "$20 front office" modu: maaş tavanı ×0.75
+CAPPED_BAND_Q = 0.15         # capped başlangıç havuzu: kart maaşının en ucuz %15'lik bandı
+AWARD_W_VALUE, AWARD_W_WINS = 0.6, 0.4    # MVP/All-League bileşiği: bireysel katkı (0.55·HÜC+0.45·SAV)/99 ve takım galibiyet oranı
 DRAFT_CHOICES = 3
 RARITY_WEIGHT = {"legend": 6, "star": 5, "starter": 4, "rotation": 2, "bench": 1}   # çaylak adayı çekilişi: iyi çaylaklar nadir ama çıkar
 HINT_K = 5
@@ -97,6 +106,7 @@ class Universe:
     """Tüm sezon kartları + oyuncu kariyer dizini (ad bazlı: tarihsel/modern dosyalarda aynı oyuncunun id'si değişebilir)."""
 
     def __init__(self, cards_by_season: dict):
+        self.by_season = cards_by_season
         self.by_id: dict = {}
         self.career: dict = {}
         for s, cs in cards_by_season.items():
@@ -109,6 +119,15 @@ class Universe:
         self.rookies = [self.by_id[v[0][1]] for v in self.career.values() if len(v) >= 2]    # ilk sezon kartı + en az 2 sezonluk kariyer
         self.rookies.sort(key=lambda c: c["id"])
         self.all = sorted(self.by_id.values(), key=lambda c: c["id"])
+
+    def restrict(self, y0: int, y1: int) -> "Universe":
+        """Dönem (era) evreni: yalnız başlangıç yılı [y0, y1] olan sezonların kartları (AI takımlar, draft, pazar dahil). Önbellekli."""
+        cache = self.__dict__.setdefault("_eras", {})
+        if (y0, y1) not in cache:
+            sub = Universe({s: cs for s, cs in self.by_season.items() if y0 <= year_of(s) <= y1})
+            sub._base = getattr(self, "_base", self)
+            cache[(y0, y1)] = sub
+        return cache[(y0, y1)]
 
     def first_year(self, name: str) -> int:
         return self.career[fold(name)][0][0]
@@ -257,24 +276,36 @@ def _pick_roster(U: Universe, r, pool: list, cap: int, taken: set, size: int = R
     return out
 
 
-def new_run(U: Universe, seed: str) -> dict:
-    """Yeni koşu: oyuncu + 19 AI takım. Oyuncu ZAYIF başlar (bench/rotation, tavanın ~%70'i); AI takımları zayıftan güçlüye çeşitli."""
-    st = {"v": 1, "seed": seed, "season": 1, "phase": "draft", "moves": [], "extra": {}, "teams": [], "history": [], "score": 0,
+def new_run(U: Universe, seed: str, mode: str = "campaign", opts: Optional[dict] = None) -> dict:
+    """Yeni koşu: oyuncu + 19 AI takım. Oyuncu ZAYIF başlar (bench/rotation, tavanın ~%70'i); AI takımları zayıftan güçlüye çeşitli.
+    mode: campaign (10 sezon) | daily (5 sezon, meta kilitleri kapalı) | era-80s/90s/00s/10s (evren o on yılla sınırlı) | capped (tavan ×0.75, min maaş bandı).
+    opts: {coach, scout4} (meta kilitleri API katmanında doğrulanır; günlük modda yok sayılır)."""
+    era = FM.era_of(mode)
+    opts = FM.normalize_opts(mode, opts)
+    U = U.restrict(*FM.ERAS[era]) if era else U
+    capped = mode == "capped"
+    cap = int(FRANCHISE_CAP * CAPPED_FRAC) if capped else FRANCHISE_CAP
+    st = {"v": 2, "seed": seed, "mode": mode, "era": era, "opts": opts, "total": DAILY_SEASONS if mode == "daily" else SEASONS, "streak": 0,
+          **({"cap": cap} if capped else {}), "season": 1, "phase": "draft", "moves": [], "extra": {}, "teams": [], "history": [], "score": 0,
           "day": 0, "block": [], "draft": None, "playoffs": None, "season_end": None,
           "jokers": [], "joker_offer": None, "market": None, "trade": {"tokens": 0, "offer": None}, "decisions": [], "pending": None, "effects": []}
     r = rng(seed, "league")
     ra = rng(seed, "start-pool")
-    bench = [c for c in U.all if c["rarity"] == "bench"]
-    rot = [c for c in U.all if c["rarity"] == "rotation"]
+    base = U.all
+    if capped:                                                   # yalnız en ucuz maaş bandı
+        sal = sorted(c["salary"] for c in U.all)
+        base = [c for c in U.all if c["salary"] <= sal[int(len(sal) * CAPPED_BAND_Q)]]
+    bench = [c for c in base if c["rarity"] == "bench"]
+    rot = [c for c in base if c["rarity"] == "rotation"]
     weak = ra.sample(bench, min(len(bench), START_POOL[0])) + ra.sample(rot, min(len(rot), START_POOL[1]))
-    mine = _pick_roster(U, rng(seed, "start"), weak, int(FRANCHISE_CAP * START_CAP_FRAC), set(), greedy=False)
+    mine = _pick_roster(U, rng(seed, "start"), weak, int(cap * START_CAP_FRAC), set(), greedy=False)
     taken = {fold(c["name"]) for c in mine}
     tiers = [i / (TEAMS - 2) for i in range(TEAMS - 1)]
     rng(seed, "tiers").shuffle(tiers)
     st["teams"].append({"i": 0, "ident": {**team_identity(f"{seed}:you"), "name": "Your Franchise"}, "roster": [c["id"] for c in mine], "w": 0, "l": 0})
     for i, t in enumerate(tiers, start=1):
         ri = rng(seed, "team", i)
-        cap_i = int(FRANCHISE_CAP * (0.62 + 0.38 * t))                  # güçlü takım tavanı daha çok kullanır
+        cap_i = int(cap * (0.62 + 0.38 * t))                  # güçlü takım tavanı daha çok kullanır
         pool = ri.sample(U.all, min(len(U.all), 90))
         ros = _pick_roster(U, ri, pool, cap_i, taken)
         taken |= {fold(c["name"]) for c in ros}
@@ -307,7 +338,8 @@ def _open_draft(U: Universe, st: dict) -> None:
     used = _names_in_use(U, st)
     pool = [c for c in U.rookies if fold(c["name"]) not in used]
     cand = []
-    while len(cand) < min(DRAFT_CHOICES, len(pool)):
+    n_cand = DRAFT_CHOICES + (1 if (st.get("opts") or {}).get("scout4") else 0)        # meta kilidi: 4. aday (seçenek, güç değil)
+    while len(cand) < min(n_cand, len(pool)):
         w = [RARITY_WEIGHT.get(c["rarity"], 1) for c in pool]
         pick = r.choices(pool, weights=w)[0]
         cand.append(pick)
@@ -503,6 +535,22 @@ def series_tactic(U: Universe, st: dict, tactic: str) -> None:
         _finish_playoffs(U, st)
 
 
+def _awards(U: Universe, st: dict) -> dict:
+    """Sezon ödülleri (sunucuda). Katkı = AWARD_W_VALUE·(0.55·HÜC+0.45·SAV)/99 + AWARD_W_WINS·takım galibiyet oranı, her takımın en iyi 5'i (starter) arasında.
+    MVP = en yüksek katkı; All-League 1. beşi = en yüksek 5 (farklı oyuncu). Eşitlikte kart id sırası (deterministik)."""
+    rows = []
+    for t in st["teams"]:
+        g = t["w"] + t["l"]
+        wp = t["w"] / g if g else 0.0
+        for c in best_five(_cards(U, st, t["roster"])):
+            rows.append((AWARD_W_VALUE * value(c) / 99.0 + AWARD_W_WINS * wp, c["id"], t["i"], c))
+    rows.sort(key=lambda r: (-r[0], r[1]))
+    top = rows[:STARTERS]
+    mvp = rows[0] if rows else None
+    return {"mvp": {"id": mvp[1], "name": mvp[3]["name"], "team": mvp[2]} if mvp else None, "mvp_you": bool(mvp and mvp[2] == 0),
+            "all_league": [r[1] for r in top], "all_league_you": sum(1 for r in top if r[2] == 0)}
+
+
 def _finish_playoffs(U: Universe, st: dict) -> None:
     """Kalan turları hızlı modelle bitir (oyuncu elendi/hiç girmedi), şampiyonu yaz, sezonu puanla, yaşlandır."""
     po = st["playoffs"]
@@ -518,11 +566,14 @@ def _finish_playoffs(U: Universe, st: dict) -> None:
         po["bracket"], po["round"] = nxt, rd + 1
     champ = po["bracket"][0]
     won_title = champ == 0
-    pts = SCORE_ROUND * po["user_rounds"] + (SCORE_TITLE if won_title else 0)
+    st["streak"] = st.get("streak", 0) + 1 if won_title else 0                    # üst üste şampiyonluk serisi (hanedan)
+    title_pts = SCORE_TITLE * (1 + DYNASTY_STEP * (st["streak"] - 1)) if won_title else 0
+    aw = _awards(U, st)
+    pts = int(round(SCORE_ROUND * po["user_rounds"] + title_pts + (SCORE_MVP if aw["mvp_you"] else 0) + SCORE_ALL_LEAGUE * aw["all_league_you"]))
     st["score"] += pts
     me = st["teams"][0]
     st["history"].append({"season": st["season"], "record": [me["w"], me["l"]], "champion": champ, "champion_name": st["teams"][champ]["ident"]["name"],
-                          "made_playoffs": po["user_in"], "rounds_won": po["user_rounds"], "title": won_title, "points": pts})
+                          "made_playoffs": po["user_in"], "rounds_won": po["user_rounds"], "title": won_title, "points": pts, "streak": st["streak"], **aw})
     st["season_end"] = _age_all(U, st)
     st["phase"] = "season_end"
 
@@ -557,13 +608,13 @@ def _refill(U: Universe, st: dict) -> None:
         r = rng(st["seed"], "refill", st["season"], t["i"])
         ros = _cards(U, st, t["roster"])
         if t["i"] != 0:                                          # AI: tavanı aşıyorsa en düşük değer/maaşlıyı at
-            while ros and _salary(ros) > FRANCHISE_CAP:
+            while ros and _salary(ros) > _cap(st):
                 ros.remove(min(ros, key=lambda c: (value(c) / c["salary"], c["id"])))
         pool = [c for c in U.rookies if fold(c["name"]) not in used]
         pool.sort(key=lambda c: (c["salary"], c["id"]))
         while len(ros) < ROSTER and pool:
             cand = r.choice(pool[:30])
-            if t["i"] != 0 and _salary(ros) + cand["salary"] > FRANCHISE_CAP:
+            if t["i"] != 0 and _salary(ros) + cand["salary"] > _cap(st):
                 pool.remove(cand)
                 continue
             ros.append(cand); used.add(fold(cand["name"]))
@@ -574,10 +625,26 @@ def _refill(U: Universe, st: dict) -> None:
 
 # ── R2: joker / pazar / takas / karar anları ──────────────────────────────────────
 def catalog(U: Universe) -> list:
-    """Joker kataloğu (otomatik; evren başına bir kez)."""
+    """Joker kataloğu (otomatik; evren başına bir kez; dönem evrenleri taban evrenin kataloğunu paylaşır)."""
+    U = getattr(U, "_base", U)
     if getattr(U, "_jokers", None) is None:
         U._jokers = FJ.build_catalog(U.all)
     return U._jokers
+
+
+def _cap(st: dict) -> int:
+    """Koşunun maaş tavanı: capped modda ×0.75, aksi halde FRANCHISE_CAP."""
+    return st.get("cap") or FRANCHISE_CAP
+
+
+def _total(st: dict) -> int:
+    return st.get("total", LEGACY_SEASONS)
+
+
+def _scope(U: Universe, st: dict) -> Universe:
+    """Era modunda koşunun evreni; diğer modlarda aynı evren."""
+    era = st.get("era")
+    return U.restrict(*FM.ERAS[era]) if era else U
 
 
 def _ensure(st: dict) -> dict:
@@ -607,7 +674,7 @@ def _market_ids(U, st) -> list:
     r = rng(st["seed"], "market", st["season"])
     used = _names_in_use(U, st)
     ros = _cards(U, st, st["teams"][0]["roster"])
-    room = FRANCHISE_CAP - (_salary(ros) - max((c["salary"] for c in ros), default=0))      # en pahalı kartı bırakırsa kalan tavan payı
+    room = _cap(st) - (_salary(ros) - max((c["salary"] for c in ros), default=0))      # en pahalı kartı bırakırsa kalan tavan payı
     pool = [c for c in U.all if fold(c["name"]) not in used]
     out = []
     while len(out) < min(MARKET_SIZE, len(pool)):
@@ -663,7 +730,7 @@ def _market_buy(U, st, action) -> None:
         raise FranchiseError("That player is already on a roster", "bad_move")
     if len(new) > ROSTER:
         raise FranchiseError(f"Your roster is full ({ROSTER}). Release a player first", "roster_full")
-    if _salary(_cards(U, st, new)) > FRANCHISE_CAP:
+    if _salary(_cards(U, st, new)) > _cap(st):
         raise FranchiseError("Over the salary cap", "over_cap")
     st["teams"][0]["roster"] = new
     mk["bought"] = True
@@ -693,7 +760,7 @@ def ai_offer(U, st, ti: int, give_id: str, key) -> Optional[str]:
         if c["id"] in protected:
             continue
         my_new, th_new = my_sal - give["salary"] + c["salary"], th_sal - c["salary"] + give["salary"]
-        if (my_new > FRANCHISE_CAP and my_new > my_sal) or (th_new > FRANCHISE_CAP and th_new > th_sal):
+        if (my_new > _cap(st) and my_new > my_sal) or (th_new > _cap(st) and th_new > th_sal):
             continue
         d = abs(value(c) - target)
         if best is None or d < best[0]:
@@ -732,7 +799,7 @@ def _swap(U, st, ti, give, got) -> bool:
     cg, ct = _card(U, st, give), _card(U, st, got)
     my_sal, th_sal = _salary(_cards(U, st, me["roster"])), _salary(_cards(U, st, th["roster"]))
     my_new, th_new = my_sal - cg["salary"] + ct["salary"], th_sal - ct["salary"] + cg["salary"]
-    if (my_new > FRANCHISE_CAP and my_new > my_sal) or (th_new > FRANCHISE_CAP and th_new > th_sal):
+    if (my_new > _cap(st) and my_new > my_sal) or (th_new > _cap(st) and th_new > th_sal):
         raise FranchiseError("The trade breaks the salary cap", "over_cap")
     me["roster"][me["roster"].index(give)] = got
     th["roster"][th["roster"].index(got)] = give
@@ -838,6 +905,10 @@ def _eff_cards(U, st, day: Optional[int], playoffs: bool = False) -> tuple:
     sid, bid = order[:STARTERS], order[STARTERS:]
     starters = [_card(U, st, i) for i in sid]
     copies = FJ.apply_all(_jokers(U, st), starters)
+    om, dm = FM.coach_mult((st.get("opts") or {}).get("coach"))                    # koç yan değişimi (toplam sıfır; statü artırmaz)
+    if (om, dm) != (1.0, 1.0):
+        for c in copies:
+            c["off"], c["dfn"] = FJ._clip(c["off"] * om), FJ._clip(c["dfn"] * dm)
     for c in copies:
         for e in eff:
             if e["kind"] == "hurt" and e["cid"] == c["id"]:
@@ -863,6 +934,7 @@ def act(U: Universe, st: dict, action: dict) -> dict:
     """Tek giriş noktası (istemci yalnız niyet): draft_pick | set_roster | sim_block | series_tactic | next_season."""
     if st["phase"] == "finished":
         raise FranchiseError("The run is over", "finished")
+    U = _scope(U, st)
     t = (action or {}).get("type")
     _ensure(st)
     snap = {k: v for k, v in action.items() if k in ("type", "id", "order", "tactic", "drop", "team", "give", "choice")}
@@ -914,8 +986,8 @@ def _set_roster(U, st, order) -> None:
     if (not isinstance(order, list) or not STARTERS <= len(order) <= ROSTER or len(set(order)) != len(order) or any(i not in owned for i in order)):
         raise FranchiseError(f"Keep {STARTERS}–{ROSTER} of your players (first {STARTERS} start)", "bad_roster")
     cards = _cards(U, st, order)
-    if _salary(cards) > FRANCHISE_CAP:
-        raise FranchiseError(f"Over the salary cap (${_salary(cards)} / ${FRANCHISE_CAP})", "over_cap")
+    if _salary(cards) > _cap(st):
+        raise FranchiseError(f"Over the salary cap (${_salary(cards)} / ${_cap(st)})", "over_cap")
     st["teams"][0]["roster"] = list(order)
     st["phase"] = "regular"
     st["day"] = 0
@@ -926,7 +998,7 @@ def _set_roster(U, st, order) -> None:
 def _next_season(U, st) -> None:
     if st["phase"] != "season_end":
         raise FranchiseError("The season is not over", "bad_phase")
-    if st["season"] >= SEASONS:
+    if st["season"] >= _total(st):
         st["phase"] = "finished"
         return
     st["season"] += 1
@@ -938,8 +1010,8 @@ def _next_season(U, st) -> None:
 
 
 # ── Replay (hile önleme / doğrulama) ──────────────────────────────────────────────
-def replay(U: Universe, seed: str, moves: list) -> dict:
-    st = new_run(U, seed)
+def replay(U: Universe, seed: str, moves: list, mode: str = "campaign", opts: Optional[dict] = None) -> dict:
+    st = new_run(U, seed, mode, opts)
     for m in moves:
         act(U, st, m)
     return st
@@ -948,13 +1020,15 @@ def replay(U: Universe, seed: str, moves: list) -> dict:
 # ── Görünüm ──────────────────────────────────────────────────────────────────────
 def view(U: Universe, st: dict) -> dict:
     """İstemci görünümü: kendi kadro tam; AI takımları yalnız ad/rozet/güç özeti + standings; gelecek sezon kartı ve (bitene dek) tohum YOK."""
+    U = _scope(U, st)
     me = st["teams"][0]
     ros = _cards(U, st, me["roster"])
     power = _powers(U, st)
     stand = sorted(({"team": t["i"], "name": t["ident"]["name"], "short": t["ident"]["short"], "colors": t["ident"]["colors"], "badge": t["ident"]["badge"],
                      "w": t["w"], "l": t["l"], "rating": round(power[t["i"]], 1), "you": t["i"] == 0} for t in st["teams"]),
                     key=lambda x: (-x["w"], -x["rating"]))
-    out = {"phase": st["phase"], "season": st["season"], "seasons": SEASONS, "score": st["score"], "cap": FRANCHISE_CAP, "roster_size": ROSTER, "starters": STARTERS,
+    out = {"phase": st["phase"], "season": st["season"], "seasons": _total(st), "score": st["score"], "cap": _cap(st), "mode": st.get("mode", "campaign"), "streak": st.get("streak", 0),
+           "coach": (st.get("opts") or {}).get("coach"), "roster_size": ROSTER, "starters": STARTERS,
            "roster": ros, "salary": _salary(ros), "standings": stand, "day": st["day"], "games": GAMES, "history": st["history"], "block": st["block"]}
     if len(ros) >= STARTERS:
         top = ros[:STARTERS] if st["phase"] in ("regular", "playoffs") else best_five(ros)
@@ -993,13 +1067,14 @@ def view(U: Universe, st: dict) -> dict:
                                                                      for s in r["series"]]} for r in po["rounds"]]}
     if st["phase"] == "season_end" and st["season_end"]:
         out["season_end"] = st["season_end"]
-    if st["phase"] == "finished":
+    if st["phase"] == "finished" and st.get("mode") != "daily":        # günlük tohum gün bitene dek hiçbir yanıtta yok
         out["seed"] = st["seed"]
     return out
 
 
 def strength_of(U: Universe, st: dict, ids: list) -> dict:
     """Kadro tahtası önizlemesi: seçilen beşlinin gücü (+ pair_fit). Kartlar koşunun KENDİ kartlarından çözülür (eğri/projeksiyon dahil)."""
+    U = _scope(U, st)
     owned = set(st["teams"][0]["roster"])
     if not isinstance(ids, list) or len(ids) != STARTERS or len(set(ids)) != STARTERS or any(i not in owned for i in ids):
         raise FranchiseError(f"Pick {STARTERS} of your players", "bad_roster")

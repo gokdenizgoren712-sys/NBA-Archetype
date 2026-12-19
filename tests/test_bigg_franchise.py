@@ -258,7 +258,7 @@ def test_playoff_agaci_ve_puan(U):
     champ = po["bracket"][0]
     h = st["history"][-1]
     assert h["champion"] == champ and h["title"] == (champ == 0)
-    assert h["points"] == F.SCORE_ROUND * po["user_rounds"] + (F.SCORE_TITLE if champ == 0 else 0) and st["score"] == h["points"]
+    assert h["points"] == F.SCORE_ROUND * po["user_rounds"] + (F.SCORE_TITLE if champ == 0 else 0) + (F.SCORE_MVP if h["mvp_you"] else 0) + F.SCORE_ALL_LEAGUE * h["all_league_you"] and st["score"] == h["points"]
     assert st["phase"] == "season_end" and st["season_end"]["aging"]
     with pytest.raises(F.FranchiseError): F.act(U, st, {"type": "series_tactic", "tactic": "zone"})
 

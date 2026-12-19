@@ -212,6 +212,29 @@ def init_db():
             updated     TEXT DEFAULT (datetime('now'))
         );
 
+        -- Franchise R3: meta ağaç "Front Office" (koşular arası, yalnız girişli) + günlük koşu (günde TEK deneme; girişli user_id / misafir imzalı çerez).
+        CREATE TABLE IF NOT EXISTS franchise_meta (
+            user_id     INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            points      INTEGER NOT NULL DEFAULT 0,
+            unlocks_json TEXT NOT NULL DEFAULT '[]',
+            updated     TEXT DEFAULT (datetime('now'))
+        );
+        CREATE TABLE IF NOT EXISTS franchise_daily (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            day        TEXT NOT NULL,
+            user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
+            guest_id   TEXT,
+            ip_hash    TEXT,
+            run_id     TEXT,
+            finished   INTEGER NOT NULL DEFAULT 0,
+            score      INTEGER,
+            detail_json TEXT,
+            created_at TEXT DEFAULT (datetime('now'))
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_fr_daily_user ON franchise_daily(user_id, day) WHERE user_id IS NOT NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_fr_daily_guest ON franchise_daily(guest_id, day) WHERE guest_id IS NOT NULL;
+        CREATE INDEX IF NOT EXISTS ix_fr_daily_board ON franchise_daily(day, finished, score);
+
         -- Çok oyunculu oda özetleri (api/arcade_rooms.py): canlı durum bellekte, burası yalnız denetim/anlık görüntü.
         -- Token ve gizli oyun verisi BURAYA YAZILMAZ. Sunucu açılışında bitmemiş odalar 'abandoned' olur.
         CREATE TABLE IF NOT EXISTS arcade_rooms (
