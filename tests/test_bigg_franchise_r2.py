@@ -43,8 +43,10 @@ def test_katalog_matristen_turer_elle_bonus_yok(cat):
     pairs = [j for j in cat if j["kind"] == "pair"]
     above = {tuple(sorted((a, b))) for a in AFFINITY_MATRIX.index for b in AFFINITY_MATRIX.index if a < b and AFFINITY_MATRIX.loc[a, b] > base}
     assert {tuple(sorted(j["pair"])) for j in pairs} == above and len(cat) == len(above) + len(FJ.MOD_RULES)      # uyumu medyanın üstündekilerin hepsi
-    for j in pairs:                                                   # b = K·(uyum − taban) × nadirlik çarpanı
-        want = round(max(FJ.B_FLOOR, FJ.JOKER_K * (float(AFFINITY_MATRIX.loc[j["pair"][0], j["pair"][1]]) - base)) * FJ.RARITY_MULT[j["rarity"]], 4)
+    ps = sorted(max(FJ.P_MIN, j["p"]) for j in cat)
+    p_ref = ps[len(ps) // 2]
+    for j in pairs:                                                   # b = K·(uyum − taban) × (p_ref/p)^γ  (sürekli EV eşitleme; nadirlik etiketi yalnız gösterim)
+        want = round(max(FJ.B_FLOOR, FJ.JOKER_K * (float(AFFINITY_MATRIX.loc[j["pair"][0], j["pair"][1]]) - base)) * (p_ref / max(FJ.P_MIN, j["p"])) ** FJ.GAMMA, 4)
         assert j["b"] == want and j["b"] > 0
     assert all(j["rarity"] in FJ.RARITY_ORDER for j in cat)
 

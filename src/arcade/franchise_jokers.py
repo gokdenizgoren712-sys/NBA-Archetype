@@ -20,7 +20,10 @@ OFFER_N = 3
 JOKER_K = 0.32            # uyum farkı → çarpan: matris farkı ~0.15 (en iyi çift) ≈ %5 starter çarpanı; denge ölçümüyle ayarlanır
 B_FLOOR = 0.02            # modifier jokerlerinin taban etkisi (matris farkı ≤0 olsa da joker anlamlı kalsın)
 TOP_PAIRS = None          # None: uyumu medyanın ÜSTÜNDE olan tüm köşegen-dışı ikililer (sayı sabit değil, matristen çıkar)
-RARITY_MULT = {"basic": 1.0, "advanced": 1.25, "legendary": 1.5}   # nadir koşul → daha güçlü etki (koşul zor tuttuğu için)
+GAMMA = 1.0               # EV eşitleme üssü: b ∝ (p_ref/p)^γ — nadir koşul (düşük p) daha büyük etki; γ=0 → eşitleme yok, 1 → b·p ≈ sabit.
+                          # γ taraması (EV botu, 40 koşu×5 sezon, scripts/bigg_franchise_balance.py --gamma): γ=.5 → şampiyonluk %18,0 / max seçilme %50; .75 → %18,5 / %50; 1.0 → %18,0 / %45;
+                          # 1.25 → %19,0 / %45 (bant dışı). Seçim: γ=1.0 (bandı tutan en düşük max). ≤%30 hedefi TUTMADI — en çok seçilen joker EV'de hâlâ öne çıkıyor (uyum terimi).
+P_MIN = 0.01              # çok nadir koşullarda çarpanın patlamaması için olasılık tabanı
 RARITY_ORDER = ("basic", "advanced", "legendary")
 MC_ROSTERS = 400          # nadirlik Monte Carlo örnek sayısı
 STARTERS = 5
@@ -162,9 +165,11 @@ def build_catalog(universe: list, seed: str = "joker-catalog") -> list:
         j["p"] = round(_rare_probability(j, universe, seed), 4)
     order = sorted(jokers, key=lambda j: (-j["p"], j["id"]))          # olası → nadir
     n = len(order)
+    ps = sorted(max(P_MIN, j["p"]) for j in jokers)
+    p_ref = ps[len(ps) // 2]                                           # katalog p medyanı
     for i, j in enumerate(order):
-        j["rarity"] = RARITY_ORDER[min(2, i * 3 // n)]
-        j["b"] = round(max(B_FLOOR, j["b0"]) * RARITY_MULT[j["rarity"]], 4)
+        j["rarity"] = RARITY_ORDER[min(2, i * 3 // n)]                 # yalnız gösterim (p tercili)
+        j["b"] = round(max(B_FLOOR, j["b0"]) * (p_ref / max(P_MIN, j["p"])) ** GAMMA, 4)
         del j["b0"]
     return sorted(jokers, key=lambda j: j["id"])
 

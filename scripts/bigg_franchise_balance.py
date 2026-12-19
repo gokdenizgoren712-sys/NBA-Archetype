@@ -27,7 +27,7 @@ def _roster_order(U, st, ids):
         if len(out) == F.ROSTER:
             break
         need = max(0, F.STARTERS - len(out) - 1)
-        if spent + c["salary"] + sum(cheap[:need]) <= F.FRANCHISE_CAP:
+        if spent + c["salary"] + sum(cheap[:need]) <= F._cap(st):
             out.append(c["id"]); spent += c["salary"]
     if len(out) < F.STARTERS:
         out = [c["id"] for c in sorted(cs, key=lambda c: c["salary"])[:F.STARTERS]]
@@ -35,9 +35,10 @@ def _roster_order(U, st, ids):
 
 
 def play(args, U=None):
-    seed, smart = args
+    seed, smart = args[0], args[1]
+    mode = args[2] if len(args) > 2 else "campaign"
     U = U or F._universe()
-    st = F.new_run(U, seed)
+    st = F.new_run(U, seed, mode)
     picked = []
     for _ in range(600):
         ph = st["phase"]
@@ -64,7 +65,7 @@ def play(args, U=None):
                         c = F._card(U, st, cid)
                         worst = min(ros, key=lambda x: F.value(x))
                         gain = F.value(c) - F.value(worst)
-                        if gain > 0 and F._salary([x for x in ros if x is not worst] + [c]) <= F.FRANCHISE_CAP and (best is None or gain / c["salary"] > best[0]):
+                        if gain > 0 and F._salary([x for x in ros if x is not worst] + [c]) <= F._cap(st) and (best is None or gain / c["salary"] > best[0]):
                             best = (gain / c["salary"], cid, worst["id"])
                     drop = [best[2]] if best else []
                     over = len(st["teams"][0]["roster"]) + 1 - F.ROSTER
@@ -106,7 +107,7 @@ def play(args, U=None):
         else:
             F.act(U, st, {"type": "next_season"})
     titles = sum(1 for h in st["history"] if h["title"])
-    return {"titles": titles, "seasons": len(st["history"]), "jokers": st["jokers"], "picked": picked, "score": st["score"]}
+    return {"titles": titles, "seasons": len(st["history"]), "jokers": st["jokers"], "picked": picked, "score": st["score"], "mode": mode}
 
 
 def summarize(rows):
@@ -114,16 +115,23 @@ def summarize(rows):
     titles = sum(r["titles"] for r in rows)
     from collections import Counter
     cnt = Counter(j for r in rows for j in set(r["picked"]))
-    return {"runs": len(rows), "title_per_season": round(titles / max(1, seasons), 4), "titles": titles, "seasons": seasons,
+    tl = sorted(r["titles"] for r in rows)
+    return {"runs": len(rows), "mean_titles_per_run": round(sum(tl) / len(tl), 2), "zero_title_rate": round(sum(1 for x in tl if x == 0) / len(tl), 3),
+            "title_hist": {str(k): tl.count(k) for k in sorted(set(tl))}, "mean_score": round(sum(r["score"] for r in rows) / len(rows)),
+            "title_per_season": round(titles / max(1, seasons), 4), "titles": titles, "seasons": seasons,
             "joker_pick_rate": {k: round(v / len(rows), 3) for k, v in cnt.most_common()}, "max_joker_rate": round(max(cnt.values(), default=0) / len(rows), 3)}
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--runs", type=int, default=50); ap.add_argument("--procs", type=int, default=4); ap.add_argument("--base", action="store_true"); ap.add_argument("--max-b", action="store_true")
+    ap.add_argument("--runs", type=int, default=50); ap.add_argument("--procs", type=int, default=4); ap.add_argument("--base", action="store_true"); ap.add_argument("--max-b", action="store_true"); ap.add_argument("--gamma", type=float, default=None); ap.add_argument("--mode", default="campaign"); ap.add_argument("--joker-k", type=float, default=None)
     a = ap.parse_args()
     EV_BOT = not a.max_b
+    if a.joker_k is not None:
+        F.FJ.JOKER_K = a.joker_k
+    if a.gamma is not None:
+        F.FJ.GAMMA = a.gamma
     F._universe()
     with Pool(a.procs) as p:
-        rows = p.map(play, [(f"bal{i}", not a.base) for i in range(a.runs)])
+        rows = p.map(play, [(f"bal{i}", not a.base, a.mode) for i in range(a.runs)])
     print(json.dumps(summarize(rows), indent=1))

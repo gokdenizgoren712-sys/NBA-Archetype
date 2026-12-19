@@ -11,6 +11,15 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Big Games İŞ-13 (R3) — Franchise backend: 10 sezon, ödüller, meta ağaç, günlük koşu, modlar
+**Eklendi**
+- 10 sezonluk kampanya (`SEASONS=10`; günlük 5). Sezon ödülleri sunucuda: MVP + All-League 1. beşi (katkı = 0,6·kart değeri/99 + 0,4·takım galibiyet oranı); skor = şampiyonluk×100 + tur×15 + MVP×25 + All-League kartı×5, hanedan çarpanı (üst üste şampiyonlukta ×(1+0,25·(seri−1))).
+- Front Office meta ağacı (girişli; `franchise_meta`): meta puan = skor/100; kilitler SEÇENEK açar, statü artırmaz — başlangıç koçu (`franchise_meta.py`, koç verisi `coaches.js`'ten; OFF GURU +%3 off/−%3 dfn, DEF GURU tersi), draftta 4. aday, dönem modları (80s/90s/00s/10s: evren ve AI takımlar o on yılla sınırlı), "$20 front office" (capped: tavan ×0,75, en ucuz maaş bandı). `GET /franchise/meta`, `POST /franchise/meta/unlock`.
+- Günlük koşu: herkese aynı tohum (HMAC), 5 sezon, meta kilitleri kapalı, günde tek deneme (girişli user_id / misafir çerez), bitişte skor hamle kaydından replay ile doğrulanır (uyuşmazsa 409), tohum hiçbir yanıtta yok. `GET /franchise/daily/today`, `POST /franchise/daily/start`, `GET /franchise/daily/board`.
+**Değişti**
+- Joker büyüklüğü sürekli EV eşitleme terimiyle: `b = K·(uyum−taban)·(p_ref/p)^γ` (γ=1,0); ayrık nadirlik çarpanı kalktı (etiket yalnız gösterim). Tarama (EV botu): γ 0,5→1,25 şampiyonluk %18–19, en çok seçilen joker %45–50 — %30 hedefi TUTMADI (rapor edildi).
+- Denge raporu (EV botu): kampanya 10 sezon ort. şampiyonluk 3,5–3,8 (hedef 1–2: TUTMADI; 0 şampiyonluk oranı %17–25 ✓), günlük 5 sezon ort. 1,0 (0 şampiyonluk %40), era: 80s %12 / 90s %19 / 00s %19 / 10s %28 şampiyonluk/sezon, capped %32. `JOKER_K` oynaması kampanya oranını değiştirmedi (birikim: pazar/takas/draft); ayar düğmesi planlayıcı kararı (ör. lig gücünün sezonla büyümesi).
+
 ### Big Games İŞ-12 (R2) — Franchise ön yüzü: jokerler, pazar, takas, karar anları
 **Eklendi**
 - Ön yüz (bayrak KAPALIyken geliştirilir/test edilir): joker teklifi (3 kart, Basic/Advanced/Legendary çerçeveli sade joker kartı, etki "+3% OFF / DEF", aktif/pasif), ≤5 slot şeridi (at / dolu slotta değiştir, etkilenen kartlar), pazar vitrini (5 kart, "Sign", kadro doluysa bırakma akışı, sezonda 1 alım), takas paneli (oyuncu + AI takım → yan yana teklif, Accept/Decline, jeton göstergesi), karar anı kartı (sim duraklar; çözülmeden "Sim" kapalı; "Sim to end" bekleyen kararda durur). Mobil 390: tek sütun, hedefler ≥44px, yatay kaydırma yok.

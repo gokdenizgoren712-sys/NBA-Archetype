@@ -46,7 +46,7 @@ from src.arcade import higher_lower as hl  # noqa: E402
 from src.arcade.common import SITE, day_key, share_url, valid_seed  # noqa: E402
 
 from . import season_data  # noqa: E402
-from .auth import SECRET_KEY, get_optional_user  # noqa: E402
+from .auth import SECRET_KEY, get_current_user, get_optional_user  # noqa: E402
 from .db import get_conn  # noqa: E402
 
 router = APIRouter(prefix="/api/arcade", tags=["Games"])
@@ -411,13 +411,21 @@ def _require_franchise():
         raise HTTPException(404, "Not found")
 
 
+class FranchiseNewBody(BaseModel):
+    mode: str = "campaign"
+    coach: Optional[str] = None
+    scout4: bool = False
+
+
 @router.post("/franchise/new", dependencies=[Depends(_require_franchise)])
-def franchise_new(request: Request, user=Depends(get_optional_user)):
+def franchise_new(request: Request, body: Optional[FranchiseNewBody] = None, user=Depends(get_optional_user)):
     if _fr_limited(_duel_key(request, user)):
         raise HTTPException(429, "Too many new runs — slow down")
     U = fr._universe()
     seed = secrets.token_hex(8)
-    st = fr.new_run(U, seed)
+    from . import arcade_franchise_meta as fm
+    mode, opts = fm.check_new(body, user)                  # meta kilitleri (girişli) doğrulanır; günlük mod ayrı uçtan
+    st = fr.new_run(U, seed, mode, opts)
     run_id, token = secrets.token_urlsafe(9), secrets.token_urlsafe(18)
     with get_conn() as conn:
         conn.execute("INSERT INTO franchise_runs(id,user_id,token_hash,seed,state_json) VALUES(?,?,?,?,?)",
@@ -437,6 +445,13 @@ def franchise_mine(user=Depends(get_optional_user)):
         return {"run": None}
     st = json.loads(row["state_json"])
     return {"run": {"run_id": row["id"], "season": st["season"], "phase": st["phase"], "score": st["score"]}}
+
+
+@router.get("/franchise/meta", dependencies=[Depends(_require_franchise)])
+def franchise_meta(user=Depends(get_current_user)):
+    """Front Office meta ağacı (girişli). `/franchise/{run_id}`'den ÖNCE tanımlı olmalı (yoksa "meta" run_id sanılır)."""
+    from . import arcade_franchise_meta as fm
+    return fm.meta_payload(int(user["sub"]))
 
 
 class FranchiseStrengthBody(BaseModel):
@@ -474,12 +489,15 @@ def franchise_act(run_id: str, body: FranchiseActBody, user=Depends(get_optional
             except fr.FranchiseError as e:
                 raise HTTPException(400, {"code": e.code, "message": str(e)})
             done = st["phase"] == "finished"
+            if done and not row["finished"]:
+                from . import arcade_franchise_meta as fm
+                fm.finish_hook(conn, row, st, U)               # günlük: replay doğrulaması + kayıt (uyuşmazsa 409); diğerleri: meta puan
             conn.execute("UPDATE franchise_runs SET state_json=?, updated=datetime('now'), finished=?, score=? WHERE id=?",
                          (json.dumps(st), int(done), st["score"], run_id))
             if done and not row["finished"] and row["user_id"] is not None:
                 conn.execute("INSERT INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
-                             (row["user_id"], "franchise", day_key(), "run", st["score"],
-                              json.dumps({"seed": st["seed"], "moves": st["moves"], "history": st["history"]})))
+                             (row["user_id"], "franchise", day_key(), "daily" if st.get("mode") == "daily" else "run", st["score"],
+                              json.dumps({"seed": st["seed"], "moves": st["moves"], "history": st["history"], "mode": st.get("mode", "campaign")})))
     return {"run_id": run_id, "view": fr.view(U, st)}
 
 
