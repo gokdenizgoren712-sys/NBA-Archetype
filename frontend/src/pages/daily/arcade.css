@@ -24,7 +24,7 @@ main.pa-grid:has(> .ax) { overflow-y: auto; }
 .hl-slot.in { animation: hl-in .35s ease; }
 @keyframes hl-in { from { transform: translateX(40%); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .hl-slot.in { animation: none; } }
-.hl-val { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; min-height: 46px; }
+.hl-val { max-width: 100%; text-align: center; overflow-wrap: anywhere; font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; min-height: 46px; }
 .hl-val small { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-left: 4px; }
 .hl-hint { color: var(--text-muted); font-size: 13px; margin-top: 10px; text-align: center; }
 .ax-result { background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: 16px; padding: 22px; text-align: center; margin-top: 12px; }
@@ -81,7 +81,7 @@ main.pa-grid:has(> .ax) { overflow-y: auto; }
 .dd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, max-content)); justify-content: center; gap: 12px; margin-top: 14px; }
 .dd-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-bottom: 4px; }
 .dd-slot.opened:not(.shown) { opacity: .7; } .dd-vault { display: flex; justify-content: center; margin: 12px 0; }
-.dd-val { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; } .dd-val.hid { color: var(--text-muted); }
+.dd-slot { min-width: 0; } .dd-val { max-width: 100%; text-align: center; overflow-wrap: anywhere; line-height: 1.1; font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; } .dd-val.hid { color: var(--text-muted); }
 .dd-offer { border-color: var(--accent-border); } .dd-offer-text { font-size: 18px; margin: 8px 0; }
 @media (max-width: 560px) { .dd-grid { grid-template-columns: repeat(3, max-content); gap: 8px; } .dd-grid .pcs-xs { --pcs: 0.38; } .dd-lineup .pcs-sm { --pcs: 0.5; } .dd-offer-text { font-size: 16px; } }
 .dd-warn { background: var(--accent-dim); border: 1px solid var(--accent-border); border-radius: 10px; padding: 10px 14px; font-size: 14px; margin: 0 0 12px; }
@@ -175,6 +175,7 @@ main.pa-grid:has(> .ax) { overflow-y: auto; }
 .hr-board { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
 .hr-board li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 14px; background: var(--fill-1); border-radius: 12px; }
 .hr-board li.win { outline: 2px solid var(--accent); }
+.hr-board li > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .hr-pts { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 56px; text-align: right; }
 
 /* DP Duel */
@@ -245,8 +246,11 @@ main.pa-grid:has(> .ax) { overflow-y: auto; }
 .cs-card { container-type: inline-size; display: block; width: 100%; }
 .cs-card .pcard-stage.pcs { --u: calc((100cqw - 2px) / 280); max-width: 100%; margin: 0 auto; }
 .cs-price { position: absolute; top: 9px; left: 9px; z-index: 2; padding: 1px 7px; border-radius: 99px; background: var(--accent); color: #111; font: 800 12px var(--font-mono, monospace); }
-.cs-stats { font: 600 10px var(--font-mono, monospace); color: var(--text-secondary); white-space: nowrap; }
-.cs-stats i { font-style: normal; color: var(--text-muted); margin: 0 5px 0 1px; }
+.cs-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; width: 100%; min-width: 0; text-align: center; }
+.cs-stats > span { display: flex; flex-direction: column; align-items: center; min-width: 0; line-height: 1.15; }
+.cs-stats b { font: 700 13px var(--font-mono, monospace); color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.cs-stats i { font: 600 9px var(--font-mono, monospace); font-style: normal; letter-spacing: .04em; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; max-width: 100%; white-space: nowrap; }
+.cs-dock .bad { color: #f87171; font-weight: 700; }
 .cs-dock { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 10px 12px; background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: 12px; }
 .cs-result .cs-score { margin: 4px 0; font-size: 20px; color: var(--text-secondary); } .cs-score strong { font-size: 56px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .cs-sub { margin: 0 0 6px; color: var(--text-secondary); }
@@ -262,6 +266,7 @@ main.pa-grid:has(> .ax) { overflow-y: auto; }
 .cs-strat li.you .cs-bar b { background: var(--accent); }
 @media (max-width: 560px) {
   .cs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .cs-stats b { font-size: 12px; } .cs-stats i { font-size: 8px; letter-spacing: 0; }
   .cs-row { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
   .cs-mini .cs-price { top: 5px; left: 5px; font-size: 10px; padding: 0 4px; }
   .cs-strat li { grid-template-columns: 96px 1fr 28px; }
