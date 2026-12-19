@@ -26,6 +26,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - Denge: `scripts/bigg_franchise_balance.py` (50 koşu × 5 sezon, orta bot) ve `tests/test_bigg_franchise_balance.py` (`-m balance`, N env ile). R1 tabanı %7,2 → R2 %15,6 şampiyonluk/sezon.
 - Testler: `tests/test_bigg_franchise_r2.py`; mevcut franchise testleri karar anlarını çözen `sim_step` yardımcısına geçirildi.
 
+## v2.8.0 — 2026-12-19 (main'e çıktı)
+
 ### Big Games İŞ-10 (D3b) — Günlük meydan okuma + Tarih modu (backend)
 **Eklendi**
 - `src/arcade/duel_modes.py`: günlük havuz (40 kart; her sınıf grubundan ≥4, nadirlik payı genele yakın, tavan altında 12'li kurulabilir), rakip destesi (havuz DIŞINDAN, hard AI, uydurma takım), gizli anahtardan türeyen maç tohumu; replay ile sonuç doğrulama; şampiyon türetme (playoff kaydı, seri doğrulamalı — 42 sezon), şampiyon destesi (gerçek kadro, tavansız; eksikse sezonun en iyi kartlarıyla tamamlanır), "Chicago '96" adı (takım adı/maskot/logo yok), güce göre artan 10 basamaklı tohumlu merdiven.

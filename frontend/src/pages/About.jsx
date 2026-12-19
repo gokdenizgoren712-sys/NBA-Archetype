@@ -14,6 +14,15 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.8.0", date: "December 2026",
+    label: "Card Duel",
+    items: [
+      "New game: Card Duel. Build a 12-card deck of real players under the salary cap, then outcoach your opponent over four quarters",
+      "Play the AI, a friend with a room code, ranked matches with an Elo rating, or a 3–4 player Cup",
+      "Daily challenge with the same card pool for everyone, and a History ladder against ten real championship rosters",
+    ],
+  },
+  {
     version: "v2.7.26", date: "December 2026",
     label: "Sharper corners",
     items: [

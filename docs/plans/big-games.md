@@ -117,6 +117,8 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 | Sürüm kesimi: Düello açık, Franchise bayrakla gizli | — | 32288bd | Bitti 12-19 (main'e dispatcher) |
 | İŞ-11 R2 Franchise backend (jokerler, pazar, takas, karar anları) | R2 | babed49 | Alındı 12-19 (şampiyonluk %15.6/sezon) |
 | İŞ-12 R2 Franchise ön yüzü + joker dengesi (EV botu ≤%30) | R2 | — | Gönderildi 12-19 |
+| Card Duel canlı: v2.8.0 (PR #62, main c1ffaef) | D | — | 12-19 |
+| Kuyruk sonu: Card Duel Türkçesi (TRANSLATED_ROUTES'a /basketball/game/duel + tr metin denetimi) | D | — | Kuyrukta (QA öncesi) |
 | İŞ-04 tarihsel rozet tahmini | G0c | b59e1d6 | Alındı 12-13 (9 modifier, R²≥0.5) |
 | G0b maç motoru + AI | G0b | big-games (planlayıcı) | Bitti 12-12 — prototip kartlarla, maaşı eşit destelerde sınıf oranı 0.46–0.56, maç ~24 ms |
 
