@@ -68,7 +68,7 @@ Akış: işçi `big-games-dev`'e push + rapor → planlayıcı inceler → `git 
 | **D2** | `DuelDriver` (M0 odası, 1v1 özel oda, 30 sn hamle → AI, 60 sn kopma → AI, gizli beşli eşzamanlı açılış) | İşçi | Bitti 12-14 |
 | **D3** | `duel_ratings` Elo + 3–4 kişi turnuva + günlük meydan okuma (hamle kaydından yeniden hesap) + Tarih modu ("Chicago '96") | İşçi | Bitti 12-19 |
 | **R1** | Roguelike 5 sezon single: draft (3'ten 1, comparables ipucu) → kadro tahtası → 82 maç simü → 16 takım playoff → sezon sonu | İşçi (motor: planlayıcı) | — |
-| **R2** | Joker kartlar (uyum matrisinden türetilen bonus, ≤5 slot), pazar, takas, 3 karar anı | İşçi | — |
+| **R2** | Joker kartlar (uyum matrisinden türetilen bonus, ≤5 slot), pazar, takas, 3 karar anı | İşçi | Bitti 12-19 (joker seçilme dengesi R3'te) |
 | **R3** | 10 sezon, gerçek-sonraki-sezon yaşlanması (yoksa yaş eğrisi), meta ağaç (seçenek açar), günlük tohumlu koşu | İşçi | — |
 | **R4** | Ortak Draft Ligi (`LeagueDriver`, 2–4 kişi) + Aynı Tohum Yarışı | İşçi | — |
 | **QA** | Denge CI tam set, 2 tarayıcı Playwright düello, mobil 390px, 3 build; dispatcher'a teslim | Planlayıcı + işçi | — |
@@ -116,7 +116,9 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 | İŞ-10 D3b günlük meydan okuma + Tarih modu (şampiyon merdiveni) | D3 | 203ec47 | Alındı 12-19 |
 | Sürüm kesimi: Düello açık, Franchise bayrakla gizli | — | 32288bd | Bitti 12-19 (main'e dispatcher) |
 | İŞ-11 R2 Franchise backend (jokerler, pazar, takas, karar anları) | R2 | babed49 | Alındı 12-19 (şampiyonluk %15.6/sezon) |
-| İŞ-12 R2 Franchise ön yüzü + joker dengesi (EV botu ≤%30) | R2 | — | Gönderildi 12-19 |
+| İŞ-12 R2 Franchise ön yüzü + joker dengesi (EV botu ≤%30) | R2 | b61b934 | Alındı 12-19 (joker max %46 → İŞ-13'te γ ile) |
+| İŞ-13 R3 backend: 10 sezon, ödüller/hanedan, meta ağaç, günlük koşu, era/capped modları, joker γ dengesi | R3 | — | Gönderildi 12-19 |
+| İŞ-14 R3 ön yüzü | R3 | — | Kuyrukta |
 | Card Duel canlı: v2.8.0 (PR #62, main c1ffaef) | D | — | 12-19 |
 | Kuyruk sonu: Card Duel Türkçesi (TRANSLATED_ROUTES'a /basketball/game/duel + tr metin denetimi) | D | — | Kuyrukta (QA öncesi) |
 | İŞ-04 tarihsel rozet tahmini | G0c | b59e1d6 | Alındı 12-13 (9 modifier, R²≥0.5) |
