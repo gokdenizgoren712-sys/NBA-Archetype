@@ -9,6 +9,11 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.9.2 — 2026-12-19
+
+### Değişti (frontend)
+- **Sunucu hata mesajları Türkçe (i18n Faz 6 ön yüz):** `i18n/apiError.js` `errorText(t, body)` tek noktada; `code` varsa `err.<code>` (params ile), yoksa/genel kodsa `detail`'e düşer. `errors.en.js`/`errors.tr.js` 171 anahtar (`tests/api-error.test.mjs` error_codes.json ile parity). Giriş/kayıt/şifre/ayarlar/hesap silme, oyunlar, tahminler, Fantasy ve Guess bağlandı. Admin/RankIt/Card Duel/Franchise kapsam dışı. Bilinen: `{what}` gibi sunucu kaynaklı parametre adları TR cümlede İngilizce kalır; 4 kodun backend detail'i Türkçe/ham (backend'de İngilizceleştirilecek).
+
 ## v2.9.1 — 2026-12-19
 
 ### Değişti (frontend)
