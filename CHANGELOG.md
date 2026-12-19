@@ -9,6 +9,15 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.8.0 — 2026-12-19
+
+### Eklendi (games / big-games)
+- **Card Duel** (`/basketball/game/duel`): gerçek oyuncu kartlarıyla maaş tavanı altında 12 kartlık deste, 4 çeyreklik gizli beşli + taktik düellosu; sunucu-otoriter tohumlu motor. Modlar: Vs AI (3 zorluk, 5 hazır deste), Play a friend (kodlu oda, 30 sn hamle süresi, kopanın yerine AI), Ranked (Elo, çeyreklik sezon, eşleştirme kuyruğu, liderlik), Cup (3–4 kişilik eleme, izleyici görünümü), Daily (ortak 40 kartlık havuz, günde tek deneme, replay doğrulamalı skor), History (10 basamaklı şampiyon merdiveni, "Chicago '96").
+- Yeni tablolar: `duel_ratings`, `duel_daily`, `duel_ladder` (+ boş `franchise_runs`); ilk açılışta `CREATE TABLE IF NOT EXISTS` ile oluşur.
+
+### Gizli (bayrakla kapalı)
+- Franchise Roguelike: kodu main'de, `FRANCHISE_ENABLED` (frontend `constants/features.js` + Railway env) kapalı — menüde yok, rota `/basketball/game`'e yönlenir, API uçları 404, ısıtma çalışmaz. Kart Düellosu sayfaları şimdilik İngilizce.
+
 ## v2.7.26 — 2026-12-19
 
 ### Değişti (frontend)

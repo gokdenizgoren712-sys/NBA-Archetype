@@ -19,6 +19,8 @@ export const shellTr = {
   "nav.blog": "Blog",
   "nav.about": "Hakkında",
   "nav.lineup_builder": "Kadro Kurucu",
+  "nav.card_duel": "Kart Düellosu",
+  "nav.franchise": "Franchise",
   "nav.leaderboard": "Sıralama",
   "nav.higher_lower": "Yüksek / Düşük",
   "nav.chemistry_puzzle": "Uyum Bulmacası",

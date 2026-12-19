@@ -14,6 +14,7 @@ Kurallar (dispatcher brief'i):
 from __future__ import annotations
 
 import base64
+import os
 import hashlib
 import hmac
 import json
@@ -33,8 +34,12 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.arcade import cards as bg_cards  # noqa: E402
 from src.arcade import capspace as cs  # noqa: E402
 from src.arcade import chemistry as ch  # noqa: E402
+from src.arcade import duel as dq  # noqa: E402
+from src.arcade import franchise as fr  # noqa: E402
+from src.arcade import match as bg_match  # noqa: E402
 from src.arcade import deal as dl  # noqa: E402
 from src.arcade import daily_player as dpl  # noqa: E402
 from src.arcade import higher_lower as hl  # noqa: E402
@@ -189,6 +194,293 @@ def _rank(conn, game: str, mode: str, day: Optional[str], score: float) -> dict:
                           (*args, score)).fetchone()[0]
     total = conn.execute(f"SELECT COUNT(DISTINCT user_id) FROM arcade_runs WHERE {where}", args).fetchone()[0]
     return {"place": int(better) + 1, "of": int(total)}
+
+
+# ── Big Games kartları (G0a) ───────────────────────────────────────────────────
+
+@router.get("/cards")
+def cards_list(season: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}$"),
+               rarity: Optional[str] = Query(None), class_group: Optional[str] = Query(None),
+               limit: int = Query(100, ge=1, le=500)):
+    """Sezonun oyuncu kartları (overall persantiline göre azalan). Sezon verilmezse güncel NBA sezonu."""
+    season = season or season_data.current_season()
+    if rarity is not None and rarity not in bg_cards.RARITY_NAMES:
+        raise HTTPException(422, f"Unknown rarity '{rarity}'")
+    if class_group is not None and class_group not in bg_cards.CLASS_GROUPS:
+        raise HTTPException(422, f"Unknown class_group '{class_group}'")
+    allc = bg_cards.build_cards(season)
+    if not allc:
+        raise HTTPException(404, f"No cards for season '{season}'")
+    rows = [c for c in allc if (rarity is None or c["rarity"] == rarity) and (class_group is None or c["class_group"] == class_group)]
+    return {"season": season, "total": len(rows), "cards": rows[:limit]}
+
+
+@router.get("/cards/{card_id}")
+def card_get(card_id: str):
+    c = bg_cards.card_by_id(card_id)
+    if c is None:
+        raise HTTPException(404, "Card not found")
+    return c
+
+
+# ── Big Games / Kart Düellosu — tek oyunculu (D1a) ───────────────────────────────
+
+_DUELS = dq.Store()
+
+
+def _duel_err(e: "dq.DuelError"):
+    return HTTPException(e.status, str(e))
+
+
+def _duel_key(request: Request, user) -> str:
+    return f"u{user['sub']}" if user else f"ip{request.client.host if request.client else '?'}"
+
+
+def _duel_pool(season: Optional[str]):
+    season = season or season_data.current_season()
+    pool = bg_cards.build_cards(season)
+    if not pool:
+        raise HTTPException(404, f"No cards for season '{season}'")
+    return season, pool
+
+
+class DuelSingleBody(BaseModel):
+    deck: list[str] = Field(min_length=bg_match.DECK_SIZE, max_length=bg_match.DECK_SIZE)
+    level: str = "medium"
+    season: Optional[str] = Field(None, pattern=r"^\d{4}-\d{2}$")
+
+
+class DuelMoveBody(BaseModel):
+    move: dict
+
+
+@router.get("/duel/presets")
+def duel_presets(season: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}$")):
+    """Stil başına havuzdan üretilmiş hazır desteler (maaş tavanı altında, uydurma takım kimliğiyle)."""
+    season, pool = _duel_pool(season)
+    return {"season": season, "salary_cap": bg_match.SALARY_CAP, "deck_size": bg_match.DECK_SIZE,
+            "presets": dq.preset_decks(pool, season)}
+
+
+def _duel_out(mid: str, rec: dict, new_log=None, saved=None) -> dict:
+    out = {"match_id": mid, "view": bg_match.view(rec["state"], 0), "opponent": rec["opponent"], "level": rec["level"],
+           "salary_cap": bg_match.SALARY_CAP}
+    if new_log is not None:
+        out["new_log"] = new_log
+    if saved is not None:
+        out["saved"] = saved
+    return out
+
+
+def _duel_save(rec: dict, user) -> bool:
+    """Maç bitince girişli kullanıcı için tek kayıt (arcade_runs, replay ile doğrulanabilir). Girişsiz: kaydedilmez."""
+    if user is None or rec["saved"] or rec["state"]["phase"] != "done":
+        return False
+    fr = dq.final_record(rec)
+    with get_conn() as conn:
+        conn.execute("INSERT INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
+                     (int(user["sub"]), "duel", day_key(), f"single-{rec['level']}", fr["score"], json.dumps(fr["detail"])))
+    rec["saved"] = True
+    return True
+
+
+@router.get("/duel/seasons")
+def duel_seasons():
+    """Deste kurucu sezon seçici: kart üretilebilen sezonlar (yeniden eskiye) + güncel sezon."""
+    return {"seasons": bg_cards.seasons_available(), "current": season_data.current_season(), "salary_cap": bg_match.SALARY_CAP}
+
+
+class DuelStrengthBody(BaseModel):
+    card_ids: list[str] = Field(min_length=1, max_length=bg_match.DECK_SIZE)
+
+
+@router.post("/duel/strength")
+def duel_strength(body: DuelStrengthBody):
+    """Deste kurucu / saha önizlemesi: 5 kart → o beşlinin gücü; 6–12 kart → en iyi beşli + gücü (sunucu hesaplar)."""
+    cs = []
+    for cid in body.card_ids:
+        c = bg_cards.card_by_id(cid)
+        if c is None:
+            raise HTTPException(404, f"Unknown card '{cid}'")
+        cs.append(c)
+    if len({c["player_id"] for c in cs}) != len(cs):
+        raise HTTPException(400, "Same player twice")
+    five = cs if len(cs) == bg_match.LINEUP_SIZE else (dq.best_five(cs) if len(cs) > bg_match.LINEUP_SIZE else None)
+    if five is None:
+        return {"lineup": [], "strength": None, "salary_cap": bg_match.SALARY_CAP}
+    st = bg_match.lineup_strength(five)
+    return {"lineup": [c["id"] for c in five], "strength": {k: st[k] for k in ("power", "affinity", "chem", "mult", "pillars")},
+            "pair_fit": bg_match.pair_fit(five), "salary_cap": bg_match.SALARY_CAP}
+
+
+@router.post("/duel/single")
+def duel_single(body: DuelSingleBody, request: Request, user=Depends(get_optional_user)):
+    if body.level not in dq.LEVELS:
+        raise HTTPException(422, f"Unknown level '{body.level}'")
+    if _DUELS.limited(_duel_key(request, user), "create"):
+        raise HTTPException(429, "Too many matches, slow down")
+    season, pool = _duel_pool(body.season)
+    deck = []
+    for cid in body.deck:   # serbest havuz: farklı sezonlar karışabilir
+        c = bg_cards.card_by_id(cid)
+        if c is None:
+            raise HTTPException(404, f"Unknown card '{cid}'")
+        deck.append(c)
+    try:
+        bg_match.validate_deck(deck)
+        mine = {c["player_id"] for c in deck}      # AI insanın oyuncularını seçmez (aynı oyuncu iki yanda olmaz)
+        ai = dq.ai_deck([c for c in pool if c["player_id"] not in mine], secrets.token_hex(6), body.level)
+        mid, rec = _DUELS.create(deck, ai, body.level, int(user["sub"]) if user else None, season)
+    except bg_match.MatchError as e:
+        raise HTTPException(400, str(e))
+    except dq.DuelError as e:
+        raise _duel_err(e)
+    return _duel_out(mid, rec)
+
+
+@router.get("/duel/single/{match_id}")
+def duel_single_get(match_id: str, user=Depends(get_optional_user)):
+    try:
+        rec = _DUELS.get(match_id, int(user["sub"]) if user else None)
+    except dq.DuelError as e:
+        raise _duel_err(e)
+    return _duel_out(match_id, rec)
+
+
+@router.post("/duel/single/{match_id}/move")
+def duel_single_move(match_id: str, body: DuelMoveBody, request: Request, user=Depends(get_optional_user)):
+    if _DUELS.limited(_duel_key(request, user), "move"):
+        raise HTTPException(429, "Too many moves, slow down")
+    try:
+        rec, new_log = _DUELS.move(match_id, int(user["sub"]) if user else None, body.move)
+    except dq.DuelError as e:
+        raise _duel_err(e)
+    return _duel_out(match_id, rec, new_log, _duel_save(rec, user))
+
+
+# ── Franchise Roguelike (R1 backend) ────────────────────────────────────────────────
+
+_FR_LOCKS: dict = {}
+_FR_LOCKS_GUARD = threading.Lock()
+_FR_HITS: dict = {}
+FR_NEW_BURST, FR_NEW_WINDOW = 10, 600.0          # anahtar başına 10 dk'da en çok 10 yeni koşu
+
+
+def _fr_lock(run_id: str) -> threading.Lock:
+    with _FR_LOCKS_GUARD:
+        return _FR_LOCKS.setdefault(run_id, threading.Lock())
+
+
+def _fr_limited(key: str) -> bool:
+    now = time.monotonic()
+    q = [t for t in _FR_HITS.get(key, []) if now - t < FR_NEW_WINDOW]
+    if len(q) >= FR_NEW_BURST:
+        _FR_HITS[key] = q
+        return True
+    q.append(now)
+    _FR_HITS[key] = q
+    return False
+
+
+def _fr_hash(token: str) -> str:
+    return hashlib.sha256((token or "").encode()).hexdigest()
+
+
+def _fr_load(conn, run_id: str, token: Optional[str], user):
+    """Koşuyu yükle ve sahipliği doğrula: token özeti eşleşir ya da girişli kullanıcı sahibidir. Yoksa/yetkisizse 404 (varlık sızdırmaz)."""
+    row = conn.execute("SELECT * FROM franchise_runs WHERE id=?", (run_id,)).fetchone()
+    owner_ok = bool(row) and user is not None and row["user_id"] is not None and int(user["sub"]) == row["user_id"]
+    if not row or not (owner_ok or (token and hmac.compare_digest(_fr_hash(token), row["token_hash"]))):
+        raise HTTPException(404, "Run not found")
+    return row
+
+
+class FranchiseActBody(BaseModel):
+    action: dict
+    token: Optional[str] = None
+
+
+def franchise_enabled() -> bool:
+    """Franchise Roguelike canlıda KAPALI (sürüm kesimi 2026-12-19); FRANCHISE_ENABLED=1 ile açılır (ön yüz bayrağı:
+    frontend/src/constants/features.js). Her istekte okunur → testler ortam değişkeniyle açar."""
+    return os.environ.get("FRANCHISE_ENABLED", "0") == "1"
+
+
+def _require_franchise():
+    if not franchise_enabled():
+        raise HTTPException(404, "Not found")
+
+
+@router.post("/franchise/new", dependencies=[Depends(_require_franchise)])
+def franchise_new(request: Request, user=Depends(get_optional_user)):
+    if _fr_limited(_duel_key(request, user)):
+        raise HTTPException(429, "Too many new runs — slow down")
+    U = fr._universe()
+    seed = secrets.token_hex(8)
+    st = fr.new_run(U, seed)
+    run_id, token = secrets.token_urlsafe(9), secrets.token_urlsafe(18)
+    with get_conn() as conn:
+        conn.execute("INSERT INTO franchise_runs(id,user_id,token_hash,seed,state_json) VALUES(?,?,?,?,?)",
+                     (run_id, int(user["sub"]) if user else None, _fr_hash(token), seed, json.dumps(st)))
+    return {"run_id": run_id, "token": token, "view": fr.view(U, st)}
+
+
+@router.get("/franchise/mine", dependencies=[Depends(_require_franchise)])
+def franchise_mine(user=Depends(get_optional_user)):
+    """Girişli kullanıcının en son güncellenen BİTMEMİŞ koşusu (token'sız devam için); yoksa run=null."""
+    if user is None:
+        return {"run": None}
+    with get_conn() as conn:
+        row = conn.execute("SELECT id, state_json FROM franchise_runs WHERE user_id=? AND finished=0 ORDER BY updated DESC, rowid DESC LIMIT 1",
+                           (int(user["sub"]),)).fetchone()
+    if not row:
+        return {"run": None}
+    st = json.loads(row["state_json"])
+    return {"run": {"run_id": row["id"], "season": st["season"], "phase": st["phase"], "score": st["score"]}}
+
+
+class FranchiseStrengthBody(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=12)
+    token: Optional[str] = None
+
+
+@router.post("/franchise/{run_id}/strength", dependencies=[Depends(_require_franchise)])
+def franchise_strength(run_id: str, body: FranchiseStrengthBody, user=Depends(get_optional_user)):
+    """Kadro tahtası önizlemesi (beşli gücü + pair_fit); kartlar koşunun kendi kartlarından çözülür."""
+    with get_conn() as conn:
+        row = _fr_load(conn, run_id, body.token, user)
+    try:
+        return fr.strength_of(fr._universe(), json.loads(row["state_json"]), body.ids)
+    except fr.FranchiseError as e:
+        raise HTTPException(400, {"code": e.code, "message": str(e)})
+
+
+@router.get("/franchise/{run_id}", dependencies=[Depends(_require_franchise)])
+def franchise_get(run_id: str, token: Optional[str] = Query(None), user=Depends(get_optional_user)):
+    with get_conn() as conn:
+        row = _fr_load(conn, run_id, token, user)
+    return {"run_id": run_id, "view": fr.view(fr._universe(), json.loads(row["state_json"]))}
+
+
+@router.post("/franchise/{run_id}/act", dependencies=[Depends(_require_franchise)])
+def franchise_act(run_id: str, body: FranchiseActBody, user=Depends(get_optional_user)):
+    U = fr._universe()
+    with _fr_lock(run_id):
+        with get_conn() as conn:
+            row = _fr_load(conn, run_id, body.token, user)
+            st = json.loads(row["state_json"])
+            try:
+                fr.act(U, st, body.action)
+            except fr.FranchiseError as e:
+                raise HTTPException(400, {"code": e.code, "message": str(e)})
+            done = st["phase"] == "finished"
+            conn.execute("UPDATE franchise_runs SET state_json=?, updated=datetime('now'), finished=?, score=? WHERE id=?",
+                         (json.dumps(st), int(done), st["score"], run_id))
+            if done and not row["finished"] and row["user_id"] is not None:
+                conn.execute("INSERT INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
+                             (row["user_id"], "franchise", day_key(), "run", st["score"],
+                              json.dumps({"seed": st["seed"], "moves": st["moves"], "history": st["history"]})))
+    return {"run_id": run_id, "view": fr.view(U, st)}
 
 
 @router.get("/status")

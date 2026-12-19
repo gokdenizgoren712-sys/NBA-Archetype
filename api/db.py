@@ -136,6 +136,32 @@ def init_db():
         CREATE UNIQUE INDEX IF NOT EXISTS ux_arcade_daily ON arcade_runs(user_id, game, day) WHERE mode = 'daily';
         CREATE INDEX IF NOT EXISTS ix_arcade_board ON arcade_runs(game, mode, day, score DESC);
 
+        -- Kart Düellosu dereceli (src/arcade/duel_rank.py + api/arcade_rooms.py): mevsim (takvim çeyreği) başına Elo. Sonuç sunucu motorundan.
+        CREATE TABLE IF NOT EXISTS duel_ratings (
+            user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            season_key TEXT NOT NULL,
+            rating     INTEGER NOT NULL DEFAULT 1000,
+            games      INTEGER NOT NULL DEFAULT 0,
+            wins       INTEGER NOT NULL DEFAULT 0,
+            updated    TEXT DEFAULT (datetime('now')),
+            PRIMARY KEY (user_id, season_key)
+        );
+        CREATE INDEX IF NOT EXISTS ix_duel_ratings_board ON duel_ratings(season_key, rating DESC);
+
+        -- Franchise Roguelike koşuları (src/arcade/franchise.py + api/arcade.py /franchise/*): durum düz JSON, sunucu-otoriter.
+        -- Girişsiz de oynanır: koşu id'si + gizli token (yalnız SHA-256 özeti saklanır). Tohum bitene dek istemciye gitmez.
+        CREATE TABLE IF NOT EXISTS franchise_runs (
+            id          TEXT PRIMARY KEY,
+            user_id     INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            token_hash  TEXT NOT NULL,
+            seed        TEXT NOT NULL,
+            state_json  TEXT NOT NULL,
+            created     TEXT DEFAULT (datetime('now')),
+            updated     TEXT DEFAULT (datetime('now')),
+            finished    INTEGER NOT NULL DEFAULT 0,
+            score       REAL NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS ix_franchise_user ON franchise_runs(user_id, finished);
         -- Cap Space (günlük bütçe-beşli): gün tahtası + aralığı bir kez hesaplanıp saklanır (hesap 3–40 sn; yeniden başlatmada kaybolmasın).
         -- capspace_entries: günde TEK gönderim — girişlide kullanıcı, misafirde imzalı çerez kimliği. Girişliler ayrıca arcade_runs'a yazılır.
         CREATE TABLE IF NOT EXISTS capspace_days (
@@ -160,6 +186,31 @@ def init_db():
         CREATE UNIQUE INDEX IF NOT EXISTS ux_capspace_user ON capspace_entries(user_id, day) WHERE user_id IS NOT NULL;
         CREATE UNIQUE INDEX IF NOT EXISTS ux_capspace_guest ON capspace_entries(guest_id, day) WHERE guest_id IS NOT NULL;
         CREATE INDEX IF NOT EXISTS ix_capspace_ip ON capspace_entries(ip_hash, day);
+
+        -- Kart Düellosu günlük meydan okuma (D3b): günde TEK deneme — girişlide kullanıcı, misafirde imzalı çerez kimliği.
+        -- finished=0: deneme başladı (maç bellekte; sunucu yeniden başlarsa aynı tohumla yeniden kurulur). score = sayı farkı (replay ile doğrulanmış).
+        CREATE TABLE IF NOT EXISTS duel_daily (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            day        TEXT NOT NULL,
+            user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
+            guest_id   TEXT,
+            ip_hash    TEXT,
+            match_id   TEXT,
+            finished   INTEGER NOT NULL DEFAULT 0,
+            score      INTEGER,
+            detail_json TEXT,
+            created_at TEXT DEFAULT (datetime('now'))
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_duel_daily_user ON duel_daily(user_id, day) WHERE user_id IS NOT NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_duel_daily_guest ON duel_daily(guest_id, day) WHERE guest_id IS NOT NULL;
+        CREATE INDEX IF NOT EXISTS ix_duel_daily_board ON duel_daily(day, finished, score);
+        -- Tarih modu merdiveni (yalnız girişliler kalıcı): rung = açılan en yüksek basamak (10 = bitti), ladder_seed kullanıcıya kalıcı.
+        CREATE TABLE IF NOT EXISTS duel_ladder (
+            user_id     INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            rung        INTEGER NOT NULL DEFAULT 0,
+            ladder_seed TEXT NOT NULL,
+            updated     TEXT DEFAULT (datetime('now'))
+        );
 
         -- Çok oyunculu oda özetleri (api/arcade_rooms.py): canlı durum bellekte, burası yalnız denetim/anlık görüntü.
         -- Token ve gizli oyun verisi BURAYA YAZILMAZ. Sunucu açılışında bitmemiş odalar 'abandoned' olur.

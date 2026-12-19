@@ -19,6 +19,8 @@ export const shellEn = {
   "nav.blog": "Blog",
   "nav.about": "About",
   "nav.lineup_builder": "Lineup Builder",
+  "nav.card_duel": "Card Duel",
+  "nav.franchise": "Franchise",
   "nav.leaderboard": "Leaderboard",
   "nav.higher_lower": "Higher / Lower",
   "nav.chemistry_puzzle": "Chemistry Puzzle",

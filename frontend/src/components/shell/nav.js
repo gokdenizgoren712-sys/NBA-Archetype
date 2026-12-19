@@ -1,3 +1,4 @@
+import { FRANCHISE_ENABLED } from "../../constants/features.js";
 // Kabuk navigasyonu — iki bölüm: Basketball Analysis (scout/öğren) ve Games
 // (oyunlar + fantezi). Futbol 2026-12'de siteden kaldırıldı; eski spor anahtarı
 // artık bu iki bölüm arasında geçiş yapıyor. Bölüm-nötr sayfalarda (blog,
@@ -29,7 +30,9 @@ export const NAV = {
   games: [
     { title: "Play", items: [
       { to: "/basketball/game",    icon: "game",    label: "Lineup Builder",
-        exclude: ["/basketball/game/higher-lower", "/basketball/game/chemistry", "/basketball/game/daily-player", "/basketball/game/deal", "/basketball/game/cap-space", "/basketball/game/predictions", "/basketball/game/predictions/mine", "/basketball/game/predictions/community"] },
+        exclude: ["/basketball/game/higher-lower", "/basketball/game/chemistry", "/basketball/game/daily-player", "/basketball/game/deal", "/basketball/game/duel", "/basketball/game/franchise", "/basketball/game/predictions", "/basketball/game/predictions/mine", "/basketball/game/predictions/community", "/basketball/game/cap-space"] },
+      { to: "/basketball/game/duel", icon: "duel", label: "Card Duel" },
+      ...(FRANCHISE_ENABLED ? [{ to: "/basketball/game/franchise", icon: "franchise", label: "Franchise" }] : []),
       { to: "/leaderboard",        icon: "trophy",  label: "Leaderboard" },
     ] },
     { title: "Daily games", items: [
@@ -133,6 +136,8 @@ export const CRUMBS = [
   [/^\/basketball\/game\/chemistry$/, ["Daily games", "Chemistry Puzzle"]],
   [/^\/basketball\/game\/daily-player$/, ["Daily games", "Daily Player"]],
   [/^\/basketball\/game\/deal$/, ["Daily games", "Deal or Dunk"]],
+  [/^\/basketball\/game\/duel$/, ["Play", "Card Duel"]],
+  [/^\/basketball\/game\/franchise$/, ["Play", "Franchise"]],
   [/^\/basketball\/game\/cap-space$/, ["Daily games", "Cap Space"]],
   [/^\/basketball\/game\/predictions$/, ["Predictions"]],
   [/^\/basketball\/game\/predictions\/mine/, ["Predictions", "My lists"]],

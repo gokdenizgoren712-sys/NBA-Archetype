@@ -53,3 +53,18 @@ def _reset_rate_limit():
         with main._RL_LOCK:
             main._RL.clear()
     yield
+
+
+# Big Games denge testleri (binlerce bot maçı, dakikalar sürer): yalnız `-m balance` ile ya da
+# BIGG_BALANCE=1 ortamında koşar; normal suite'te atlanır.
+def pytest_configure(config):
+    config.addinivalue_line("markers", "balance: Big Games denge simülasyonu (yavaş; -m balance)")
+
+
+def pytest_collection_modifyitems(config, items):
+    if "balance" in (config.getoption("-m") or "") or os.environ.get("BIGG_BALANCE") == "1":
+        return
+    skip = pytest.mark.skip(reason="denge testi: -m balance ile koş")
+    for it in items:
+        if "balance" in it.keywords:
+            it.add_marker(skip)

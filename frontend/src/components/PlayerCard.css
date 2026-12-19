@@ -632,3 +632,30 @@
   color: rgba(255,255,255,.14); background: radial-gradient(ellipse at 50% 70%, rgba(255,255,255,.06), transparent 70%);
 }
 .pcard-hid { letter-spacing: .3em; color: var(--text-muted); }
+
+/* ── Big Games kart modu (game prop): nadirlik çerçevesi + OFF/DEF/CHEM + rozet + maaş ───────────── */
+.pcard-gamerar { font: 700 calc(9 * var(--u, 1px))/1 var(--font-mono, monospace); letter-spacing: .12em; text-transform: uppercase; padding: calc(3 * var(--u, 1px)) calc(7 * var(--u, 1px)); border-radius: 99px; background: rgba(255,255,255,.08); color: #d6d3cd; }
+.pcard-gamerar.r-legend { background: linear-gradient(90deg,#f0abfc,#67e8f9,#fde68a); color: #1a1226; }
+.pcard-gamerar.r-star { background: #f5c542; color: #2a1d00; }
+.pcard-gamerar.r-starter { background: #cfd3d8; color: #15181c; }
+.pcard-gamerar.r-rotation { background: #b8793f; color: #1f1105; }
+.pcard.pcard-rar-legend { border-color: #e9b8ff; }
+.pcard.pcard-rar-star { border-color: #f5c542; }
+.pcard.pcard-rar-starter { border-color: #cfd3d8; }
+.pcard.pcard-rar-rotation { border-color: #b8793f; }
+.pcard.pcard-rar-bench { border-color: rgba(255,255,255,.16); }
+/* Efsane: holografik kenar + 600 ms parlama YALNIZ açılışta (glow prop'u verilince) */
+.pcard.pcard-rar-legend { box-shadow: inset 0 0 0 calc(2 * var(--u, 1px)) #e9b8ff, inset 0 0 calc(26 * var(--u, 1px)) rgba(103,232,249,.28); }
+.pcard.pcard-rar-glow { animation: pcard-legend-glow .6s ease-out 1; }
+@keyframes pcard-legend-glow { 0% { filter: brightness(1.9) saturate(1.5); } 100% { filter: none; } }
+@media (prefers-reduced-motion: reduce) { .pcard.pcard-rar-glow { animation: none; } }
+.pcard-gstats { margin: calc(9 * var(--u, 1px)) calc(12 * var(--u, 1px)) calc(12 * var(--u, 1px)); padding: calc(9 * var(--u, 1px)) calc(10 * var(--u, 1px)); border-radius: calc(11 * var(--u, 1px)); background: rgba(0,0,0,.28); }
+.pcard-gfoot { display: flex; justify-content: space-between; align-items: center; margin-top: calc(7 * var(--u, 1px)); min-height: calc(14 * var(--u, 1px)); }
+.pcard-gbadges { display: inline-flex; gap: calc(4 * var(--u, 1px)); flex-wrap: nowrap; }
+.pcard-gbadge { font: 600 calc(8 * var(--u, 1px))/1 var(--font-mono, monospace); padding: calc(2 * var(--u, 1px)) calc(6 * var(--u, 1px)); border-radius: 99px; background: var(--accent-b); color: #fff; white-space: nowrap; }
+.pcard-gsalary { font: 700 calc(11 * var(--u, 1px))/1 var(--font-mono, monospace); color: #f5c542; }
+/* xs: yalnız sayılar (rozet/maaş gizli); küçük ölçekte bile okunur */
+.pcs-xs .pcard-gstats { display: block; margin: 0 calc(8 * var(--u)) calc(8 * var(--u)); padding: calc(5 * var(--u)) calc(6 * var(--u)); }
+.pcs-xs .pcard-gstats .pcard-stat-val { font-size: calc(26 * var(--u)); } .pcs-xs .pcard-gstats .pcard-stat-lbl { font-size: calc(13 * var(--u)); }
+.pcs-xs .pcard-gfoot { display: none; }
+.pcs-xs .pcard-gamerar { font-size: calc(15 * var(--u)); }

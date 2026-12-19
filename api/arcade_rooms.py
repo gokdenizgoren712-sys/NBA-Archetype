@@ -26,9 +26,13 @@ from src.arcade import rooms as rm  # noqa: E402
 from src.arcade.draft import ChemistryDraft  # noqa: E402
 from src.arcade.deal_showdown import DealShowdown  # noqa: E402
 from src.arcade.dp_duel import DPDuel  # noqa: E402
+from src.arcade import duel as _dq  # noqa: E402
+from src.arcade import duel_rank as rank  # noqa: E402
+from src.arcade.duel_cup import CupDriver  # noqa: E402
+from src.arcade.duel_room import CardDuelDriver  # noqa: E402
 from src.arcade.hl_race import HLRace  # noqa: E402
 
-from .auth import get_optional_user  # noqa: E402
+from .auth import get_current_user, get_optional_user  # noqa: E402
 from .db import get_conn  # noqa: E402
 
 router = APIRouter(prefix="/api/arcade", tags=["Games rooms"])
@@ -61,6 +65,16 @@ def _deal_source():
 
 rm.DRIVERS["daily-duel"] = DPDuel(_dp_source)
 rm.DRIVERS["deal-showdown"] = DealShowdown(_deal_source)
+
+
+def _card_lookup(card_id: str):
+    """Kart Düellosu odası: deste kart id'leri sunucuda çözülür (serbest havuz). Testlerde monkeypatch edilir."""
+    from src.arcade import cards as _cards
+    return _cards.card_by_id(card_id)
+
+
+rm.DRIVERS["card-duel"] = CardDuelDriver(_card_lookup)
+rm.DRIVERS["card-duel-cup"] = CupDriver(_card_lookup)
 MANAGER = rm.Manager()
 CONNS: dict[str, dict[str, WebSocket]] = {}          # oda kodu -> {token: ws}
 MAX_FRAME = 4000
@@ -99,6 +113,143 @@ def _persist(room: rm.Room) -> None:
     except Exception:
         pass       # özet yazılamasa da oyun sürer
     _save_state(room)
+    if room.game == "card-duel" and room.state == "finished":
+        _rate_ranked(room)                       # önce Elo (görünüme delta yazılır), sonra arcade_runs
+        _record_duel(room)
+    elif room.game == "card-duel-cup" and room.state == "finished":
+        _record_cup(room)
+
+
+def _record_duel(room: rm.Room) -> None:
+    """Biten Kart Düellosu odası: girişli oyuncular için arcade_runs (game='duel', mode='room'), tek seferlik.
+    detail_json replay ile doğrulanabilir: tohum + hamle kaydı + iki destenin KART ANLIK GÖRÜNTÜSÜ + kazanan."""
+    d = room.data
+    if not d or d.get("saved") or "match" not in d:
+        return
+    st = d["match"]
+    d["saved"] = True            # önce işaretle: yazma başarısız olsa bile tekrar tekrar denenmez
+    try:
+        from src.arcade.common import day_key
+        decks = [list(st["sides"][i]["deck"].values()) for i in (0, 1)]
+        with get_conn() as c:
+            for i, p in enumerate(room.players):
+                if p.user_id is None:
+                    continue
+                detail = {"seed": st["seed"], "moves": st["moves"], "deck_cards": decks[i], "opp_deck_cards": decks[1 - i],
+                          "deck": [x["id"] for x in decks[i]], "opp_deck": [x["id"] for x in decks[1 - i]], "side": i,
+                          "winner": st["winner"], "room": room.code, "ai_controlled": d["ai"][i]}
+                c.execute("INSERT INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
+                          (p.user_id, "duel", day_key(), "room", st["score"][i] - st["score"][1 - i], json.dumps(detail)))
+    except Exception:
+        pass
+
+
+def _record_cup(room: rm.Room) -> None:
+    """Biten turnuva: girişli oyuncular için arcade_runs (game='duel', mode='cup', score=puan). detail: sıralama + kendi maçlarının replay kaydı."""
+    d = room.data
+    if not d or d.get("saved") or "matches" not in d:
+        return
+    d["saved"] = True
+    try:
+        from src.arcade.common import day_key
+        with get_conn() as c:
+            for p in room.players:
+                if p.user_id is None:
+                    continue
+                mine = []
+                for mid in d["order"]:
+                    m = d["matches"][mid]
+                    if m["run"] and p.token in (m["a"], m["b"]):
+                        st, side = m["run"]["match"], 0 if m["a"] == p.token else 1
+                        mine.append({"id": mid, "side": side, "score": st["score"], "winner": st["winner"], "seed": st["seed"], "moves": st["moves"],
+                                     "deck_cards": list(st["sides"][side]["deck"].values()), "opp_deck_cards": list(st["sides"][1 - side]["deck"].values())})
+                detail = {"room": room.code, "players": len(room.players), "placement_points": p.score, "champion": d.get("champion") == p.token, "matches": mine}
+                c.execute("INSERT INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
+                          (p.user_id, "duel", day_key(), "cup", p.score, json.dumps(detail)))
+    except Exception:
+        pass
+
+
+# ── Dereceli (ranked): kuyruk + Elo ──────────────────────────────────────────────────
+MATCHMAKER = rank.Matchmaker(time.monotonic)
+
+
+def _rating_row(conn, uid: int, sk: str):
+    row = conn.execute("SELECT rating, games, wins FROM duel_ratings WHERE user_id=? AND season_key=?", (uid, sk)).fetchone()
+    return (row["rating"], row["games"], row["wins"]) if row else (rank.START_RATING, 0, 0)
+
+
+def _username(conn, uid: int) -> str:
+    row = conn.execute("SELECT username FROM users WHERE id=?", (uid,)).fetchone()
+    return (row["username"] if row and row["username"] else "Player")
+
+
+def _make_ranked_room(ua: int, ub: int) -> tuple:
+    """İki kuyruk girdisinden oda kur: desteler önceden doğrulanmış → doğrudan yazılır, iki oyuncu hazır. (kod, {uid: (token, pid)})"""
+    ea, eb = MATCHMAKER.q[ua], MATCHMAKER.q[ub]
+    room, host = MANAGER.create("card-duel", ea["name"], user_id=ua)
+    _, guest = MANAGER.join(room.code, eb["name"], user_id=ub)
+    drv = MANAGER.drivers["card-duel"]
+    for p, e in ((host, ea), (guest, eb)):
+        cards = [_card_lookup(cid) for cid in e["deck"]]
+        drv._decks(room)[p.token] = _dq.snapshot(cards)
+        p.ready = True
+    sk = rank.season_key()
+    with get_conn() as conn:
+        before = {host.pid: _rating_row(conn, ua, sk), guest.pid: _rating_row(conn, ub, sk)}
+    room.data["ranked"] = {"season_key": sk, "users": {host.pid: ua, guest.pid: ub}, "before": {k: list(v) for k, v in before.items()}}
+    _persist(room)
+    return room.code, {ua: (host.token, host.pid), ub: (guest.token, guest.pid)}
+
+
+def run_matchmaker() -> list:
+    """Eşleşebilen çiftler için oda kur ve kuyruk girdilerine eşleşme bilgisini yaz. Kurulan oda kodlarını döner."""
+    made = []
+    for ua, ub in MATCHMAKER.find_pairs():
+        try:
+            code, who = _make_ranked_room(ua, ub)
+        except Exception:
+            continue
+        for uid, (tok, pid) in who.items():
+            MATCHMAKER.set_match(uid, {"code": code, "token": tok, "you": pid})
+        made.append(code)
+    return made
+
+
+def auto_start_ranked() -> list:
+    """Dereceli oda: iki oyuncu da bağlanınca maç kendiliğinden başlar (host mesajı beklenmez). Başlayan oda kodlarını döner."""
+    started = []
+    for code, room in list(MANAGER.rooms.items()):
+        if room.game == "card-duel" and room.state == "lobby" and room.data.get("ranked") and len(room.players) == 2 and all(p.connected for p in room.players):
+            try:
+                MANAGER.handle(room, room.host() or room.players[0], {"t": "start"})
+                started.append(code)
+            except rm.RoomError:
+                pass
+    return started
+
+
+def _rate_ranked(room: rm.Room) -> None:
+    """Biten dereceli oda: Elo tek seferlik güncellenir (AI'ya devredilen taraf dahil — sonuç neyse o). Delta oda verisine yazılır (görünümde)."""
+    d = room.data
+    rk = d.get("ranked") if d else None
+    if not rk or d.get("rated") or "match" not in d or d["match"]["phase"] != "done":
+        return
+    d["rated"] = True
+    try:
+        st = d["match"]
+        ua, ub = rk["users"][room.players[0].pid], rk["users"][room.players[1].pid]
+        sk = rk["season_key"]
+        with get_conn() as c:
+            (ra, ga, wa), (rb, gb, wb) = _rating_row(c, ua, sk), _rating_row(c, ub, sk)
+            a_won = st["winner"] == 0
+            na, nb = rank.elo_update(ra, rb, a_won, ga, gb)
+            for uid, new, g, w, won in ((ua, na, ga, wa, a_won), (ub, nb, gb, wb, not a_won)):
+                c.execute("INSERT INTO duel_ratings(user_id,season_key,rating,games,wins) VALUES(?,?,?,?,?) ON CONFLICT(user_id,season_key) DO UPDATE SET "
+                          "rating=excluded.rating, games=excluded.games, wins=excluded.wins, updated=datetime('now')", (uid, sk, new, g + 1, w + (1 if won else 0)))
+        d["rating"] = {room.players[0].pid: {"before": ra, "after": na, "delta": na - ra}, room.players[1].pid: {"before": rb, "after": nb, "delta": nb - rb}}
+    except Exception:
+        d["rating"] = None
 
 
 def _save_state(room: rm.Room) -> None:
@@ -183,6 +334,12 @@ async def _tick_loop() -> None:
     while True:
         await asyncio.sleep(0.5)
         try:
+            run_matchmaker()
+            for code in auto_start_ranked():
+                room = MANAGER.rooms.get(code)
+                if room:
+                    _persist(room)
+                    await broadcast(code)
             for code in MANAGER.tick():
                 room = MANAGER.rooms.get(code)
                 if room:
@@ -333,3 +490,63 @@ async def room_ws(ws: WebSocket, code: str, token: str = ""):
             if code in MANAGER.rooms and room.by_token(me.token):
                 MANAGER.set_connected(room, me, False)
                 await broadcast(code)
+
+
+# ── Dereceli uçları (giriş zorunlu) ──────────────────────────────────────────────────
+
+class RankedQueueBody(BaseModel):
+    deck: list[str] = Field(min_length=12, max_length=12)
+
+
+@router.post("/duel/ranked/queue")
+async def ranked_queue(body: RankedQueueBody, user=Depends(get_current_user)):
+    """Dereceli kuyruğa gir (deste doğrulanır). Eşleşince oda otomatik kurulur; `GET .../queue` ile sorgula."""
+    from src.arcade import match as _m
+    uid = int(user["sub"])
+    cards = []
+    for cid in body.deck:
+        c = _card_lookup(cid)
+        if c is None:
+            raise HTTPException(404, f"Unknown card '{cid}'")
+        cards.append(c)
+    try:
+        _m.validate_deck(cards)
+    except _m.MatchError as e:
+        raise HTTPException(400, str(e))
+    with get_conn() as conn:
+        r, _, _ = _rating_row(conn, uid, rank.season_key())
+        name = _username(conn, uid)
+    MATCHMAKER.enqueue(uid, r, name, body.deck)
+    run_matchmaker()
+    return MATCHMAKER.status(uid)
+
+
+@router.get("/duel/ranked/queue")
+async def ranked_status(user=Depends(get_current_user)):
+    run_matchmaker()
+    return MATCHMAKER.status(int(user["sub"]))
+
+
+@router.delete("/duel/ranked/queue")
+async def ranked_cancel(user=Depends(get_current_user)):
+    return {"cancelled": MATCHMAKER.cancel(int(user["sub"]))}
+
+
+@router.get("/duel/ranked/me")
+async def ranked_me(season_key: Optional[str] = None, user=Depends(get_current_user)):
+    sk = season_key or rank.season_key()
+    uid = int(user["sub"])
+    with get_conn() as conn:
+        r, g, w = _rating_row(conn, uid, sk)
+        better = conn.execute("SELECT COUNT(*) FROM duel_ratings WHERE season_key=? AND rating>?", (sk, r)).fetchone()[0] if g else None
+        total = conn.execute("SELECT COUNT(*) FROM duel_ratings WHERE season_key=?", (sk,)).fetchone()[0]
+    return {"season_key": sk, "rating": r, "games": g, "wins": w, "rank": (better + 1) if better is not None else None, "players": total}
+
+
+@router.get("/duel/ranked/leaderboard")
+async def ranked_leaderboard(season_key: Optional[str] = None, limit: int = 50):
+    sk = season_key or rank.season_key()
+    with get_conn() as conn:
+        rows = conn.execute("SELECT u.username, d.rating, d.games, d.wins FROM duel_ratings d JOIN users u ON u.id=d.user_id WHERE d.season_key=? AND d.games>0 "
+                            "ORDER BY d.rating DESC, d.games DESC LIMIT ?", (sk, max(1, min(100, limit)))).fetchall()
+    return {"season_key": sk, "entries": [{"rank": i + 1, "username": r["username"], "rating": r["rating"], "games": r["games"], "wins": r["wins"]} for i, r in enumerate(rows)]}

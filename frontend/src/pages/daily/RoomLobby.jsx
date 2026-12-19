@@ -10,7 +10,7 @@ const writeNick = (n) => { try { localStorage.setItem(NICK_KEY, n); } catch { /*
 
 /** Oda kapısı + lobi. Oyun başlayınca `children({ room, send, msLeft })` çizilir (M1-M4 oyun arayüzleri).
  *  game: sunucudaki oda oyunu adı, path: oyunun sayfa yolu (davet bağlantısı için). */
-export default function RoomLobby({ game, title, path, children }) {
+export default function RoomLobby({ game, title, path, children, lobbyExtra, startReady, hideReady = false }) {
   const { t } = useLang();
   const [code, setCode] = useState(() => codeFromSearch(globalThis.location?.search));
   const [session, setSession] = useState(() => { const c = codeFromSearch(globalThis.location?.search); return c ? loadSession(c) : null; });
@@ -57,11 +57,11 @@ export default function RoomLobby({ game, title, path, children }) {
     );
   }
 
-  return <Room key={code} code={code} session={session} game={game} title={title} path={path} toast={toast} setToast={setToast}
+  return <Room key={code} code={code} session={session} game={game} title={title} path={path} toast={toast} setToast={setToast} lobbyExtra={lobbyExtra} startReady={startReady} hideReady={hideReady}
     onLeft={() => { clearSession(code); setSession(null); setCode(""); const u = new URL(globalThis.location.href); u.searchParams.delete("room"); globalThis.history.replaceState(null, "", u); }}>{children}</Room>;
 }
 
-function Room({ code, session, title, path, toast, setToast, onLeft, children }) {
+function Room({ code, session, title, path, toast, setToast, onLeft, children, lobbyExtra, startReady, hideReady }) {
   const { t } = useLang();
   const { room, status, error, send, msLeft } = useRoom(code, session.token);
   useEffect(() => { if (status === "closed") onLeft(); }, [status]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -79,7 +79,7 @@ function Room({ code, session, title, path, toast, setToast, onLeft, children })
   const me = room.players.find((p) => p.pid === room.you);
   const others = room.players.filter((p) => !p.host);
   const everyoneReady = others.every((p) => p.ready || !p.connected);
-  const canStart = room.is_host && room.players.filter((p) => p.connected).length >= room.min_players && everyoneReady;
+  const canStart = room.is_host && room.players.filter((p) => p.connected).length >= room.min_players && everyoneReady && (!startReady || startReady(room));
   async function copy() {
     const r = await shareText(inviteUrl(path, code));
     setToast(r === "copied" ? t("gm.rl.invite_copied") : r === "shared" ? t("gm.shared") : t("gm.rl.link_fail"));
@@ -101,10 +101,11 @@ function Room({ code, session, title, path, toast, setToast, onLeft, children })
         ))}
         {Array.from({ length: Math.max(0, room.max_players - room.players.length) }, (_, i) => <li key={`e${i}`} className="empty"><span>{t("gm.rl.waiting")}</span></li>)}
       </ul>
+      {lobbyExtra?.({ room, send, me })}
       {!room.available && <p className="ax-note">{t("gm.rl.soon")}</p>}
       {error && <p className="ax-note" role="alert">{error.message}</p>}
       <div className="ax-actions">
-        {!room.is_host && <button type="button" className="ax-btn" aria-pressed={!!me?.ready} onClick={() => send({ t: "ready", v: !me?.ready })}>{me?.ready ? t("gm.rl.not_ready") : t("gm.rl.ready_btn")}</button>}
+        {!room.is_host && !hideReady && <button type="button" className="ax-btn" aria-pressed={!!me?.ready} onClick={() => send({ t: "ready", v: !me?.ready })}>{me?.ready ? t("gm.rl.not_ready") : t("gm.rl.ready_btn")}</button>}
         {room.is_host && <button type="button" className="ax-btn" disabled={!canStart || !room.available} onClick={() => send({ t: "start" })}>{t("gm.rl.start")}</button>}
         <button type="button" className="ax-btn ghost" onClick={() => { send({ t: "leave" }); onLeft(); }}>{t("gm.rl.leave")}</button>
       </div>
