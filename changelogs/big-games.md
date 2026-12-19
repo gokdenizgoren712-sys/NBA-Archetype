@@ -1,0 +1,141 @@
+# CHANGELOG — `big-games` branch (changelogs/big-games.md)
+
+Kapsam: Big Games — Kart Düellosu ve Franchise Roguelike (ortak kart üretici + maç motoru `src/arcade/`,
+API `api/arcade*.py`, ön yüz `frontend/src/`).
+
+Bu dosya `big-games` branch'indeki güncelleme notlarını tutar. Her commit, aynı notları commit mesajında da taşır.
+`main`'e sürüm PR'ı açılırken "Yayınlanmamış" bölümü yeni bir sürüm başlığına (tarih + sürüm) taşınır.
+İki oyun da bitmeden main'e çıkmaz.
+
+Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlıkları altında.
+
+## [Yayınlanmamış]
+
+### Big Games İŞ-10 (D3b) — Günlük meydan okuma + Tarih modu (backend)
+**Eklendi**
+- `src/arcade/duel_modes.py`: günlük havuz (40 kart; her sınıf grubundan ≥4, nadirlik payı genele yakın, tavan altında 12'li kurulabilir), rakip destesi (havuz DIŞINDAN, hard AI, uydurma takım), gizli anahtardan türeyen maç tohumu; replay ile sonuç doğrulama; şampiyon türetme (playoff kaydı, seri doğrulamalı — 42 sezon), şampiyon destesi (gerçek kadro, tavansız; eksikse sezonun en iyi kartlarıyla tamamlanır), "Chicago '96" adı (takım adı/maskot/logo yok), güce göre artan 10 basamaklı tohumlu merdiven.
+- `api/arcade_duel_modes.py`: `GET /duel/daily/today`, `POST /duel/daily/start`, `POST /duel/daily/{id}/move`, `GET /duel/daily/board` (günde TEK deneme — girişli user_id, misafir imzalı çerez + ağ başına 3; sonuç hamle kaydından yeniden hesaplanır, uyuşmazsa 409; tohum hiçbir yanıtta yok), `GET /duel/history/ladder`, `POST /duel/history/start`, `POST /duel/history/{id}/move` (kilitli basamak 403; girişlide ilerleme kalıcı).
+- `duel_daily`, `duel_ladder` tabloları; `duel.Store.create` rakip kimliği + tavansız rakip desteği desteği. Testler: `tests/test_bigg_duel_modes.py`.
+- Ön yüz: Card Duel'e "Daily" (günün 40 kartlık havuzu, rakip takım kartı, "Play today's challenge", oynandıysa sonuç + sıralama, günün tablosu) ve "History" (10 basamaklı şampiyon merdiveni, düz monogram + "Şehir 'YY" adı, kilit/geçildi/sıradaki durumları, seçili basamakta rakip en iyi beşli önizlemesi) sekmeleri. Dosyalar: `game/duel/DailyDuel.jsx`, `HistoryDuel.jsx`, `duelModel.js`, i18n en/tr.
+
+### Big Games İŞ-09 (D3a) — Dereceli 1v1 (Elo) + 3–4 kişilik Cup (backend)
+**Eklendi**
+- `src/arcade/duel_rank.py`: Elo (başlangıç 1000, K=32; ilk 10 maçta K=48, beraberlik yok), takvim-çeyreği mevsim anahtarı (`2026Q4`), eşleştirme kuyruğu (±100 → 30 sn sonra ±250 → 60 sn sonra herkes; saat enjekte edilebilir).
+- `src/arcade/duel_cup.py`: `card-duel-cup` özel oda oyunu — 3–4 kişi, tohumlu eleme (4 kişi: eşzamanlı 2 yarı final + final; 3 kişi: 1. tohum bay), puan şampiyon 4 / finalist 3 / yarı final 2, bekleyen-elenen oyuncular için izleyici görünümü (yalnız açılmış kartlar + skor + log).
+- API (giriş zorunlu): `POST/GET/DELETE /api/arcade/duel/ranked/queue`, `GET /ranked/me`, `GET /ranked/leaderboard?season_key=`; eşleşmede iki oyunculu `card-duel` odası otomatik kurulur ve iki oyuncu bağlanınca başlar; Elo maç sonunda TEK SEFER güncellenir (AI devralan taraf da sayılır). Girişli kullanıcılar için `arcade_runs` mode='cup'.
+- `duel_ratings` tablosu; `duel_room.DeckLobby` ortak lobi sınıfı; oda görünümünde çevrimiçi rakip rozeti (`team_identity`) ve `rating` farkı.
+- Testler: `tests/test_bigg_duel_rank.py`, `tests/test_bigg_duel_cup.py`.
+- Ön yüz (Card Duel sayfası): "Ranked" sekmesi (giriş istemi, deste seçimi, kuyruk ekranı + bekleme süresi + iptal, puan/sıra, sezon tablosu; maç sonunda "Rating +14 → 1014"), "Cup" sekmesi (oda oluştur/katıl, ağaç görünümü, izleyici paneli, kalan süre kendi maçına göre); çevrimiçi rakip rozeti `team_identity` ile. Dosyalar: `game/duel/RankedDuel.jsx`, `CupRoom.jsx`, `duelModel.js`, i18n en/tr.
+
+### Eklendi
+- Big Games faz planı ve durum dosyası (`docs/plans/big-games.md`).
+- **Kart üretici (G0a, İŞ-01):** `src/arcade/cards.py` — skor tablosundan oyuncu-sezon kartı. HÜC/SAV/KİM statüleri sezon-içi
+  persantilden (1–99), nadirlik overall persantilinden (legend/star/starter/rotation/bench; statü tavanı + rozet limiti),
+  aktif modifier rozetleri, `salary.js costOf` eğrisinin Python portu (quantile eşlemeli). Tarihsel sezonlar (modern dosyası
+  olmayan) `estimated=True`, rozetsiz. API: `GET /api/arcade/cards` ve `/api/arcade/cards/{id}`. Testler: `tests/test_bigg_cards.py`.
+- Kart üreticiye `player_id` ve ham `scores` (12 noun + modern sezonda 13 modifier, 0..1) alanları eklendi (maç motoru girdisi). Duman testi: gerçek 2025-26 kartlarıyla `play_bots` (`tests/test_bigg_cards_match.py`).
+- **G0b maç motoru** (`src/arcade/match.py`): tohumlu, sunucu-otoriter 4 çeyreklik kart maçı — gizli beşli + taktik
+  eşzamanlı açılır, sırayla savunma eşleşmesi (Gravity en iyi savunmacıyı kilitler), possession blokları, yorgunluk
+  (üst üste çeyrek −%10), taktik döngüsü (Pace & Space > Zone > Post-up > Switch > Pace & Space), Pressure faul jetonu
+  (2 jeton → bir çeyrek oturur), Heliocentric / Shotmaker / 3-and-D / Playmaking yetenekleri, Sistem aurası, Bitirici
+  bonusu, uzatma. Beşli gücü `_lineup_role_score` (5 pillar) + uyum öneli; oyuncuya özel `view()` rakibin gizli
+  beşlisini/oynanmamış kartlarını göstermez, tohum maç sonunda açılır; `replay()` hamle kaydından yeniden kurar.
+- **G0b AI** (`src/arcade/match_ai.py`): kolay (rastgele), orta (açgözlü, yorgunluk-farkında, karşı-taktik),
+  zor (Monte Carlo 200 simülasyon, yalnız açılmış rakip kartlarıyla; eşleşmede tam arama). `bot_move()` süre
+  dolumu/kopmada sürücülerce kullanılır.
+- Test: `tests/test_bigg_match.py` (determinizm, replay, gizlilik, sıra/kurallar, taktik döngüsü, yorgunluk,
+  Gravity, Pressure, AI seviyeleri). `balance` pytest işareti (`-m balance` ya da `BIGG_BALANCE=1` olmadan atlanır).
+- **Düello single backend (D1a, İŞ-02):** `src/arcade/teams.py` (deterministik uydurma takım kimliği: ad, 3 harf, 2 renk, rozet;
+  gerçek NBA ad/şehir kara liste testli), `src/arcade/duel.py` (AI destesi easy/medium/hard — maaş tavanı + benzersiz oyuncu,
+  değer/maaş açgözlü + sınıf çeşitliliği + en iyi beşli ölçütü; stil başına ÜRETİLEN 5 hazır deste; bellek-içi maç deposu:
+  30 dk boşta temizlik, 500 maç tavanı, hız sınırı). API: `GET /api/arcade/duel/presets`, `POST /api/arcade/duel/single`,
+  `GET|POST /api/arcade/duel/single/{id}[/move]` (hamle sonrası AI kendi hamlelerini oynar, `new_log`). Biten maç girişli
+  kullanıcı için `arcade_runs`'a (game=`duel`, mode=`single-<level>`, score=sayı farkı, tohum+hamle kaydı) yazılır. Testler: `tests/test_bigg_duel.py`.
+- **Kart üretici (G0a, İŞ-01):** `src/arcade/cards.py` — skor tablosundan oyuncu-sezon kartı. HÜC/SAV/KİM statüleri sezon-içi
+  persantilden (1–99), nadirlik overall persantilinden (legend/star/starter/rotation/bench; statü tavanı + rozet limiti),
+  aktif modifier rozetleri, `salary.js costOf` eğrisinin Python portu (quantile eşlemeli). Tarihsel sezonlar (modern dosyası
+  olmayan) `estimated=True`, rozetsiz. API: `GET /api/arcade/cards` ve `/api/arcade/cards/{id}`. Testler: `tests/test_bigg_cards.py`.
+- Kart üreticiye `player_id` ve ham `scores` (12 noun + modern sezonda 13 modifier, 0..1) alanları eklendi (maç motoru girdisi).
+
+- **Cap Space çekirdeği** (`src/arcade/capspace.py`): 5 maaş bandı × 5 kart günlük tahta, tohumlu bütçe (çözülebilirlik +
+  strateji çeşitliliği + "hep en pahalı" dışlama simülasyonla doğrulanır), maç motoruyla deterministik 0–100 puan.
+  Test: `tests/test_bigg_capspace.py`. Maç motoruna `foul_limit` seçeneği (None → faul cezası kapalı).
+- Kart API testi ayrı dosyaya taşındı (`tests/test_bigg_cards_api.py`), `test_bigg_cards.py` saf kaldı (parça çıkışı).
+
+### Değişti
+- **G0c denge kalibrasyonu (ön):** beşli çarpanı artık mutlak `lineup_score` değil ROL UYUMU (`fit` = beşli gücü −
+  kartların tek başına güç ortalaması) + KİM + arketip uyumu; bireysel kalite yalnız HÜC/SAV'da sayılır. Maaş
+  `SALARY_ANCHORS` (overall persantil çapaları 4/6/11/19/27/30) ve overall ⊕ oyun-içi değer harmanından
+  (`SALARY_OVR_W=0.5`); deste tavanı 110. Tarihsel kartlarda OBPM/DBPM modern sezonlardan öğrenilen doğrusal modelle
+  BPM'den ayrılıyor (R²≈0.94; HÜC–SAV korelasyonu 0.85 → ~0.57). 2025-26 ölçümü (600 maç/grup): sınıf ağırlıklı
+  desteler 0.47/0.51/0.48/0.56, sinerji-kör Efsane destesi vs uyumlu Rotasyon 0.32 (hedef ≤0.65).
+- Düello kaydı (`arcade_runs.detail_json`) iki destenin KART ANLIK GÖRÜNTÜSÜNÜ (`deck_cards`, `ai_deck_cards`) taşır; replay kart anlık görüntüsünden çalışır, sezon dosyası güncellense de aynı sonucu verir.
+- **Denge testi + ızgara aracı (G0c, İŞ-03):** `src/arcade/balance.py` (sınıf-ağır / Efsane-ağırlıklı / uyumlu Rotasyon deste üreticileri + orta-AI bot koşucusu),
+  `tests/test_bigg_balance.py` (`-m balance`: sınıf grubu 0.45–0.55, Efsane ≤0.65, dönem statü farkı ≤3; `BIGG_BALANCE_N` ile N ayarlanır),
+  `scripts/bigg_tune.py` (match.py sabitlerini ızgara olarak dener, çok işlemli, tablo çıktısı; sabitleri değiştirmez).
+- **Düello single ön yüzü (D1b, İŞ-05):** `/basketball/game/duel` (nav: Card Duel + ikon, breadcrumb, Sidebar+MobileDrawer). Deste kurucu
+  (sezon/sınıf/nadirlik/arama filtresi, maaş çubuğu — tavan sunucudan, 12 slot, sınıf dağılımı, en iyi beşli önizlemesi, 5 hazır deste,
+  zorluk, deste localStorage'da), maç sahası (lineup + 4 taktik, eşleşme: masaüstü sürükle-bırak + dokun-seç, Gravity kilidi, yorgunluk/faul
+  göstergesi, log paneli, sinerji paneli), çeyrek sonu (MVP lg kart) ve maç sonu (MVP, skor, tohum, Play again / Edit deck). Mobil ≤640px:
+  rakip üstte, kendi beşlin tek sıra (5 kart, yatay kaydırma yok), el alttan çekmece, hedefler ≥44px. Kart = `PlayerCard` + geriye uyumlu
+  `game` prop'u (OFF/DEF/CHEM, nadirlik çerçevesi, ≤2 rozet +N, maaş). `prefers-reduced-motion` desteklenir. i18n en/tr `duel_*`.
+  API: `GET /api/arcade/duel/seasons`, `POST /api/arcade/duel/strength`, single yanıtlarında `salary_cap`. Testler: `frontend/tests/duel-model.test.mjs`,
+  `duel-page.test.mjs`, `tests/test_bigg_duel.py`.
+- **G0c denge testi yeşil:** ana sınıf metriği "sınıfa yaslanma" (`balance.class_lean_rates`: rakibinden o sınıftan daha çok
+  kart-çeyrek süren tarafın kazanma oranı) — 2000 maçta 0.49/0.54/0.50/0.53. Sınıf-ağır deste ölçüsü rol tekrarı cezasını
+  içerdiği için 0.30–0.70 bozulma bandına alındı. Motor/fiyat sabitleri değişmedi.
+- **Tarihsel rozetler (İŞ-04):** modern sezonlardan (2013-14..2024-25; tarihsel dosya özellikleri ⨝ modern modifier hedefleri) ridge model: 36 dk kutu istatistikleri
+  (PTS, AST, REB, STL, BLK, FGA, FG3A, FTA, FG%) + 12 noun skoru → modifier skoru. Sezon-gruplu çapraz doğrulanmış R² ≥ 0.5 olan modifier'lar
+  (`cards.mod_models()`, `HIST_BADGE_MIN_R2`) tarihsel kartlara tahmini skorla rozet olarak verilir (sezon-içi persantil modern dağılıma eşlenir; aynı
+  `percentile_threshold` kuralı; kartlar `estimated=True` kalır). R² altı modifier rozet vermez. Kart `scores`'una tahmini modifier skorları da eklenir.
+  Düzeltildi: `_obpm_X` eksik kutu sütunlarında `int.fillna` hatası.
+- Denge testi istatistik olarak sağlamlaştırıldı: sınıfa yaslanma oranının %95 güven aralığı 0.45–0.55 ile örtüşmeli (system
+  örneklemi küçük; 10k koşusunda bir tohumda 0.552, bağımsız koşu ortalaması 0.526). 10k sonucu: yaslanma 0.48/0.52/0.50/0.55,
+  sınıf-ağır 0.38/0.49/0.41/0.53, Efsane 0.20, dönem farkı 0.24; süre ~6 dk.
+- Maç görünümüne (`match.view`) iki salt-okunur alan: `fatigue_now` (sahadaki beşlinin şu anki yorgunluk çarpanı) ve
+  `pair_fit` (beşlinin en uyumlu ≤3 ikilisi, öncül uyum matrisinden) — ön yüz bağ çizgileri ve yorgunluk göstergesi için.
+- **Düello ön yüzü yerleşim düzeltmeleri (İŞ-05b):** deste kurucu ızgarası 4–5 sütun, sayfa içinde doğal akış (sabit yükseklik/taşma kalktı); maç sahası masaüstünde
+  1280×850'de kaydırmasız (başlık gizli, solda sinerji + sağda log yan sütunları, ortada saha, altta yatay el şeridi; ≥1440'ta ortalı); mobilde rakip beşli ilk ekranda.
+  Bağ çizgileri sunucu `pair_fit`'inden (≤3 ikili, "Fit NN"), sinerji paneline "Best pairs" listesi, yorgunluk pill'i aktif çeyrekte `fatigue_now`'dan
+  (lineup fazında "sonraki çeyrek" uyarısı `fatigue`'den). AI destesi insanın oyuncularını seçmez; `/duel/strength` yanıtına `pair_fit`.
+- **Değişti — yorgunluk birikimsiz:** üst üste 2.+ çeyrek oynayan kart −%10 (plan metni; önce Q4'te ×0.73'e birikiyordu ve
+  yıldız/Efsane destelerini aşırı cezalandırıyordu). Ölçüm (4000 maç): yaslanma 0.48/0.52/0.50/0.57, sınıf-ağır
+  0.35/0.50/0.41/0.54, Efsane vs uyumlu Rotasyon 0.20 → 0.36. Tarihsel rozetlerle birlikte tarihsel sezonlarda Efsane 0.02 → 0.17–0.29.
+
+- **Düello ön yüzü yerleşim düzeltmeleri (İŞ-05b):** deste kurucu ızgarası 4–5 sütun, sayfa içinde doğal akış (sabit yükseklik/taşma kalktı); maç sahası masaüstünde
+  1280×850'de kaydırmasız (başlık gizli, solda sinerji + sağda log yan sütunları, ortada saha, altta yatay el şeridi; ≥1440'ta ortalı); mobilde rakip beşli ilk ekranda.
+  Bağ çizgileri sunucu `pair_fit`'inden (≤3 ikili, "Fit NN"), sinerji paneline "Best pairs" listesi, yorgunluk pill'i aktif çeyrekte `fatigue_now`'dan
+  (lineup fazında "sonraki çeyrek" uyarısı `fatigue`'den). AI destesi insanın oyuncularını seçmez; `/duel/strength` yanıtına `pair_fit`.
+- **Düello online 1v1 özel oda (D2, İŞ-06):** `src/arcade/duel_room.py` `CardDuelDriver` (oda oyunu `card-duel`, tam 2 oyuncu): lobide her oyuncu destesini gönderir
+  (`{"t":"action","v":{"type":"deck","cards":[12 id]}}`, sunucuda card_by_id + validate_deck; desteler maç boyunca rakipten gizli), host başlatır
+  (`match.new_match`, tohum sunucuda, taraf = katılım sırası). Hamleler `match.act`; her bekleyen hamle için 30 sn sayaç → süre dolunca orta AI o hamleyi oynar;
+  60 sn içinde dönmeyen (ya da ayrılan) oyuncunun tarafı kalıcı AI'ya geçer (`ai_controlled`). dump/load ile sunucu yeniden başlatmasına dayanıklı. Biten oda girişli
+  oyuncular için `arcade_runs` (game=`duel`, mode=`room`, tohum + hamle kaydı + iki destenin kart anlık görüntüsü; replay ile doğrulanır). `rooms.Driver`a lobi kancaları
+  (`lobby_action`, `can_start`, `lobby_view`; varsayılan davranış aynı). Ön yüz: Card Duel'de "Play a friend" sekmesi (davet bağlantısı doğrudan açar), lobide deste seçici
+  (kayıtlı deste / hazır deste / deste kurucu) + "deck ready" göstergesi, maç ekranı aynı MatchBoard (üstte hamle sayacı + "Opponent is AI-controlled" rozeti).
+  Düzeltildi: bağ "Fit NN" etiketleri artık üst üste binmez (`labelPlacements`). Testler: `tests/test_bigg_duel_room.py` (15), `frontend/tests/duel-*.test.mjs`.
+- **Franchise Roguelike backend (R1, İŞ-07):** `src/arcade/franchise.py` — 5 sezonluk tek oyunculu koşu, sunucu-otoriter, durum düz JSON. Lig: oyuncu + 19 AI takım
+  (`teams.team_identity`, uydurma ad/rozet), kadro 8 kart (5 starter + 3 yedek), maaş tavanı `FRANCHISE_CAP=80`; oyuncu zayıf başlar (bench/rotation, tavanın ~%70'i), AI takımları
+  1983+ tüm sezon kartlarından zayıftan güçlüye. Sezon: draft (3 çaylak sezon kartı + comparables ipucu, gerçek gelişim gizli) → kadro tahtası → 82 maç (oyuncunun maçları
+  GERÇEK motorla — starter + yorgunlukta yedek rotasyonu, AI-vs-AI hızlı lojistik model, 10 maçlık bloklar) → playoff (16 takım, 1v16, best-of-7; oyuncunun serileri gerçek motor,
+  seri başına 1 taktik) → sezon sonu yaşlanma (gerçek sonraki sezon kartı, yoksa yaş eğrisi, yoksa emeklilik). Skor: şampiyonluk×100 + playoff turu×15. Hızlı model `SCALE=5.0`,
+  gerçek motor sonuçlarına lojistik uyumla kalibre (`calibrate`). `replay(tohum, hamleler)` aynı sonucu verir; tohum koşu bitince açılır. API: `POST /api/arcade/franchise/new`,
+  `GET /franchise/{id}?token=`, `POST /franchise/{id}/act` (draft_pick | set_roster | sim_block | series_tactic | next_season); yeni tablo `franchise_runs`; girişli bitişte
+  `arcade_runs` (game=`franchise`, mode=`run`). Testler: `tests/test_bigg_franchise.py`. Motor notu: 8 kartlık kadroda faul cezası 4+ kartı oturtursa motor beşli kuramıyordu →
+  çağıran tarafta cezalı kartlar geri döner (`_unbench_if_thin`).
+- **Düzeltildi — motor:** küçük kadroda (Franchise 8 kart) faul cezası 4+ kartı oturtunca `match.available` <5 kart döndürüp
+  AI'yı çökertebiliyordu; artık <5 kalırsa ceza o çeyrek uygulanmaz. 12 kartlık Düello ve Cap Space (faul kapalı) etkilenmez.
+- **Franchise Roguelike ön yüzü (R1, İŞ-08):** `/basketball/game/franchise` (nav: Franchise + ikon, Play grubu; breadcrumb; i18n en/tr `fr_*`). Ekranlar: başlangıç (New run / Continue — run_id+token
+  localStorage'da, girişliyse sunucudan `GET /franchise/mine`), 5 sezonluk koşu haritası (mobil dikey), draft (3 lg aday, dokununca çevrilir → comparables ipucu; mobil kaydırmalı tek kart),
+  kadro tahtası (5 starter + 3 yedek + bırakma tepsisi; masaüstü sürükle-bırak, mobil dokun-seç; maaş çubuğu tavanı API'den; anlık beşli gücü + ≤3 pair_fit bağı — Düello `BondLayer`/`TeamBadge`/`GameCard` yeniden
+  kullanıldı), sezon simü (Sim 10 games / Sim to end, canlı W-L, 20 takımlık standings, son maç sonuçları), playoff (16'lık ağaç, seri başına taktik), sezon sonu (yaşlanma önce/sonra, "Real next season /
+  Projected / Retired"), koşu sonu (toplam skor, sezon dökümü, tohum). Backend: `franchise.warm()` arka plan ısıtma (api/main.py, testlerde kapalı), `POST /franchise/{id}/strength`, `GET /franchise/mine`.
+  Testler: `frontend/tests/franchise-model.test.mjs`, `franchise-page.test.mjs`, `tests/test_bigg_franchise.py` (+2).
+- **Franchise ön yüz düzeltmeleri (İŞ-08b):** draft edilen yeni kart artık yedeğe girer (bırakma tepsisi yalnız kullanıcının bıraktıklarıyla dolar; "need to cut 1" uyarısı aynı); mobilde koşu haritası aktif ekranlarda
+  kompakt tek satır (~50px), tam liste yalnız sezon sonu/koşu sonunda; takım kısaltmaları koşu içinde benzersiz (çakışan 3. harf rakama döner), oyuncu takımı "YOU".
+- **D3a (İŞ-09) — yarım, duraklatıldı:** `src/arcade/duel_run.py` ortak maç koşucusu (hamle sayacı → orta AI, kalıcı AI devri, dump/load, izleyici `public_view`); `duel_room.py` buna taşındı (davranış aynı, online rakip için `team_identity` rozeti `room.opponent.team`). Henüz YOK: Elo/kuyruk/`duel_ratings`, `card-duel-cup` sürücüsü, ranked/cup API ve ön yüz.
+- **Sürüm kesimi (12-19):** Kart Düellosu canlıya hazır; Franchise Roguelike gizli — ön yüz `constants/features.js`
+  `FRANCHISE_ENABLED=false` (menü öğesi yok, rota /basketball/game'e yönlenir), backend `FRANCHISE_ENABLED=1` ortam değişkeni
+  olmadan tüm /api/arcade/franchise/* uçları 404 ve başlangıç ısıtması çalışmaz. Düello/Franchise CSS köşe yarıçapları
+  token'a çekildi (radius-guard). Kullanıcı-yüzlü özet changelogs/games.md'de.
+

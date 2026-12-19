@@ -1,5 +1,9 @@
 // Oyunlar (Faz 5) — EN. Çifti: games.tr.js
 export const gamesEn = {
+  "gm.card.off": "OFF",
+  "gm.card.def": "DEF",
+  "gm.card.chem": "CHEM",
+  "gm.card.salary": "Salary",
   "gm.conn.tip": "Connection lost — waiting for them to reconnect",
   "gm.conn.off": "offline · reconnecting…",
   "gm.lb.none": "No scores yet — sign in to get on the board.",

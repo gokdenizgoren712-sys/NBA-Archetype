@@ -168,6 +168,8 @@ from .arcade import router as _arcade_router
 app.include_router(_arcade_router)
 from .arcade_rooms import router as _arcade_rooms_router  # noqa: E402  (çok oyunculu odalar — M0)
 app.include_router(_arcade_rooms_router)
+from .arcade_duel_modes import router as _arcade_duel_modes_router  # noqa: E402  (Kart Düellosu günlük + Tarih modu — D3b)
+app.include_router(_arcade_duel_modes_router)
 from .prediction_lists import router as _prediction_lists_router  # noqa: E402  (Predictions B+C — kullanıcı listeleri)
 from .predictions import router as _predictions_router  # noqa: E402  (Predictions — veri destekli MVP/All-Star/All-NBA)
 app.include_router(_predictions_router)
@@ -3224,6 +3226,19 @@ _threading.Thread(target=_arcade_warm_worker, daemon=True).start()
 from .rankit_live_sync import background_jobs_enabled as _rankit_jobs_on
 if _rankit_jobs_on():
     _threading.Thread(target=_rankit_logo_backfill_worker, daemon=True).start()
+
+
+def _franchise_warm_worker():
+    """Franchise Roguelike: kart evreni + comparables havuzu arka planda ısınır (ilk koşu beklemesin). Testlerde kapalı."""
+    try:
+        from src.arcade import franchise as _fr
+        print(f"[startup] Franchise warm-up: {_fr.warm()}", flush=True)
+    except Exception as _e:
+        print(f"[startup] Franchise warm-up failed: {_e}", flush=True)
+
+
+if _rankit_jobs_on() and os.environ.get("FRANCHISE_ENABLED", "0") == "1":   # Franchise canlıda kapalı → ısıtma yok
+    _threading.Thread(target=_franchise_warm_worker, daemon=True).start()
 
 try:
     from .rankit_live_sync import start_rankit_live_sync as _start_rankit_live_sync

@@ -1,0 +1,86 @@
+/* Franchise Roguelike — yerleşim. Kart = PlayerCard (game modu); burada yalnız düzen. Duel CSS'indeki .duel-* parçaları (maaş çubuğu, pill, bond) yeniden kullanılır. */
+.ax.fr { max-width: 1280px; }
+.fr-map { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.fr-map li { display: flex; gap: 10px; align-items: center; background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: var(--radius-frame); padding: 10px 12px; min-width: 0; }
+.fr-map li.current { border-color: var(--accent, #FFB11B); } .fr-map li.future { opacity: .55; } .fr-map li.champ { border-color: #f5c542; }
+.fr-map .fr-node { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--fill-1); font-weight: 800; font-size: 13px; }
+.fr-map li.done .fr-node { background: #14532d; color: #bbf7d0; } .fr-map li.champ .fr-node { background: #f5c542; color: #2a1d00; } .fr-map li.current .fr-node { background: var(--accent, #FFB11B); color: #111; }
+.fr-map b { display: block; font-size: 13px; } .fr-map small { color: var(--text-muted); font-size: 11px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fr-start { max-width: 640px; margin: 24px auto; }
+
+/* Draft */
+.fr-cands { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+.fr-cand { display: grid; gap: 10px; justify-items: center; }
+.fr-flip { position: relative; width: 330px; min-height: 480px; perspective: 1200px; }
+.fr-face { position: absolute; inset: 0; backface-visibility: hidden; transition: transform .35s ease; display: grid; justify-items: center; align-content: start; }
+.fr-face.front { transform: rotateY(0); }
+.fr-face.back { transform: rotateY(180deg); background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: var(--radius-frame); padding: 18px; text-align: left; align-content: start; gap: 8px; box-sizing: border-box; overflow-y: auto; }
+.fr-cand.flipped .fr-face.front { transform: rotateY(-180deg); } .fr-cand.flipped .fr-face.back { transform: rotateY(0); }
+.fr-hint-tier { font-size: 20px; font-weight: 800; margin: 0; } .fr-hint-note { margin: 0; color: var(--text-secondary); font-size: 14px; }
+.fr-comps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; width: 100%; } .fr-comps li { display: flex; justify-content: space-between; gap: 8px; } .fr-comps small { color: var(--text-muted); }
+.fr-cand-actions { display: flex; gap: 8px; } .fr-cand-n { display: none; color: var(--text-muted); font-size: 12px; }
+
+/* Kadro tahtası */
+.fr-board { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.fr-row { display: flex; gap: 10px; flex-wrap: wrap; position: relative; margin-bottom: 14px; align-items: flex-start; }
+.fr-row.starters { gap: 14px; flex-wrap: nowrap; }
+.fr-row.starters .pcard-stage.pcs { --u: .5px; } .fr-row.bench .pcard-stage.pcs, .fr-row.tray .pcard-stage.pcs { --u: .4px; }
+.fr-cell.released { opacity: .5; }
+.fr-side { background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: var(--radius-frame); padding: 16px; display: grid; gap: 12px; position: sticky; top: 8px; }
+.fr-strength dl { display: grid; gap: 4px; margin: 6px 0 10px; } .fr-strength dl div { display: flex; justify-content: space-between; } .fr-strength dt { color: var(--text-muted); } .fr-strength dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Sezon simü */
+.fr-sim-head { display: grid; gap: 10px; margin-bottom: 14px; }
+.fr-record { display: flex; align-items: baseline; gap: 10px; } .fr-record b { font-size: 34px; font-variant-numeric: tabular-nums; } .fr-record span { color: var(--text-muted); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; } .fr-record small { color: var(--text-secondary); }
+.fr-progress { height: 8px; border-radius: 4px; background: var(--fill-1); overflow: hidden; } .fr-progress i { display: block; height: 100%; background: var(--accent, #FFB11B); transition: width .25s ease; }
+.fr-sim-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.fr-standings { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; } .fr-standings th { text-align: left; color: var(--text-muted); font: 600 11px var(--font-mono, monospace); letter-spacing: .08em; padding: 6px 8px; }
+.fr-standings td { padding: 5px 8px; box-shadow: var(--row-line); } .fr-standings tr.you td { background: var(--accent-dim, rgba(255, 177, 27, .14)); font-weight: 700; } .fr-standings tr.cut td { border-bottom: 2px dashed var(--accent, #FFB11B); } .fr-standings tr.out { opacity: .6; }
+.fr-team { display: inline-flex; align-items: center; gap: 8px; min-width: 0; } .fr-team b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.fr-results { background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: var(--radius-frame); padding: 12px 14px; font-size: 13px; } .fr-results h3 { margin: 0 0 8px; font-size: 14px; } .fr-results small { color: var(--text-muted); }
+.fr-results ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 360px; overflow-y: auto; } .fr-results li.w { color: #4ade80; } .fr-results li.l { color: #f87171; }
+
+/* Playoff */
+.fr-bracket { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 8px 0 14px; }
+.fr-col { display: grid; gap: 6px; align-content: start; } .fr-col.future { opacity: .45; }
+.fr-series-list { display: grid; gap: 8px; align-content: space-around; }
+.fr-series { background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: var(--radius); overflow: hidden; font-size: 12px; } .fr-series.mine { border-color: var(--accent, #FFB11B); }
+.fr-st { display: grid; grid-template-columns: 20px 1fr auto; gap: 6px; padding: 5px 8px; align-items: center; } .fr-st.me { font-weight: 800; } .fr-st.won { background: rgba(74, 222, 128, .12); } .fr-st.lost { opacity: .5; } .fr-seed { color: var(--text-muted); font-size: 10px; }
+.fr-series-result { text-align: center; padding: 10px; border-radius: var(--radius-frame); background: var(--fill-1); margin-bottom: 12px; } .fr-series-result.won { color: #4ade80; } .fr-series-result.lost { color: #f87171; }
+.fr-pips { display: inline-flex; gap: 4px; margin-left: 10px; } .fr-pips i { width: 10px; height: 10px; border-radius: 50%; background: #f87171; } .fr-pips i.w { background: #4ade80; }
+.fr-tactics { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin-bottom: 14px; } .fr-tactics .ax-eyebrow { flex: 1 1 100%; text-align: center; margin: 0; }
+.fr-tactics button { background: var(--fill-1); border: 1px solid var(--frame); color: var(--text-primary); border-radius: var(--radius); padding: 8px 14px; min-height: 44px; cursor: pointer; display: grid; text-align: left; } .fr-tactics button small { color: var(--text-muted); font-size: 11px; }
+
+/* Sezon sonu */
+.fr-summary { margin-bottom: 14px; } .fr-summary h2 { margin: 4px 0; }
+.fr-aging { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fr-aging li { display: grid; grid-template-columns: auto auto auto 1fr; gap: 10px; align-items: center; background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: var(--radius-frame); padding: 8px 10px; }
+.fr-aging .pcard-stage.pcs { --u: .3px; } .fr-arrow { font-size: 20px; color: var(--text-muted); }
+.fr-aging-info { display: grid; gap: 4px; min-width: 0; } .fr-aging-info small { color: var(--text-muted); }
+.fr-chip { font-size: 11px; padding: 3px 9px; border-radius: 999px; width: max-content; background: var(--fill-1); } .fr-chip.real { background: #14532d; color: #bbf7d0; } .fr-chip.curve { background: #1e3a8a; color: #bfdbfe; } .fr-chip.retired { background: #7f1d1d; color: #fecaca; }
+.fr-retired { width: 84px; height: 120px; border-radius: var(--radius); border: 2px dashed var(--frame); display: grid; place-items: center; color: var(--text-muted); font-size: 12px; }
+.fr-flip-in { animation: fr-flip .45s ease both; } @keyframes fr-flip { from { transform: rotateY(90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.fr-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-variant-numeric: tabular-nums; text-align: left; } .fr-table th { color: var(--text-muted); font: 600 11px var(--font-mono, monospace); padding: 6px 8px; } .fr-table td { padding: 8px; box-shadow: var(--row-line); } .fr-table tr.champ td { color: #f5c542; font-weight: 700; }
+.fr-in { animation: duel-in .18s ease-out; }
+
+@media (max-width: 900px) { .fr-board, .fr-sim-body { grid-template-columns: 1fr; } .fr-side { position: static; } .fr-aging { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .fr-map { grid-template-columns: 1fr; gap: 6px; } .fr-map li { padding: 8px 10px; }
+  .fr-cands { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; gap: 0; justify-content: flex-start; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+  .fr-cand { flex: 0 0 100%; scroll-snap-align: center; } .fr-cand-n { display: block; }
+  .fr-flip { width: 300px; min-height: 440px; } .fr-flip .pcs-lg { --pcs: 1; }
+  .fr-row.starters { gap: 4px; justify-content: space-between; }
+  .fr-row.starters .pcard-stage.pcs { --u: calc((100vw - 52px) / 1400); } .fr-row.bench .pcard-stage.pcs, .fr-row.tray .pcard-stage.pcs { --u: calc((100vw - 52px) / 1750); }
+  .fr-bracket { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; font-size: 10px; } .fr-st { grid-template-columns: 14px 1fr auto; padding: 4px 4px; gap: 3px; }
+  .fr-standings th:nth-child(5), .fr-standings td:nth-child(5), .fr-standings th:nth-child(6), .fr-standings td:nth-child(6) { display: none; } .fr-team b { max-width: 140px; }
+  .fr-tactics button { flex: 1 1 44%; } .fr-aging li { grid-template-columns: auto auto auto 1fr; gap: 6px; }
+}
+/* Mobilde aktif ekranlarda koşu haritası kompakt: tek satır, 5 nokta/rozet (~48px); tam liste yalnız sezon sonu/koşu sonu ekranlarında */
+@media (max-width: 640px) {
+  .fr-map.compact { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .fr-map.compact li { flex-direction: column; justify-content: center; gap: 2px; padding: 4px 2px; min-height: 48px; text-align: center; box-sizing: border-box; }
+  .fr-map.compact .fr-node { width: 24px; height: 24px; font-size: 12px; }
+  .fr-map.compact .fr-map-text { display: none; } .fr-map.compact li.current .fr-map-text { display: block; position: static; } .fr-map.compact li.current .fr-map-text b { display: none; }
+  .fr-map.compact li.current small { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .fr-face, .fr-progress i, .fr-flip-in, .fr-in { transition: none; animation: none; } }

@@ -1,5 +1,9 @@
 // Oyunlar (Faz 5) — TR. Çifti: games.en.js
 export const gamesTr = {
+  "gm.card.off": "HÜC",
+  "gm.card.def": "SAV",
+  "gm.card.chem": "KİM",
+  "gm.card.salary": "Maaş",
   "gm.conn.tip": "Bağlantı koptu — yeniden bağlanmaları bekleniyor",
   "gm.conn.off": "çevrimdışı · yeniden bağlanıyor…",
   "gm.lb.none": "Henüz skor yok — listeye girmek için giriş yap.",
