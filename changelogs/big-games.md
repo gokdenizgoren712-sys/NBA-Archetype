@@ -11,6 +11,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Big Games İŞ-10 (D3b) — Günlük meydan okuma + Tarih modu (backend)
+**Eklendi**
+- `src/arcade/duel_modes.py`: günlük havuz (40 kart; her sınıf grubundan ≥4, nadirlik payı genele yakın, tavan altında 12'li kurulabilir), rakip destesi (havuz DIŞINDAN, hard AI, uydurma takım), gizli anahtardan türeyen maç tohumu; replay ile sonuç doğrulama; şampiyon türetme (playoff kaydı, seri doğrulamalı — 42 sezon), şampiyon destesi (gerçek kadro, tavansız; eksikse sezonun en iyi kartlarıyla tamamlanır), "Chicago '96" adı (takım adı/maskot/logo yok), güce göre artan 10 basamaklı tohumlu merdiven.
+- `api/arcade_duel_modes.py`: `GET /duel/daily/today`, `POST /duel/daily/start`, `POST /duel/daily/{id}/move`, `GET /duel/daily/board` (günde TEK deneme — girişli user_id, misafir imzalı çerez + ağ başına 3; sonuç hamle kaydından yeniden hesaplanır, uyuşmazsa 409; tohum hiçbir yanıtta yok), `GET /duel/history/ladder`, `POST /duel/history/start`, `POST /duel/history/{id}/move` (kilitli basamak 403; girişlide ilerleme kalıcı).
+- `duel_daily`, `duel_ladder` tabloları; `duel.Store.create` rakip kimliği + tavansız rakip desteği desteği. Testler: `tests/test_bigg_duel_modes.py`.
+
 ### Big Games İŞ-09 (D3a) — Dereceli 1v1 (Elo) + 3–4 kişilik Cup (backend)
 **Eklendi**
 - `src/arcade/duel_rank.py`: Elo (başlangıç 1000, K=32; ilk 10 maçta K=48, beraberlik yok), takvim-çeyreği mevsim anahtarı (`2026Q4`), eşleştirme kuyruğu (±100 → 30 sn sonra ±250 → 60 sn sonra herkes; saat enjekte edilebilir).
