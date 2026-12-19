@@ -6,61 +6,37 @@
  "history": [
   {
    "round": 0,
-   "max": 0.433,
-   "title_per_season": 0.06,
-   "mean_titles": 0.3
-  },
-  {
-   "round": 1,
-   "max": 0.483,
-   "title_per_season": 0.08,
-   "mean_titles": 0.4
-  },
-  {
-   "round": 2,
    "max": 0.367,
    "title_per_season": 0.06,
    "mean_titles": 0.3
   },
   {
-   "round": 3,
-   "max": 0.467,
-   "title_per_season": 0.0767,
-   "mean_titles": 0.38
+   "round": 1,
+   "max": 0.317,
+   "title_per_season": 0.0633,
+   "mean_titles": 0.32
   },
   {
-   "round": 4,
-   "max": 0.467,
-   "title_per_season": 0.0767,
-   "mean_titles": 0.38
+   "round": 2,
+   "max": 0.317,
+   "title_per_season": 0.0967,
+   "mean_titles": 0.48
+  },
+  {
+   "round": 3,
+   "max": 0.267,
+   "title_per_season": 0.0567,
+   "mean_titles": 0.28
   }
  ],
  "coef": {
-  "pair-ecosystem-finisher": 0.6035,
-  "pair-ecosystem-rim-runner": 0.7757,
-  "pair-engine-spacer": 0.7252,
-  "pair-anchor-ecosystem": 0.6608,
-  "pair-spacer-stopper": 0.858,
-  "pair-ecosystem-spacer": 0.7142,
-  "pair-anchor-engine": 0.7194,
-  "pair-engine-finisher": 0.8452,
-  "pair-rim-runner-spacer": 0.7446,
-  "pair-anchor-hub": 0.7986,
-  "five-out": 0.8253,
-  "pair-hub-stopper": 0.9676,
-  "pair-anchor-spacer": 0.9676,
-  "heliocentric-bargain": 0.7317,
-  "pair-connector-hub": 0.7743,
-  "pair-hub-rim-runner": 0.8079,
-  "pair-connector-ecosystem": 0.8881,
-  "pair-connector-spacer": 0.8881,
-  "pair-engine-stopper": 0.9399,
-  "pair-ecosystem-force": 0.9676,
-  "pair-anchor-stopper": 0.7317,
-  "pair-ecosystem-stopper": 0.7743,
-  "pair-finisher-hub": 0.8881,
-  "pair-rim-runner-stopper": 0.8881,
-  "pair-hub-spacer": 0.9399,
-  "pair-anchor-connector": 0.9399
+  "pair-ecosystem-spacer": 0.8253,
+  "pair-ecosystem-finisher": 0.7506,
+  "pair-ecosystem-rim-runner": 0.9129,
+  "pair-rim-runner-spacer": 0.8881,
+  "badge-playmaking": 0.9676,
+  "badge-speed": 0.8881,
+  "pair-anchor-ecosystem": 0.9129,
+  "pair-engine-finisher": 0.9399
  }
 }

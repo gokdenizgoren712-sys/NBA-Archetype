@@ -3,7 +3,9 @@ import { SEO } from "../../hooks/useSEO";
 import { useLang } from "../../contexts/LanguageContext";
 import { arcadeReq } from "../../lib/arcade";
 import useMediaQuery from "../../hooks/useMediaQuery";
-import { RunMap, StartScreen, RunEnd } from "../../game/franchise/RunScreens";
+import { RunMap, RunEnd } from "../../game/franchise/RunScreens";
+import ModeScreen from "../../game/franchise/ModeScreen";
+import { useAuth } from "../../contexts/AuthContext";
 import DraftScreen from "../../game/franchise/DraftScreen";
 import RosterBoard from "../../game/franchise/RosterBoard";
 import { SeasonSim, PlayoffView, SeasonEnd } from "../../game/franchise/SeasonScreens";
@@ -24,6 +26,10 @@ const msg = (e, fb) => (e?.message && !/^Request failed/.test(e.message) ? e.mes
 /** Franchise Roguelike (R1): 5 sezonluk koşu. Tüm sonuç/kural sunucuda; burada çizim + niyet. */
 export default function Franchise() {
   const { t } = useLang();
+  const { isLoggedIn } = useAuth();
+  const [meta, setMeta] = useState(null);                 // Front Office (yalnız girişli)
+  const [daily, setDaily] = useState(null);
+  const [board, setBoard] = useState(null);
   const [run, setRun] = useState(null);                 // {run_id, token}
   const [view, setView] = useState(null);
   const [saved, setSaved] = useState(() => readRun());
@@ -39,12 +45,33 @@ export default function Franchise() {
     return () => { live = false; };
   }, []);
 
-  const resumeInfo = saved ? { label: "" } : mine ? { label: `${t("fr_season")} ${mine.season} · ${PHASE_LABEL[mine.phase]}` } : null;
+  const loadSide = useCallback(async () => {                 // meta + günlük durum + günlük tablo
+    const get = (p) => arcadeReq("GET", p).catch(() => null);
+    const [m, d, b] = await Promise.all([isLoggedIn ? get("/franchise/meta") : null, get("/franchise/daily/today"), get("/franchise/daily/board")]);
+    setMeta(m); setDaily(d); setBoard(b);
+  }, [isLoggedIn]);
+  useEffect(() => { queueMicrotask(loadSide); }, [loadSide]);
 
-  const newRun = async () => {
+  const unlock = async (key) => {
+    setBusy(true); setErr("");
+    try { await arcadeReq("POST", "/franchise/meta/unlock", { body: { key } }); await loadSide(); }
+    catch (e) { setErr(msg(e, t("fr_err_act"))); } finally { setBusy(false); }
+  };
+  const startDaily = async () => {
     setBusy(true); setErr("");
     try {
-      const r = await arcadeReq("POST", "/franchise/new");
+      const r = await arcadeReq("POST", "/franchise/daily/start");
+      const next = { run_id: r.run_id, token: r.token };
+      writeRun(next); setSaved(next); setRun(next); setView(r.view);
+    } catch (e) { setErr(msg(e, t("fr_err_new"))); } finally { setBusy(false); }
+  };
+
+  const resumeInfo = saved ? { label: "" } : mine ? { label: `${t("fr_season")} ${mine.season} · ${PHASE_LABEL[mine.phase]}` } : null;
+
+  const newRun = async (body) => {
+    setBusy(true); setErr("");
+    try {
+      const r = await arcadeReq("POST", "/franchise/new", { body: body || {} });
       const next = { run_id: r.run_id, token: r.token };
       writeRun(next); setSaved(next); setRun(next); setView(r.view);
     } catch (e) { setErr(msg(e, t("fr_err_new"))); } finally { setBusy(false); }
@@ -80,7 +107,7 @@ export default function Franchise() {
   };
 
   const previewStrength = useCallback((ids) => arcadeReq("POST", `/franchise/${run.run_id}/strength`, { body: { ids, token: run.token } }), [run]);
-  const leave = () => { setRun(null); setView(null); setErr(""); };
+  const leave = () => { setRun(null); setView(null); setErr(""); loadSide(); };
 
   return (
     <div className="ax duel fr">
@@ -93,7 +120,7 @@ export default function Franchise() {
         </div>
         {view && <button type="button" className="ax-btn ghost" onClick={leave}>{t("fr_exit")}</button>}
       </div>
-      {!view ? <StartScreen onNew={newRun} onResume={resume} resume={resumeInfo} busy={busy} error={err} /> : (
+      {!view ? <ModeScreen meta={meta} daily={daily} board={board} onStart={newRun} onDaily={startDaily} onUnlock={unlock} onResume={resume} resume={resumeInfo} busy={busy} error={err} /> : (
         <>
           <RunMap view={view} compact={mobile && ["draft", "roster", "regular", "playoffs"].includes(view.phase)} />
           {err && <p className="duel-err" role="alert">{err}</p>}

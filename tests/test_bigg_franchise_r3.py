@@ -47,7 +47,7 @@ def test_gamma_terimi_matristen_ve_p_den_turer(_U):
     for j in cat:
         if j["kind"] == "pair":
             raw = max(FJ.B_FLOOR, FJ.JOKER_K * (float(A.loc[j["pair"][0], j["pair"][1]]) - base))
-            assert j["b"] == round(raw * (p_ref / max(FJ.P_MIN, j["p"])) ** FJ.GAMMA * FJ.calib().get(j["id"], 1.0), 4)
+            assert j["b"] == round(min(FJ.B_MAX, raw * (p_ref / max(FJ.P_MIN, j["p"])) ** FJ.GAMMA) * FJ.calib().get(j["id"], 1.0), 4)
     assert 0 <= FJ.GAMMA <= 1.5
 
 
@@ -342,3 +342,23 @@ def test_joker_teklifi_agirlikli_ve_arketip_tekrari_yok(U):
     cnt = sum(cat[0]["id"] in FJ.offer(list(low.values()), [], "of2", k) for k in range(300))
     ref = sum(cat[1]["id"] in FJ.offer(list(low.values()), [], "of2", k) for k in range(300))
     assert cnt < ref                                                                              # düşük c_j (çok seçilen) daha seyrek teklif edilir
+
+
+def test_rozet_jokeri_ve_saha_avantaji(U):
+    cat = F.catalog(U)
+    bj = next(j for j in cat if j["kind"] == "badge")
+    badge = bj["rule"]["badge"]
+    on = [mkcard(i, "Force", badges=(badge,) if i < 2 else ()) for i in range(5)]
+    off = [mkcard(i, "Force", badges=(badge,) if i < 1 else ()) for i in range(5)]
+    assert FJ.check(bj, on)["active"] and not FJ.check(bj, off)["active"] and bj["b"] <= FJ.B_MAX                 # ≥2 starter rozetli; b tavanlı
+    out = FJ.apply(bj, on)
+    assert out[0]["off"] == FJ._clip(60 * (1 + bj["b"])) and on[0]["off"] == 60
+    # saha avantajı: ev sahibi starter kopyaları ×(1+HOME_MULT); orijinal kartlar bozulmaz
+    st = F.new_run(U, "home1")
+    F.act(U, st, {"type": "draft_pick", "id": st["draft"]["ids"][0]})
+    snap = copy.deepcopy([F._card(U, st, i) for i in st["teams"][0]["roster"]])
+    F._user_game(U, st, 1, "h:1", home=True)
+    F._user_game(U, st, 1, "h:2", home=False)
+    assert snap == [F._card(U, st, i) for i in st["teams"][0]["roster"]]
+    # yüksek tohum 1-2-5-7. maçlarda ev sahibi; hızlı seri modeli deterministik
+    assert F.HOME_GAMES == (0, 1, 4, 6) and F.HOME_EDGE > 0 and 0 < F.HOME_MULT < 0.1
