@@ -1,12 +1,16 @@
 import LegalPageLayout, { Section } from "./LegalPageLayout";
+import { useLang } from "../../contexts/LanguageContext";
+import { AffiliateTr } from "./legalTr";
 
 export default function AffiliateDisclosure() {
+  const { t, lang } = useLang();
   return (
     <LegalPageLayout
-      title="Affiliate Disclosure"
-      description="How Primary Arch may earn a commission from links on the site."
+      title={t("lg.affiliate.title")}
+      description={t("lg.affiliate.desc")}
       path="/affiliate-disclosure"
     >
+      {lang === "tr" ? <AffiliateTr /> : (
       <Section>
         <p>
           Some links on Primary Arch — for example, links to fantasy-sports platforms like
@@ -26,6 +30,7 @@ export default function AffiliateDisclosure() {
           program.
         </p>
       </Section>
+      )}
     </LegalPageLayout>
   );
 }

@@ -19,6 +19,8 @@ import { fantasyEn } from "./fantasy.en.js";
 import { fantasyTr } from "./fantasy.tr.js";
 import { gamesEn } from "./games.en.js";
 import { gamesTr } from "./games.tr.js";
+import { legalEn } from "./legal.en.js";
+import { legalTr } from "./legal.tr.js";
 
 // Parity testi bu listeyi okur.
 export const PAIRS = {
@@ -31,9 +33,10 @@ export const PAIRS = {
   pages3b: [pages3bEn, pages3bTr],
   fantasy: [fantasyEn, fantasyTr],
   games: [gamesEn, gamesTr],
+  legal: [legalEn, legalTr],
 };
 
 export const DICTS = {
-  en: { ...legacyEn, ...shellEn, ...homeEn, ...accountEn, ...playersEn, ...archetypeEn, ...pages3bEn, ...fantasyEn, ...gamesEn },
-  tr: { ...legacyTr, ...shellTr, ...homeTr, ...accountTr, ...playersTr, ...archetypeTr, ...pages3bTr, ...fantasyTr, ...gamesTr },
+  en: { ...legacyEn, ...shellEn, ...homeEn, ...accountEn, ...playersEn, ...archetypeEn, ...pages3bEn, ...fantasyEn, ...gamesEn, ...legalEn },
+  tr: { ...legacyTr, ...shellTr, ...homeTr, ...accountTr, ...playersTr, ...archetypeTr, ...pages3bTr, ...fantasyTr, ...gamesTr, ...legalTr },
 };
