@@ -14,6 +14,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## v2.7.25 — 2026-12-19 (main'e çıktı)
 
 ### Düzeltildi
+- **Sert köşe dili geri getirildi (site geneli)**: kart/panel/sheet `var(--radius-frame)` 6px, kontroller (buton, input, chip, segment, rozet kutusu) `var(--radius)` 4px, yuvarlak öğeler (avatar, nokta, pill, halka) 50%/999px; 38 dosyada sabit px ve Tailwind `rounded-lg/xl/2xl/3xl` token'a çevrildi. İstisna: oyuncu ticaret kartı (`.pcard*`) ve RankIt. `DESIGN.md` 6/4px kararına güncellendi; `tests/radius-guard.test.mjs` istisna dışında 6px üstü radius'u kırmızı yakar.
 - **Düzeltme — Cap Space rating satırı + günlük oyun taşma sertleştirmesi**: kart altındaki OFF/DEF/CHM satırı 3 eşit hücreli ızgara (büyük sayı üstte, etiket altta; komşu kartla birleşme/taşma yok; 360–1440 px, EN/TR doğrulandı). Deal or Dunk kutu değeri, Higher/Lower değeri ve HL Race satır adı dar ekranda kırılıp taşmıyor. Chemistry/Daily Player/lobi ekranları sahte API ile açılamadığı için yalnız CSS incelemesi yapıldı.
 
 ## v2.7.24 — 2026-12-16 (main'e çıktı)

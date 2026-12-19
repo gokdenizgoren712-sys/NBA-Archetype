@@ -129,7 +129,7 @@ export default function LeagueSettings() {
                     const on = L.cats[i];
                     return (
                       <button key={c} className="fz-d" aria-pressed={on}
-                        style={{ height: 36, padding: "0 13px", border: 0, borderRadius: 9, fontSize: 15, cursor: "pointer",
+                        style={{ height: 36, padding: "0 13px", border: 0, borderRadius: "var(--radius-frame)", fontSize: 15, cursor: "pointer",
                                  background: on ? "#262626" : "transparent", color: on ? "#e5e5e5" : "#8a8a8a",
                                  boxShadow: on ? "none" : "inset 0 0 0 1px #262626" }}
                         onClick={() => upd({ cats: L.cats.map((x, j) => (j === i ? !x : x)) })}>{c}</button>
@@ -144,11 +144,11 @@ export default function LeagueSettings() {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: "8px 16px" }}>
                 {WEIGHT_KEYS.map(([k]) => (
                   <label key={k} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 44,
-                                          padding: "0 4px 0 12px", borderRadius: 10, background: "#0b0b0b" }}>
+                                          padding: "0 4px 0 12px", borderRadius: "var(--radius-frame)", background: "#0b0b0b" }}>
                     <span className="fz-d" style={{ fontSize: 15, color: "#8a8a8a" }}>{k}</span>
                     <input className="fz-num" inputMode="decimal" value={L.w[k]}
                       onChange={(e) => upd({ w: { ...L.w, [k]: e.target.value } })}
-                      style={{ width: 64, height: 36, border: 0, borderRadius: 8, background: "#1a1a1a", color: "#e5e5e5",
+                      style={{ width: 64, height: 36, border: 0, borderRadius: "var(--radius-frame)", background: "#1a1a1a", color: "#e5e5e5",
                                textAlign: "right", padding: "0 10px", fontSize: 17, outline: "none" }} />
                   </label>
                 ))}

@@ -311,7 +311,7 @@
    Shares holo/foil/grain overlays with .pcard but its own (wide, not
    cut-corner) shell — a portrait card doesn't read well laid flat. */
 .era-card {
-  position: relative; border-radius: 16px; cursor: pointer; overflow: hidden;
+  position: relative; border-radius: var(--radius-frame); cursor: pointer; overflow: hidden;
   background: linear-gradient(160deg, #17151b 0%, #0c0b0e 55%, #14100a 100%);
   border: 1px solid var(--border);
   box-shadow: 0 16px 32px -16px rgba(0, 0, 0, 0.75);
@@ -330,7 +330,7 @@
 }
 .era-card-head { position: relative; z-index: 3; display: flex; align-items: flex-start; gap: 16px; padding: 16px 18px; }
 .era-card-badge {
-  width: 54px; height: 54px; border-radius: 13px; flex-shrink: 0;
+  width: 54px; height: 54px; border-radius: var(--radius); flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
   font-family: var(--font-logo); font-weight: 800; font-size: 13px; letter-spacing: -0.02em;
 }
@@ -353,7 +353,7 @@
    it hurt readability. Instead: plain per-position archetype-colored glows
    ("sade renk glowu"), same accent edge-bevel + collapse-expand as .pcard. */
 .lineup-card {
-  position: relative; border-radius: 14px; cursor: pointer; overflow: hidden;
+  position: relative; border-radius: var(--radius-frame); cursor: pointer; overflow: hidden;
   background: linear-gradient(160deg, #17151b 0%, #0c0b0e 55%, #14100a 100%);
   border: 1px solid var(--border);
   transition: border-color 0.3s ease;
@@ -384,7 +384,7 @@
   position: absolute; z-index: 5; top: 50%; right: 10px; transform: translateY(-50%);
   display: flex; align-items: center; gap: 6px;
   background: rgba(10, 9, 7, 0.6); backdrop-filter: blur(4px);
-  padding: 4px 6px; border-radius: 9px;
+  padding: 4px 6px; border-radius: var(--radius);
 }
 .lineup-card-rank { position: absolute; z-index: 5; top: 12px; left: 14px; font-family: var(--font-logo); font-size: 11px; font-weight: 700; color: var(--text-faint); }
 .lineup-card-score {
@@ -419,14 +419,14 @@
 .lineup-playercards-row { display: grid; grid-template-columns: repeat(5, 1fr); justify-items: center; margin: 10px 0; overflow-x: auto; padding-bottom: 2px; }
 .lineup-slot-fallback {
   width: 100%; display: flex; align-items: center; justify-content: center; text-align: center;
-  border-radius: 10px; padding: 20px 6px; font-size: 10px; color: var(--text-faint);
+  border-radius: var(--radius-frame); padding: 20px 6px; font-size: 10px; color: var(--text-faint);
   background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 /* ── Info card — About page's "What We Do" tiles. Same edge-bevel + organic
    blob glow as the other cards, but static (no collapse — already short). */
 .info-card {
-  position: relative; border-radius: 16px; overflow: hidden;
+  position: relative; border-radius: var(--radius-frame); overflow: hidden;
   background: linear-gradient(160deg, #17151b 0%, #0c0b0e 55%, #14100a 100%);
   border: 1px solid var(--border);
   padding: 16px; transition: border-color 0.3s ease;
@@ -445,7 +445,7 @@
    .era-card/.lineup-card (accent edge-bevel, organic blob glow, collapse-
    expand) but narrow/vertical for a sidebar column. */
 .changelog-card {
-  position: relative; border-radius: 14px; cursor: pointer; overflow: hidden;
+  position: relative; border-radius: var(--radius-frame); cursor: pointer; overflow: hidden;
   background: linear-gradient(160deg, #17151b 0%, #0c0b0e 55%, #14100a 100%);
   border: 1px solid var(--border);
   transition: border-color 0.3s ease;
@@ -462,7 +462,7 @@
 .changelog-card-head { position: relative; z-index: 3; padding: 12px 14px; }
 .changelog-card-top { display: flex; align-items: center; gap: 8px; }
 .changelog-version {
-  font-family: var(--font-logo); font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 20px;
+  font-family: var(--font-logo); font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: var(--radius-frame);
 }
 .changelog-date { font-size: 9.5px; color: var(--text-faint); margin-left: auto; }
 .changelog-chev { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.3, 1); font-size: 9px; color: var(--text-faint); flex-shrink: 0; }
@@ -493,7 +493,7 @@
    holo, organic blob) as everywhere else, adapted for a "pick one" grid
    instead of a data card: no photo, just an icon + a live/soon badge. */
 .mode-card {
-  position: relative; border-radius: 18px; overflow: hidden; cursor: pointer;
+  position: relative; border-radius: var(--radius-frame); overflow: hidden; cursor: pointer;
   background: linear-gradient(160deg, #17151b 0%, #0c0b0e 55%, #14100a 100%);
   border: 1px solid var(--border);
   padding: 30px 20px 26px; text-align: center;
@@ -512,11 +512,11 @@
 .mode-card-badge {
   position: absolute; z-index: 3; top: 12px; right: 12px;
   font-family: var(--font-logo); font-size: 8.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-  padding: 3px 9px; border-radius: 20px; border: 1px solid; color: var(--accent); border-color: var(--accent-line);
+  padding: 3px 9px; border-radius: var(--radius); border: 1px solid; color: var(--accent); border-color: var(--accent-line);
   background: var(--accent-a);
 }
 .mode-card-icon {
-  position: relative; z-index: 3; width: 58px; height: 58px; margin: 0 auto 16px; border-radius: 16px;
+  position: relative; z-index: 3; width: 58px; height: 58px; margin: 0 auto 16px; border-radius: var(--radius-frame);
   display: flex; align-items: center; justify-content: center; color: var(--accent);
   background: var(--accent-a); border: 1px solid var(--accent-line);
 }

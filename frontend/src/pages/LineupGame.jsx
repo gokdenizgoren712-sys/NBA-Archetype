@@ -463,7 +463,7 @@ function ShareCard({ pct, grade, fit, lineup, simEra, coach }) {
 
       {/* Preview */}
       {preview ? (
-        <div className="rounded-xl overflow-hidden">
+        <div className="rounded-[var(--radius-frame)] overflow-hidden">
           <img src={preview} alt={t("gm.sg.card_alt")} className="w-full" />
         </div>
       ) : (
@@ -480,7 +480,7 @@ function ShareCard({ pct, grade, fit, lineup, simEra, coach }) {
           { onClick: copyLink, icon: copied ? <CheckIcon size={13} /> : <LinkIcon size={13} />, label: copied ? t("gm.sg.copied") : t("gm.sg.copy_link"), color: copied ? "#4ade80" : "#9ca3af" },
         ].map(({ onClick, icon, label, color }) => (
           <button key={label} onClick={onClick}
-            className="h-11 rounded-[11px] text-[14px] font-medium transition-all inline-flex items-center justify-center gap-1.5"
+            className="h-11 rounded-[var(--radius-frame)] text-[14px] font-medium transition-all inline-flex items-center justify-center gap-1.5"
             style={{ color, background: color + "14" }}
             onMouseEnter={e => { e.currentTarget.style.background = color + "22"; e.currentTarget.style.transform = "translateY(-1px)"; }}
             onMouseLeave={e => { e.currentTarget.style.background = color + "12"; e.currentTarget.style.transform = "none"; }}>

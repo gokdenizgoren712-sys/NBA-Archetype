@@ -251,7 +251,7 @@ export default function FantasyAssistant() {
             {listBody}
           </div>
           {undo && (
-            <div className="fz-notice" style={{ margin: "0 16px 8px", height: 48, borderRadius: 12, boxShadow: "0 12px 30px -10px #000" }}>
+            <div className="fz-notice" style={{ margin: "0 16px 8px", height: 48, borderRadius: "var(--radius-frame)", boxShadow: "0 12px 30px -10px #000" }}>
               <span style={{ flex: 1, fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{undoText}</span>
               <button className="fz-link" style={{ fontSize: 14, fontWeight: 600 }} onClick={undoLast}>{t("fz.as.undo")}</button>
             </div>
