@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.9.1 — 2026-12-19 (main'e çıktı)
+
 ### Eklendi
 - **API hata yanıtlarına sabit `code` ve `params` (i18n Faz 6, backend).** Kullanıcıya gösterilen hatalar `api_error(status, code, detail, **params)` ile (`api/errors.py`)
   döner: `{"detail": "<mevcut İngilizce metin AYNEN>", "code": "auth.invalid_credentials", "params": {...}}`; `detail` değişmez (RankIt APK ve eski istemciler onu okur),
