@@ -79,7 +79,7 @@ export default function Profile() {
     if (r.ok) setData(d => ({ ...d, [key]: d[key].filter(x => x.id !== id) }));
   };
 
-  if (loading) return <div className="pf-page"><div className="pf-inner"><div className="pa-skel" style={{ height: 84, width: 420, borderRadius: 42 }} /></div></div>;
+  if (loading) return <div className="pf-page"><div className="pf-inner"><div className="pa-skel" style={{ height: 84, width: 420, borderRadius: "999px" }} /></div></div>;
   if (error || !data) return <ErrorState title={t("profile.err_title")} body={t("profile.err_body")} onRetry={load} />;
 
   const rosters = data.saved_rosters || [];

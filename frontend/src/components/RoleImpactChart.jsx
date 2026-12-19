@@ -57,7 +57,7 @@ export default function RoleImpactChart() {
   const maxCorr = Math.max(...roles.map(r => r.net_corr));
 
   return (
-    <div className="rounded-2xl overflow-hidden mb-6" style={{ background: "var(--bg-surface)", border: "1px solid var(--border)" }}>
+    <div className="rounded-[var(--radius-frame)] overflow-hidden mb-6" style={{ background: "var(--bg-surface)", border: "1px solid var(--border)" }}>
       {/* Header — tıklanınca genişler */}
       <button
         onClick={() => setOpen(o => !o)}
@@ -91,7 +91,7 @@ export default function RoleImpactChart() {
       {open && (
         <div className="px-4 pb-4">
           {/* Insight text */}
-          <div className="text-xs rounded-[8px] p-3 mb-4 leading-relaxed" style={{ color: "var(--text-muted)", background: "var(--bg-elevated)" }}>
+          <div className="text-xs rounded-[var(--radius-frame)] p-3 mb-4 leading-relaxed" style={{ color: "var(--text-muted)", background: "var(--bg-elevated)" }}>
             <span className="font-medium" style={{ color: "#60a5fa" }}>{t("lu.ri.formula")}</span>
             {t(`lu.slot.${data.by_impact[0]}`)} (r={roles.find(r=>r.slot===data.by_impact[0])?.net_corr.toFixed(2)}) {t("lu.ri.and")}{" "}
             {t(`lu.slot.${data.by_impact[1]}`)} (r={roles.find(r=>r.slot===data.by_impact[1])?.net_corr.toFixed(2)})

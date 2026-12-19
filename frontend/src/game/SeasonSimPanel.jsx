@@ -140,7 +140,7 @@ export function SeasonSimView({
           ) : (
           <>
           {simMode === "history" && rhStep === "ready" && rhSchedule && (
-            <div className="rounded-xl p-3 flex items-center justify-between" style={{background:"rgba(255,177,27,.08)",border:"1px solid rgba(255,177,27,.3)"}}>
+            <div className="rounded-[var(--radius-frame)] p-3 flex items-center justify-between" style={{background:"rgba(255,177,27,.08)",border:"1px solid rgba(255,177,27,.3)"}}>
               <div>
                 <div className="text-[12px]" style={{color:"var(--text-muted)"}}>{t("gm.ssp.standing")}</div>
                 <div className="font-logo font-bold text-sm" style={{color:"var(--yamabuki)"}}>
@@ -326,7 +326,7 @@ export function SeasonSimView({
               stage her zaman görünür, league null bile olsa (o zaman League bloğu hiç
               render olmaz, uyarı TEK görsel ipucu olur). */}
           {stage === "done" && leagueWarning && (
-            <div className="rounded-xl p-3 text-[13px] leading-relaxed" style={{background:"rgba(248,113,113,.08)",border:"1px solid rgba(248,113,113,.3)",color:"#fca5a5"}}>
+            <div className="rounded-[var(--radius-frame)] p-3 text-[13px] leading-relaxed" style={{background:"rgba(248,113,113,.08)",border:"1px solid rgba(248,113,113,.3)",color:"#fca5a5"}}>
               {tEngine(t, leagueWarning)}
             </div>
           )}
@@ -341,7 +341,7 @@ export function SeasonSimView({
             const verdictColor = delta > 0 ? "#34d399" : delta < 0 ? "#f87171" : "var(--yamabuki)";
             const verdictWord = delta > 0 ? t("gm.sr.v.up") : delta < 0 ? t("gm.sr.v.down") : t("gm.sr.v.even");
             return (
-              <div className="rounded-2xl p-4" style={{background:"rgba(255,177,27,.06)", boxShadow:"inset 0 1px 0 rgba(255,177,27,.3)"}}>
+              <div className="rounded-[var(--radius-frame)] p-4" style={{background:"rgba(255,177,27,.06)", boxShadow:"inset 0 1px 0 rgba(255,177,27,.3)"}}>
                 <div className="text-[12px] mb-1" style={{color:"var(--yamabuki)"}}>{t("gm.ssp.verdict")}</div>
                 <div className="text-[13px] text-gray-200 leading-relaxed">
                   {rich(t("gm.ssp.verdict_line", { team: result.realTeam }), {
@@ -445,7 +445,7 @@ export function SeasonSimView({
                     disabled={leagueLoading}
                     title={leagueLoading ? t("gm.ssp.po_wait") : undefined}
                     onClick={startBracket}
-                    className="w-full py-2.5 rounded-xl font-bold text-[13px] inline-flex items-center justify-center gap-1.5 disabled:opacity-40"
+                    className="w-full py-2.5 rounded-[var(--radius-frame)] font-bold text-[13px] inline-flex items-center justify-center gap-1.5 disabled:opacity-40"
                     style={{background:"linear-gradient(90deg,#FFD470,#FFB11B)",color:"#000"}}>
                     <TrophyIcon size={14} /> {t("gm.ssp.sim_po")}
                   </button>
@@ -461,7 +461,7 @@ export function SeasonSimView({
               result.champion'a bakar (bkz. yukarıdaki rhTitleWon notu). */}
           {stage === "done" && (rhActive ? rhTitleWon : result.champion) && dynasty.titles < 3 && (
             <button onClick={defend} disabled={leagueLoading}
-              className="w-full py-3 rounded-xl font-bold transition-colors text-gray-900 disabled:opacity-60"
+              className="w-full py-3 rounded-[var(--radius-frame)] font-bold transition-colors text-gray-900 disabled:opacity-60"
               style={{background:"linear-gradient(90deg,#FFD470,#FFB11B)"}}>
               {leagueLoading ? (
                 <span className="inline-flex items-center justify-center gap-1.5"><span className="inline-block animate-spin"><WheelIcon size={16} /></span> {t("gm.sr.advancing")}</span>

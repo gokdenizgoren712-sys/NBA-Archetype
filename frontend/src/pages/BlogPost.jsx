@@ -69,7 +69,7 @@ export default function BlogPost() {
     else { await navigator.clipboard.writeText(url).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 2000); }
   };
 
-  if (loading) return <div className="bl-page"><div className="bp-article"><div className="pa-skel" style={{ height: 48, width: "80%" }} /><div className="pa-skel" style={{ height: 260, borderRadius: 20 }} /></div></div>;
+  if (loading) return <div className="bl-page"><div className="bp-article"><div className="pa-skel" style={{ height: 48, width: "80%" }} /><div className="pa-skel" style={{ height: 260, borderRadius: "var(--radius-frame)" }} /></div></div>;
   if (!article) return (
     <EmptyState title={t("gm.bl.missing_t")} body={t("gm.bl.missing_x")}
       actions={[{ label: t("gm.bl.back"), primary: true, onClick: () => { window.location.href = "/blog"; } }]} />

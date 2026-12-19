@@ -85,7 +85,7 @@ function Ideas({ data, onPick, active, phone }) {
             return (
               <button key={`${i.give.join("-")}_${i.get.join("-")}`} className="fz-row" onClick={() => onPick(i)} aria-pressed={on}
                 style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 14px minmax(0,1fr)", gap: phone ? 6 : 10, alignItems: "center", textAlign: "left",
-                         padding: "10px 12px", borderRadius: 8, border: 0, color: "inherit", cursor: "pointer",
+                         padding: "10px 12px", borderRadius: "var(--radius-frame)", border: 0, color: "inherit", cursor: "pointer",
                          background: on ? "rgba(255,177,27,.09)" : "#101010", boxShadow: on ? "inset 0 0 0 1px rgba(255,177,27,.55)" : undefined }}>
                 <Side phone={phone} list={i.give_info} tag={`${shapeLabel(t, i.shape)} · ${i.kind === "sell_high" ? t("fz.tr.sig.sell_high.l") : t("fz.tr.ideas.you_give")}`} color={i.kind === "sell_high" ? SIG.sell_high.c : "#8a8a8a"} />
                 <span className="fz-muted" aria-hidden>→</span>
@@ -104,7 +104,7 @@ function PlayerRow({ p, on, onClick, right, sig }) {
   return (
     <button className="fz-row" onClick={onClick} aria-pressed={on}
       style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 10, alignItems: "center", minHeight: 48, width: "100%", textAlign: "left",
-               background: on ? "rgba(255,177,27,.09)" : "transparent", border: 0, borderRadius: 8, padding: "0 10px", cursor: "pointer",
+               background: on ? "rgba(255,177,27,.09)" : "transparent", border: 0, borderRadius: "var(--radius-frame)", padding: "0 10px", cursor: "pointer",
                boxShadow: on ? "inset 0 0 0 1px rgba(255,177,27,.55)" : undefined, color: "inherit" }}>
       <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
         <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>

@@ -493,7 +493,7 @@ function BonusHistoryPanel({ game, matchup, coach, simEra }) {
         </div>
         {!open && (
           <button onClick={() => setOpen(true)}
-            className="shrink-0 px-3 py-2 rounded-lg text-[13px] font-bold inline-flex items-center gap-1.5"
+            className="shrink-0 px-3 py-2 rounded-[var(--radius-frame)] text-[13px] font-bold inline-flex items-center gap-1.5"
             style={{ background: "linear-gradient(90deg,#FFD470,#FFB11B)", color: "#000" }}>
             <DnaIcon size={12} /> {t("gm.wf.simulate")}
           </button>

@@ -32,7 +32,7 @@
    satır kartına düşer. */
 .g-panel {
   position: relative;
-  border-radius: 20px;
+  border-radius: var(--radius-frame);
   overflow: hidden;
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent, #FFB11B) 8%, transparent), rgba(255, 255, 255, 0.015) 65%);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent, #FFB11B) 33%, transparent), 0 24px 60px -34px #000;
@@ -53,7 +53,7 @@
 /* Satır kartı — ikincil yüzeyler ve iç içe gelen paneller (kutu içinde kutu
    yok: içteki panel ikinci bir kart çizmez, yalnız hafif bir zemin alır). */
 .g-panel.subtle, .g-panel .g-panel {
-  border-radius: 16px;
+  border-radius: var(--radius-frame);
   background: rgba(255, 255, 255, 0.03);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
@@ -102,7 +102,7 @@
    `.selected` lifts it; `.disabled` mutes without changing layout. */
 .g-tile {
   position: relative; overflow: hidden; cursor: pointer; text-align: left;
-  border-radius: 14px; padding: 14px 15px; border: 0;
+  border-radius: var(--radius-frame); padding: 14px 15px; border: 0;
   background: rgba(255, 255, 255, 0.035);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.3, 1), background 0.25s ease, box-shadow 0.25s ease;
@@ -203,7 +203,7 @@
    position's own color as an organic glow instead of a tinted box. */
 .g-slot {
   position: relative; flex: 1; min-width: 0; overflow: hidden;
-  border-radius: 12px; padding: 7px 5px; text-align: center;
+  border-radius: var(--radius-frame); padding: 7px 5px; text-align: center;
   border: 1px solid transparent;
   transition: border-color 0.22s ease, transform 0.22s ease;
 }
@@ -233,7 +233,7 @@
 .g-joker {
   position: relative; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; gap: 5px;
-  padding: 7px 12px; border-radius: 12px; border: 1px solid transparent;
+  padding: 7px 12px; border-radius: var(--radius-frame); border: 1px solid transparent;
   background: transparent; cursor: pointer;
   transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
@@ -257,7 +257,7 @@
 
 /* ═══ Spin wheel ════════════════════════════════════════════════════════ */
 
-.g-wheel { position: relative; width: 136px; border-radius: 15px; overflow: hidden;
+.g-wheel { position: relative; width: 136px; border-radius: var(--radius-frame); overflow: hidden;
   background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.07); }
 .g-wheel-fade { position: absolute; left: 0; right: 0; height: 46px; z-index: 10; pointer-events: none; }
 .g-wheel-fade.top { top: 0; background: linear-gradient(to bottom, #0b0a0d, transparent); }
@@ -281,7 +281,7 @@
 /* ═══ Score reveal ══════════════════════════════════════════════════════ */
 
 /* The payoff moment — grade letter as a huge, glowing, foil-swept figure. */
-.g-score-hero { position: relative; overflow: hidden; border-radius: 22px; padding: 30px 20px 26px; text-align: center;
+.g-score-hero { position: relative; overflow: hidden; border-radius: var(--radius-frame); padding: 30px 20px 26px; text-align: center;
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent, #FFB11B) 10%, transparent), rgba(255, 255, 255, 0.015) 70%);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent, #FFB11B) 40%, transparent), 0 24px 60px -34px #000; }
 .g-score-hero > *:not(.aura-blob):not(.g-holo) { position: relative; z-index: 3; }
@@ -305,7 +305,7 @@
    (kart ızgarasındaki repaint dersi) — her şey hover'da. */
 .g-rr {
   position: relative; display: flex; align-items: center; gap: 10px;
-  padding: 7px 10px 7px 9px; border-radius: 12px;
+  padding: 7px 10px 7px 9px; border-radius: var(--radius-frame);
   border: 1px solid transparent;
   /* text-align ŞART: satır <button> olarak da kullanılıyor (futbol draft
      havuzu) ve tarayıcının buton varsayılanı center — isim bloğu blok
@@ -328,7 +328,7 @@
 .g-rr.bench:hover { opacity: 1; }
 
 .g-rr-pos {
-  flex-shrink: 0; width: 30px; height: 30px; border-radius: 9px;
+  flex-shrink: 0; width: 30px; height: 30px; border-radius: var(--radius-frame);
   display: flex; align-items: center; justify-content: center;
   font-family: var(--font-logo); font-size: 12px; font-weight: 800; letter-spacing: 0.04em;
   color: var(--accent); background: var(--accent-a);
@@ -371,14 +371,14 @@
    rozeti kendi rengiyle yanıyor, gerisi sessiz kalıyor. */
 .g-lb-row {
   display: flex; align-items: center; gap: 9px;
-  padding: 6px 8px; border-radius: 10px;
+  padding: 6px 8px; border-radius: var(--radius-frame);
   border: 1px solid transparent;
   transition: background 0.2s ease, border-color 0.2s ease;
 }
 .g-lb-row:hover { background: rgba(255, 255, 255, 0.035); border-color: rgba(255, 255, 255, 0.07); }
 .g-lb-row.me { border-color: var(--accent-line); background: linear-gradient(100deg, var(--accent-a), transparent 72%); }
 .g-lb-rank {
-  flex-shrink: 0; width: 26px; text-align: center; padding: 3px 0; border-radius: 7px;
+  flex-shrink: 0; width: 26px; text-align: center; padding: 3px 0; border-radius: var(--radius-frame);
   font-family: var(--font-logo); font-size: 12px; font-weight: 800;
   font-variant-numeric: tabular-nums; color: var(--text-faint);
   background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.07);
@@ -399,7 +399,7 @@
 }
 .g-lb-grade { flex-shrink: 0; width: 18px; text-align: center; font-size: 12px; color: var(--text-faint); }
 .g-lb-skel {
-  height: 27px; border-radius: 10px; background: rgba(255, 255, 255, 0.035);
+  height: 27px; border-radius: var(--radius-frame); background: rgba(255, 255, 255, 0.035);
   animation: gLbPulse 1.4s ease-in-out infinite;
 }
 @keyframes gLbPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.9; } }
@@ -423,7 +423,7 @@
   justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.62); backdrop-filter: blur(6px); }
 .g-modal {
   position: relative; overflow: hidden; width: 100%; max-width: 420px;
-  border-radius: 22px; padding: 24px;
+  border-radius: var(--radius-frame); padding: 24px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent, #FFB11B) 7%, #121212), #101010 60%);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent, #FFB11B) 30%, transparent), 0 30px 70px -20px rgba(0, 0, 0, 0.85);
   animation: gModalIn 0.2s cubic-bezier(0.2, 0.7, 0.3, 1);
@@ -450,7 +450,7 @@
 /* İkon "vitrin" kaidesi — kartın fotoğraf alanının ortasında duran nesne. */
 .mode-emblem {
   position: relative; z-index: 2;
-  width: 84px; height: 84px; border-radius: 24px;
+  width: 84px; height: 84px; border-radius: var(--radius-frame);
   display: flex; align-items: center; justify-content: center;
   color: var(--accent);
   background: var(--accent-a); border: 1px solid var(--accent-line);
@@ -558,13 +558,13 @@
    Replaces two competing full-size cards. `.stacked` runs the segments
    vertically (dock's right rail), so the two modes read as a list of states
    rather than a left/right tug-of-war. */
-.g-seg { display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); }
+.g-seg { display: flex; gap: 2px; padding: 4px; border-radius: var(--radius); background: rgba(255, 255, 255, 0.04); }
 .g-seg.stacked { flex-direction: column; gap: 4px; }
 .g-seg.stacked .g-seg-btn { justify-content: flex-start; width: 100%; }
 .g-seg-btn {
   position: relative; overflow: hidden; white-space: nowrap;
   display: inline-flex; align-items: center; gap: 7px;
-  padding: 7px 16px; border-radius: 9px; border: 1px solid transparent;
+  padding: 7px 16px; border-radius: var(--radius); border: 1px solid transparent;
   background: transparent; cursor: pointer;
   /* handoff segmenti: 14px/500 cümle düzeni, büyük harf yok */
   font-family: var(--font-sans); font-size: 14px; font-weight: 500;
@@ -602,7 +602,7 @@
 .g-mono { font-size: 12px; color: var(--text-muted); }
 .g-status {
   font-size: 12px; font-weight: 600;
-  padding: 4px 10px; border-radius: 8px;
+  padding: 4px 10px; border-radius: var(--radius-frame);
   color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
@@ -716,7 +716,7 @@
   .g-seg-btn { justify-content: center; }
 
   /* Panel iç boşlukları telefonda genişliğin çoğunu yiyordu */
-  .g-panel { border-radius: 15px; }
+  .g-panel { border-radius: var(--radius-frame); }
   
 
   /* Kadro satırı: 5 kolonluk düzen sığmıyor, ham overall'ı gizle
@@ -761,7 +761,7 @@
 @media (max-width: 640px) {
 
   /* Modal telefonda kenardan kenara, köşeler yalnızca üstte */
-  .g-modal { max-height: 88vh; border-radius: 16px; }
+  .g-modal { max-height: 88vh; border-radius: var(--radius-frame); }
   .g-modal-backdrop { padding: 10px; }
 
   /* Skor kahramanı: 3 parça 375px'te sıkışıyordu */
@@ -853,7 +853,7 @@
   
   
   
-  .g-info-btn { width: 36px; height: 36px; border-radius: 18px; }
+  .g-info-btn { width: 36px; height: 36px; border-radius: 50%; }
 }
 
 /* Kural penceresi (17c) */
@@ -866,7 +866,7 @@
 @keyframes gRulesFade { from { opacity: 0; } }
 .g-rules {
   position: relative; overflow: hidden; width: 100%; max-width: 560px; max-height: min(86vh, 820px);
-  display: flex; flex-direction: column; gap: 20px; padding: 32px 34px 28px; border-radius: 22px;
+  display: flex; flex-direction: column; gap: 20px; padding: 32px 34px 28px; border-radius: var(--radius-frame);
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, #141312), #0f0f0f 60%);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 60px -20px color-mix(in srgb, var(--accent) 35%, transparent);
   animation: gModalIn 0.2s cubic-bezier(0.2, 0.7, 0.3, 1);
@@ -881,7 +881,7 @@
 .g-rules-title { margin: 6px 0 0; font-family: var(--font-logo); font-size: 34px; font-weight: 700; line-height: 1; color: var(--text-primary); }
 .g-rules-sub { font-size: 14px; color: var(--text-secondary); margin-top: 8px; }
 .g-rules-close {
-  width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: 18px; cursor: pointer;
+  width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: 50%; cursor: pointer;
   display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.06);
 }
 .g-rules-close:hover { background: rgba(255, 255, 255, 0.1); }
@@ -896,7 +896,7 @@
 .g-rules-cta { height: 50px; font-size: 18px; letter-spacing: 0.05em; text-transform: uppercase; flex-shrink: 0; }
 @media (max-width: 640px) {
   .g-rules-backdrop { align-items: flex-end; padding: 0; }
-  .g-rules { max-width: none; max-height: 90vh; border-radius: 22px 22px 0 0; padding: 24px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .g-rules { max-width: none; max-height: 90vh; border-radius: var(--radius-frame) var(--radius-frame) 0 0; padding: 24px 16px calc(16px + env(safe-area-inset-bottom)); }
   .g-rules-title { font-size: 28px; }
   .g-rules-row { flex-direction: column; gap: 4px; }
   .g-rules-row .k { width: auto; }
@@ -905,7 +905,7 @@
 
 /* ⓘ düğmesi — oyun başlıklarında modun kurallarını açar. 28px (eskisi 18px). */
 .g-info-btn {
-  width: 28px; height: 28px; flex: 0 0 auto; border: 0; border-radius: 14px; cursor: pointer;
+  width: 28px; height: 28px; flex: 0 0 auto; border: 0; border-radius: 50%; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
   color: var(--text-secondary); background: rgba(255, 255, 255, 0.06);
   transition: background 0.15s ease, color 0.15s ease;
@@ -973,7 +973,7 @@
 }
 .g-cspot > * { position: relative; }
 .g-cspot.lit:hover { transform: translate(-50%, -50%) scale(1.05); }
-.g-cspot:focus-visible { outline: 2px solid var(--c); outline-offset: 4px; border-radius: 12px; }
+.g-cspot:focus-visible { outline: 2px solid var(--c); outline-offset: 4px; border-radius: var(--radius-frame); }
 .g-cspot > .g-cspot-glow {
   position: absolute; left: 50%; top: 30px; width: 88px; height: 88px; transform: translate(-50%, -50%);
   border-radius: 50%; pointer-events: none; filter: blur(4px); opacity: 0.25;
@@ -1000,7 +1000,7 @@
 .g-bslot {
   position: relative; flex: 1; min-height: 44px; overflow: visible;
   display: flex; flex-direction: column; justify-content: center; gap: 3px;
-  padding: 4px 8px; border: 0; border-radius: 12px; background: transparent; text-align: left;
+  padding: 4px 8px; border: 0; border-radius: var(--radius-frame); background: transparent; text-align: left;
   font-family: var(--font-sans); transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 .g-bslot > * { position: relative; }
@@ -1082,7 +1082,7 @@
 .g-pool-head .g-info-btn { align-self: center; }
 
 /* Satır — 58px, r12, satırlar arası 2px; alt çizgi yok */
-.g-row { height: 58px; border-radius: 12px; gap: 7px; margin-bottom: 2px; min-width: 572px; }
+.g-row { height: 58px; border-radius: var(--radius-frame); gap: 7px; margin-bottom: 2px; min-width: 572px; }
 .g-row::after { display: none; }
 .g-row:hover { background: rgba(255, 255, 255, 0.035); }
 /* Yapışkan: yatay kaydırmada isim okunur kalsın — sayfa rengine solar */

@@ -25,12 +25,12 @@ export default function RankItSyncPanel({ token }) {
 
   return (
     <>
-    <section style={{ border: "1px solid var(--border)", borderRadius: 10, padding: 16, marginBottom: 18 }}>
+    <section style={{ border: "1px solid var(--border)", borderRadius: "var(--radius-frame)", padding: 16, marginBottom: 18 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
         <strong style={{ color: "var(--text-primary)", fontSize: 14 }}>Catalog sync</strong>
-        <button type="button" onClick={start} className="px-3 py-1.5 rounded-[8px] text-sm font-semibold"
+        <button type="button" onClick={start} className="px-3 py-1.5 rounded-[var(--radius)] text-sm font-semibold"
           style={{ background: "var(--accent)", color: "#000" }}>Sync catalog now</button>
-        <button type="button" onClick={load} className="px-3 py-1.5 rounded-[8px] text-sm"
+        <button type="button" onClick={load} className="px-3 py-1.5 rounded-[var(--radius)] text-sm"
           style={{ background: "var(--bg-elevated)", color: "var(--text-muted)", border: "1px solid var(--border)" }}>Refresh</button>
         {note && <span role="status" style={{ fontSize: 12, color: "var(--text-muted)" }}>{note}</span>}
       </div>
@@ -60,7 +60,7 @@ export default function RankItSyncPanel({ token }) {
 // Kadro: satır başına bir oyuncu ("Tracy McGrady, 1" ya da "Yao Ming"); girilirse
 // POTM / respect açılır (seçici yalnızca kadrodaki oyuncuları listeler).
 const FIELD = { background: "var(--bg-elevated)", color: "var(--text-primary)", border: "1px solid var(--border)",
-  borderRadius: 8, padding: "6px 8px", fontSize: 13, width: "100%" };
+  borderRadius: "var(--radius-frame)", padding: "6px 8px", fontSize: 13, width: "100%" };
 const EMPTY = { sofascore_event_id: "", sport: "Basketball", competition: "NBA", home_team: "", away_team: "",
   home_score: "", away_score: "", local_date: "", local_time: "", timezone: "America/Chicago", venue: "",
   home_lineup: "", away_lineup: "" };
@@ -87,7 +87,7 @@ function ImportMatchForm({ token }) {
 
   const label = { fontSize: 12, color: "var(--text-muted)", display: "grid", gap: 4 };
   return (
-    <section style={{ border: "1px solid var(--border)", borderRadius: 10, padding: 16, marginBottom: 18 }}>
+    <section style={{ border: "1px solid var(--border)", borderRadius: "var(--radius-frame)", padding: 16, marginBottom: 18 }}>
       <strong style={{ color: "var(--text-primary)", fontSize: 14 }}>Add a match</strong>
       <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "4px 0 12px" }}>
         For matches the catalog does not cover (old games, one-offs). Re-sending the same match updates it.
@@ -111,9 +111,9 @@ function ImportMatchForm({ token }) {
         <label style={label}>Away players who played<textarea style={{ ...FIELD, minHeight: 90 }} value={form.away_lineup} onChange={set("away_lineup")} /></label>
       </div>
       <div style={{ display: "flex", gap: 10, marginTop: 12, flexWrap: "wrap", alignItems: "center" }}>
-        <button type="button" disabled={busy} onClick={() => send(true)} className="px-3 py-1.5 rounded-[8px] text-sm"
+        <button type="button" disabled={busy} onClick={() => send(true)} className="px-3 py-1.5 rounded-[var(--radius)] text-sm"
           style={{ background: "var(--bg-elevated)", color: "var(--text-muted)", border: "1px solid var(--border)" }}>Preview</button>
-        <button type="button" disabled={busy} onClick={() => send(false)} className="px-3 py-1.5 rounded-[8px] text-sm font-semibold"
+        <button type="button" disabled={busy} onClick={() => send(false)} className="px-3 py-1.5 rounded-[var(--radius)] text-sm font-semibold"
           style={{ background: "var(--accent)", color: "#000" }}>Add match</button>
         {error && <span role="alert" style={{ fontSize: 12, color: "#f5402e" }}>{error}</span>}
       </div>

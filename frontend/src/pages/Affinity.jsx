@@ -248,7 +248,7 @@ export default function AffinityContent() {
         } />
 
         {error ? <ErrorState onRetry={load} /> : loading ? (
-          <div className="pa-skel" style={{ height: 480, borderRadius: 20 }} aria-busy="true" />
+          <div className="pa-skel" style={{ height: 480, borderRadius: "var(--radius-frame)" }} aria-busy="true" />
         ) : (
           <div className="af-grid">
             <section className="af-left">

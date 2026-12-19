@@ -36,7 +36,7 @@ function Actions({ item, busy, onAct }) {
   const hideable = item.target_type !== "user";
   const btn = (action, label, tone = "plain") => (
     <button key={action} type="button" disabled={busy} onClick={() => onAct(item, action, label)}
-      className="px-3 py-1.5 rounded-[8px] text-sm font-semibold disabled:opacity-50"
+      className="px-3 py-1.5 rounded-[var(--radius)] text-sm font-semibold disabled:opacity-50"
       style={tone === "danger"
         ? { background: "transparent", color: "#f87171", border: "1px solid rgba(248,113,113,.45)" }
         : tone === "primary" ? { background: "var(--accent)", color: "#000", border: "1px solid transparent" } : chip}>
@@ -107,7 +107,7 @@ export default function Reports() {
             {TABS.map(([key, label]) => (
               <button key={key} type="button" role="tab" aria-selected={status === key}
                 onClick={() => setStatus(key)}
-                className="px-3 py-1.5 rounded-[8px] text-sm font-semibold"
+                className="px-3 py-1.5 rounded-[var(--radius)] text-sm font-semibold"
                 style={status === key ? { background: "var(--accent)", color: "#000", border: "1px solid transparent" } : chip}>
                 {label}{data?.counts?.[key] != null && ` · ${data.counts[key]}`}
               </button>
@@ -126,7 +126,7 @@ export default function Reports() {
             {items.map((item) => {
               const text = item.live?.exists ? item.live.text : item.snapshot;
               return (
-                <article key={`${item.target_type}:${item.target_id}`} className="rounded-xl p-4"
+                <article key={`${item.target_type}:${item.target_id}`} className="rounded-[var(--radius-frame)] p-4"
                   style={{ background: "var(--bg-elevated)", border: "1px solid var(--border)" }}>
                   <div className="flex items-center gap-2 flex-wrap text-xs" style={{ color: "var(--text-muted)" }}>
                     <strong style={{ color: "var(--text-primary)" }}>{TYPE_LABEL[item.target_type]}</strong>

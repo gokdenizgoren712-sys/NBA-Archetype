@@ -128,7 +128,7 @@ export default function RankItBroadcasts() {
 
           <div className="flex flex-col gap-1 pt-1">
             {(data?.rules || []).map((r) => (
-              <div key={r.id} className="flex items-center gap-2 text-xs rounded-lg px-2.5 py-1.5"
+              <div key={r.id} className="flex items-center gap-2 text-xs rounded-[var(--radius-frame)] px-2.5 py-1.5"
                 style={{ background: "rgba(255,255,255,.022)", border: "1px solid var(--border)" }}>
                 <span style={{ color: "var(--text-faint)", width: 62 }}>{r.sport}</span>
                 <span className="flex-1 truncate">{r.competition} <span style={{ color: "var(--text-faint)" }}>{r.season}</span></span>
@@ -171,7 +171,7 @@ export default function RankItBroadcasts() {
 
           <div className="flex flex-col gap-1 pt-1">
             {(data?.matches || []).map((r) => (
-              <div key={r.id} className="flex items-center gap-2 text-xs rounded-lg px-2.5 py-1.5"
+              <div key={r.id} className="flex items-center gap-2 text-xs rounded-[var(--radius-frame)] px-2.5 py-1.5"
                 style={{ background: "rgba(255,255,255,.022)", border: "1px solid var(--border)" }}>
                 <span style={{ color: "var(--text-faint)", width: 46 }}>#{r.match_id}</span>
                 <span className="flex-1 truncate">{r.home} v {r.away}

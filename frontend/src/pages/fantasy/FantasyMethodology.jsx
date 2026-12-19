@@ -38,7 +38,7 @@ export default function FantasyMethodology() {
             <nav style={{ position: "sticky", top: 96, alignSelf: "start", display: "flex", flexDirection: "column", gap: 2 }} aria-label={t("fz.mt.on_page")}>
               <span className="fz-meta" style={{ paddingBottom: 8 }}>{t("fz.mt.on_page")}</span>
               {nav.map(([id, l]) => (
-                <button key={id} onClick={() => go(id)} style={{ height: 34, display: "flex", alignItems: "center", padding: "0 10px", borderRadius: 8, border: 0, background: "transparent", color: "#8a8a8a", fontSize: 14, cursor: "pointer", textAlign: "left" }}>{l}</button>
+                <button key={id} onClick={() => go(id)} style={{ height: 34, display: "flex", alignItems: "center", padding: "0 10px", borderRadius: "var(--radius)", border: 0, background: "transparent", color: "#8a8a8a", fontSize: 14, cursor: "pointer", textAlign: "left" }}>{l}</button>
               ))}
             </nav>
           )}
