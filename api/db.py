@@ -136,6 +136,18 @@ def init_db():
         CREATE UNIQUE INDEX IF NOT EXISTS ux_arcade_daily ON arcade_runs(user_id, game, day) WHERE mode = 'daily';
         CREATE INDEX IF NOT EXISTS ix_arcade_board ON arcade_runs(game, mode, day, score DESC);
 
+        -- Kart Düellosu dereceli (src/arcade/duel_rank.py + api/arcade_rooms.py): mevsim (takvim çeyreği) başına Elo. Sonuç sunucu motorundan.
+        CREATE TABLE IF NOT EXISTS duel_ratings (
+            user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            season_key TEXT NOT NULL,
+            rating     INTEGER NOT NULL DEFAULT 1000,
+            games      INTEGER NOT NULL DEFAULT 0,
+            wins       INTEGER NOT NULL DEFAULT 0,
+            updated    TEXT DEFAULT (datetime('now')),
+            PRIMARY KEY (user_id, season_key)
+        );
+        CREATE INDEX IF NOT EXISTS ix_duel_ratings_board ON duel_ratings(season_key, rating DESC);
+
         -- Franchise Roguelike koşuları (src/arcade/franchise.py + api/arcade.py /franchise/*): durum düz JSON, sunucu-otoriter.
         -- Girişsiz de oynanır: koşu id'si + gizli token (yalnız SHA-256 özeti saklanır). Tohum bitene dek istemciye gitmez.
         CREATE TABLE IF NOT EXISTS franchise_runs (

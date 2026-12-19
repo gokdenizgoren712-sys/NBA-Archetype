@@ -134,3 +134,17 @@ test("room messages and online banner", () => {
   assert.deepEqual(onlineBanner(v, 12400), { secs: 13, mine: true, oppAi: true, youAi: false, oppName: "Deniz", oppOnline: false });
   assert.equal(onlineBanner({ phase: "done", room: {} }, 5000).secs, null); assert.equal(onlineBanner({ phase: "lineup" }, null).secs, null);
 });
+
+test("ranked + cup helpers", async () => {
+  const m = await import("../src/game/duel/duelModel.js");
+  assert.deepEqual(m.ratingChange({ room: { rating: { before: 1000, after: 1024, delta: 24 } } }), { label: "+24", after: 1024, up: true, down: false });
+  assert.equal(m.ratingChange({ room: { rating: { before: 1000, after: 984, delta: -16 } } }).label, "\u221216");
+  assert.equal(m.ratingChange({ room: { rating: null } }), null); assert.equal(m.ratingChange(null), null);
+  assert.equal(m.waitLabel(65), "1:05"); assert.equal(m.waitLabel(-3), "0:00"); assert.equal(m.windowLabel(100), "\u00b1100"); assert.equal(m.windowLabel(null), "any");
+  assert.deepEqual(m.oppFor({ room: { opponent: { name: "Deniz", team: { name: "Metro Hawks", colors: ["#111", "#eee"], short: "MET" } } } }).name, "Deniz");
+  assert.equal(m.oppFor({ room: { opponent: { name: "Deniz", team: { colors: ["#1", "#2"] } } } }).colors[0], "#1"); assert.equal(m.oppFor({}).name, "");
+  assert.equal(m.cupStageKey("F"), "duel_cup_final"); assert.equal(m.cupStageKey("SF2"), "duel_cup_semi");
+  const v = { role: "spectator", cup: { bracket: [{ id: "SF1", done: true }, { id: "SF2", live: true }, { id: "F" }], champion_pid: null, seed_you: 1, players: 3 } };
+  assert.deepEqual(m.cupSummary(v), { done: 1, total: 3, live: ["SF2"], champion: null, seedYou: 1, players: 3, spectator: true });
+  assert.equal(m.cupSummary({}), null);
+});
