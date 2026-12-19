@@ -21,6 +21,7 @@ import {
 } from "../game/ui/VersusBasketball";
 import { RoomEntry, RoomGate, RoomShare, RoomSetup, RoomNotice, RoomBanner } from "../game/ui/RoomUi";
 import "../game/game.css";
+import { errorText } from "../i18n/apiError";
 
 const EMPTY_LINEUP = { PG: null, SG: null, SF: null, PF: null, C: null, B1: null, B2: null, B3: null, B4: null };
 const NO_JOKERS = { reTeam: false, reYear: false, reBoth: false, double: false, discover: false, ban: false, forceTeam: false, forceYear: false };
@@ -124,7 +125,7 @@ export default function WithAFriendGame() {
     })
       .then(r => r.json().then(d => ({ ok: r.ok, d })))
       .then(({ ok, d }) => {
-        if (!ok) throw new Error(d.detail || "Could not create room");
+        if (!ok) throw new Error(errorText(t, d) || "Could not create room");
         setRoomCode(d.room_code);
       })
       .catch(e => setErrorMsg(e.message))
@@ -145,7 +146,7 @@ export default function WithAFriendGame() {
     })
       .then(r => r.json().then(d => ({ ok: r.ok, d })))
       .then(({ ok, d }) => {
-        if (!ok) throw new Error(d.detail || "Could not join room");
+        if (!ok) throw new Error(errorText(t, d) || "Could not join room");
         setServerState(prev => ({ ...prev, room: d, usernames: d.usernames }));
         setRoomCode(code);
       })

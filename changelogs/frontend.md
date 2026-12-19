@@ -11,6 +11,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Değişti
+- **Sunucu hata mesajları Türkçe (i18n Faz 6 ön yüz)**: backend'in `{detail, code, params}` hata gövdesi tek noktada çevriliyor (`i18n/apiError.js` `errorText`): `code` varsa `err.<code>` (params ile), sözlükte yoksa / code yoksa / genel kodsa (`fantasy|arcade|capspace.invalid_request`, `rosters.profile_save_failed`: dinamik sunucu metni) `detail`'e düşer; `validation.invalid_input` için genel metin. `errors.en.js` + `errors.tr.js` `api/error_codes.json`'daki 174 kodun 170'ini kapsar. Giriş/kayıt/ayarlar/hesap silme/Google, Lineup/Online/With a Friend ve `lib/{arcade,predictions,fantasyAssistant}`, `fantasyApi`, Guess istemcileri bu yoldan geçer. Eski `{detail:{code,message}}` gövdeleri (fantasy asistanı, franchise), Card Duel/Franchise/RankIt/admin hataları aynen eski davranışta. Parity + ayrıştırıcı testleri: `tests/api-error.test.mjs`.
+
 ## v2.9.1 — 2026-12-19 (main'e çıktı)
 
 ### Değişti

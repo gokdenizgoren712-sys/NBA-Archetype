@@ -2,6 +2,7 @@
 // Hazır format anahtarıyla GET, özel lig formatıyla POST: iki yolun alan
 // adları aynı, sayfalar farkı görmez.
 import { apiUrl } from "../../lib/apiOrigin";
+import { errorTextNow } from "../../i18n/apiError.js";
 
 const BASE = apiUrl("/api/fantasy");
 const TOKEN_KEY = "nba_arch_token";   // AuthContext ile AYNI anahtar
@@ -27,9 +28,9 @@ async function req(method, path, { params, body, auth } = {}) {
     method, headers, cache: "no-store", body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) {
-    let detail;
-    try { detail = (await res.json()).detail; } catch { /* gövde yok */ }
-    throw new FantasyError(res.status, typeof detail === "string" ? detail : undefined);
+    let b;
+    try { b = await res.json(); } catch { /* gövde yok */ }
+    throw new FantasyError(res.status, typeof b?.detail === "string" ? errorTextNow(b) : undefined);
   }
   return res.json();
 }
