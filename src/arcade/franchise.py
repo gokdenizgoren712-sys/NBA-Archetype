@@ -56,6 +56,7 @@ DRAFT_LOTTERY_K = 1.0         # R3c: oyuncunun draft adayı çekimi önceki sezo
 HOME_MULT = 0.04             # R3d saha avantajı: gerçek motor maçlarında ev sahibi starter KOPYALARINA off/dfn ×(1+HOME_MULT) (motor dosyasına dokunulmaz)
 HOME_EDGE = 1.0              # hızlı modelde ev sahibi için Δr bonusu: `calibrate_home` (n=1500) HOME_MULT=0,04 için gerçek motorda kazanma oranı %45,3→%50,3 ⇒ edge ≈ 1,0 (0,02 → 0,58)
 HOME_GAMES = (0, 1, 4, 6)    # bo7 serisinde yüksek tohum 1-2-5-7. maçlarda ev sahibi
+LEAGUE_ROUNDS = 2            # R4 lig: yılan draft turu (her insan sezon başı 2 çaylak seçer; sıra 1-2-3-3-2-1)
 AI_TOP_TIER = 4             # R3b ikinci düğme: önceki sezon ilk 4 AI takımın tavanı sezon başına AI_TOP_CAP_STEP artar (0 = kapalı)
 AI_TOP_CAP_STEP = 0
 AI_DRAFT_LOOK = 1            # AI draftta kaç adaya bakar (1 = ağırlıklı çekilen ilk aday; 3 = oyuncu gibi en değerlisini seçer)
@@ -284,7 +285,7 @@ def _pick_roster(U: Universe, r, pool: list, cap: int, taken: set, size: int = R
     return out
 
 
-def new_run(U: Universe, seed: str, mode: str = "campaign", opts: Optional[dict] = None) -> dict:
+def new_run(U: Universe, seed: str, mode: str = "campaign", opts: Optional[dict] = None, humans: int = 1) -> dict:
     """Yeni koşu: oyuncu + 19 AI takım. Oyuncu ZAYIF başlar (bench/rotation, tavanın ~%70'i); AI takımları zayıftan güçlüye çeşitli.
     mode: campaign (10 sezon) | daily (5 sezon, meta kilitleri kapalı) | era-80s/90s/00s/10s (evren o on yılla sınırlı) | capped (tavan ×0.75, min maaş bandı).
     opts: {coach, scout4} (meta kilitleri API katmanında doğrulanır; günlük modda yok sayılır)."""
@@ -293,7 +294,7 @@ def new_run(U: Universe, seed: str, mode: str = "campaign", opts: Optional[dict]
     U = U.restrict(*FM.ERAS[era]) if era else U
     capped = mode == "capped"
     cap = int(FRANCHISE_CAP * CAPPED_FRAC) if capped else FRANCHISE_CAP
-    st = {"v": 2, "seed": seed, "mode": mode, "era": era, "opts": opts, "total": DAILY_SEASONS if mode == "daily" else SEASONS, "streak": 0,
+    st = {"v": 2, "humans": list(range(humans)), "seed": seed, "mode": mode, "era": era, "opts": opts, "total": DAILY_SEASONS if mode == "daily" else SEASONS, "streak": 0,
           **({"cap": cap} if capped else {}), "season": 1, "phase": "draft", "moves": [], "extra": {}, "teams": [], "history": [], "score": 0,
           "day": 0, "block": [], "draft": None, "playoffs": None, "season_end": None,
           "jokers": [], "joker_offer": None, "market": None, "trade": {"tokens": 0, "offer": None}, "decisions": [], "pending": None, "effects": []}
@@ -308,10 +309,18 @@ def new_run(U: Universe, seed: str, mode: str = "campaign", opts: Optional[dict]
     weak = ra.sample(bench, min(len(bench), START_POOL[0])) + ra.sample(rot, min(len(rot), START_POOL[1]))
     mine = _pick_roster(U, rng(seed, "start"), weak, int(cap * START_CAP_FRAC), set(), greedy=False)
     taken = {fold(c["name"]) for c in mine}
-    tiers = [i / (TEAMS - 2) for i in range(TEAMS - 1)]
+    m_ai = TEAMS - humans
+    tiers = [i / (m_ai - 1) for i in range(m_ai)]
     rng(seed, "tiers").shuffle(tiers)
-    st["teams"].append({"i": 0, "ident": {**team_identity(f"{seed}:you"), "name": "Your Franchise"}, "roster": [c["id"] for c in mine], "w": 0, "l": 0})
-    for i, t in enumerate(tiers, start=1):
+    st["teams"].append({"i": 0, "ident": {**team_identity(f"{seed}:you"), "name": "Your Franchise" if humans == 1 else "Franchise 1"}, "roster": [c["id"] for c in mine], "w": 0, "l": 0})
+    for hi in range(1, humans):                                    # lig: her insana ayrı zayıf başlangıç (aynı kural, ayrı tohum)
+        wk = rng(seed, "start-pool", hi)
+        weak_h = wk.sample([c for c in base if c["rarity"] == "bench"], min(len([c for c in base if c["rarity"] == "bench"]), START_POOL[0])) + \
+            wk.sample([c for c in base if c["rarity"] == "rotation"], min(len([c for c in base if c["rarity"] == "rotation"]), START_POOL[1]))
+        mh = _pick_roster(U, rng(seed, "start", hi), weak_h, int(cap * START_CAP_FRAC), taken, greedy=False)
+        taken |= {fold(c["name"]) for c in mh}
+        st["teams"].append({"i": hi, "ident": {**team_identity(f"{seed}:you{hi}"), "name": f"Franchise {hi + 1}"}, "roster": [c["id"] for c in mh], "w": 0, "l": 0, "h": new_human()})
+    for i, t in enumerate(tiers, start=humans):
         ri = rng(seed, "team", i)
         cap_i = int(FRANCHISE_CAP * (0.62 + 0.38 * t))                  # AI normal tavanda (capped yalnız oyuncuya)                  # güçlü takım tavanı daha çok kullanır
         pool = ri.sample(U.all, min(len(U.all), 90))
@@ -325,9 +334,14 @@ def new_run(U: Universe, seed: str, mode: str = "campaign", opts: Optional[dict]
 
 def _unique_shorts(st: dict) -> None:
     """Koşu içinde takım kısaltmaları benzersiz: oyuncu "YOU"; çakışan AI kısaltması deterministik olarak 3. harf yerine rakam alır (A→A2…A9, sonra 2. harf de)."""
-    st["teams"][0]["ident"]["short"] = "YOU"
-    taken = {"YOU"}
-    for t in st["teams"][1:]:
+    hs = _humans(st)
+    taken = set()
+    for i in hs:
+        st["teams"][i]["ident"]["short"] = "YOU" if len(hs) == 1 else f"H{i + 1}"
+        taken.add(st["teams"][i]["ident"]["short"])
+    for t in st["teams"]:
+        if t["i"] in hs:
+            continue
         sh = t["ident"]["short"]
         if sh in taken:
             for a in sh[:2], sh[:1] + "X":
@@ -341,10 +355,10 @@ def _unique_shorts(st: dict) -> None:
         taken.add(sh)
 
 
-def _standing_pos(st: dict) -> float:
+def _standing_pos(st: dict, me: int = 0) -> float:
     """Oyuncunun önceki sezon sırası 0 (en kötü) … 1 (en iyi); ilk sezonda/kayıt yokken nötr 0,5. (Lottery: iyi çaylak şansı kötü sezonda artar.)"""
     order = st.get("prev_order")
-    return order.index(0) / (len(order) - 1) if order and 0 in order and len(order) > 1 else 0.5
+    return order.index(me) / (len(order) - 1) if order and me in order and len(order) > 1 else 0.5
 
 
 def _open_draft(U: Universe, st: dict) -> None:
@@ -352,7 +366,8 @@ def _open_draft(U: Universe, st: dict) -> None:
     used = _names_in_use(U, st)
     pool = [c for c in U.rookies if fold(c["name"]) not in used]
     cand = []
-    n_cand = DRAFT_CHOICES + (1 if (st.get("opts") or {}).get("scout4") else 0)        # meta kilidi: 4. aday (seçenek, güç değil)
+    nh = len(_humans(st))
+    n_cand = DRAFT_CHOICES + (1 if (st.get("opts") or {}).get("scout4") else 0) if nh == 1 else LEAGUE_ROUNDS * nh + 2       # lig: ortak havuz (her insan LEAGUE_ROUNDS çaylak seçer)        # meta kilidi: 4. aday (seçenek, güç değil)
     pos = _standing_pos(st)
     expo = 1 + DRAFT_LOTTERY_K * (0.5 - pos)       # pos 0 (en kötü) → üs 1,5: nadirlik ağırlıkları açılır; pos 1 (şampiyon sınıfı) → üs 0,5: düzleşir
     while len(cand) < min(n_cand, len(pool)):
@@ -362,15 +377,42 @@ def _open_draft(U: Universe, st: dict) -> None:
         pool = [c for c in pool if fold(c["name"]) != fold(pick["name"])]
     st["draft"] = {"ids": [c["id"] for c in cand], "hints": {c["id"]: _hint(c) for c in cand}}
     st["phase"] = "draft"
+    if len(_humans(st)) > 1:
+        _league_draft_setup(U, st, r)
     if st["season"] > 1 and st.get("prev_order"):
         _ai_offseason(U, st, pool, r)
+
+
+def _league_draft_setup(U: Universe, st: dict, r) -> None:
+    """Lig: ortak aday havuzu + YILAN pick sırası. Sıra = önceki sezonun en kötüsü önce (ilk sezon tohumlu karışık); tur 2 ters sıra."""
+    hs = _humans(st)
+    prev = st.get("prev_order")
+    order = [i for i in (prev or []) if i in hs] if prev else rng(st["seed"], "draft-order", st["season"]).sample(hs, len(hs))
+    seq = []
+    for rd in range(LEAGUE_ROUNDS):
+        seq += order if rd % 2 == 0 else order[::-1]
+    st["draft"]["order"], st["draft"]["seq"], st["draft"]["picks"] = order, seq, []
+
+
+def league_on_clock(st: dict) -> Optional[int]:
+    d = st.get("draft")
+    return d["seq"][len(d["picks"])] if d and d.get("seq") and len(d["picks"]) < len(d["seq"]) else None
+
+
+def league_bot_pick(U: Universe, st: dict) -> Optional[str]:
+    """Süre dolunca sırası gelen insan yerine bot seçimi: kalan adaylardan en yüksek değer (id eşitlik bozucu). Dönüş: kart id."""
+    d = st.get("draft")
+    if not d or league_on_clock(st) is None:
+        return None
+    left = [i for i in d["ids"] if i not in {c for _, c in d["picks"]}]
+    return max(left, key=lambda i: (value(_card(U, st, i)), i))
 
 
 def _ai_offseason(U: Universe, st: dict, pool: list, r) -> None:
     """R3b: AI takımlar oyuncuyla AYNI ekonomiyle yaşar. Önceki sezon standings'inin tersi sırasıyla (en kötü önce): (a) AI draft — oyuncunun adayları dışında
     kalan aynı çaylak havuzundan 3 nadirlik-ağırlıklı adaydan en değerlisi; kadro 8'i aşarsa en düşük değerli bırakılır; (b) AI serbest oyuncu — tavan altındaysa
     havuzdan tohumlu örnekten değer/maaş-açgözlü 1 imza (sığmazsa imza yok). İsteğe bağlı üst-kademe tavan artışı (AI_TOP_CAP_STEP)."""
-    order = [i for i in st["prev_order"] if i != 0]
+    order = [i for i in st["prev_order"] if i not in _humans(st)]
     used = _names_in_use(U, st)
     top = set(order[-AI_TOP_TIER:]) if AI_TOP_CAP_STEP else set()
     for ti in order:
@@ -467,13 +509,16 @@ def play_game(cards_a: list, cards_b: list, seed: str, mine: Optional[int] = Non
 
 
 def _user_game(U, st, opp: int, seed: str, tactic: Optional[str] = None, day: Optional[int] = None, playoffs: bool = False,
-               home: Optional[bool] = None) -> tuple:
+               home: Optional[bool] = None, me: int = 0, opp_h: Optional[int] = None) -> tuple:
     """Oyuncunun bir maçı → (kazandı mı, [oyuncu_sayı, rakip_sayı]). Taraf tohumdan (alternatif ev sahibi yok; adil yazı-tura).
     R2: jokerler + sakatlık/kimya etkileri starter KOPYALARINA uygulanır (day=None → etkisiz süre); Grit & Grind playoff'ta rakip kopyalarına."""
-    mine_cards, sid, bid = _eff_cards(U, st, day, playoffs)
-    opp_cards = _cards(U, st, st["teams"][opp]["roster"])
+    mine_cards, sid, bid = _eff_cards(U, st, day, playoffs, me)
+    if opp_h is not None:                                                             # insan-insan: rakibin de joker/sakatlık/saha kopyaları
+        opp_cards = _eff_cards(U, st, day, playoffs, opp_h)[0]
+    else:
+        opp_cards = _cards(U, st, st["teams"][opp]["roster"])
     if playoffs:
-        opp_cards = FJ.opp_mod(_jokers(U, st), _cards(U, st, sid), opp_cards)
+        opp_cards = FJ.opp_mod(_jokers(U, st, me), _cards(U, st, sid), opp_cards)
     if home is None:                                                                  # normal sezon: tohumlu yarı yarıya ev/deplasman
         home = rng(seed, "home").random() < 0.5
     if home:                                                                           # ev sahibi starter KOPYALARI ×(1+HOME_MULT)
@@ -499,35 +544,55 @@ def _powers(U, st) -> dict:
 
 
 # ── Sezon simü ───────────────────────────────────────────────────────────────────
-def _schedule(seed, season) -> list:
-    """Oyuncunun 82 rakibi: 19 rakibin her biri 4 kez + 6 tohumlu fazladan; karışık sırada."""
-    r = rng(seed, "sched", season)
-    opp = list(range(1, TEAMS)) * 4
-    opp += r.sample(range(1, TEAMS), GAMES - len(opp))
+def _schedule(seed, season, me: int = 0) -> list:
+    """İnsan `me`'nin 82 rakibi: 19 rakibin her biri 4 kez + 6 tohumlu fazladan; karışık sırada. (me=0 için R1–R3 ile birebir aynı.)"""
+    r = rng(seed, "sched", season) if me == 0 else rng(seed, "sched", season, me)
+    pool = [i for i in range(TEAMS) if i != me]
+    opp = pool * 4
+    opp += r.sample(pool, GAMES - len(opp))
     r.shuffle(opp)
     return opp
 
 
 def sim_block(U: Universe, st: dict) -> None:
+    """Sezon simü bloğu (10 gün). Her gün her insan kendi tohumlu programındaki rakiple gerçek motorda oynar (rakip insan ise iki tarafın kopyalarıyla,
+    sonuç ikisine de yazılır); kalan takımlar hızlı modelle eşleşir. Karar anı gelen İNSAN bloğu durdurur; herhangi bir insanın bekleyen kararı varken
+    simü ilerlemez (L2: 30 sn varsayılan seçenek)."""
     if st["phase"] != "regular":
         raise FranchiseError("Not in the regular season", "bad_phase")
     _ensure(st)
-    if st["pending"]:
+    hs = _humans(st)
+    if any(_H(st, m)["pending"] for m in hs):
         raise FranchiseError("Make your decision first", "pending_decision")
     power = _powers(U, st)
-    sched = _schedule(st["seed"], st["season"])
-    st["block"] = []
+    scheds = {m: _schedule(st["seed"], st["season"], m) for m in hs}
+    for m in hs:
+        _H(st, m)["block"] = []
     for day in range(st["day"], min(GAMES, st["day"] + BLOCK)):
-        dec = next((d for d in st["decisions"] if not d["done"] and d["day"] <= day), None)
-        if dec and _open_decision(U, st, dec):
-            break                                              # karar anı: blok burada duraklar
-        opp = sched[day]
-        won, pts = _user_game(U, st, opp, f"{st['seed']}:{st['season']}:g{day}", day=day)
-        t0, t1 = st["teams"][0], st["teams"][opp]
-        (t0 if won else t1)["w"] += 1
-        (t1 if won else t0)["l"] += 1
-        st["block"].append({"day": day + 1, "opp": opp, "won": won, "pts": pts})
-        others = [i for i in range(1, TEAMS) if i != opp]
+        opened = False
+        for m in hs:                                            # karar anı: ilk gelen insan bloğu durdurur
+            dec = next((d for d in _H(st, m)["decisions"] if not d["done"] and d["day"] <= day), None)
+            if dec and _open_decision(U, st, dec, m):
+                opened = True
+        if opened:
+            break
+        used = set()
+        for m in hs:
+            if m in used:
+                continue                                        # başka bir insanın rakibi olarak bu gün zaten oynadı
+            opp = scheds[m][day]
+            if opp in used:                                     # rakip bugün başka bir insanla oynuyor → sıradaki boş takım
+                opp = next(x for x in ((opp + k) % TEAMS for k in range(1, TEAMS)) if x != m and x not in used)
+            opp_h = opp if opp in hs else None
+            won, pts = _user_game(U, st, opp, f"{st['seed']}:{st['season']}:g{day}" if m == 0 else f"{st['seed']}:{st['season']}:g{day}:{m}", day=day, me=m, opp_h=opp_h)
+            tm, to = st["teams"][m], st["teams"][opp]
+            (tm if won else to)["w"] += 1
+            (to if won else tm)["l"] += 1
+            _H(st, m)["block"].append({"day": day + 1, "opp": opp, "won": won, "pts": pts})
+            if opp_h is not None:
+                _H(st, opp_h)["block"].append({"day": day + 1, "opp": m, "won": not won, "pts": pts[::-1]})
+            used |= {m, opp}
+        others = [i for i in range(TEAMS) if i not in used]
         rng(st["seed"], "pair", st["season"], day).shuffle(others)
         for k in range(0, len(others) - 1, 2):
             a, b = others[k], others[k + 1]
@@ -535,7 +600,7 @@ def sim_block(U: Universe, st: dict) -> None:
             st["teams"][w]["w"] += 1
             st["teams"][a + b - w]["l"] += 1
         st["day"] = day + 1
-    if st["day"] >= GAMES and not st["pending"]:
+    if st["day"] >= GAMES and not any(_H(st, m)["pending"] for m in hs):
         _start_playoffs(U, st)
 
 
@@ -547,10 +612,21 @@ def _seeds(st) -> list:
 
 def _start_playoffs(U: Universe, st: dict) -> None:
     order = _seeds(st)[:PLAYOFF_TEAMS]
-    st["playoffs"] = {"seeds": order, "bracket": [order[s - 1] for s in BRACKET16], "round": 1, "rounds": [], "user_rounds": 0, "user_in": 0 in order}
+    hs = _humans(st)
+    st["playoffs"] = {"seeds": order, "bracket": [order[s - 1] for s in BRACKET16], "round": 1, "rounds": [],
+                      "hs": {str(m): {"in": m in order, "rounds": 0, "out": m not in order} for m in hs}, "tactics": {}}
+    _po_mirror(st["playoffs"])
     st["phase"] = "playoffs"
-    if not st["playoffs"]["user_in"]:
+    if not any(st["playoffs"]["hs"][str(m)]["in"] for m in hs):
         _finish_playoffs(U, st)
+
+
+def _po_mirror(po: dict) -> None:
+    """İnsan 0'ın alanları eski anahtarlarda da durur (R1–R3 uyumu): user_in / user_rounds / out."""
+    h0 = po["hs"]["0"]
+    po["user_in"], po["user_rounds"] = h0["in"], h0["rounds"]
+    if h0["out"] and h0["in"]:
+        po["out"] = True
 
 
 def _higher_seed(st, a: int, b: int) -> int:
@@ -573,46 +649,65 @@ def _series_fast(st, a, b, power, key) -> int:
     return a if wa == WINS_NEEDED else b
 
 
-def series_tactic(U: Universe, st: dict, tactic: str) -> None:
-    """Oyuncunun bu turdaki serisi (best-of-7, gerçek motor, seçilen taktik); diğer seriler hızlı model."""
-    if st["phase"] != "playoffs" or not st["playoffs"]["user_in"] or st["playoffs"].get("out"):
+def series_tactic(U: Universe, st: dict, tactic: str, me: int = 0) -> None:
+    """İnsan `me` bu tur taktiğini gönderir. Turdaki TÜM hayattaki insanlar gönderince tur oynanır (insan serileri gerçek motor, seçilen taktiklerle;
+    insan-insan seride iki taktik; diğer seriler hızlı model). Tek insanda gönderim turu hemen oynatır (R1–R3 ile aynı)."""
+    po = st.get("playoffs")
+    hm = po["hs"].get(str(me)) if po else None
+    if st["phase"] != "playoffs" or not hm or not hm["in"] or hm["out"]:
         raise FranchiseError("No series to play", "bad_phase")
     if tactic not in M.TACTICS:
         raise FranchiseError("Pick a tactic", "bad_move")
+    po["tactics"][str(me)] = tactic
+    if all(str(m) in po["tactics"] for m in _humans(st) if po["hs"][str(m)]["in"] and not po["hs"][str(m)]["out"]):
+        _play_round(U, st)
+
+
+def _play_round(U: Universe, st: dict) -> None:
     po = st["playoffs"]
+    hs = _humans(st)
     power = _powers(U, st)
     alive, rd = po["bracket"], po["round"]
+    tac = {int(k): v for k, v in po["tactics"].items()}
     nxt, results = [], []
     for k in range(0, len(alive), 2):
         a, b = alive[k], alive[k + 1]
-        if 0 in (a, b):
-            opp = b if a == 0 else a
+        ha, hb = a in hs, b in hs
+        if ha or hb:
+            me, opp = (a, b) if ha else (b, a)                      # insan-insan seride a "me" olur
+            opp_h = opp if opp in hs else None
             wm = wo = 0
             games = []
+            hi_me = _higher_seed(st, me, opp) == me
             while wm < WINS_NEEDED and wo < WINS_NEEDED:
-                hi_me = _higher_seed(st, 0, opp) == 0
-                won, pts = _user_game(U, st, opp, f"{st['seed']}:{st['season']}:p{rd}:{len(games)}", tactic, playoffs=True,
-                                      home=(len(games) in HOME_GAMES) == hi_me)
+                seed_g = f"{st['seed']}:{st['season']}:p{rd}:{len(games)}" if (me == 0 and opp_h is None) else f"{st['seed']}:{st['season']}:p{rd}:{me}v{opp}:{len(games)}"
+                won, pts = _user_game(U, st, opp, seed_g, tac.get(me), playoffs=True, home=(len(games) in HOME_GAMES) == hi_me, me=me, opp_h=opp_h)
                 wm += won
                 wo += not won
                 games.append({"won": won, "pts": pts})
-            winner = 0 if wm == WINS_NEEDED else opp
-            results.append({"a": a, "b": b, "winner": winner, "wins": [wm, wo] if a == 0 else [wo, wm], "user": True, "games": games})
+            winner = me if wm == WINS_NEEDED else opp
+            results.append({"a": a, "b": b, "winner": winner, "wins": [wm, wo] if a == me else [wo, wm], "user": True, "games": games,
+                            **({"human": [a, b]} if opp_h is not None else {})})
         else:
             winner = _series_fast(st, a, b, power, (st["season"], rd, a, b))
             results.append({"a": a, "b": b, "winner": winner, "user": False})
         nxt.append(winner)
     po["rounds"].append({"round": rd, "series": results})
-    if 0 in nxt:
-        po["user_rounds"] += 1
-    else:
-        po["out"] = True
-    po["bracket"], po["round"] = nxt, rd + 1
-    if len(nxt) == 1 or po.get("out"):
+    for m in hs:
+        hm = po["hs"][str(m)]
+        if hm["in"] and not hm["out"]:
+            if m in nxt:
+                hm["rounds"] += 1
+            else:
+                hm["out"] = True
+    po["bracket"], po["round"], po["tactics"] = nxt, rd + 1, {}
+    _po_mirror(po)
+    alive_h = [m for m in hs if po["hs"][str(m)]["in"] and not po["hs"][str(m)]["out"]]
+    if len(nxt) == 1 or not alive_h:
         _finish_playoffs(U, st)
 
 
-def _awards(U: Universe, st: dict) -> dict:
+def _awards(U: Universe, st: dict, me: int = 0) -> dict:
     """Sezon ödülleri (sunucuda). Katkı = AWARD_W_VALUE·(0.55·HÜC+0.45·SAV)/99 + AWARD_W_WINS·takım galibiyet oranı, her takımın en iyi 5'i (starter) arasında.
     MVP = en yüksek katkı; All-League 1. beşi = en yüksek 5 (farklı oyuncu). Eşitlikte kart id sırası (deterministik)."""
     rows = []
@@ -624,12 +719,12 @@ def _awards(U: Universe, st: dict) -> dict:
     rows.sort(key=lambda r: (-r[0], r[1]))
     top = rows[:STARTERS]
     mvp = rows[0] if rows else None
-    return {"mvp": {"id": mvp[1], "name": mvp[3]["name"], "team": mvp[2]} if mvp else None, "mvp_you": bool(mvp and mvp[2] == 0),
-            "all_league": [r[1] for r in top], "all_league_you": sum(1 for r in top if r[2] == 0)}
+    return {"mvp": {"id": mvp[1], "name": mvp[3]["name"], "team": mvp[2]} if mvp else None, "mvp_you": bool(mvp and mvp[2] == me),
+            "all_league": [r[1] for r in top], "all_league_you": sum(1 for r in top if r[2] == me)}
 
 
 def _finish_playoffs(U: Universe, st: dict) -> None:
-    """Kalan turları hızlı modelle bitir (oyuncu elendi/hiç girmedi), şampiyonu yaz, sezonu puanla, yaşlandır."""
+    """Kalan turları hızlı modelle bitir, şampiyonu yaz, HER İNSAN için sezonu puanla (ödül + hanedan), yaşlandır."""
     po = st["playoffs"]
     power = _powers(U, st)
     while len(po["bracket"]) > 1:
@@ -642,36 +737,44 @@ def _finish_playoffs(U: Universe, st: dict) -> None:
         po["rounds"].append({"round": rd, "series": res})
         po["bracket"], po["round"] = nxt, rd + 1
     champ = po["bracket"][0]
-    won_title = champ == 0
-    st["streak"] = st.get("streak", 0) + 1 if won_title else 0                    # üst üste şampiyonluk serisi (hanedan)
-    title_pts = SCORE_TITLE * (1 + DYNASTY_STEP * (st["streak"] - 1)) if won_title else 0
-    aw = _awards(U, st)
-    pts = int(round(SCORE_ROUND * po["user_rounds"] + title_pts + (SCORE_MVP if aw["mvp_you"] else 0) + SCORE_ALL_LEAGUE * aw["all_league_you"]))
-    st["score"] += pts
-    me = st["teams"][0]
-    st["history"].append({"season": st["season"], "record": [me["w"], me["l"]], "champion": champ, "champion_name": st["teams"][champ]["ident"]["name"],
-                          "made_playoffs": po["user_in"], "rounds_won": po["user_rounds"], "title": won_title, "points": pts, "streak": st["streak"], **aw})
+    for m in _humans(st):
+        h = _H(st, m)
+        hm = po["hs"][str(m)]
+        won_title = champ == m
+        h["streak"] = h.get("streak", 0) + 1 if won_title else 0                  # üst üste şampiyonluk serisi (hanedan)
+        title_pts = SCORE_TITLE * (1 + DYNASTY_STEP * (h["streak"] - 1)) if won_title else 0
+        aw = _awards(U, st, m)
+        pts = int(round(SCORE_ROUND * hm["rounds"] + title_pts + (SCORE_MVP if aw["mvp_you"] else 0) + SCORE_ALL_LEAGUE * aw["all_league_you"]))
+        h["score"] += pts
+        t = st["teams"][m]
+        h["history"].append({"season": st["season"], "record": [t["w"], t["l"]], "champion": champ, "champion_name": st["teams"][champ]["ident"]["name"],
+                             "made_playoffs": hm["in"], "rounds_won": hm["rounds"], "title": won_title, "points": pts, "streak": h["streak"], **aw})
     st["season_end"] = _age_all(U, st)
     st["phase"] = "season_end"
 
 
 # ── Sezon sonu: yaşlanma ─────────────────────────────────────────────────────────
 def _age_all(U: Universe, st: dict) -> dict:
-    """Tüm takımların kartları bir sonraki sezona taşınır. Oyuncunun kartları için önce/sonra raporu döner."""
-    report = []
+    """Tüm takımların kartları bir sonraki sezona taşınır. İnsanların kartları için önce/sonra raporu döner (insan 0: "aging"; diğerleri "by")."""
+    hs = _humans(st)
+    reports = {m: [] for m in hs}
     extra = st["extra"]
     for t in st["teams"]:
         new_ids = []
         for cid in t["roster"]:
             c = _card(U, st, cid)
             new, how = age_card(U, c, extra, st["seed"], (st["season"], t["i"]))
-            if t["i"] == 0:
-                report.append({"before": _brief(c), "after": _brief(new) if new else None, "how": how})
+            if t["i"] in hs:
+                reports[t["i"]].append({"before": _brief(c), "after": _brief(new) if new else None, "how": how})
             if new is not None:
                 new_ids.append(new["id"])
         t["roster"] = new_ids
     _refill(U, st)
-    return {"aging": report, "champion": st["history"][-1]["champion"]}
+    champ = _H(st, 0)["history"][-1]["champion"]
+    out = {"aging": reports[0], "champion": champ}
+    if len(hs) > 1:
+        out["by"] = {str(m): reports[m] for m in hs if m != 0}
+    return out
 
 
 def _brief(c: dict) -> dict:
@@ -684,14 +787,14 @@ def _refill(U: Universe, st: dict) -> None:
     for t in st["teams"]:
         r = rng(st["seed"], "refill", st["season"], t["i"])
         ros = _cards(U, st, t["roster"])
-        if t["i"] != 0:                                          # AI: tavanı aşıyorsa en düşük değer/maaşlıyı at
+        if t["i"] not in _humans(st):                            # AI: tavanı aşıyorsa en düşük değer/maaşlıyı at
             while ros and _salary(ros) > _team_cap(t):
                 ros.remove(min(ros, key=lambda c: (value(c) / c["salary"], c["id"])))
         pool = [c for c in U.rookies if fold(c["name"]) not in used]
         pool.sort(key=lambda c: (c["salary"], c["id"]))
         while len(ros) < ROSTER and pool:
             cand = r.choice(pool[:30])
-            if t["i"] != 0 and _salary(ros) + cand["salary"] > _team_cap(t):
+            if t["i"] not in _humans(st) and _salary(ros) + cand["salary"] > _team_cap(t):
                 pool.remove(cand)
                 continue
             ros.append(cand); used.add(fold(cand["name"]))
@@ -707,6 +810,27 @@ def catalog(U: Universe) -> list:
     if getattr(U, "_jokers", None) is None:
         U._jokers = FJ.build_catalog(U.all)
     return U._jokers
+
+
+def _H(st: dict, me: int = 0) -> dict:
+    """İnsan `me`'nin kişisel durumu. İnsan 0'ın alanları (jokers, market, trade, pending, effects, score, history, streak …) eski tek-insan durumla uyumlu
+    olarak st'in KENDİSİNDE durur (R1–R3 kayıtları/testleri değişmeden çalışır); diğer insanlarınki teams[me]["h"] altında aynı anahtarlarla."""
+    if me == 0:
+        return st
+    t = st["teams"][me]
+    if "h" not in t:
+        t["h"] = new_human()
+    return t["h"]
+
+
+def new_human() -> dict:
+    return {"jokers": [], "joker_offer": None, "market": None, "trade": {"tokens": 0, "offer": None}, "decisions": [], "pending": None, "effects": [],
+            "score": 0, "history": [], "streak": 0, "block": []}
+
+
+def _humans(st: dict) -> list:
+    """Koşudaki insan takım indeksleri (tek insan: [0]; lig: [0..n-1])."""
+    return st.get("humans") or [0]
 
 
 def _cap(st: dict) -> int:
@@ -733,29 +857,39 @@ def _ensure(st: dict) -> dict:
     """Eski (R1) durumlara R2 alanlarını ekler; replay'de new_run zaten ekler."""
     st.setdefault("jokers", []); st.setdefault("joker_offer", None); st.setdefault("market", None)
     st.setdefault("trade", {"tokens": 0, "offer": None}); st.setdefault("decisions", []); st.setdefault("pending", None); st.setdefault("effects", [])
+    st.setdefault("humans", [0]); st.setdefault("block", []); st.setdefault("ready", []); st.setdefault("htrades", [])      # R4: eski kayıtlar tek insan [0] olarak yüklenir
+    for m in st["humans"]:
+        if m:
+            _H(st, m)
+    po = st.get("playoffs")
+    if po and "hs" not in po:                                              # R4 öncesi kayıtlı playoff durumu → insan 0 alanlarına göç
+        po["hs"] = {"0": {"in": po.get("user_in", False), "rounds": po.get("user_rounds", 0), "out": bool(po.get("out")) or not po.get("user_in", False)}}
+        po.setdefault("tactics", {})
     return st
 
 
-def _jokers(U, st) -> list:
+def _jokers(U, st, me: int = 0) -> list:
+    h = _H(st, me)
     by = {j["id"]: j for j in catalog(U)}
-    return [by[i] for i in st["jokers"] if i in by]
+    return [by[i] for i in h["jokers"] if i in by]
 
 
-def _open_roster(U: Universe, st: dict) -> None:
+def _open_roster(U: Universe, st: dict, me: int = 0) -> None:
     """Draft sonrası kadro aşaması: 3'ten 1 joker teklifi, sezon başı pazar vitrini, 1 takas jetonu."""
+    h = _H(st, me)
     _ensure(st)
     st["phase"] = "roster"
-    ids = FJ.offer(catalog(U), st["jokers"], st["seed"], st["season"])
-    st["joker_offer"] = ids or None
-    st["market"] = {"ids": _market_ids(U, st), "bought": False}
-    st["trade"] = {"tokens": 1, "offer": None}
-    st["pending"], st["effects"], st["decisions"] = None, [], []
+    ids = FJ.offer(catalog(U), h["jokers"], st["seed"] if me == 0 else f"{st['seed']}:h{me}", st["season"])
+    h["joker_offer"] = ids or None
+    h["market"] = {"ids": _market_ids(U, st, me), "bought": False}
+    h["trade"] = {"tokens": 1, "offer": None}
+    h["pending"], h["effects"], h["decisions"] = None, [], []
 
 
-def _market_ids(U, st) -> list:
-    r = rng(st["seed"], "market", st["season"])
+def _market_ids(U, st, me: int = 0) -> list:
+    r = rng(st["seed"], "market", st["season"]) if me == 0 else rng(st["seed"], "market", st["season"], me)
     used = _names_in_use(U, st)
-    ros = _cards(U, st, st["teams"][0]["roster"])
+    ros = _cards(U, st, st["teams"][me]["roster"])
     room = _cap(st) - (_salary(ros) - max((c["salary"] for c in ros), default=0))      # en pahalı kartı bırakırsa kalan tavan payı
     pool = [c for c in U.all if fold(c["name"]) not in used]
     out = []
@@ -771,30 +905,33 @@ def _as_list(x) -> list:
     return [] if x is None else list(x) if isinstance(x, (list, tuple)) else [x]
 
 
-def _joker_pick(U, st, action) -> None:
-    if st["phase"] != "roster" or not st["joker_offer"]:
+def _joker_pick(U, st, action, me: int = 0) -> None:
+    h = _H(st, me)
+    if st["phase"] != "roster" or not h["joker_offer"]:
         raise FranchiseError("No joker offer right now", "bad_phase")
     jid, drop = action.get("id"), action.get("drop")
-    if jid not in st["joker_offer"]:
+    if jid not in h["joker_offer"]:
         raise FranchiseError("Pick one of the three jokers", "bad_move")
-    if len(st["jokers"]) >= FJ.MAX_JOKERS:
-        if drop not in st["jokers"]:
+    if len(h["jokers"]) >= FJ.MAX_JOKERS:
+        if drop not in h["jokers"]:
             raise FranchiseError(f"Joker slots are full ({FJ.MAX_JOKERS}). Choose one to drop", "joker_full")
-        st["jokers"].remove(drop)
-    st["jokers"].append(jid)
-    st["joker_offer"] = None
+        h["jokers"].remove(drop)
+    h["jokers"].append(jid)
+    h["joker_offer"] = None
 
 
-def _joker_drop(U, st, action) -> None:
+def _joker_drop(U, st, action, me: int = 0) -> None:
+    h = _H(st, me)
     if st["phase"] not in ("roster", "regular"):
         raise FranchiseError("Not now", "bad_phase")
-    if action.get("id") not in st["jokers"]:
+    if action.get("id") not in h["jokers"]:
         raise FranchiseError("You do not own that joker", "bad_move")
-    st["jokers"].remove(action["id"])
+    h["jokers"].remove(action["id"])
 
 
-def _market_buy(U, st, action) -> None:
-    mk = st["market"]
+def _market_buy(U, st, action, me: int = 0) -> None:
+    h = _H(st, me)
+    mk = h["market"]
     if st["phase"] != "roster" or not mk:
         raise FranchiseError("The market is closed", "bad_phase")
     if mk["bought"]:
@@ -802,7 +939,7 @@ def _market_buy(U, st, action) -> None:
     cid = action.get("id")
     if cid not in mk["ids"]:
         raise FranchiseError("That player is not on the board", "bad_move")
-    roster = st["teams"][0]["roster"]
+    roster = st["teams"][me]["roster"]
     drop = _as_list(action.get("drop"))
     if any(d not in roster for d in drop) or len(set(drop)) != len(drop):
         raise FranchiseError("Release cards you own", "bad_move")
@@ -814,7 +951,7 @@ def _market_buy(U, st, action) -> None:
         raise FranchiseError(f"Your roster is full ({ROSTER}). Release a player first", "roster_full")
     if _salary(_cards(U, st, new)) > _cap(st):
         raise FranchiseError("Over the salary cap", "over_cap")
-    st["teams"][0]["roster"] = new
+    st["teams"][me]["roster"] = new
     mk["bought"] = True
 
 
@@ -825,15 +962,15 @@ def _team_need(U, st, ti) -> Optional[str]:
     return min(groups, key=lambda g: (sum(c["class_group"] == g for c in five), g))
 
 
-def ai_offer(U, st, ti: int, give_id: str, key) -> Optional[str]:
+def ai_offer(U, st, ti: int, give_id: str, key, me: int = 0) -> Optional[str]:
     """AI takım `ti`, oyuncunun `give_id` kartına karşılık kendi kartından birini önerir (değer yakını ± gürültü; ihtiyaç doldurma eğilimi; en iyi 2'si
     korunur; iki tarafta tavan kötüleşmez). Uygun yoksa None. Deterministik (koşu tohumu + key)."""
-    r = rng(st["seed"], "ai-offer", st["season"], ti, give_id, *key)
+    r = rng(st["seed"], "ai-offer", st["season"], ti, give_id, *key) if me == 0 else rng(st["seed"], "ai-offer", st["season"], ti, give_id, *key, me)
     give = _card(U, st, give_id)
     target = value(give) * (1 + r.uniform(-TRADE_NOISE, TRADE_NOISE))
     if give["class_group"] == _team_need(U, st, ti):
         target *= 1 + TRADE_NEED_BONUS
-    mine = _cards(U, st, st["teams"][0]["roster"])
+    mine = _cards(U, st, st["teams"][me]["roster"])
     theirs = _cards(U, st, st["teams"][ti]["roster"])
     protected = {c["id"] for c in sorted(theirs, key=lambda c: (-value(c), c["id"]))[:PROTECTED_TOP]}
     my_sal, th_sal = _salary(mine), _salary(theirs)
@@ -850,19 +987,20 @@ def ai_offer(U, st, ti: int, give_id: str, key) -> Optional[str]:
     return best[1] if best else None
 
 
-def _trade_propose(U, st, action) -> None:
+def _trade_propose(U, st, action, me: int = 0) -> None:
+    h = _H(st, me)
     _ensure(st)
     if st["phase"] != "roster":
         raise FranchiseError("Trades happen before the season starts", "bad_phase")
-    tr = st["trade"]
+    tr = h["trade"]
     if tr["tokens"] < 1:
         raise FranchiseError("No trade token left this season", "no_token")
     give, ti = action.get("give"), action.get("team")
-    if give not in st["teams"][0]["roster"]:
+    if give not in st["teams"][me]["roster"]:
         raise FranchiseError("Offer one of your own players", "bad_move")
     if not isinstance(ti, int) or isinstance(ti, bool) or not 1 <= ti < TEAMS:
         raise FranchiseError("Pick an AI team", "bad_move")
-    got = ai_offer(U, st, ti, give, ("user",))
+    got = ai_offer(U, st, ti, give, ("user",), me)
     tr["tokens"] -= 1
     if got is None:
         tr["offer"] = None
@@ -873,69 +1011,74 @@ def _trade_propose(U, st, action) -> None:
     st["trade_note"] = "no_offer" if raise_none else None
 
 
-def _swap(U, st, ti, give, got) -> bool:
+def _swap(U, st, ti, give, got, me: int = 0) -> bool:
     """Oyuncu `give` ↔ AI `got` takası; tavanlar tekrar denetlenir. Başarılıysa True."""
-    me, th = st["teams"][0], st["teams"][ti]
-    if give not in me["roster"] or got not in th["roster"]:
+    mine, th = st["teams"][me], st["teams"][ti]
+    if give not in mine["roster"] or got not in th["roster"]:
         return False
     cg, ct = _card(U, st, give), _card(U, st, got)
-    my_sal, th_sal = _salary(_cards(U, st, me["roster"])), _salary(_cards(U, st, th["roster"]))
+    my_sal, th_sal = _salary(_cards(U, st, mine["roster"])), _salary(_cards(U, st, th["roster"]))
     my_new, th_new = my_sal - cg["salary"] + ct["salary"], th_sal - ct["salary"] + cg["salary"]
     if (my_new > _cap(st) and my_new > my_sal) or (th_new > _team_cap(th) and th_new > th_sal):
         raise FranchiseError("The trade breaks the salary cap", "over_cap")
-    me["roster"][me["roster"].index(give)] = got
+    mine["roster"][mine["roster"].index(give)] = got
     th["roster"][th["roster"].index(got)] = give
     return True
 
 
-def _trade_answer(U, st, accept: bool) -> None:
-    tr = st["trade"]
+def _trade_answer(U, st, accept: bool, me: int = 0) -> None:
+    h = _H(st, me)
+    tr = h["trade"]
     o = tr.get("offer")
     if st["phase"] != "roster" or not o:
         raise FranchiseError("There is no offer on the table", "bad_phase")
     if accept:
-        _swap(U, st, o["team"], o["give"], o["get"])
+        _swap(U, st, o["team"], o["give"], o["get"], me)
     tr["offer"] = None
 
 
 # karar anları
-def _schedule_decisions(st: dict) -> None:
+def _schedule_decisions(st: dict, me: int = 0) -> None:
+    h = _H(st, me)
     r = rng(st["seed"], "decisions", st["season"])
-    st["decisions"] = sorted(({"kind": k, "day": r.randint(*DECISION_WINDOWS[k]), "done": False} for k in DECISION_WINDOWS), key=lambda d: d["day"])
-    st["pending"], st["effects"] = None, []
+    h["decisions"] = sorted(({"kind": k, "day": r.randint(*DECISION_WINDOWS[k]), "done": False} for k in DECISION_WINDOWS), key=lambda d: d["day"])
+    h["pending"], h["effects"] = None, []
 
 
-def _active_effects(st: dict, day: Optional[int]) -> list:
-    return [] if day is None else [e for e in st.get("effects", []) if e["from"] <= day < e["until"]]
+def _active_effects(st: dict, day: Optional[int], me: int = 0) -> list:
+    h = _H(st, me)
+    return [] if day is None else [e for e in h.get("effects", []) if e["from"] <= day < e["until"]]
 
 
-def _open_decision(U, st, dec: dict) -> bool:
+def _open_decision(U, st, dec: dict, me: int = 0) -> bool:
     """Karar anını aç (sim bloğu burada durur). Uygulanamıyorsa (ör. uygun takas yok) kararı atlar ve False döner."""
+    h = _H(st, me)
     r = rng(st["seed"], "decision", st["season"], dec["kind"])
-    roster = st["teams"][0]["roster"]
+    roster = st["teams"][me]["roster"]
     starters = roster[:STARTERS]
     if dec["kind"] == "injury":
         cid = r.choice(starters)
         n = r.randint(*INJURY_GAMES)
-        st["pending"] = {"kind": "injury", "cid": cid, "options": ["rest", "play_through"], "secret": {"n": n, "ext": r.random() < INJURY_EXTEND_P}}
+        h["pending"] = {"kind": "injury", "cid": cid, "options": ["rest", "play_through"], "secret": {"n": n, "ext": r.random() < INJURY_EXTEND_P}}
     elif dec["kind"] == "chem":
         pair = sorted(starters, key=lambda i: (_card(U, st, i)["chem"], i))[:2]
-        st["pending"] = {"kind": "chem", "cids": pair, "options": ["bench", "ride"], "secret": {}}
+        h["pending"] = {"kind": "chem", "cids": pair, "options": ["bench", "ride"], "secret": {}}
     else:
         ti = r.randint(1, TEAMS - 1)
         give = r.choice(roster)
-        got = ai_offer(U, st, ti, give, ("deadline",))
+        got = ai_offer(U, st, ti, give, ("deadline",), me)
         if got is None:
             dec["done"] = True
             return False
-        st["pending"] = {"kind": "deadline", "team": ti, "give": give, "get": got, "options": ["accept", "decline"], "secret": {}}
-    st["pending"]["day"] = dec["day"]
+        h["pending"] = {"kind": "deadline", "team": ti, "give": give, "get": got, "options": ["accept", "decline"], "secret": {}}
+    h["pending"]["day"] = dec["day"]
     return True
 
 
-def default_decision(st: dict) -> dict:
+def default_decision(st: dict, me: int = 0) -> dict:
     """Bekleyen karar için varsayılan eylem (bot/test): ilk seçenek; kimya krizinde "bench" ilk oyuncuyla."""
-    p = st["pending"]
+    h = _H(st, me)
+    p = h["pending"]
     ch = p["options"][0]
     a = {"type": "decision_choose", "choice": ch}
     if p["kind"] == "chem" and ch == "bench":
@@ -943,8 +1086,9 @@ def default_decision(st: dict) -> dict:
     return a
 
 
-def _decision_choose(U, st, action) -> None:
-    p = st.get("pending")
+def _decision_choose(U, st, action, me: int = 0) -> None:
+    h = _H(st, me)
+    p = h.get("pending")
     if not p:
         raise FranchiseError("There is no decision to make", "bad_phase")
     ch = action.get("choice")
@@ -954,39 +1098,39 @@ def _decision_choose(U, st, action) -> None:
     if k == "injury":
         n = p["secret"]["n"]
         if ch == "rest":
-            st["effects"].append({"kind": "out", "cid": p["cid"], "from": day, "until": day + n})
+            h["effects"].append({"kind": "out", "cid": p["cid"], "from": day, "until": day + n})
         else:
             m = int(n * INJURY_EXTEND_X) if p["secret"]["ext"] else n
-            st["effects"].append({"kind": "hurt", "cid": p["cid"], "from": day, "until": day + m})
+            h["effects"].append({"kind": "hurt", "cid": p["cid"], "from": day, "until": day + m})
     elif k == "chem":
         if ch == "bench":
             if action.get("id") not in p["cids"]:
                 raise FranchiseError("Pick one of the two players", "bad_move")
-            st["effects"].append({"kind": "bench", "cid": action["id"], "from": day, "until": day + CHEM_GAMES})
+            h["effects"].append({"kind": "bench", "cid": action["id"], "from": day, "until": day + CHEM_GAMES})
         else:
-            st["effects"].append({"kind": "ride", "cid": None, "from": day, "until": day + CHEM_GAMES})
+            h["effects"].append({"kind": "ride", "cid": None, "from": day, "until": day + CHEM_GAMES})
     else:
         if ch == "accept":
-            _swap(U, st, p["team"], p["give"], p["get"])
-    for d in st["decisions"]:
+            _swap(U, st, p["team"], p["give"], p["get"], me)
+    for d in h["decisions"]:
         if d["kind"] == k and not d["done"]:
             d["done"] = True
-    st["pending"] = None
+    h["pending"] = None
 
 
-def _eff_cards(U, st, day: Optional[int], playoffs: bool = False) -> tuple:
+def _eff_cards(U, st, day: Optional[int], playoffs: bool = False, me: int = 0) -> tuple:
     """Oyuncunun o maçtaki ETKİN kartları: (kartlar, starter_ids, bench_ids). Sakatlık/yedek etkileri + joker çarpanları KOPYALARA uygulanır;
     orijinal kart sözlükleri değişmez."""
-    me = st["teams"][0]["roster"]
-    eff = _active_effects(st, day)
+    roster = st["teams"][me]["roster"]
+    eff = _active_effects(st, day, me)
     out = {e["cid"] for e in eff if e["kind"] == "out"}
     bnc = {e["cid"] for e in eff if e["kind"] == "bench"}
-    order = [i for i in me if i not in out and i not in bnc] + [i for i in me if i in bnc]
+    order = [i for i in roster if i not in out and i not in bnc] + [i for i in roster if i in bnc]
     if len(order) < STARTERS:
-        order, out = list(me), set()
+        order, out = list(roster), set()
     sid, bid = order[:STARTERS], order[STARTERS:]
     starters = [_card(U, st, i) for i in sid]
-    copies = FJ.apply_all(_jokers(U, st), starters)
+    copies = FJ.apply_all(_jokers(U, st, me), starters)
     om, dm = FM.coach_mult((st.get("opts") or {}).get("coach"))                    # koç yan değişimi (toplam sıfır; statü artırmaz)
     if (om, dm) != (1.0, 1.0):
         for c in copies:
@@ -1000,81 +1144,171 @@ def _eff_cards(U, st, day: Optional[int], playoffs: bool = False) -> tuple:
     return copies + [_card(U, st, i) for i in bid], sid, bid
 
 
-def joker_status(U, st) -> list:
+def joker_status(U, st, me: int = 0) -> list:
     """Kadro tahtası için: sahip olunan jokerler + koşul durumu (aktif/pasif) — şu anki ilk 5 (ya da en iyi 5)."""
-    ros = _cards(U, st, st["teams"][0]["roster"])
+    ros = _cards(U, st, st["teams"][me]["roster"])
     top = ros[:STARTERS] if st["phase"] in ("regular", "playoffs") else ros[:STARTERS]
     out = []
-    for j in _jokers(U, st):
+    for j in _jokers(U, st, me):
         c = FJ.check(j, top) if len(top) >= STARTERS else {"active": False, "who": []}
         out.append(FJ.public(j, c["active"], c["who"]))
     return out
 
 
 # ── Eylemler ─────────────────────────────────────────────────────────────────────
-def act(U: Universe, st: dict, action: dict) -> dict:
-    """Tek giriş noktası (istemci yalnız niyet): draft_pick | set_roster | sim_block | series_tactic | next_season."""
+def act(U: Universe, st: dict, action: dict, me: int = 0) -> dict:
+    """Tek giriş noktası (istemci yalnız niyet): draft_pick | set_roster | sim_block | series_tactic | next_season | joker/pazar/takas/karar eylemleri.
+    `me`: eylemi yapan insan (tek insan: 0). Kayıtlı hamleye me yalnız 0 değilse yazılır (tek-insan replay'leri değişmez)."""
     if st["phase"] == "finished":
         raise FranchiseError("The run is over", "finished")
     U = _scope(U, st)
     t = (action or {}).get("type")
     _ensure(st)
-    snap = {k: v for k, v in action.items() if k in ("type", "id", "order", "tactic", "drop", "team", "give", "choice")}
+    if me not in _humans(st):
+        raise FranchiseError("You are not in this league", "not_a_player")
+    snap = {k: v for k, v in action.items() if k in ("type", "id", "order", "tactic", "drop", "team", "give", "get", "to", "choice")}
+    if me != 0:
+        snap["me"] = me
     if t == "draft_pick":
-        _draft_pick(U, st, action.get("id"))
+        _draft_pick(U, st, action.get("id"), me)
     elif t == "set_roster":
-        _set_roster(U, st, action.get("order"))
+        _set_roster(U, st, action.get("order"), me)
     elif t == "sim_block":
         sim_block(U, st)
     elif t == "series_tactic":
-        series_tactic(U, st, action.get("tactic"))
+        series_tactic(U, st, action.get("tactic"), me)
     elif t == "next_season":
         _next_season(U, st)
     elif t == "joker_pick":
-        _joker_pick(U, st, action)
+        _joker_pick(U, st, action, me)
     elif t == "joker_drop":
-        _joker_drop(U, st, action)
+        _joker_drop(U, st, action, me)
     elif t == "market_buy":
-        _market_buy(U, st, action)
+        _market_buy(U, st, action, me)
     elif t == "trade_propose":
-        _trade_propose(U, st, action)
+        _trade_propose(U, st, action, me)
     elif t == "trade_accept":
-        _trade_answer(U, st, True)
+        _trade_answer(U, st, True, me)
     elif t == "trade_decline":
-        _trade_answer(U, st, False)
+        _trade_answer(U, st, False, me)
     elif t == "decision_choose":
-        _decision_choose(U, st, action)
+        _decision_choose(U, st, action, me)
+    elif t == "htrade_propose":
+        htrade_propose(U, st, action, me)
+    elif t == "htrade_answer":
+        htrade_answer(U, st, bool(action.get("accept")), me)
     else:
         raise FranchiseError("Unknown action", "bad_action")
     st["moves"].append(snap)
     return st
 
 
-def _draft_pick(U, st, cid) -> None:
+# ── R4: insanlar arası takas (lig) ─────────────────────────────────────────────────
+HTRADE_SECONDS = 60          # lig sürücüsü teklifi bu süre sonunda düşürür (htrade_expire)
+
+
+def htrade_propose(U, st, action, me: int = 0) -> None:
+    """İnsan `me`, başka bir insana 1-1 takas önerir (veriyor `give`, istiyor `get`). Sezonda 1 takas jetonu (YZ takasıyla ortak); karşı taraf kabul/ret eder."""
+    h = _H(st, me)
+    to, give, get = action.get("to"), action.get("give"), action.get("get")
+    if st["phase"] != "roster":
+        raise FranchiseError("Trades happen before the season starts", "bad_phase")
+    if to not in _humans(st) or to == me:
+        raise FranchiseError("Pick another player", "bad_move")
+    if h["trade"]["tokens"] < 1:
+        raise FranchiseError("No trade token left this season", "no_token")
+    if give not in st["teams"][me]["roster"] or get not in st["teams"][to]["roster"]:
+        raise FranchiseError("Both players must be on their rosters", "bad_move")
+    if any(o["status"] == "open" and o["from"] == me for o in st["htrades"]):
+        raise FranchiseError("You already have an open offer", "bad_move")
+    h["trade"]["tokens"] -= 1
+    st["htrades"].append({"id": len(st["htrades"]) + 1, "from": me, "to": to, "give": give, "get": get, "status": "open"})
+
+
+def _htrade_cap_ok(U, st, a: int, give: str, b: int, get: str) -> bool:
+    ra, rb = _cards(U, st, st["teams"][a]["roster"]), _cards(U, st, st["teams"][b]["roster"])
+    cg, ct = _card(U, st, give), _card(U, st, get)
+    sa, sb = _salary(ra), _salary(rb)
+    na, nb = sa - cg["salary"] + ct["salary"], sb - ct["salary"] + cg["salary"]
+    return not ((na > _cap(st) and na > sa) or (nb > _cap(st) and nb > sb))
+
+
+def htrade_answer(U, st, accept: bool, me: int = 0) -> None:
+    """Alıcı insan açık teklife cevap verir; kabulde iki kadro güncellenir (tavan iki tarafta kötüleşmez, kartlar hâlâ yerinde olmalı)."""
+    o = next((x for x in st["htrades"] if x["status"] == "open" and x["to"] == me), None)
+    if st["phase"] != "roster" or not o:
+        raise FranchiseError("There is no offer for you", "bad_phase")
+    if accept:
+        ra, rb = st["teams"][o["from"]]["roster"], st["teams"][me]["roster"]
+        if o["give"] not in ra or o["get"] not in rb or not _htrade_cap_ok(U, st, o["from"], o["give"], me, o["get"]):
+            o["status"] = "void"
+            raise FranchiseError("The trade is no longer possible", "over_cap")
+        ra[ra.index(o["give"])] = o["get"]
+        rb[rb.index(o["get"])] = o["give"]
+        o["status"] = "accepted"
+    else:
+        o["status"] = "declined"
+
+
+def htrade_expire(st: dict) -> int:
+    """Süresi dolan (L2 sürücüsünün 60 sn'si) açık teklifleri düşürür; kaç teklif düştüğünü döner."""
+    n = 0
+    for o in st.get("htrades", []):
+        if o["status"] == "open":
+            o["status"] = "expired"
+            n += 1
+    return n
+
+
+def _draft_pick(U, st, cid, me: int = 0) -> None:
     if st["phase"] != "draft":
         raise FranchiseError("Not the draft phase", "bad_phase")
     if cid not in st["draft"]["ids"]:
         raise FranchiseError("Pick one of the three prospects", "bad_move")
-    st["teams"][0]["roster"].append(cid)
+    d = st["draft"]
+    if d.get("seq"):                                                          # lig: yılan sırası
+        if league_on_clock(st) != me:
+            raise FranchiseError("It is not your turn to pick", "not_your_turn")
+        if cid in {c for _, c in d["picks"]}:
+            raise FranchiseError("That prospect is already taken", "bad_move")
+        st["teams"][me]["roster"].append(cid)
+        d["picks"].append((me, cid))
+        if len(d["picks"]) >= len(d["seq"]):
+            st["draft"] = None
+            st["ready"] = []
+            for m in _humans(st):
+                _open_roster(U, st, m)
+        return
+    st["teams"][me]["roster"].append(cid)
     st["draft"] = None
-    _open_roster(U, st)
+    _open_roster(U, st, me)
 
 
-def _set_roster(U, st, order) -> None:
+def _set_roster(U, st, order, me: int = 0) -> None:
+    h = _H(st, me)
     if st["phase"] != "roster":
         raise FranchiseError("Not the roster phase", "bad_phase")
-    owned = st["teams"][0]["roster"]
+    if me in st.get("ready", []):
+        raise FranchiseError("You are already ready", "already_ready")
+    owned = st["teams"][me]["roster"]
     # 5–8 kart: en az bir beşli. Yaşlanmayla maaşlar artınca 8 kart tavana sığmayabilir; oyuncu daha az kartla devam edebilsin (kilitlenme yok).
     if (not isinstance(order, list) or not STARTERS <= len(order) <= ROSTER or len(set(order)) != len(order) or any(i not in owned for i in order)):
         raise FranchiseError(f"Keep {STARTERS}–{ROSTER} of your players (first {STARTERS} start)", "bad_roster")
     cards = _cards(U, st, order)
     if _salary(cards) > _cap(st):
         raise FranchiseError(f"Over the salary cap (${_salary(cards)} / ${_cap(st)})", "over_cap")
-    st["teams"][0]["roster"] = list(order)
-    st["phase"] = "regular"
-    st["day"] = 0
-    st["joker_offer"], st["market"], st["trade"] = None, None, {"tokens": 0, "offer": None}      # vitrin kaybolur; alınmayan joker teklifi düşer
-    _schedule_decisions(st)
+    st["teams"][me]["roster"] = list(order)
+    st.setdefault("ready", [])
+    if me not in st["ready"]:
+        st["ready"].append(me)
+    if all(m in st["ready"] for m in _humans(st)):                              # herkes hazır → sezon başlar
+        st["phase"] = "regular"
+        st["day"] = 0
+        st["ready"] = []
+        for m in _humans(st):
+            hm = _H(st, m)
+            hm["joker_offer"], hm["market"], hm["trade"] = None, None, {"tokens": 0, "offer": None}      # vitrin kaybolur; alınmayan joker teklifi düşer
+            _schedule_decisions(st, m)
 
 
 def _next_season(U, st) -> None:
@@ -1087,50 +1321,53 @@ def _next_season(U, st) -> None:
     st["season"] += 1
     for t in st["teams"]:
         t["w"] = t["l"] = 0
-    st["day"], st["block"], st["playoffs"], st["season_end"] = 0, [], None, None
-    st["pending"], st["effects"], st["decisions"] = None, [], []
+    st["day"], st["playoffs"], st["season_end"] = 0, None, None
+    for m in _humans(st):
+        hm = _H(st, m)
+        hm["block"], hm["pending"], hm["effects"], hm["decisions"] = [], None, [], []
     _open_draft(U, st)
 
 
 # ── Replay (hile önleme / doğrulama) ──────────────────────────────────────────────
-def replay(U: Universe, seed: str, moves: list, mode: str = "campaign", opts: Optional[dict] = None) -> dict:
-    st = new_run(U, seed, mode, opts)
+def replay(U: Universe, seed: str, moves: list, mode: str = "campaign", opts: Optional[dict] = None, humans: int = 1) -> dict:
+    st = new_run(U, seed, mode, opts, humans)
     for m in moves:
-        act(U, st, m)
+        act(U, st, m, m.get("me", 0))
     return st
 
 
 # ── Görünüm ──────────────────────────────────────────────────────────────────────
-def view(U: Universe, st: dict) -> dict:
+def view(U: Universe, st: dict, me: int = 0) -> dict:
     """İstemci görünümü: kendi kadro tam; AI takımları yalnız ad/rozet/güç özeti + standings; gelecek sezon kartı ve (bitene dek) tohum YOK."""
     U = _scope(U, st)
-    me = st["teams"][0]
-    ros = _cards(U, st, me["roster"])
+    h = _H(st, me)
+    mt = st["teams"][me]
+    ros = _cards(U, st, mt["roster"])
     power = _powers(U, st)
     stand = sorted(({"team": t["i"], "name": t["ident"]["name"], "short": t["ident"]["short"], "colors": t["ident"]["colors"], "badge": t["ident"]["badge"],
-                     "w": t["w"], "l": t["l"], "rating": round(power[t["i"]], 1), "you": t["i"] == 0} for t in st["teams"]),
+                     "w": t["w"], "l": t["l"], "rating": round(power[t["i"]], 1), "you": t["i"] == me} for t in st["teams"]),
                     key=lambda x: (-x["w"], -x["rating"]))
-    out = {"phase": st["phase"], "season": st["season"], "seasons": _total(st), "score": st["score"], "cap": _cap(st), "mode": st.get("mode", "campaign"), "streak": st.get("streak", 0),
+    out = {"phase": st["phase"], "season": st["season"], "seasons": _total(st), "score": h["score"], "cap": _cap(st), "mode": st.get("mode", "campaign"), "streak": h.get("streak", 0),
            "coach": (st.get("opts") or {}).get("coach"),
            "race_code": st.get("race"), "roster_size": ROSTER, "starters": STARTERS,
-           "roster": ros, "salary": _salary(ros), "standings": stand, "day": st["day"], "games": GAMES, "history": st["history"], "block": st["block"]}
+           "roster": ros, "salary": _salary(ros), "standings": stand, "day": st["day"], "games": GAMES, "history": h["history"], "block": h["block"]}
     if len(ros) >= STARTERS:
         top = ros[:STARTERS] if st["phase"] in ("regular", "playoffs") else best_five(ros)
         ls = M.lineup_strength(top)
         out["strength"] = {"lineup": [c["id"] for c in top], "mult": ls["mult"], "power": ls["power"], "affinity": ls["affinity"], "chem": ls["chem"],
                            "pillars": ls["pillars"], "pair_fit": M.pair_fit(top)}
-    out["jokers"] = joker_status(U, st)
+    out["jokers"] = joker_status(U, st, me)
     out["joker_slots"] = FJ.MAX_JOKERS
-    if st.get("joker_offer"):
+    if h.get("joker_offer"):
         by = {j["id"]: j for j in catalog(U)}
-        out["joker_offer"] = [FJ.public(by[i]) for i in st["joker_offer"]]
-    if st.get("market"):
-        out["market"] = {"cards": [_card(U, st, i) for i in st["market"]["ids"]], "bought": st["market"]["bought"]}
-    tr = st.get("trade") or {"tokens": 0, "offer": None}
+        out["joker_offer"] = [FJ.public(by[i]) for i in h["joker_offer"]]
+    if h.get("market"):
+        out["market"] = {"cards": [_card(U, st, i) for i in h["market"]["ids"]], "bought": h["market"]["bought"]}
+    tr = h.get("trade") or {"tokens": 0, "offer": None}
     out["trade"] = {"left": tr["tokens"], "no_offer": st.get("trade_note") == "no_offer" and not tr.get("offer"),
                     "offer": ({"team": tr["offer"]["team"], "give": _card(U, st, tr["offer"]["give"]), "get": _card(U, st, tr["offer"]["get"])} if tr.get("offer") else None)}
-    if st.get("pending"):                                     # gizli süre (sakatlık N, uzama) ASLA çıkmaz
-        p = st["pending"]
+    if h.get("pending"):                                     # gizli süre (sakatlık N, uzama) ASLA çıkmaz
+        p = h["pending"]
         pv = {"kind": p["kind"], "options": p["options"]}
         if p["kind"] == "injury":
             pv["card"] = _card(U, st, p["cid"])
@@ -1139,32 +1376,47 @@ def view(U: Universe, st: dict) -> dict:
         else:
             pv.update({"team": p["team"], "give": _card(U, st, p["give"]), "get": _card(U, st, p["get"])})
         out["pending_decision"] = pv
-    out["decisions_left"] = sum(1 for d in st.get("decisions", []) if not d["done"])
-    out["effects"] = [{"kind": e["kind"], "cid": e["cid"]} for e in _active_effects(st, st["day"]) if st["phase"] == "regular"]
+    out["decisions_left"] = sum(1 for d in h.get("decisions", []) if not d["done"])
+    out["effects"] = [{"kind": e["kind"], "cid": e["cid"]} for e in _active_effects(st, st["day"], me) if st["phase"] == "regular"]
     if st["phase"] == "draft" and st["draft"]:
-        out["draft"] = {"candidates": [{"card": _card(U, st, i), "hint": st["draft"]["hints"][i]} for i in st["draft"]["ids"]],
-                        "must_release": max(0, len(me["roster"]) + 1 - ROSTER)}
+        d = st["draft"]
+        taken = {c for _, c in d["picks"]} if d.get("seq") else set()
+        out["draft"] = {"candidates": [{"card": _card(U, st, i), "hint": d["hints"][i], "taken": i in taken} for i in d["ids"]],
+                        "must_release": max(0, len(mt["roster"]) + (LEAGUE_ROUNDS if d.get("seq") else 1) - ROSTER)}
+        if d.get("seq"):                                                                  # lig: yılan sırası (herkese açık; kimin ne seçeceği gizli değil)
+            clock = league_on_clock(st)
+            out["draft"]["league"] = {"on_clock": clock, "your_turn": clock == me, "seq": d["seq"], "picks": [{"team": m, "card": _card(U, st, c)} for m, c in d["picks"]],
+                                      "remaining": len(d["seq"]) - len(d["picks"])}
     if st["playoffs"]:
         po = st["playoffs"]
-        out["playoffs"] = {"round": po["round"], "user_in": po["user_in"], "out": bool(po.get("out")), "bracket": po["bracket"], "seeds": po["seeds"],
+        hm = po["hs"][str(me)]
+        out["playoffs"] = {"round": po["round"], "user_in": hm["in"], "out": bool(hm["out"] and hm["in"]), "bracket": po["bracket"], "seeds": po["seeds"],
+                           "tactic_sent": str(me) in po["tactics"], "waiting_for": sum(1 for m in _humans(st) if po["hs"][str(m)]["in"] and not po["hs"][str(m)]["out"] and str(m) not in po["tactics"]),
                            "rounds": [{"round": r["round"], "series": [{k: v for k, v in s.items() if k != "games"} | ({"games": s["games"]} if s.get("user") else {})
                                                                      for s in r["series"]]} for r in po["rounds"]]}
     if st["phase"] == "season_end" and st["season_end"]:
-        out["season_end"] = dict(st["season_end"])
-        h = st["history"][-1] if st["history"] else None
-        if h and h.get("all_league"):                                  # ödül kartları (önceki sezon kartları evrende durur)
-            out["season_end"]["awards"] = {"mvp": _card(U, st, h["mvp"]["id"]) if h.get("mvp") else None, "mvp_you": h.get("mvp_you", False),
-                                           "all_league": [_card(U, st, i) for i in h["all_league"]], "all_league_you": h.get("all_league_you", 0),
-                                           "streak": h.get("streak", 0), "title": h["title"]}
+        out["season_end"] = {k: v2 for k, v2 in st["season_end"].items() if k != "by"}
+        if me != 0:
+            out["season_end"]["aging"] = st["season_end"].get("by", {}).get(str(me), [])
+        hist = h["history"][-1] if h["history"] else None
+        if hist and hist.get("all_league"):                            # ödül kartları (önceki sezon kartları evrende durur)
+            out["season_end"]["awards"] = {"mvp": _card(U, st, hist["mvp"]["id"]) if hist.get("mvp") else None, "mvp_you": hist.get("mvp_you", False),
+                                           "all_league": [_card(U, st, i) for i in hist["all_league"]], "all_league_you": hist.get("all_league_you", 0),
+                                           "streak": hist.get("streak", 0), "title": hist["title"]}
+    if len(_humans(st)) > 1:                                              # lig: kimler var + hazır durumu; yalnız KENDİ teklifleri/seçimleri tam görünür
+        out["league"] = {"you": me, "humans": [{"team": m, "name": st["teams"][m]["ident"]["name"], "ready": m in st.get("ready", [])} for m in _humans(st)],
+                         "htrades": [{"id": o["id"], "from": o["from"], "to": o["to"], "status": o["status"], "give": _card(U, st, o["give"]), "get": _card(U, st, o["get"])}
+                                     for o in st.get("htrades", []) if me in (o["from"], o["to"]) and o["status"] == "open"],
+                         "ranking": sorted(({"team": m, "name": st["teams"][m]["ident"]["name"], "score": _H(st, m)["score"]} for m in _humans(st)), key=lambda x: -x["score"])}
     if st["phase"] == "finished" and st.get("mode") != "daily":        # günlük tohum gün bitene dek hiçbir yanıtta yok
         out["seed"] = st["seed"]
     return out
 
 
-def strength_of(U: Universe, st: dict, ids: list) -> dict:
+def strength_of(U: Universe, st: dict, ids: list, me: int = 0) -> dict:
     """Kadro tahtası önizlemesi: seçilen beşlinin gücü (+ pair_fit). Kartlar koşunun KENDİ kartlarından çözülür (eğri/projeksiyon dahil)."""
     U = _scope(U, st)
-    owned = set(st["teams"][0]["roster"])
+    owned = set(st["teams"][me]["roster"])
     if not isinstance(ids, list) or len(ids) != STARTERS or len(set(ids)) != STARTERS or any(i not in owned for i in ids):
         raise FranchiseError(f"Pick {STARTERS} of your players", "bad_roster")
     cs = _cards(U, st, ids)

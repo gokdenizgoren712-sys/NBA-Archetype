@@ -62,7 +62,7 @@ def test_odul_mvp_all_league_ve_hanedan_skoru(U):
     for streak0, want_streak in ((0, 1), (1, 2), (2, 3)):
         s2 = copy.deepcopy(base)
         s2["streak"] = streak0
-        s2["playoffs"]["bracket"], s2["playoffs"]["user_rounds"] = [0], 4                           # oyuncu şampiyon
+        s2["playoffs"]["bracket"], s2["playoffs"]["hs"]["0"]["rounds"] = [0], 4                           # oyuncu şampiyon
         F._finish_playoffs(U, s2)
         h = s2["history"][-1]
         assert h["title"] and h["streak"] == want_streak
@@ -71,7 +71,7 @@ def test_odul_mvp_all_league_ve_hanedan_skoru(U):
         assert len(h["all_league"]) == 5 and len(set(h["all_league"])) == 5 and h["mvp"]["id"] in h["all_league"]            # MVP ilk beşte
     lost = copy.deepcopy(base)
     lost["streak"] = 2
-    lost["playoffs"]["bracket"], lost["playoffs"]["user_rounds"] = [1], 1
+    lost["playoffs"]["bracket"], lost["playoffs"]["hs"]["0"]["rounds"] = [1], 1
     F._finish_playoffs(U, lost)
     assert lost["streak"] == 0 and not lost["history"][-1]["title"]                                  # seri kopar
     # ödül sıralaması deterministik ve katkıya göre azalan
