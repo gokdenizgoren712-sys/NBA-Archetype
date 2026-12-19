@@ -97,7 +97,7 @@
   height: 32px;
   width: 32px;
   padding: 0 9px;
-  border-radius: 50%;
+  border-radius: 999px;   /* pill: 32→200px genişler, 50% elips yapar */
   cursor: text;
   background: transparent;
   transition: width 0.35s cubic-bezier(0.2, 0.8, 0.3, 1), transform 0.25s ease,
