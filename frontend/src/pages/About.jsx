@@ -14,6 +14,13 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.9.1", date: "December 2026",
+    label: "Legal pages in Turkish",
+    items: [
+      "Privacy Policy, Terms of Service, Community Guidelines, Affiliate Disclosure and Contact pages are now available in Turkish",
+    ],
+  },
+  {
     version: "v2.9.0", date: "December 2026",
     label: "Card Duel in Turkish",
     items: [

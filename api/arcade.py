@@ -28,6 +28,7 @@ from typing import Optional
 
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from .errors import api_error
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -76,7 +77,7 @@ def _pool_for(sig: tuple) -> hl.Pool:
     """Tarihsel (1983-84 → 2024-25) + tarihsel dosyada olmayan skorlu sezonlar (güncel sezon dahil)."""
     hist_p = ROOT / "data" / "historical__labeled.parquet"
     if not hist_p.exists():
-        raise HTTPException(503, "Player data is not available right now.")
+        raise api_error(503, "arcade.player_data_unavailable", "Player data is not available right now.")
     hist = pd.read_parquet(hist_p)
     frames = [hist]
     have = set(hist["SEASON"].unique())
@@ -101,14 +102,14 @@ def _hl_key(mode: str, day: Optional[str], seed: Optional[str]) -> tuple[str, st
     """(anahtar, gün). daily: bugünün İstanbul tarihi (istemcinin yolladığı gün farklıysa 409 — yeni gün başladı).
     endless: istemcinin ürettiği tohum."""
     if mode not in MODES:
-        raise HTTPException(422, f"mode must be one of {', '.join(MODES)}")
+        raise api_error(422, "arcade.invalid_mode", f"mode must be one of {', '.join(MODES)}", options=', '.join(MODES))
     today = day_key()
     if mode == "daily":
         if day and day != today:
-            raise HTTPException(409, "A new daily puzzle is available. Reload to play it.")
+            raise api_error(409, "arcade.new_daily_puzzle", "A new daily puzzle is available. Reload to play it.")
         return today, today
     if not valid_seed(seed):
-        raise HTTPException(422, "endless mode needs a seed (6-24 lowercase letters or digits)")
+        raise api_error(422, "arcade.endless_needs_seed", "endless mode needs a seed (6-24 lowercase letters or digits)")
     return f"endless-{seed}", today
 
 
@@ -117,7 +118,7 @@ def hl_round(mode: str = Query("daily"), seed: Optional[str] = Query(None), day:
              i: int = Query(0, ge=0, le=hl.DAILY_ROUNDS * 40)):
     key, today = _hl_key(mode, day, seed)
     if mode == "daily" and i >= hl.DAILY_ROUNDS:
-        raise HTTPException(422, f"The daily puzzle has {hl.DAILY_ROUNDS} rounds")
+        raise api_error(422, "arcade.daily_round_count", f"The daily puzzle has {hl.DAILY_ROUNDS} rounds", daily_rounds=hl.DAILY_ROUNDS)
     return {"game": hl.GAME, "mode": mode, "day": today, "total": hl.DAILY_ROUNDS if mode == "daily" else None,
             **hl.public_round(pool(), mode, key, i)}
 
@@ -134,7 +135,7 @@ class HlAnswer(BaseModel):
 def hl_answer(body: HlAnswer):
     key, _ = _hl_key(body.mode, body.day, body.seed)
     if body.mode == "daily" and body.i >= hl.DAILY_ROUNDS:
-        raise HTTPException(422, f"The daily puzzle has {hl.DAILY_ROUNDS} rounds")
+        raise api_error(422, "arcade.daily_round_count", f"The daily puzzle has {hl.DAILY_ROUNDS} rounds", daily_rounds=hl.DAILY_ROUNDS)
     return hl.check_answer(pool(), body.mode, key, body.i, body.pick)
 
 
@@ -150,9 +151,9 @@ class RunBody(BaseModel):
 
 def _score_picks(body: RunBody) -> tuple[dict, str, str]:
     if body.game not in RUN_GAMES:
-        raise HTTPException(422, f"Unknown game '{body.game}'")
+        raise api_error(422, "arcade.unknown_game", f"Unknown game '{body.game}'", game=body.game)
     if any(p not in ("left", "right") for p in body.picks):
-        raise HTTPException(422, "picks must be 'left' or 'right'")
+        raise api_error(422, "arcade.invalid_pick", "picks must be 'left' or 'right'")
     key, today = _hl_key(body.mode, body.day, body.seed)
     return hl.score_run(pool(), body.mode, key, body.picks), key, today
 
@@ -162,7 +163,7 @@ def post_run(body: RunBody, user=Depends(get_optional_user)):
     """Seçimlerden skoru sunucuda hesaplar; girişliyse kaydeder (günlük: aynı gün + oyun için tek kayıt)."""
     res, key, today = _score_picks(body)
     if body.mode == "daily" and not res["complete"]:
-        raise HTTPException(422, "A daily run needs all rounds answered")
+        raise api_error(422, "arcade.daily_run_incomplete", "A daily run needs all rounds answered")
     out = {"game": body.game, "mode": body.mode, "day": today, **res, "saved": False, "rank": None}
     if user is None or (body.mode == "endless" and res["score"] == 0 and not body.picks):
         return out
@@ -205,12 +206,12 @@ def cards_list(season: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}$"),
     """Sezonun oyuncu kartları (overall persantiline göre azalan). Sezon verilmezse güncel NBA sezonu."""
     season = season or season_data.current_season()
     if rarity is not None and rarity not in bg_cards.RARITY_NAMES:
-        raise HTTPException(422, f"Unknown rarity '{rarity}'")
+        raise api_error(422, "arcade.unknown_rarity", f"Unknown rarity '{rarity}'", rarity=rarity)
     if class_group is not None and class_group not in bg_cards.CLASS_GROUPS:
-        raise HTTPException(422, f"Unknown class_group '{class_group}'")
+        raise api_error(422, "arcade.unknown_class_group", f"Unknown class_group '{class_group}'", class_group=class_group)
     allc = bg_cards.build_cards(season)
     if not allc:
-        raise HTTPException(404, f"No cards for season '{season}'")
+        raise api_error(404, "arcade.no_cards_for_season", f"No cards for season '{season}'", season=season)
     rows = [c for c in allc if (rarity is None or c["rarity"] == rarity) and (class_group is None or c["class_group"] == class_group)]
     return {"season": season, "total": len(rows), "cards": rows[:limit]}
 
@@ -219,7 +220,7 @@ def cards_list(season: Optional[str] = Query(None, pattern=r"^\d{4}-\d{2}$"),
 def card_get(card_id: str):
     c = bg_cards.card_by_id(card_id)
     if c is None:
-        raise HTTPException(404, "Card not found")
+        raise api_error(404, "arcade.card_not_found", "Card not found")
     return c
 
 
@@ -240,7 +241,7 @@ def _duel_pool(season: Optional[str]):
     season = season or season_data.current_season()
     pool = bg_cards.build_cards(season)
     if not pool:
-        raise HTTPException(404, f"No cards for season '{season}'")
+        raise api_error(404, "arcade.no_cards_for_season", f"No cards for season '{season}'", season=season)
     return season, pool
 
 
@@ -391,7 +392,7 @@ def _fr_load(conn, run_id: str, token: Optional[str], user):
     row = conn.execute("SELECT * FROM franchise_runs WHERE id=?", (run_id,)).fetchone()
     owner_ok = bool(row) and user is not None and row["user_id"] is not None and int(user["sub"]) == row["user_id"]
     if not row or not (owner_ok or (token and hmac.compare_digest(_fr_hash(token), row["token_hash"]))):
-        raise HTTPException(404, "Run not found")
+        raise api_error(404, "arcade.run_not_found", "Run not found")
     return row
 
 
@@ -408,7 +409,7 @@ def franchise_enabled() -> bool:
 
 def _require_franchise():
     if not franchise_enabled():
-        raise HTTPException(404, "Not found")
+        raise api_error(404, "arcade.not_found", "Not found")
 
 
 class FranchiseNewBody(BaseModel):
@@ -505,7 +506,7 @@ def franchise_act(run_id: str, body: FranchiseActBody, user=Depends(get_optional
 def status(game: str = Query(...), user=Depends(get_optional_user)):
     """Girişli kullanıcı için bugünün durumu (başka cihazda oynadıysa da görünür). Girişsiz: played=false."""
     if game not in GAMES:
-        raise HTTPException(422, f"Unknown game '{game}'")
+        raise api_error(422, "arcade.unknown_game", f"Unknown game '{game}'", game=game)
     today = day_key()
     out = {"game": game, "day": today, "played": False, "score": None, "results": None, "detail": None}
     if user is None:
@@ -524,10 +525,10 @@ def leaderboard(game: str = Query(...), day: Optional[str] = Query(None, pattern
                 mode: Optional[str] = Query(None), limit: int = Query(25, ge=1, le=100)):
     """day verilirse o günün günlük tablosu; verilmezse tüm zamanlar (varsayılan mod: endless — en iyi seri)."""
     if game not in GAMES:
-        raise HTTPException(422, f"Unknown game '{game}'")
+        raise api_error(422, "arcade.unknown_game", f"Unknown game '{game}'", game=game)
     mode = mode or ("daily" if day else BOARD_DEFAULT_MODE[game])
     if mode not in GAME_MODES[game]:
-        raise HTTPException(422, f"mode must be one of {', '.join(GAME_MODES[game])}")
+        raise api_error(422, "arcade.invalid_mode", f"mode must be one of {', '.join(GAME_MODES[game])}", options=', '.join(GAME_MODES[game]))
     where, args = ["a.game=?", "a.mode=?"], [game, mode]
     if day:
         where.append("a.day=?")
@@ -558,7 +559,7 @@ def chem_source(mode: str, key: str):
             pass                                # güncel sezon dosyası yoksa tarihsel yedeğe düş
     hist_p = ROOT / "data" / "historical__labeled.parquet"
     if not hist_p.exists():
-        raise HTTPException(503, "Player data is not available right now.")
+        raise api_error(503, "arcade.player_data_unavailable", "Player data is not available right now.")
     hist = _hist_frame(_mtime(hist_p))
     seasons = sorted(hist["SEASON"].unique())
     season = rng(ch.GAME, "season", key).choice(seasons)
@@ -572,14 +573,14 @@ def _hist_frame(_sig: float) -> pd.DataFrame:
 
 def _chem_key(mode: str, day: Optional[str], seed: Optional[str]) -> tuple[str, str]:
     if mode not in ch.MODES:
-        raise HTTPException(422, f"mode must be one of {', '.join(ch.MODES)}")
+        raise api_error(422, "arcade.invalid_mode", f"mode must be one of {', '.join(ch.MODES)}", options=', '.join(ch.MODES))
     today = day_key()
     if mode == "daily":
         if day and day != today:
-            raise HTTPException(409, "A new daily puzzle is available. Reload to play it.")
+            raise api_error(409, "arcade.new_daily_puzzle", "A new daily puzzle is available. Reload to play it.")
         return today, today
     if not seed or not valid_seed(seed):
-        raise HTTPException(422, "practice mode needs a seed (6-24 lowercase letters or digits)")
+        raise api_error(422, "arcade.practice_needs_seed", "practice mode needs a seed (6-24 lowercase letters or digits)")
     return f"practice-{seed}", today
 
 
@@ -612,7 +613,7 @@ def chem_submit(body: ChemSubmit, user=Depends(get_optional_user)):
     try:
         res = ch.judge(puzzle, body.names, aff, combos, season)
     except ValueError as e:
-        raise HTTPException(422, str(e))
+        raise api_error(422, "arcade.invalid_request", str(e))
     out = {"game": ch.GAME, "mode": body.mode, "day": today, "season": season, **res, "saved": False, "rank_board": None,
            "share": ch.share_text(res["pct"], res["archetypes"], f"{SITE}/basketball/game/chemistry")}
     if user is None:
@@ -653,7 +654,7 @@ def _records_for(sig: tuple) -> dict:
     if hist_p.exists():
         frames.append(pd.read_parquet(hist_p))
     if not frames:
-        raise HTTPException(503, "Player data is not available right now.")
+        raise api_error(503, "arcade.player_data_unavailable", "Player data is not available right now.")
     hp = ROOT / "data" / "bref_player_heights.parquet"          # tarihsel boylar (src/fetch_bref_heights.py); yoksa eski davranış
     return dpl.build_records(frames, pd.read_parquet(hp) if hp.exists() else None)
 
@@ -664,14 +665,14 @@ def records() -> dict:
 
 def _dp_key(mode: str, day: Optional[str], seed: Optional[str]) -> tuple[str, str]:
     if mode not in dpl.MODES:
-        raise HTTPException(422, f"mode must be one of {', '.join(dpl.MODES)}")
+        raise api_error(422, "arcade.invalid_mode", f"mode must be one of {', '.join(dpl.MODES)}", options=', '.join(dpl.MODES))
     today = day_key()
     if mode == "daily":
         if day and day != today:
-            raise HTTPException(409, "A new daily player is available. Reload to play it.")
+            raise api_error(409, "arcade.new_daily_player", "A new daily player is available. Reload to play it.")
         return today, today
     if not seed or not valid_seed(seed):
-        raise HTTPException(422, "practice mode needs a seed (6-24 lowercase letters or digits)")
+        raise api_error(422, "arcade.practice_needs_seed", "practice mode needs a seed (6-24 lowercase letters or digits)")
     return f"practice-{seed}", today
 
 
@@ -688,7 +689,7 @@ def _unsign(token: str) -> dict:
             raise ValueError
         return json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
     except Exception:
-        raise HTTPException(422, "Invalid game token. Start a new game.")
+        raise api_error(422, "arcade.invalid_game_token", "Invalid game token. Start a new game.")
 
 
 def _dp_token(key: str, guesses: list[str]) -> str:
@@ -709,7 +710,7 @@ def _dp_consume(tok: dict) -> None:
     with get_conn() as conn:
         used = conn.execute("DELETE FROM dp_nonces WHERE nonce=?", (str(nonce),)).rowcount
     if used != 1:
-        raise HTTPException(409, "That game state is out of date (a guess was already submitted). Reload to start a fresh game.")
+        raise api_error(409, "arcade.game_state_stale", "That game state is out of date (a guess was already submitted). Reload to start a fresh game.")
 
 
 @router.get("/daily/players")
@@ -739,16 +740,16 @@ def dp_guess(body: DpGuess, user=Depends(get_optional_user)):
     key, today = _dp_key(body.mode, body.day, body.seed)
     tok = _unsign(body.token)
     if tok.get("k") != key:
-        raise HTTPException(409, "This game is from a different day. Reload to start a new one.")
+        raise api_error(409, "arcade.game_from_other_day", "This game is from a different day. Reload to start a new one.")
     prior: list[str] = tok.get("g", [])
     if len(prior) >= dpl.MAX_GUESSES:
-        raise HTTPException(409, "This game is over.")
+        raise api_error(409, "arcade.game_over", "This game is over.")
     recs = records()
     name = dpl.resolve_name(recs, body.name)
     if name is None:
-        raise HTTPException(422, "Unknown player. Pick a name from the suggestions.")
+        raise api_error(422, "arcade.unknown_player", "Unknown player. Pick a name from the suggestions.")
     if name in prior:
-        raise HTTPException(422, "You already guessed that player.")
+        raise api_error(422, "arcade.already_guessed", "You already guessed that player.")
     _dp_consume(tok)                       # doğrulama geçti → token artık yanmış (tekrar gönderilemez)
     answer = dpl.pick_answer(recs, key)
     ev = dpl.evaluate(recs, answer, name)
@@ -792,7 +793,7 @@ def _deal_pool_for(sig: tuple) -> pd.DataFrame:
     """Tarihsel + tarihsel dosyada olmayan skorlu sezonlar (HL ile aynı kaynak), değer eğrisiyle."""
     hist_p = ROOT / "data" / "historical__labeled.parquet"
     if not hist_p.exists():
-        raise HTTPException(503, "Player data is not available right now.")
+        raise api_error(503, "arcade.player_data_unavailable", "Player data is not available right now.")
     hist = pd.read_parquet(hist_p)
     frames, have = [hist], set(hist["SEASON"].unique())
     for s in season_data.scored_seasons():
@@ -820,21 +821,21 @@ class DealStart(BaseModel):
 
 def _deal_key(mode: str, day: Optional[str], seed: Optional[str]) -> tuple[str, str]:
     if mode not in dl.MODES:
-        raise HTTPException(422, f"mode must be one of {', '.join(dl.MODES)}")
+        raise api_error(422, "arcade.invalid_mode", f"mode must be one of {', '.join(dl.MODES)}", options=', '.join(dl.MODES))
     today = day_key()
     if mode == "daily":
         if day and day != today:
-            raise HTTPException(409, "A new daily game is available. Reload to play it.")
+            raise api_error(409, "arcade.new_daily_game", "A new daily game is available. Reload to play it.")
         return today, today
     if not seed or not valid_seed(seed):
-        raise HTTPException(422, "practice mode needs a seed (6-24 lowercase letters or digits)")
+        raise api_error(422, "arcade.practice_needs_seed", "practice mode needs a seed (6-24 lowercase letters or digits)")
     return f"practice-{seed}", today
 
 
 def _deal_load(conn, sid: str, uid: Optional[int]):
     row = conn.execute("SELECT * FROM deal_sessions WHERE id=?", (sid,)).fetchone()
     if row is None or (row["user_id"] is not None and row["user_id"] != uid):
-        raise HTTPException(404, "Game not found. Start a new one.")
+        raise api_error(404, "arcade.game_not_found", "Game not found. Start a new one.")
     return row
 
 
@@ -905,13 +906,13 @@ def deal_start(body: DealStart, request: Request, response: Response, user=Depen
             # Lineup, günün Classic oyunu bittikten sonra açılır (girişlide sunucu zorlar; misafirde yalnız arayüz).
             classic = conn.execute("SELECT done FROM deal_sessions WHERE user_id=? AND game=? AND key=?", (uid, dl.GAME, key)).fetchone()
             if not classic or not classic["done"]:
-                raise HTTPException(409, "Finish today's Classic game first to unlock Lineup mode.")
+                raise api_error(409, "arcade.finish_classic_first", "Finish today's Classic game first to unlock Lineup mode.")
         if row is None:
             if guest:
                 n = conn.execute("SELECT COUNT(*) FROM deal_sessions WHERE ip_hash=? AND game=? AND key=? AND mode='daily' AND guest_id IS NOT NULL",
                                  (iph, game, key)).fetchone()[0]
                 if n >= GUEST_DAILY_IP_CAP:
-                    raise HTTPException(429, "Too many daily games were started from this network today. Sign in to play your own.")
+                    raise api_error(429, "arcade.guest_rate_limited", "Too many daily games were started from this network today. Sign in to play your own.")
             sid = secrets.token_urlsafe(18)
             state = dl.new_state(body.variant, key)
             conn.execute("INSERT INTO deal_sessions(id,user_id,game,mode,day,key,state_json,guest_id,ip_hash) VALUES(?,?,?,?,?,?,?,?,?)",
@@ -935,11 +936,11 @@ def deal_act(body: DealAct, user=Depends(get_optional_user)):
         row = _deal_load(conn, body.session, uid)
         state = json.loads(row["state_json"])
         if dl.is_done(state):
-            raise HTTPException(409, "This game is over.")
+            raise api_error(409, "arcade.game_over", "This game is over.")
         try:
             state = dl.act(pool, state, body.action, body.box)
         except ValueError as e:
-            raise HTTPException(422, str(e))
+            raise api_error(422, "arcade.invalid_request", str(e))
         done = dl.is_done(state)
         conn.execute("UPDATE deal_sessions SET state_json=?, done=?, updated_at=datetime('now') WHERE id=?",
                      (json.dumps(state), int(done), row["id"]))
@@ -1133,7 +1134,7 @@ def capspace_submit(body: CsSubmit, request: Request, response: Response, user=D
     day = day_key()
     got = _cs_get(day)
     if got is None:
-        raise HTTPException(503, "Today's board is still being built. Try again in a few seconds.")
+        raise api_error(503, "capspace.board_building", "Today's board is still being built. Try again in a few seconds.")
     board, rng = got
     uid, guest = _cs_identity(request, response, user)
     iph = _ip_hash(request) if guest else None
@@ -1145,12 +1146,12 @@ def capspace_submit(body: CsSubmit, request: Request, response: Response, user=D
         if guest:
             n = conn.execute("SELECT COUNT(*) FROM capspace_entries WHERE ip_hash=? AND day=? AND guest_id IS NOT NULL", (iph, day)).fetchone()[0]
             if n >= GUEST_DAILY_IP_CAP:
-                raise HTTPException(429, "Too many guest games were played from this network today. Sign in to play your own.")
+                raise api_error(429, "capspace.guest_rate_limited", "Too many guest games were played from this network today. Sign in to play your own.")
     try:
         cs.validate_pick(board, body.ids)
         scored = cs.score_pick(board, body.ids, rng)
     except cs.CapSpaceError as e:
-        raise HTTPException(400, str(e))
+        raise api_error(400, "capspace.invalid_request", str(e))
     res = _cs_result(board, rng, body.ids, scored)
     with get_conn() as conn:
         cur = conn.execute("INSERT OR IGNORE INTO capspace_entries(day,user_id,guest_id,ip_hash,ids_json,score,detail_json) VALUES(?,?,?,?,?,?,?)",

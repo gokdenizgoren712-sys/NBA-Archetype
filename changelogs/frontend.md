@@ -11,6 +11,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.9.1 — 2026-12-19 (main'e çıktı)
+
+### Değişti
+- **Yasal sayfalar Türkçe**: Gizlilik Politikası, Kullanım Koşulları, Topluluk Kuralları, Ortaklık Bildirimi ve İletişim ve Sorumluluk Reddi (+ ortak kabuk) iki dilde; başlıklar/menü/iletişim formu sözlükten (`legal.*`), uzun gövdeler `pages/legal/legalTr.jsx`'te (İngilizce metin değişmedi, tarih alanları aynı). TR sayfa başında "Bu çeviri bilgilendirme amaçlıdır; çelişki halinde İngilizce metin geçerlidir." notu. Beş rota `TRANSLATED_ROUTES`'ta; hesap silme sayfası zaten çevrilmişti. Çeviri hukuki inceleme görmedi.
+
 ## v2.7.26 — 2026-12-19 (main'e çıktı)
 
 ### Değişti
