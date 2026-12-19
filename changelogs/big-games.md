@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.9.0 — 2026-12-19 (main'e çıktı)
+
 ### Big Games İŞ-19 — Card Duel Türkçesi
 **Eklendi**
 - `/basketball/game/duel` `TRANSLATED_ROUTES`'a girdi (Franchise rotası bilinçli olarak YOK, gizli). Tüm Card Duel sekmeleri + PlayerCard oyun etiketleri TR.
