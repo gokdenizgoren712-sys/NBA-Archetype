@@ -66,7 +66,7 @@ Akış: işçi `big-games-dev`'e push + rapor → planlayıcı inceler → `git 
 | **G0c** | Denge botu `tests/test_bigg_balance.py` (`-m balance`), sınıf %45–55, Efsane-ağırlıklı ≤%65 | Planlayıcı kalibre etti (ön), işçi test + ızgara taraması | Sürüyor |
 | **D1** | Düello single: deste kurucu (serbest havuz + maaş tavanı), AI 3 zorluk, maç sahası (masaüstü DnD + mobil dokun-seç), uydurma takım adları/rozetleri | İşçi | Bitti 12-13 |
 | **D2** | `DuelDriver` (M0 odası, 1v1 özel oda, 30 sn hamle → AI, 60 sn kopma → AI, gizli beşli eşzamanlı açılış) | İşçi | Bitti 12-14 |
-| **D3** | `duel_ratings` Elo + 3–4 kişi turnuva + günlük meydan okuma (hamle kaydından yeniden hesap) + Tarih modu ("Chicago '96") | İşçi | — |
+| **D3** | `duel_ratings` Elo + 3–4 kişi turnuva + günlük meydan okuma (hamle kaydından yeniden hesap) + Tarih modu ("Chicago '96") | İşçi | Bitti 12-19 |
 | **R1** | Roguelike 5 sezon single: draft (3'ten 1, comparables ipucu) → kadro tahtası → 82 maç simü → 16 takım playoff → sezon sonu | İşçi (motor: planlayıcı) | — |
 | **R2** | Joker kartlar (uyum matrisinden türetilen bonus, ≤5 slot), pazar, takas, 3 karar anı | İşçi | — |
 | **R3** | 10 sezon, gerçek-sonraki-sezon yaşlanması (yoksa yaş eğrisi), meta ağaç (seçenek açar), günlük tohumlu koşu | İşçi | — |
@@ -113,7 +113,9 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 | İŞ-08 R1 Franchise ön yüzü | R1 | 156912e | Alındı 12-14 (1280/390 doğrulandı) |
 | İŞ-08b Franchise düzeltmeleri (draft tepsisi, mobil şerit, kısaltmalar) | R1 | 174b689 | Alındı 12-14 |
 | İŞ-09 D3a dereceli Elo + 3–4 kişi turnuva | D3 | 1dee7a6 | Alındı 12-19 |
-| İŞ-10 D3b günlük meydan okuma + Tarih modu (şampiyon merdiveni) | D3 | — | Gönderildi 12-19 |
+| İŞ-10 D3b günlük meydan okuma + Tarih modu (şampiyon merdiveni) | D3 | 203ec47 | Alındı 12-19 |
+| İŞ-11 R2 Franchise backend (jokerler, pazar, takas, karar anları) | R2 | — | Gönderildi 12-19 |
+| İŞ-12 R2 Franchise ön yüzü | R2 | — | Kuyrukta |
 | İŞ-04 tarihsel rozet tahmini | G0c | b59e1d6 | Alındı 12-13 (9 modifier, R²≥0.5) |
 | G0b maç motoru + AI | G0b | big-games (planlayıcı) | Bitti 12-12 — prototip kartlarla, maaşı eşit destelerde sınıf oranı 0.46–0.56, maç ~24 ms |
 
