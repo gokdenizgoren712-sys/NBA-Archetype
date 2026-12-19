@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from .errors import api_error
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,7 +46,7 @@ PLATFORMS = ("espn", "yahoo", "sleeper", "other")
 
 def _require_configured() -> None:
     if not llm.configured():
-        raise HTTPException(503, "assistant not configured")
+        raise api_error(503, "assistant.not_configured", "assistant not configured")
 
 
 def _uid(user: dict) -> int:
@@ -70,14 +71,14 @@ def _league(conn, league_id: int, user) -> dict:
         "JOIN fa_league_members m ON m.league_id = l.id AND m.user_id = ? WHERE l.id = ?",
         (_uid(user), league_id)).fetchone()
     if not row:
-        raise HTTPException(404, "League not found")
+        raise api_error(404, "assistant.league_not_found", "League not found")
     return dict(row)
 
 
 def _owner_league(conn, league_id: int, user) -> dict:
     lg = _league(conn, league_id, user)
     if lg["role"] != "owner":
-        raise HTTPException(403, "Only the league owner can do this")
+        raise api_error(403, "assistant.owner_only", "Only the league owner can do this")
     return lg
 
 
@@ -133,12 +134,12 @@ def _call_llm(fn, *a):
     try:
         return fn(*a)
     except llm.NotConfigured:
-        raise HTTPException(503, "assistant not configured")
+        raise api_error(503, "assistant.not_configured", "assistant not configured")
     except HTTPException:                       # bütçe kapısı vb. kendi durum koduyla geçsin
         raise
     except Exception as e:                      # noqa: BLE001 — SDK/ağ hatası; anahtar/ayrıntı sızdırma
         log.warning("llm call failed: %s", llm.describe_error(e))
-        raise HTTPException(424, "The assistant is temporarily unavailable. Please try again shortly.")  # 502 DEĞİL: ağ geçidi 502 gövdesini değiştirir
+        raise api_error(424, "assistant.unavailable", "The assistant is temporarily unavailable. Please try again shortly.")  # 502 DEĞİL: ağ geçidi 502 gövdesini değiştirir
 
 
 def _bill(conn, uid: int, kind: str, model: str, resp, counts: bool = True) -> float:
@@ -186,7 +187,7 @@ def create_league(body: LeagueBody, user=Depends(get_current_user)):
     with get_conn() as conn:
         n = conn.execute("SELECT COUNT(*) FROM fa_league_members WHERE user_id=? AND role='owner'", (_uid(user),)).fetchone()[0]
         if n >= MAX_OWNED_LEAGUES:
-            raise HTTPException(409, f"You can own up to {MAX_OWNED_LEAGUES} leagues")
+            raise api_error(409, "assistant.league_limit", f"You can own up to {MAX_OWNED_LEAGUES} leagues", max_owned_leagues=MAX_OWNED_LEAGUES)
         cur = conn.execute("INSERT INTO fa_leagues (user_id,name,platform,scoring,invite_code) VALUES (?,?,?,?,?)",
                            (_uid(user), body.name.strip(), plat, body.scoring.strip(), _new_code()))
         conn.execute("INSERT INTO fa_league_members (league_id,user_id,role) VALUES (?,?,'owner')", (cur.lastrowid, _uid(user)))
@@ -216,11 +217,11 @@ def join_league(body: JoinBody, user=Depends(get_current_user)):
     with get_conn() as conn:
         row = conn.execute("SELECT id FROM fa_leagues WHERE invite_code=?", (code,)).fetchone() if code else None
         if not row:
-            raise HTTPException(404, "This invite link isn't valid anymore. Ask the league owner for a new one.")
+            raise api_error(404, "assistant.invite_invalid", "This invite link isn't valid anymore. Ask the league owner for a new one.")
         lid = row["id"]
         if not conn.execute("SELECT 1 FROM fa_league_members WHERE league_id=? AND user_id=?", (lid, _uid(user))).fetchone():
             if conn.execute("SELECT COUNT(*) FROM fa_league_members WHERE league_id=?", (lid,)).fetchone()[0] >= MAX_MEMBERS_PER_LEAGUE:
-                raise HTTPException(409, f"This league is full ({MAX_MEMBERS_PER_LEAGUE} members)")
+                raise api_error(409, "assistant.league_full", f"This league is full ({MAX_MEMBERS_PER_LEAGUE} members)", max_members_per_league=MAX_MEMBERS_PER_LEAGUE)
             conn.execute("INSERT INTO fa_league_members (league_id,user_id,role) VALUES (?,?,'member')", (lid, _uid(user)))
             conn.commit()
         return _league_out(_league(conn, lid, user))
@@ -267,11 +268,11 @@ def _claim(conn, league_id: int, uid: int, team_id: Optional[int]) -> None:
     """Üyenin takımını ayarla (None = bırak). Takım başka üyedeyse 409; bu lige ait olmalı."""
     if team_id is not None:
         if not conn.execute("SELECT 1 FROM fa_teams WHERE id=? AND league_id=?", (team_id, league_id)).fetchone():
-            raise HTTPException(404, "Team not found")
+            raise api_error(404, "assistant.team_not_found", "Team not found")
         other = conn.execute("SELECT u.username FROM fa_league_members m JOIN users u ON u.id=m.user_id "
                              "WHERE m.league_id=? AND m.my_team_id=? AND m.user_id<>?", (league_id, team_id, uid)).fetchone()
         if other:
-            raise HTTPException(409, f"This team already belongs to {other['username']}")
+            raise api_error(409, "assistant.team_taken", f"This team already belongs to {other['username']}", username=other['username'])
     conn.execute("UPDATE fa_league_members SET my_team_id=? WHERE league_id=? AND user_id=?", (team_id, league_id, uid))
 
 
@@ -310,10 +311,10 @@ def screenshot(league_id: int = Form(...), file: UploadFile = File(...), user=De
     _require_configured()
     data = file.file.read(llm.MAX_IMAGE_BYTES + 1)
     if len(data) > llm.MAX_IMAGE_BYTES:
-        raise HTTPException(413, "Image is too large (max 5 MB)")
+        raise api_error(413, "assistant.image_too_large", "Image is too large (max 5 MB)")
     media = _sniff(data)
     if not media:
-        raise HTTPException(422, "Upload a PNG, JPEG, WebP or GIF screenshot")
+        raise api_error(422, "assistant.unsupported_image", "Upload a PNG, JPEG, WebP or GIF screenshot")
     return _screenshot_sync(league_id, data, media, user)
 
 
@@ -372,7 +373,7 @@ def save_team(league_id: int, body: TeamBody, user=Depends(get_current_user)):
         for p in body.players:
             pid = p.player_id
             if pid is not None and pid not in valid:
-                raise HTTPException(422, f"Unknown player_id {pid}")
+                raise api_error(422, "assistant.unknown_player", f"Unknown player_id {pid}", pid=pid)
             if pid is None:
                 pid = index.match(p.raw_name)[0]
             if pid is not None and pid in seen:
@@ -384,13 +385,13 @@ def save_team(league_id: int, body: TeamBody, user=Depends(get_current_user)):
         if body.team_id is not None:
             team = conn.execute("SELECT id FROM fa_teams WHERE id=? AND league_id=?", (body.team_id, league_id)).fetchone()
             if not team:
-                raise HTTPException(404, "Team not found")
+                raise api_error(404, "assistant.team_not_found", "Team not found")
         else:
             team = conn.execute("SELECT id FROM fa_teams WHERE league_id=? AND lower(name)=lower(?)", (league_id, body.name.strip())).fetchone()
         if team is None:
             n = conn.execute("SELECT COUNT(*) FROM fa_teams WHERE league_id=?", (league_id,)).fetchone()[0]
             if n >= MAX_TEAMS_PER_LEAGUE:
-                raise HTTPException(409, f"A league can have up to {MAX_TEAMS_PER_LEAGUE} teams")
+                raise api_error(409, "assistant.team_limit", f"A league can have up to {MAX_TEAMS_PER_LEAGUE} teams", max_teams_per_league=MAX_TEAMS_PER_LEAGUE)
             tid = conn.execute("INSERT INTO fa_teams (league_id,name,updated_by,updated_at) VALUES (?,?,?,datetime('now'))",
                                (league_id, body.name.strip(), uid)).lastrowid
         else:
@@ -446,7 +447,7 @@ def make_desk(df, lg: dict, teams: list[dict]) -> "trades.TradeDesk":
     d = candidates._index(df)
     mine = next((t for t in teams if t["is_mine"]), None)
     if mine is None:
-        raise HTTPException(409, "Pick which team is yours first (\"This is my team\")")
+        raise api_error(409, "assistant.pick_your_team", "Pick which team is yours first (\"This is my team\")")
     return trades.TradeDesk(df, {t["id"]: [p["player_id"] for p in t["players"] if p["player_id"] in d.index] for t in teams},
                             {t["id"]: t["name"] for t in teams}, mine["id"], _cats(lg["scoring"]))
 
@@ -483,7 +484,7 @@ def build_context(df, lg: dict, teams: list[dict], ideas_fn=None, owned: dict | 
     names = {t["id"]: t["name"] for t in teams}
     mine = next((t for t in teams if t["is_mine"]), None)
     if mine is None:
-        raise HTTPException(409, "Pick which team is yours first (\"This is my team\")")
+        raise api_error(409, "assistant.pick_your_team", "Pick which team is yours first (\"This is my team\")")
     ideas = None
     if ideas_fn and len(teams) >= 2:
         try:

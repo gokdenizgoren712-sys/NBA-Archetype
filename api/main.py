@@ -18,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, PlainTextResponse, JSONResponse, Response
+from .errors import api_error
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -71,6 +72,9 @@ app = FastAPI(title="NBA Arketip API", version="1.0.0",
 
 # Tüm unhandled exception'ları JSON olarak döndür (Starlette'in plain-text 500'ünü geç)
 import traceback as _tb
+from .errors import install as _install_api_errors
+_install_api_errors(app)      # ApiError → {detail, code, params}; 422 doğrulama → code=validation.invalid_input
+
 @app.exception_handler(Exception)
 async def _json_500(request: Request, exc: Exception):
     logging.error(f"Unhandled exception: {type(exc).__name__}: {exc}\n{_tb.format_exc()}")
@@ -775,15 +779,15 @@ def get_comparables(
         "euroleague": lambda: _load_euroleague_scores(season),
     }
     if league not in loaders:
-        raise HTTPException(400, f"Unknown league '{league}'. Use nba|gleague|ncaa|euroleague")
+        raise api_error(400, "players.unknown_league", f"Unknown league '{league}'. Use nba|gleague|ncaa|euroleague", league=league)
     try:
         df = loaders[league]()
     except FileNotFoundError:
-        raise HTTPException(503, f"{league} data not available")
+        raise api_error(503, "players.league_data_unavailable", f"{league} data not available", league=league)
 
     match = _match_player(df, name)
     if match.empty:
-        raise HTTPException(404, f"{name} not found in {league}")
+        raise api_error(404, "players.not_found_in_league", f"{name} not found in {league}", name=name, league=league)
     row = match.iloc[0]
 
     from comparables import find_comparables, SC as _SC
@@ -1376,7 +1380,7 @@ def get_player_scores(player_name: str):
     df = _load_scores()
     match = _match_player(df, player_name)
     if match.empty:
-        raise HTTPException(status_code=404, detail=f"{player_name} not found")
+        raise api_error(404, "players.not_found", f"{player_name} not found", player_name=player_name)
 
     row = match.iloc[0]
     score_cols = [c for c in df.columns if c.startswith("score_")]
@@ -1674,12 +1678,12 @@ def custom_lineup_compat(body: dict):
     """
     names = body.get("players", [])
     if len(names) < 2:
-        raise HTTPException(400, "En az 2 oyuncu gerekli")
+        raise api_error(400, "lineups.need_two_players", "En az 2 oyuncu gerekli")
     from score_compat import lineup_score_from_names
     scores = _load_scores()
     result = lineup_score_from_names(names, scores, affinity_matrix=_affinity_or_none())
     if not result:
-        raise HTTPException(404, "Players not found — check the name list")
+        raise api_error(404, "lineups.players_not_found", "Players not found — check the name list")
 
     # Per-player skor verileri (era-adjusted frontend scoring için)
     SCORE_KEYS = ["Engine","Ecosystem","Hub","Creator","Connector","Initiator",
@@ -1998,7 +2002,7 @@ def get_historical(
             hist = _load_historical()
             df = hist[hist["SEASON"] == season].copy()
             if df.empty:
-                raise HTTPException(404, f"Season {season} not found")
+                raise api_error(404, "players.season_not_found", f"Season {season} not found", season=season)
             # hist_Base'den ek stat sütunlarını merge et (STL, BLK, FG_PCT, FG3_PCT)
             base_stats = _load_hist_base_stats(season)
             if not base_stats.empty and "PLAYER_ID" in df.columns:
@@ -2115,7 +2119,7 @@ def get_historical_teams(season: str):
     ve 2026-08 plan dosyası)."""
     wp = _team_win_pcts(season)
     if not wp:
-        raise HTTPException(404, f"No team standings for season {season}")
+        raise api_error(404, "players.no_standings", f"No team standings for season {season}", season=season)
     teams = [
         {"abbr": ab, "wins": v["wins"], "losses": v["losses"], "win_pct": round(v["win_pct"], 4)}
         for ab, v in wp.items()
@@ -2133,11 +2137,11 @@ def get_historical_team_schedule(season: str, abbr: str):
     burada sadece ham win_pct + lig ortalama/std döndürülüyor)."""
     sched = _load_schedule(season)
     if sched.empty:
-        raise HTTPException(404, f"No schedule data for season {season}")
+        raise api_error(404, "players.no_schedule", f"No schedule data for season {season}", season=season)
     abbr = abbr.upper()
     team_games = sched[sched["TEAM_ABBREVIATION"] == abbr].reset_index(drop=True)
     if team_games.empty:
-        raise HTTPException(404, f"Team {abbr} not found in {season} schedule")
+        raise api_error(404, "players.team_not_in_schedule", f"Team {abbr} not found in {season} schedule", abbr=abbr, season=season)
 
     wp = _team_win_pcts(season)
     pct_series = pd.Series([v["win_pct"] for v in wp.values()])
@@ -2272,7 +2276,7 @@ def get_historical_duo(season: str, limit: int = Query(50, ge=1, le=200)):
         df = _load_historical()
         df = df[df["SEASON"] == season]
     if df.empty:
-        raise HTTPException(404, f"Season {season} not found")
+        raise api_error(404, "players.season_not_found", f"Season {season} not found", season=season)
     rows = _bool_duo_compat(df, top_n=limit)
     return {"season": season, "total": len(rows), "duos": rows}
 
@@ -2286,7 +2290,7 @@ def get_historical_lineup(season: str, limit: int = Query(30, ge=1, le=100)):
         df = _load_historical()
         df = df[df["SEASON"] == season]
     if df.empty:
-        raise HTTPException(404, f"Season {season} not found")
+        raise api_error(404, "players.season_not_found", f"Season {season} not found", season=season)
     rows = _bool_lineup_compat(df, top_n=limit)
     return {"season": season, "total": len(rows), "lineups": rows}
 
@@ -2360,11 +2364,11 @@ def get_gleague_player_scores(player_name: str, season: str = "2025-26"):
     try:
         df = _load_gleague_scores(season)
     except FileNotFoundError:
-        raise HTTPException(status_code=503, detail="G-League data not available")
+        raise api_error(503, "players.gleague_data_unavailable", "G-League data not available")
 
     match = _match_player(df, player_name)
     if match.empty:
-        raise HTTPException(status_code=404, detail=f"{player_name} not found in G-League")
+        raise api_error(404, "players.not_found_gleague", f"{player_name} not found in G-League", player_name=player_name)
 
     row = match.iloc[0]
     score_cols = [c for c in df.columns if c.startswith("score_")]
@@ -2460,11 +2464,11 @@ def get_euroleague_player_scores(player_name: str, season: str = "2025-26"):
     try:
         df = _load_euroleague_scores(season)
     except FileNotFoundError:
-        raise HTTPException(status_code=503, detail="EuroLeague data not available")
+        raise api_error(503, "players.euroleague_data_unavailable", "EuroLeague data not available")
 
     match = _match_player(df, player_name)
     if match.empty:
-        raise HTTPException(status_code=404, detail=f"{player_name} not found in EuroLeague")
+        raise api_error(404, "players.not_found_euroleague", f"{player_name} not found in EuroLeague", player_name=player_name)
 
     row = match.iloc[0]
     score_cols = [c for c in df.columns if c.startswith("score_")]
@@ -2563,11 +2567,11 @@ def get_ncaa_player_scores(player_name: str, season: str = "2025-26"):
     try:
         df = _load_ncaa_scores(season)
     except FileNotFoundError:
-        raise HTTPException(status_code=503, detail="NCAA data not available")
+        raise api_error(503, "players.ncaa_data_unavailable", "NCAA data not available")
 
     match = _match_player(df, player_name)
     if match.empty:
-        raise HTTPException(status_code=404, detail=f"{player_name} not found in NCAA")
+        raise api_error(404, "players.not_found_ncaa", f"{player_name} not found in NCAA", player_name=player_name)
 
     row = match.iloc[0]
     score_cols = [c for c in df.columns if c.startswith("score_")]
@@ -2672,7 +2676,7 @@ def get_historical_player_scores(season: str, player_name: str):
 
     match = _match_player(df, player_name)
     if match.empty:
-        raise HTTPException(404, f"{player_name} not found ({season})")
+        raise api_error(404, "players.not_found_in_season", f"{player_name} not found ({season})", player_name=player_name, season=season)
     row = match.iloc[0]
 
     if rich is not None:
@@ -2748,7 +2752,7 @@ def post_historical_custom_lineup(season: str, body: dict):
     """Tarihsel sezon için özel 5'li lineup uyumu. Body: {players: [name, ...]}"""
     names = body.get("players", [])
     if len(names) < 2:
-        raise HTTPException(400, "En az 2 oyuncu gerekli")
+        raise api_error(400, "lineups.need_two_players", "En az 2 oyuncu gerekli")
 
     rich = _season_scores(season)
     if rich is not None:
@@ -2757,7 +2761,7 @@ def post_historical_custom_lineup(season: str, body: dict):
         hist = _load_historical()
         df = hist[hist["SEASON"] == season].copy()
         if df.empty:
-            raise HTTPException(404, f"Season {season} not found")
+            raise api_error(404, "players.season_not_found", f"Season {season} not found", season=season)
 
     score_cols = [c for c in df.columns if c.startswith("score_") and c.replace("score_","") in ALL_COMP_COLS]
     matched = []
@@ -2767,7 +2771,7 @@ def post_historical_custom_lineup(season: str, body: dict):
             matched.append(hit.iloc[0])
 
     if len(matched) < 2:
-        raise HTTPException(404, "Players not found in dataset")
+        raise api_error(404, "lineups.players_not_in_dataset", "Players not found in dataset")
 
     from roles import compute_role_vec, ROLE_SLOTS
     players_out = []
@@ -3022,7 +3026,7 @@ def get_similar_players(player_name: str, n: int = Query(10, ge=1, le=50)):
     # Sorgu oyuncusunu bul
     match = _match_player(df, player_name)
     if match.empty:
-        raise HTTPException(status_code=404, detail=f"{player_name} not found")
+        raise api_error(404, "players.not_found", f"{player_name} not found", player_name=player_name)
 
     # Vektör: core (ağırlık 1.0) + modifier (ağırlık 0.4)
     core_cols = [f"score_{c}" for c in CORE_NOUNS    if f"score_{c}" in df.columns]
@@ -3072,12 +3076,12 @@ def get_player_career(name: str = Query(..., description="Oyuncu adı")):
     _auto_invalidate()
     hist = _load_historical()
     if hist.empty:
-        raise HTTPException(status_code=503, detail="historical__labeled.parquet yok")
+        raise api_error(503, "players.historical_data_missing", "historical__labeled.parquet yok")
 
     # Önce tam isim eşleştirme (aksan/harf duyarsız)
     match = _match_player(hist, name)
     if match.empty:
-        raise HTTPException(status_code=404, detail=f"{name} not found in career data")
+        raise api_error(404, "players.not_found_in_career", f"{name} not found in career data", name=name)
 
     player_name_canonical = match.iloc[0]["PLAYER_NAME"]
 
@@ -3141,7 +3145,7 @@ def get_pca_loadings():
     df = _load_scores()
     score_cols = [f"score_{c}" for c in CORE_NOUNS if f"score_{c}" in df.columns]
     if len(score_cols) < 3:
-        raise HTTPException(503, "Yeterli skor kolonu yok")
+        raise api_error(503, "players.explore_data_missing", "Yeterli skor kolonu yok")
 
     mat = df[score_cols].fillna(0).values.astype(float)
     # Merkezi hale getir
@@ -3544,7 +3548,7 @@ TERMS_VERSION = "2026-09-26"
 
 def _check_new_password(password: str) -> None:
     if not PASSWORD_MIN <= len(password or "") <= PASSWORD_MAX:
-        raise HTTPException(400, f"Password must be {PASSWORD_MIN}–{PASSWORD_MAX} characters")
+        raise api_error(400, "auth.password_length", f"Password must be {PASSWORD_MIN}–{PASSWORD_MAX} characters", password_min=PASSWORD_MIN, password_max=PASSWORD_MAX)
 
 
 @app.post("/api/auth/register")
@@ -3553,15 +3557,15 @@ def register(body: RegisterBody):
     # kuvvetle denenebiliyordu). Admin yalnız sunucuda src/make_admin.py ile.
     role = "user"
     if not body.email or "@" not in body.email:
-        raise HTTPException(400, "Invalid email address")
+        raise api_error(400, "auth.invalid_email_address", "Invalid email address")
     _check_new_password(body.password)
     if len(body.username) < 2:
-        raise HTTPException(400, "Username must be at least 2 characters")
+        raise api_error(400, "auth.username_too_short", "Username must be at least 2 characters")
     if body.accept_terms is False:
-        raise HTTPException(400, "Agree to the Terms of Service and Community Guidelines to continue")
+        raise api_error(400, "auth.terms_required", "Agree to the Terms of Service and Community Guidelines to continue")
     # Kullanıcı adı herkese görünen içerik: küfür/hakaret filtresi (B4).
     if moderation_words.blocked_word(body.username):
-        raise HTTPException(400, "Choose a different username")
+        raise api_error(400, "auth.username_not_allowed", "Choose a different username")
     hashed = hash_password(body.password)
     try:
         with get_conn() as conn:
@@ -3574,10 +3578,10 @@ def register(body: RegisterBody):
             user_id = cur.lastrowid
     except Exception as e:
         if "UNIQUE" in str(e):
-            raise HTTPException(409, "Email or username already taken")
+            raise api_error(409, "auth.already_registered", "Email or username already taken")
         # DB hata metni istemciye gitmesin (tablo/kolon adı sızdırıyordu)
         logging.error("register failed: %s", e)
-        raise HTTPException(500, "Could not create the account. Try again in a moment.")
+        raise api_error(500, "auth.register_failed", "Could not create the account. Try again in a moment.")
     token = create_token(user_id, role)
     return {"token": token, "user": {"id": user_id, "email": body.email, "username": body.username, "role": role}}
 
@@ -3586,19 +3590,18 @@ def login(body: LoginBody):
     email = body.email.lower()
     fail_key = f"login:{email}"
     if _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=False) >= LOGIN_FAIL_LIMIT:
-        raise HTTPException(429, "Too many sign-in attempts. Try again in 15 minutes.",
-                            headers={"Retry-After": str(LOGIN_FAIL_WINDOW)})
+        raise api_error(429, "auth.too_many_sign_ins", "Too many sign-in attempts. Try again in 15 minutes.", headers={"Retry-After": str(LOGIN_FAIL_WINDOW)})
     with get_conn() as conn:
         row = conn.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
     if not row or not row["hashed_password"]:
         burn_password_check(body.password)   # hesap yokken de aynı süre
         _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=True)
-        raise HTTPException(401, "Incorrect email or password")
+        raise api_error(401, "auth.invalid_credentials", "Incorrect email or password")
     if not verify_password(body.password, row["hashed_password"]):
         _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=True)
-        raise HTTPException(401, "Incorrect email or password")
+        raise api_error(401, "auth.invalid_credentials", "Incorrect email or password")
     if row["is_banned"]:
-        raise HTTPException(403, "This account has been suspended")
+        raise api_error(403, "auth.suspended", "This account has been suspended")
     _auth_reset(fail_key)
     token = create_token(row["id"], row["role"])
     return {"token": token, "user": {"id": row["id"], "email": row["email"],
@@ -3609,25 +3612,25 @@ def _google_identity(credential: str) -> dict:
     # Hedef kitle kontrolü ZORUNLU: GOOGLE_CLIENT_ID yokken başka herhangi bir
     # uygulama için üretilmiş bir Google token'ı da kabul ediliyordu.
     if not GOOGLE_CLIENT_ID:
-        raise HTTPException(503, "Google sign-in is not available right now")
+        raise api_error(503, "auth.google_unavailable", "Google sign-in is not available right now")
     if not credential or len(credential) > 4096:
-        raise HTTPException(400, "Invalid Google token")
+        raise api_error(400, "auth.invalid_google_token", "Invalid Google token")
     try:
         resp = httpx.get("https://oauth2.googleapis.com/tokeninfo",
                          params={"id_token": credential}, timeout=10)
     except httpx.HTTPError:
-        raise HTTPException(502, "Could not reach Google — try again")
+        raise api_error(502, "auth.google_unreachable", "Could not reach Google — try again")
     if resp.status_code != 200:
-        raise HTTPException(400, "Invalid Google token")
+        raise api_error(400, "auth.invalid_google_token", "Invalid Google token")
     info = resp.json()
     if info.get("aud") != GOOGLE_CLIENT_ID:
-        raise HTTPException(400, "Token audience mismatch")
+        raise api_error(400, "auth.token_audience_mismatch", "Token audience mismatch")
     if info.get("iss") not in ("accounts.google.com", "https://accounts.google.com"):
-        raise HTTPException(400, "Invalid Google token")
+        raise api_error(400, "auth.invalid_google_token", "Invalid Google token")
     if str(info.get("email_verified", "")).lower() != "true":
-        raise HTTPException(400, "Your Google email address is not verified")
+        raise api_error(400, "auth.google_email_unverified", "Your Google email address is not verified")
     if not info.get("email", ""):
-        raise HTTPException(400, "No email in Google token")
+        raise api_error(400, "auth.no_email_in_google_token", "No email in Google token")
     return info
 
 
@@ -3642,10 +3645,10 @@ def google_auth(body: GoogleAuthBody):
         row = conn.execute("SELECT * FROM users WHERE email=?", (email.lower(),)).fetchone()
         if row:
             if row["is_banned"]:
-                raise HTTPException(403, "Account suspended")
+                raise api_error(403, "auth.account_suspended", "Account suspended")
             if row["google_blocked"]:
                 # Kullanıcı Ayarlar'dan Google bağlantısını kendisi kesti: e-posta eşleşse bile Google ile girilmez.
-                raise HTTPException(403, "Google sign-in is turned off for this account. Sign in with your password.")
+                raise api_error(403, "auth.google_disabled", "Google sign-in is turned off for this account. Sign in with your password.")
             user_id, role = row["id"], row["role"]
             if row["hashed_password"] and not row["email_verified"]:
                 # Önden ele geçirme: biri bu e-postayla şifreli bir hesap açmış
@@ -3708,14 +3711,14 @@ def forgot_password(body: ForgotBody):
 def reset_password(body: ResetBody):
     _check_new_password(body.password)
     if not body.token or len(body.token) > 200:
-        raise HTTPException(400, "Invalid or expired reset link")
+        raise api_error(400, "auth.reset_link_invalid", "Invalid or expired reset link")
     with get_conn() as conn:
         row = conn.execute(
             "SELECT id, role FROM users WHERE reset_token=? AND reset_expires > datetime('now')",
             (_reset_hash(body.token),),
         ).fetchone()
     if not row:
-        raise HTTPException(400, "Invalid or expired reset link")
+        raise api_error(400, "auth.reset_link_invalid", "Invalid or expired reset link")
     hashed = hash_password(body.password)
     with get_conn() as conn:
         # token_version+1: şifre değişti, o ana kadarki TÜM oturumlar düşer.
@@ -3789,7 +3792,7 @@ def _account_payload(conn, uid: int) -> dict:
                                  pending_email,google_linked
                           FROM users WHERE id=?""", (uid,)).fetchone()
     if not row:
-        raise HTTPException(404, "User not found")
+        raise api_error(404, "auth.user_not_found", "User not found")
     out = _row(row)
     # Hesap silme formu neyi soracağını bilsin: şifre mi, kullanıcı adı mı.
     out["has_password"] = _has_password(out.pop("hashed_password", ""))
@@ -3851,40 +3854,40 @@ def patch_account(body: PatchAccountBody, user=Depends(get_current_user)):
     o zamana kadar `pending_email` döner ve eski e-posta geçerli kalır."""
     uid = int(user["sub"])
     if body.username is None and body.email is None:
-        raise HTTPException(400, "Nothing to update")
+        raise api_error(400, "account.nothing_to_update", "Nothing to update")
     if _auth_hits(f"acct:{uid}", ACCOUNT_EDIT_WINDOW, add=True) > ACCOUNT_EDIT_LIMIT:
-        raise HTTPException(429, "Too many changes. Try again later.", headers={"Retry-After": str(ACCOUNT_EDIT_WINDOW)})
+        raise api_error(429, "account.too_many_changes", "Too many changes. Try again later.", headers={"Retry-After": str(ACCOUNT_EDIT_WINDOW)})
     mail_to_send = None
     with get_conn() as conn:
         row = conn.execute("SELECT id,email,username FROM users WHERE id=?", (uid,)).fetchone()
         if not row:
-            raise HTTPException(404, "User not found")
+            raise api_error(404, "auth.user_not_found", "User not found")
         if body.username is not None:
             name = body.username.strip()
             if not USERNAME_RX.match(name):
-                raise HTTPException(400, "Username must be 3–24 characters: letters, numbers and underscores")
+                raise api_error(400, "account.username_invalid", "Username must be 3–24 characters: letters, numbers and underscores")
             if moderation_words.blocked_word(name):
-                raise HTTPException(400, "Choose a different username")
+                raise api_error(400, "auth.username_not_allowed", "Choose a different username")
             taken = conn.execute("SELECT id FROM users WHERE lower(username)=lower(?) AND id!=?", (name, uid)).fetchone()
             if taken:
-                raise HTTPException(409, "That username is taken")
+                raise api_error(409, "account.username_taken", "That username is taken")
             if name != row["username"]:
                 try:
                     conn.execute("UPDATE users SET username=? WHERE id=?", (name, uid))
                 except Exception as e:                       # UNIQUE (büyük/küçük harf duyarlı kısıt) yarışı
                     if "UNIQUE" in str(e):
-                        raise HTTPException(409, "That username is taken")
+                        raise api_error(409, "account.username_taken", "That username is taken")
                     raise
         if body.email is not None:
             new = body.email.strip().lower()
             if len(new) > 254 or not EMAIL_RX.match(new):
-                raise HTTPException(400, "Invalid email address")
+                raise api_error(400, "auth.invalid_email_address", "Invalid email address")
             if new == row["email"].lower():
-                raise HTTPException(400, "That is already your email address")
+                raise api_error(400, "account.email_unchanged", "That is already your email address")
             if conn.execute("SELECT id FROM users WHERE lower(email)=? AND id!=?", (new, uid)).fetchone():
-                raise HTTPException(409, "That email address is already in use")
+                raise api_error(409, "account.email_in_use", "That email address is already in use")
             if _auth_hits(f"email-change:{uid}", 3600, add=True) > EMAIL_CHANGE_LIMIT:
-                raise HTTPException(429, "Too many email change requests. Try again later.", headers={"Retry-After": "3600"})
+                raise api_error(429, "account.too_many_email_changes", "Too many email change requests. Try again later.", headers={"Retry-After": "3600"})
             token = secrets.token_urlsafe(32)
             expires = (datetime.utcnow() + timedelta(hours=EMAIL_CHANGE_TTL_H)).strftime("%Y-%m-%d %H:%M:%S")
             conn.execute("UPDATE users SET pending_email=?, email_change_token=?, email_change_expires=? WHERE id=?",
@@ -3907,14 +3910,14 @@ def patch_account(body: PatchAccountBody, user=Depends(get_current_user)):
 def confirm_email_change(body: ConfirmEmailBody):
     """Onay bağlantısındaki token (giriş gerekmez: bağlantıyı açan yeni posta kutusunun sahibidir)."""
     if not body.token or len(body.token) > 200:
-        raise HTTPException(400, "Invalid or expired confirmation link")
+        raise api_error(400, "account.confirmation_link_invalid", "Invalid or expired confirmation link")
     with get_conn() as conn:
         row = conn.execute("""SELECT id,pending_email FROM users WHERE email_change_token=? AND email_change_expires > datetime('now')
                               AND pending_email IS NOT NULL""", (_reset_hash(body.token),)).fetchone()
         if not row:
-            raise HTTPException(400, "Invalid or expired confirmation link")
+            raise api_error(400, "account.confirmation_link_invalid", "Invalid or expired confirmation link")
         if conn.execute("SELECT id FROM users WHERE lower(email)=? AND id!=?", (row["pending_email"], row["id"])).fetchone():
-            raise HTTPException(409, "That email address is already in use")
+            raise api_error(409, "account.email_in_use", "That email address is already in use")
         conn.execute("""UPDATE users SET email=?, email_verified=1, pending_email=NULL, email_change_token=NULL,
                         email_change_expires=NULL WHERE id=?""", (row["pending_email"], row["id"]))
     return {"ok": True, "email": row["pending_email"]}
@@ -3928,18 +3931,18 @@ def change_password(body: ChangePasswordBody, user=Depends(get_current_user)):
     with get_conn() as conn:
         row = conn.execute("SELECT id,email,role,hashed_password FROM users WHERE id=?", (uid,)).fetchone()
     if not row:
-        raise HTTPException(404, "User not found")
+        raise api_error(404, "auth.user_not_found", "User not found")
     if not _has_password(row["hashed_password"]):
-        raise HTTPException(400, "No password set — use the reset link to create one")
+        raise api_error(400, "account.no_password_set", "No password set — use the reset link to create one")
     fail_key = f"login:{row['email'].lower()}"                     # giriş sayacıyla ortak: ikinci bir kaba kuvvet kapısı olmasın
     if _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=False) >= LOGIN_FAIL_LIMIT:
-        raise HTTPException(429, "Too many attempts. Try again in 15 minutes.", headers={"Retry-After": str(LOGIN_FAIL_WINDOW)})
+        raise api_error(429, "account.too_many_attempts", "Too many attempts. Try again in 15 minutes.", headers={"Retry-After": str(LOGIN_FAIL_WINDOW)})
     if not verify_password(body.current_password, row["hashed_password"]):
         _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=True)
-        raise HTTPException(400, "Your current password is incorrect")
+        raise api_error(400, "account.current_password_incorrect", "Your current password is incorrect")
     _check_new_password(body.new_password)
     if body.new_password == body.current_password:
-        raise HTTPException(400, "Choose a password you are not using now")
+        raise api_error(400, "account.password_unchanged", "Choose a password you are not using now")
     with get_conn() as conn:
         conn.execute("UPDATE users SET hashed_password=?, token_version=token_version+1 WHERE id=?",
                      (hash_password(body.new_password), uid))
@@ -3954,11 +3957,11 @@ def unlink_google(user=Depends(get_current_user)):
     with get_conn() as conn:
         row = conn.execute("SELECT hashed_password, google_linked FROM users WHERE id=?", (uid,)).fetchone()
         if not row:
-            raise HTTPException(404, "User not found")
+            raise api_error(404, "auth.user_not_found", "User not found")
         if not row["google_linked"]:
-            raise HTTPException(400, "Google is not connected to this account")
+            raise api_error(400, "auth.google_not_connected", "Google is not connected to this account")
         if not _has_password(row["hashed_password"]):
-            raise HTTPException(400, "Google is your only sign-in method. Set a password first (use the reset link).")
+            raise api_error(400, "auth.google_only_login", "Google is your only sign-in method. Set a password first (use the reset link).")
         conn.execute("UPDATE users SET google_linked=0, google_blocked=1 WHERE id=?", (uid,))
         return _account_payload(conn, uid)
 
@@ -3971,9 +3974,9 @@ def link_google(body: LinkGoogleBody, user=Depends(get_current_user)):
     with get_conn() as conn:
         row = conn.execute("SELECT email FROM users WHERE id=?", (uid,)).fetchone()
         if not row:
-            raise HTTPException(404, "User not found")
+            raise api_error(404, "auth.user_not_found", "User not found")
         if info["email"].lower() != row["email"].lower():
-            raise HTTPException(400, "That Google account uses a different email address")
+            raise api_error(400, "auth.google_email_mismatch", "That Google account uses a different email address")
         conn.execute("UPDATE users SET google_linked=1, google_blocked=0, email_verified=1 WHERE id=?", (uid,))
         return _account_payload(conn, uid)
 
@@ -4025,7 +4028,7 @@ def request_data_export(background: BackgroundTasks, user=Depends(get_current_us
     with get_conn() as conn:
         row = conn.execute("SELECT email, last_export_at FROM users WHERE id=?", (uid,)).fetchone()
         if not row:
-            raise HTTPException(404, "User not found")
+            raise api_error(404, "auth.user_not_found", "User not found")
         claimed = conn.execute(
             f"UPDATE users SET last_export_at=datetime('now') WHERE id=? AND (last_export_at IS NULL OR last_export_at <= datetime('now','-{EXPORT_COOLDOWN_H} hours'))",
             (uid,)).rowcount
@@ -4033,8 +4036,7 @@ def request_data_export(background: BackgroundTasks, user=Depends(get_current_us
             wait = conn.execute(
                 "SELECT CAST((julianday(last_export_at, ?) - julianday('now')) * 86400 AS INTEGER) FROM users WHERE id=?",
                 (f"+{EXPORT_COOLDOWN_H} hours", uid)).fetchone()[0]
-            raise HTTPException(429, "You can request one export every 24 hours.",
-                                headers={"Retry-After": str(max(int(wait or 0), 60))})
+            raise api_error(429, "account.export_rate_limited", "You can request one export every 24 hours.", headers={"Retry-After": str(max(int(wait or 0), 60))})
     background.add_task(_email_export, uid, row["email"])
     return {"ok": True, "email": row["email"]}
 
@@ -4058,7 +4060,7 @@ def create_mobile_auth_code(body: Optional[MobileCodeBody] = None, user=Depends(
     uid = int(user["sub"])
     challenge = (body.challenge or "").strip() if body else ""
     if challenge and not _PKCE_RX.match(challenge):
-        raise HTTPException(400, "Invalid app challenge — start sign-in from the app again")
+        raise api_error(400, "auth.invalid_app_challenge", "Invalid app challenge — start sign-in from the app again")
     raw_code = secrets.token_urlsafe(32)
     code_hash = hashlib.sha256(raw_code.encode("utf-8")).hexdigest()
     expires_at = (datetime.utcnow() + timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
@@ -4073,7 +4075,7 @@ def create_mobile_auth_code(body: Optional[MobileCodeBody] = None, user=Depends(
 @app.post("/api/auth/mobile-exchange")
 def exchange_mobile_auth_code(body: MobileAuthExchangeBody):
     if not body.code or len(body.code) > 200:
-        raise HTTPException(400, "Invalid mobile authorization code")
+        raise api_error(400, "auth.invalid_mobile_code", "Invalid mobile authorization code")
     code_hash = hashlib.sha256(body.code.encode("utf-8")).hexdigest()
     with get_conn() as conn:
         row = conn.execute("""SELECT c.id,c.user_id,c.challenge,u.email,u.username,u.role,u.is_banned
@@ -4082,25 +4084,25 @@ def exchange_mobile_auth_code(body: MobileAuthExchangeBody):
             (code_hash,),
         ).fetchone()
         if not row:
-            raise HTTPException(401, "Mobile authorization code expired or already used")
+            raise api_error(401, "auth.mobile_code_expired", "Mobile authorization code expired or already used")
         # Kod ÖNCE harcanır: yanlış doğrulayıcıyla bir deneme hakkı bile kalmaz.
         changed = conn.execute(
             "UPDATE mobile_auth_codes SET used_at=datetime('now') WHERE id=? AND used_at IS NULL",
             (row["id"],),
         ).rowcount
         if changed != 1:
-            raise HTTPException(401, "Mobile authorization code already used")
+            raise api_error(401, "auth.mobile_code_used", "Mobile authorization code already used")
     # PKCE: kod bir doğrulayıcı özetine bağlıysa, yalnız o doğrulayıcıyı
     # bilen (akışı başlatan uygulama) takas edebilir. Özetsiz kod = eski APK;
     # MOBILE_PKCE_REQUIRED=1 olunca onlar da reddedilir.
     if row["challenge"]:
         if not body.verifier or len(body.verifier) > 200 or not hmac.compare_digest(
                 _pkce_challenge(body.verifier), row["challenge"]):
-            raise HTTPException(401, "This sign-in was started on another device — try again from the app")
+            raise api_error(401, "auth.sign_in_other_device", "This sign-in was started on another device — try again from the app")
     elif os.environ.get("MOBILE_PKCE_REQUIRED") == "1":
-        raise HTTPException(401, "Update RankIt to sign in")
+        raise api_error(401, "auth.update_rankit", "Update RankIt to sign in")
     if row["is_banned"]:
-        raise HTTPException(403, "This account has been suspended")
+        raise api_error(403, "auth.suspended", "This account has been suspended")
     account = {"id": row["user_id"], "email": row["email"], "username": row["username"], "role": row["role"]}
     return {"token": create_token(row["user_id"], row["role"]), "user": account}
 
@@ -4140,12 +4142,12 @@ def get_article(slug: str, user=Depends(get_optional_user)):
                WHERE a.slug=?""", (slug,)
         ).fetchone()
     if not row:
-        raise HTTPException(404, "Article not found")
+        raise api_error(404, "blog.article_not_found", "Article not found")
     art = _row(row)
     art["content"] = _clean_article_html(art.get("content"))   # eski kayıtlar da temiz dönsün
     if art["status"] != "published":
         if not user or user.get("role") != "admin":
-            raise HTTPException(404, "Article not found")
+            raise api_error(404, "blog.article_not_found", "Article not found")
     return art
 
 # ── Articles (admin) ──────────────────────────────────────────────────────────
@@ -4290,24 +4292,23 @@ def delete_own_account(body: DeleteAccountBody, user=Depends(get_current_user)):
         row = conn.execute("SELECT id,email,username,role,hashed_password FROM users WHERE id=?",
                            (uid,)).fetchone()
     if not row:
-        raise HTTPException(404, "User not found")
+        raise api_error(404, "auth.user_not_found", "User not found")
     fail_key = f"login:{row['email'].lower()}"
     if _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=False) >= LOGIN_FAIL_LIMIT:
-        raise HTTPException(429, "Too many attempts. Try again in 15 minutes.",
-                            headers={"Retry-After": str(LOGIN_FAIL_WINDOW)})
+        raise api_error(429, "account.too_many_attempts", "Too many attempts. Try again in 15 minutes.", headers={"Retry-After": str(LOGIN_FAIL_WINDOW)})
     if row["hashed_password"] not in ("", "!", None):
-        ok, wrong = verify_password(body.password, row["hashed_password"]), "Password is incorrect"
+        ok, wrong, wrong_code = verify_password(body.password, row["hashed_password"]), "Password is incorrect", "account.password_incorrect"
     else:
-        ok, wrong = body.confirm.strip().lower() == row["username"].lower(), "Type your username to confirm"
+        ok, wrong, wrong_code = body.confirm.strip().lower() == row["username"].lower(), "Type your username to confirm", "account.confirm_username"
     if not ok:
         _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=True)
-        raise HTTPException(403, wrong)
+        raise api_error(403, wrong_code, wrong)
     with get_conn() as conn:
         if row["role"] == "admin":
             others = conn.execute("""SELECT COUNT(*) FROM users
                 WHERE role='admin' AND is_banned=0 AND id!=?""", (uid,)).fetchone()[0]
             if not others:
-                raise HTTPException(400, "You are the only admin — make someone else an admin first")
+                raise api_error(400, "account.only_admin", "You are the only admin — make someone else an admin first")
         _delete_account(conn, uid)
     logging.warning("ACCOUNT DELETED: user %s deleted their own account", uid)
     return {"ok": True}
@@ -4369,7 +4370,7 @@ def list_comments(slug: str):
     with get_conn() as conn:
         art = conn.execute("SELECT id FROM articles WHERE slug=?", (slug,)).fetchone()
         if not art:
-            raise HTTPException(404, "Article not found")
+            raise api_error(404, "blog.article_not_found", "Article not found")
         rows = conn.execute(
             """SELECT c.id, c.content, c.created_at, u.username
                FROM comments c LEFT JOIN users u ON c.user_id=u.id
@@ -4381,11 +4382,11 @@ def list_comments(slug: str):
 @app.post("/api/articles/{slug}/comments")
 def add_comment(slug: str, body: CommentBody, user=Depends(get_current_user)):
     if not body.content.strip():
-        raise HTTPException(400, "Comment cannot be empty")
+        raise api_error(400, "blog.comment_cannot_be_empty", "Comment cannot be empty")
     with get_conn() as conn:
         art = conn.execute("SELECT id FROM articles WHERE slug=? AND status='published'", (slug,)).fetchone()
         if not art:
-            raise HTTPException(404, "Article not found")
+            raise api_error(404, "blog.article_not_found", "Article not found")
         cur = conn.execute(
             "INSERT INTO comments (article_id, user_id, content) VALUES (?,?,?)",
             (art["id"], int(user["sub"]), body.content.strip())
@@ -4397,9 +4398,9 @@ def delete_comment(comment_id: int, user=Depends(get_current_user)):
     with get_conn() as conn:
         row = conn.execute("SELECT user_id FROM comments WHERE id=?", (comment_id,)).fetchone()
         if not row:
-            raise HTTPException(404)
+            raise api_error(404, "common.not_found", "Not Found")
         if row["user_id"] != int(user["sub"]) and user.get("role") != "admin":
-            raise HTTPException(403, "Yetkisiz")
+            raise api_error(403, "blog.not_authorized", "Yetkisiz")
         conn.execute("DELETE FROM comments WHERE id=?", (comment_id,))
     return {"ok": True}
 
@@ -4437,8 +4438,8 @@ def save_player(body: SavePlayerBody, user=Depends(get_current_user)):
         return {"id": cur.lastrowid, "ok": True}
     except Exception as e:
         if "UNIQUE" in str(e):
-            raise HTTPException(409, "Already saved")
-        raise HTTPException(500, str(e))
+            raise api_error(409, "rosters.already_saved", "Already saved")
+        raise api_error(500, "rosters.profile_save_failed", str(e))
 
 @app.delete("/api/profile/saved-players/{item_id}")
 def unsave_player(item_id: int, user=Depends(get_current_user)):
@@ -4470,16 +4471,16 @@ def delete_lineup(item_id: int, user=Depends(get_current_user)):
 def save_roster(body: SaveRosterBody, user=Depends(get_current_user)):
     sport = (body.sport or "basketball").lower()
     if sport not in _VALID_SPORTS:
-        raise HTTPException(400, f"Invalid sport: {body.sport}")
+        raise api_error(400, "rosters.invalid_sport", f"Invalid sport: {body.sport}", sport=body.sport)
     if body.source_mode not in _VALID_SOURCE_MODES:
-        raise HTTPException(400, f"Invalid source_mode: {body.source_mode}")
+        raise api_error(400, "rosters.invalid_source_mode", f"Invalid source_mode: {body.source_mode}", source_mode=body.source_mode)
     if body.mode not in _VALID_ROSTER_MODES:
-        raise HTTPException(400, f"Invalid mode: {body.mode}")
+        raise api_error(400, "rosters.invalid_mode", f"Invalid mode: {body.mode}", mode=body.mode)
     if not body.name.strip():
-        raise HTTPException(400, "Give the roster a name")
+        raise api_error(400, "rosters.name_required", "Give the roster a name")
     need = ROSTER_SIZE[sport]
     if not isinstance(body.roster, list) or len(body.roster) != need:
-        raise HTTPException(400, f"Roster must have exactly {need} players")
+        raise api_error(400, "rosters.roster_size", f"Roster must have exactly {need} players", need=need)
     try:
         with get_conn() as conn:
             cur = conn.execute(
@@ -4494,9 +4495,9 @@ def save_roster(body: SaveRosterBody, user=Depends(get_current_user)):
         return {"id": cur.lastrowid, "ok": True}
     except Exception as e:
         if "UNIQUE" in str(e):
-            raise HTTPException(409, "You already have a saved roster with this name")
+            raise api_error(409, "rosters.name_taken", "You already have a saved roster with this name")
         print(f"[save_roster] unexpected error: {e}", flush=True)
-        raise HTTPException(500, "Could not save this roster — please try again")
+        raise api_error(500, "rosters.save_failed", "Could not save this roster — please try again")
 
 @app.delete("/api/rosters/{item_id}")
 def delete_roster(item_id: int, user=Depends(get_current_user)):
@@ -4528,11 +4529,11 @@ class PatchCorrectionBody(BaseModel):
 @app.post("/api/game/score")
 def save_game_score(body: GameScoreBody, user=Depends(get_current_user)):
     if not 0 <= body.pct <= 100:
-        raise HTTPException(400, "Invalid score")
+        raise api_error(400, "game.invalid_score", "Invalid score")
     if body.grade not in ("S","A","B","C","D"):
-        raise HTTPException(400, "Invalid grade")
+        raise api_error(400, "game.invalid_grade", "Invalid grade")
     if body.mode not in ("classic", "salarycap"):
-        raise HTTPException(400, "Invalid mode")
+        raise api_error(400, "game.invalid_mode", "Invalid mode")
     roster_json = json.dumps(body.roster) if body.roster else None
     with get_conn() as conn:
         cur = conn.execute(
@@ -4564,9 +4565,9 @@ _VALID_SEASON_RESULTS = {"CHAMPION", "REPEAT", "THREEPEAT", "FINALS", "CF", "SEM
 def save_season_result(body: SeasonResultBody, user=Depends(get_current_user)):
     """Sezon simülasyonu sonucunu ilgili lineup_games kaydına işler."""
     if body.season_result not in _VALID_SEASON_RESULTS:
-        raise HTTPException(400, "Invalid season result")
+        raise api_error(400, "game.invalid_season_result", "Invalid season result")
     if not 0 <= body.wins <= 82:
-        raise HTTPException(400, "Invalid wins")
+        raise api_error(400, "game.invalid_wins", "Invalid wins")
     with get_conn() as conn:
         if body.game_id is not None:
             row = conn.execute(
@@ -4638,9 +4639,9 @@ VALID_ARCHES = {"Engine","Ecosystem","Hub","Connector","Creator","Anchor",
 @app.post("/api/corrections")
 def submit_correction(body: CorrectionBody, user=Depends(get_current_user)):
     if body.suggested_arch not in VALID_ARCHES:
-        raise HTTPException(400, "Invalid archetype")
+        raise api_error(400, "corrections.invalid_archetype", "Invalid archetype")
     if body.current_arch == body.suggested_arch:
-        raise HTTPException(400, "Same archetype")
+        raise api_error(400, "corrections.same_archetype", "Same archetype")
     with get_conn() as conn:
         conn.execute(
             """INSERT INTO tag_corrections
@@ -4821,7 +4822,7 @@ if frontend_dist.exists():
         # dönüyordu, istemci JSON beklerken HTML alıyor, kaldırılan uçlar
         # (ör. 2026-12'de /api/football/*) "çalışıyor" görünüyordu.
         if full_path == "api" or full_path.startswith("api/"):
-            raise HTTPException(404, "Not Found")
+            raise api_error(404, "common.not_found", "Not Found")
         return FileResponse(str(_spa_file(frontend_dist, full_path)))
 
     # assets/ AYRICA kontrol ediliyor: `vite build` işe başlarken dist'i
