@@ -114,3 +114,58 @@ test("a freshly drafted card lands on the bench; the release tray stays empty un
   b = boardReducer(b, { type: "release", id: "c6" }); l = boardLayout(b);
   assert.deepEqual(l.tray, ["c6"]); assert.deepEqual(l.bench, ["c5", "c7", "c8"]); assert.equal(boardCheck(b, nine, 100).ok, true);
 });
+
+test("R2 helpers: joker effect text, sign plan/check, decision buttons, trade targets", async () => {
+  const m = await import("../src/game/franchise/franchiseModel.js");
+  assert.deepEqual(m.jokerEffect({ kind: "pair", id: "pair-a-b", b: 0.0325 }), { key: "fr_jk_eff_pair", p: { a: 3.3 } });
+  assert.equal(m.jokerEffect({ kind: "mod", id: "five-out", b: 0.04 }).p.h, 2); assert.equal(m.jokerEffect({ kind: "opp", id: "grit-grind", b: 0.04 }).key, "fr_jk_eff_grit");
+  assert.equal(m.jokerEffect({ kind: "mod", id: "heliocentric-bargain", b: 0.04 }).p.a, 8); assert.equal(m.jokerEffect({ kind: "mod", id: "twin-towers", b: 0.03 }).key, "fr_jk_eff_twin");
+  const roster = Array.from({ length: 9 }, (_, i) => ({ id: `c${i}`, name: `P${i}`, salary: 8 }));
+  const view = { roster, roster_size: 8, cap: 80 };
+  assert.equal(m.signPlan(view, { salary: 5 }).need, 2);
+  assert.deepEqual(m.signCheck(view, { salary: 5 }, ["c0"]), { ok: false, reason: "release" });
+  assert.equal(m.signCheck(view, { salary: 5 }, ["c0", "c1"]).ok, true);
+  assert.equal(m.signCheck(view, { salary: 40 }, ["c0", "c1"]).reason, "over_cap");
+  assert.deepEqual(m.decisionButtons({ kind: "injury" }).map((b) => b.choice), ["rest", "play_through"]);
+  assert.deepEqual(m.decisionButtons({ kind: "chem", cards: [{ id: "a" }, { id: "b" }] }).map((b) => `${b.choice}${b.id || ""}`), ["benchа".replace("а", "a"), "benchb", "ride"]);
+  assert.deepEqual(m.decisionButtons({ kind: "deadline" }).map((b) => b.choice), ["accept", "decline"]); assert.deepEqual(m.decisionButtons(null), []);
+  assert.equal(m.mustDecide({ pending_decision: { kind: "injury" } }), true); assert.equal(m.mustDecide({}), false);
+  assert.deepEqual(m.tradeTargets({ standings: [{ team: 3, name: "C", short: "C", rating: 5 }, { team: 0, you: true }, { team: 1, name: "A", short: "A", rating: 9 }] }).map((x) => x.team), [1, 3]);
+  assert.equal(m.rosterKey({ roster: [{ id: "x" }, { id: "y" }] }), "x|y");
+  assert.deepEqual(m.jokerWho({ who: ["c1", "zz"] }, roster), ["P1"]);
+});
+
+test("R3 helpers: 10-season map, mode states, coach effect, new-run body, awards rows", async () => {
+  const m = await import("../src/game/franchise/franchiseModel.js");
+  assert.equal(m.seasonMap({ seasons: 10, season: 3, phase: "regular", history: [] }).length, 10);
+  const meta = { points: 4, unlocks: ["coach"], catalog: { "era-80s": 4, capped: 6, coach: 3 } };
+  const by = (id) => m.RUN_MODES.find((x) => x.id === id);
+  assert.deepEqual(m.modeState(by("campaign"), null), { locked: false, reason: null, cost: 0, affordable: true });
+  assert.equal(m.modeState(by("era-80s"), null).reason, "signin");
+  assert.deepEqual(m.modeState(by("era-80s"), meta), { locked: true, reason: "points", cost: 4, affordable: true });
+  assert.equal(m.modeState(by("capped"), meta).affordable, false);
+  assert.equal(m.modeState(by("era-80s"), { ...meta, unlocks: ["era-80s"] }).locked, false);
+  assert.equal(m.RUN_MODES.length, 7); assert.equal(by("daily").seasons, 5);
+  assert.deepEqual(m.coachEffect({ tag: "OFF GURU" }), { key: "fr_fo_coach_off", p: { a: 3 } });
+  assert.equal(m.coachEffect({ tag: "DEF GURU" }).key, "fr_fo_coach_def"); assert.equal(m.coachEffect({ tag: null }).key, "fr_fo_coach_neutral");
+  assert.deepEqual(m.newRunBody("campaign", { coach: "steve-kerr", scout4: true }, meta), { mode: "campaign", coach: "steve-kerr" });   // scout4 kilitli → gönderilmez
+  assert.deepEqual(m.newRunBody("capped", { coach: "x", scout4: true }, null), { mode: "capped" });
+  assert.equal(m.awardRows(null), null);
+  assert.deepEqual(m.awardRows({ mvp: { id: "a" }, mvp_you: true, all_league: [1, 2], all_league_you: 2, streak: 2 }), { mvp: { id: "a" }, mvpYou: true, allLeague: [1, 2], alYou: 2, streak: 2, dynasty: true });
+});
+
+test("R4 race helpers: url + search parsing", async () => {
+  const m = await import("../src/game/franchise/franchiseModel.js");
+  assert.equal(m.raceUrl("ab-_9", "https://x.test"), "https://x.test/basketball/game/franchise?race=ab-_9");
+  assert.equal(m.raceFromSearch("?race=abc123&x=1"), "abc123"); assert.equal(m.raceFromSearch(""), ""); assert.equal(m.raceFromSearch("?a=1"), "");
+});
+
+test("R4 league helpers: countdown + status + snake label", async () => {
+  const m = await import("../src/game/franchise/leagueModel.js");
+  assert.equal(m.secsLeft(45000, 0), 45); assert.equal(m.secsLeft(45000, 1200), 44); assert.equal(m.secsLeft(500, 9000), 0); assert.equal(m.secsLeft(null, 0), null);
+  const v = { phase: "draft", room: { you: 1, on_clock: 1 }, league: { humans: [{ team: 0, ready: false }, { team: 1, ready: true }] } };
+  assert.deepEqual(m.leagueStatus(v), { phase: "draft", draftClock: 1, yourTurn: true, iAmReady: false, pendingDecision: false, inSeries: false });
+  const r = { phase: "roster", room: { you: 1 }, league: { humans: [{ team: 1, ready: true }] }, pending_decision: {}, playoffs: { user_in: true, out: false } };
+  assert.equal(m.leagueStatus(r).iAmReady, true); assert.equal(m.leagueStatus(r).pendingDecision, true); assert.equal(m.leagueStatus(r).inSeries, true);
+  assert.equal(m.snakeLabel([0, 1, 2, 2, 1, 0]), "1·2·3·3·2·1");
+});

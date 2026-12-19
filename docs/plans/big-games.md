@@ -68,9 +68,9 @@ Akış: işçi `big-games-dev`'e push + rapor → planlayıcı inceler → `git 
 | **D2** | `DuelDriver` (M0 odası, 1v1 özel oda, 30 sn hamle → AI, 60 sn kopma → AI, gizli beşli eşzamanlı açılış) | İşçi | Bitti 12-14 |
 | **D3** | `duel_ratings` Elo + 3–4 kişi turnuva + günlük meydan okuma (hamle kaydından yeniden hesap) + Tarih modu ("Chicago '96") | İşçi | Bitti 12-19 |
 | **R1** | Roguelike 5 sezon single: draft (3'ten 1, comparables ipucu) → kadro tahtası → 82 maç simü → 16 takım playoff → sezon sonu | İşçi (motor: planlayıcı) | — |
-| **R2** | Joker kartlar (uyum matrisinden türetilen bonus, ≤5 slot), pazar, takas, 3 karar anı | İşçi | — |
+| **R2** | Joker kartlar (uyum matrisinden türetilen bonus, ≤5 slot), pazar, takas, 3 karar anı | İşçi | Bitti 12-19 (joker seçilme dengesi R3'te) |
 | **R3** | 10 sezon, gerçek-sonraki-sezon yaşlanması (yoksa yaş eğrisi), meta ağaç (seçenek açar), günlük tohumlu koşu | İşçi | — |
-| **R4** | Ortak Draft Ligi (`LeagueDriver`, 2–4 kişi) + Aynı Tohum Yarışı | İşçi | — |
+| **R4** | Ortak Draft Ligi (`LeagueDriver`, 2–4 kişi) + Aynı Tohum Yarışı | İşçi | Bitti 12-19 |
 | **QA** | Denge CI tam set, 2 tarayıcı Playwright düello, mobil 390px, 3 build; dispatcher'a teslim | Planlayıcı + işçi | — |
 
 Sıra: G0 → D1 → D2 → R1 → D3 → R2 → R3 → R4 → QA. (Düello motoru ve AI'yı olgunlaştırır; R1 aynı motoru kullanır.)
@@ -95,8 +95,8 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 
 - 10.000 bot maçında sınıf grubu (taşıyıcı/bitirici/savunma/sistem) kazanma oranı %45–55.
 - Efsane-ağırlıklı deste vs. uyumlu Rotasyon destesi ≤ %65.
-- Hiçbir joker koşuların > %30'unda seçilmez.
-- Orta bot 10 sezonda ort. 1–2 şampiyonluk; 0 şampiyonluk oranı ≤ %25.
+- Hiçbir joker 5 sezonluk koşuların > %35'inde, 10 sezonluk kampanyanın > %55'inde seçilmez (EV botu). *(12-19 kullanıcı kararı A; önce > %30)*
+- Orta bot 10 sezonda ort. 1–2 şampiyonluk; 0 şampiyonluk oranı ≤ %45. *(12-19 kullanıcı kararı A; önce ≤ %25 — ort. ~1'de Poisson gereği ≥%35)* Denge ayar turları kapandı.
 - Dönem başına ortalama statü farkı ≤ 3 puan.
 
 ## İş paketleri
@@ -114,8 +114,22 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 | İŞ-08b Franchise düzeltmeleri (draft tepsisi, mobil şerit, kısaltmalar) | R1 | 174b689 | Alındı 12-14 |
 | İŞ-09 D3a dereceli Elo + 3–4 kişi turnuva | D3 | 1dee7a6 | Alındı 12-19 |
 | İŞ-10 D3b günlük meydan okuma + Tarih modu (şampiyon merdiveni) | D3 | 203ec47 | Alındı 12-19 |
-| İŞ-11 R2 Franchise backend (jokerler, pazar, takas, karar anları) | R2 | — | Gönderildi 12-19 |
-| İŞ-12 R2 Franchise ön yüzü | R2 | — | Kuyrukta |
+| Sürüm kesimi: Düello açık, Franchise bayrakla gizli | — | 32288bd | Bitti 12-19 (main'e dispatcher) |
+| İŞ-11 R2 Franchise backend (jokerler, pazar, takas, karar anları) | R2 | babed49 | Alındı 12-19 (şampiyonluk %15.6/sezon) |
+| İŞ-12 R2 Franchise ön yüzü + joker dengesi (EV botu ≤%30) | R2 | b61b934 | Alındı 12-19 (joker max %46 → İŞ-13'te γ ile) |
+| İŞ-13 R3 backend: 10 sezon, ödüller/hanedan, meta ağaç, günlük koşu, era/capped modları, joker γ dengesi | R3 | 736eae7 | Alındı 12-19 (kampanya 3.5–3.8 şampiyonluk/10 sezon — fazla kolay; joker max %45) |
+| İŞ-13b R3 denge: AI draft + AI serbest oyuncu, capped yalnız oyuncuya, joker otomatik kalibrasyonu | R3 | fd9c262 | Alındı 12-19 (ort. 1.0–1.2 ✓, 0 oranı %43 ✗, capped fazla zor, joker max %40–52 ✗) |
+| İŞ-13c son denge: oyuncu draft'ı standings'e bağlı, CAPPED_FRAC, joker teklif ağırlığı c_j² | R3 | alındı 12-19 | ort. 0.95, 0 oranı %50, capped ≈½ ✓, joker max %42 |
+| İŞ-13d saha avantajı + joker kataloğu (52) + İŞ-14 R3 ön yüzü | R3 | ef8ab11 | Alındı 12-19 (kampanya ort. 1.05, 0 oranı %50; joker max %32/5 sezon) — hedef düzeltmesi kullanıcıya soruldu |
+| İŞ-15 R4a: Aynı Tohum Yarışı | R4 | alındı 12-19 | Bitti |
+| İŞ-16 R4 L1: franchise motoru çok-insanlı genelleştirme (humans, _H erişimcisi, yılan draft, insan takası) | R4 | 8f45b01 | Alındı 12-19 |
+| İŞ-17 R4 L2: FranchiseLeagueDriver (oda) | R4 | 6b7356d | Alındı 12-19 |
+| İŞ-18 R4 L3: Ortak Draft Ligi ön yüzü | R4 | 6b7356d | Alındı 12-19 |
+| İŞ-19 Card Duel Türkçesi (TRANSLATED_ROUTES) | D | — | Gönderildi 12-19 |
+| İŞ-20 QA hazırlığı (balance tam set, Playwright e2e, QA sonuçları bölümü) | QA | — | Kuyrukta |
+| İŞ-14 R3 ön yüzü | R3 | — | Kuyrukta |
+| Card Duel canlı: v2.8.0 (PR #62, main c1ffaef) | D | — | 12-19 |
+| Kuyruk sonu: Card Duel Türkçesi (TRANSLATED_ROUTES'a /basketball/game/duel + tr metin denetimi) | D | — | Kuyrukta (QA öncesi) |
 | İŞ-04 tarihsel rozet tahmini | G0c | b59e1d6 | Alındı 12-13 (9 modifier, R²≥0.5) |
 | G0b maç motoru + AI | G0b | big-games (planlayıcı) | Bitti 12-12 — prototip kartlarla, maaşı eşit destelerde sınıf oranı 0.46–0.56, maç ~24 ms |
 
@@ -147,6 +161,9 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 
 ## Açık riskler
 
+- **[KAPANDI 12-19 — kullanıcı kararı A]** Roguelike hedefleri birlikte tutmuyor olabilir: ort. 1–2 şampiyonluk + 0 oranı ≤%25 Poisson gereği ort. ≈1.4+ ister;
+  joker ≤%30 seçilme EV botunda yapısal olarak zor (5 seçim, katalog ~33). İŞ-13d sonrası tutmazsa kullanıcıya hedef düzeltmesi önerilecek.
+
 - **Roguelike zorluğu (R1 ölçümü):** orta bot 5 sezonda şampiyonluk %6.8/sezon (50 koşu: %72 koşu 0 şampiyonluk). R3 hedefi
   (10 sezonda ort. 1–2, 0 oranı ≤%25) ≈ %12–18/sezon ister → R2 jokerleri/pazar/takas sonrası kalibre edilecek (başlangıç
   kadrosu %70 tavan, draft nadirlik ağırlıkları, AI güç dağılımı kaldıraçları).
@@ -161,3 +178,41 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 
 - Tarihsel (1983–2013) kartlarda OBPM/DBPM ve modifier yok → BPM bölünmesi tahmini; rozet yok. Denge testinde dönem farkı ölçülecek.
 - Oda durumu bellekte (tek Railway instance); uzun roguelike koşusu odada değil, `arcade_runs` benzeri tabloda tutulmalı.
+
+## QA sonuçları (İŞ-20, 2026-12-19)
+
+Ortam: yerel API (`FRANCHISE_ENABLED=1`) + Vite (`VITE_FRANCHISE=1`), Playwright/Chromium. Ekran görüntüsü repoda yok; yalnız açıklamalar.
+
+**Tarayıcı senaryoları (hepsi konsol hatasız, yatay kaydırma yok)**
+
+| Senaryo | Sonuç |
+|---|---|
+| Card Duel: 2 tarayıcı oda maçı (1280px), lobi → hazır → 4 çeyrek → sonuç | Tamam, ~21 sn; iki taraf aynı skoru gördü (152–134), MVP görünür |
+| Card Duel: tek oyunculu tam maç, mobil 390px | Tamam; çekmece/lineup/matchup/çeyrek sonu/sonuç akışı, hscroll yok |
+| Ranked: 2 kullanıcı kuyruğa girer, eşleşir, maçı bitirir | Tamam; 1000 Elo, "Searching…" göstergesi, iki taraf aynı sonuç (152–107) |
+| Daily: deste kurulumu → tek deneme → sonuç | Tamam; ikinci deneme yerine "You played today's challenge · rank #1 of 1" |
+| Franchise tek oyunculu 10 sezon (390px, bot oto-oynar) | Tamam, ~140 sn / 113 adım; "Run complete" ekranı, sezon tablosu |
+| Franchise ligi 2 tarayıcı, 5 sezon (390px) | Tamam, ~132 sn; **LeagueEnd (League standings + şampiyon) ilk kez tarayıcıda görüldü**, iki istemci aynı sonuç |
+
+Not: oto-oynayan test botu kadroyu optimize etmediğinden 0–82 civarı sonuç verir ve skor 0'dır; bu denge değil yalnız akış testidir.
+
+**Denge ölçümü (`pytest -m balance`: 6 test, 533 sn, geçti)** — testler küçük N (varsayılan 8 koşu) ile yön denetler.
+Tam ölçüm `scripts/bigg_franchise_balance.py --runs 50 --procs 2` (her mod ~8,3 dk): hedef karar kullanıcıya bırakıldı, olduğu gibi raporlandı.
+
+Tam ölçüm (50 koşu × 10 sezon, EV botu):
+
+| Mod | Ort. şampiyonluk/koşu | 0 şampiyonluk oranı | Ort. skor | En çok seçilen joker |
+|---|---|---|---|---|
+| Campaign | 1,06 (hedef 1–2 ✔) | %52 (güncel hedef ≤%45 ✘, 50 koşuda ±%7 gürültü) | 370 | %46 (güncel hedef ≤%55 ✔) |
+| $20 Front Office (capped) | 0,36 (≈0,34× campaign) | %70 | 158 | %46 |
+
+Düello 10k bot maçı (sınıf grubu %45–55, Efsane ≤%65) `pytest -m balance` içinde geçti. Ölçüm **kullanıcı kararı A'dan önceki** koşuyla alındı; güncel hedeflere göre ortalama ✔, joker payı ✔, 0-şampiyonluk oranı sınırda ✘ (%52 vs ≤%45; önceki turlarda %43–50 görüldü).
+
+**Bilinen eksikler**
+- Franchise bayrak arkasında (`FRANCHISE_ENABLED` / `VITE_FRANCHISE`); rota `TRANSLATED_ROUTES`'ta yok, TR metinleri hazır ama görünmez.
+- 0-şampiyonluk oranı güncel hedefin (≤%45) biraz üstünde (%52, N=50); yeniden ayar gerekirse planner kararı.
+- Tarayıcı QA'sı oto-oynayan botla yapıldı: kadro/taktik kalitesi, elle oynama hissi ve mobilde uzun süreli kullanım insan testi bekliyor.
+- Ligde 3–4 insan ve gerçek kopma/yeniden bağlanma tarayıcıda denenmedi (yalnız 2 kişi, sunucu testleri kopmayı kapsar).
+- Rate limit: arka arkaya "Sim to end" tıklaması (~1400 istek) "Too many requests" döndürür; normal oyunda görülmez.
+- Playwright senaryoları repoda otomatik test olarak yok (elle çalıştırıldı).
+- Rarity etiketleri (legend/star/…) TR'de küçük harfli.

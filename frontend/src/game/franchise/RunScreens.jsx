@@ -1,5 +1,5 @@
 import { useLang } from "../../contexts/LanguageContext";
-import { seasonMap, runSummary, PHASE_LABEL } from "./franchiseModel";
+import { seasonMap, runSummary, PHASE_KEY, resultKey } from "./franchiseModel";
 
 /** Koşu haritası: 5 sezon zaman şeridi (masaüstü yatay, mobil dikey liste); her sezonda sonuç + puan. */
 export function RunMap({ view, compact = false }) {
@@ -12,8 +12,8 @@ export function RunMap({ view, compact = false }) {
           <span className="fr-node" aria-hidden="true">{s.title ? "★" : s.season}</span>
           <div className="fr-map-text">
             <b>{t("fr_season")} {s.season}</b>
-            {s.status === "done" && <small>{s.record[0]}–{s.record[1]} · {s.label} · +{s.points}</small>}
-            {s.status === "current" && <small>{PHASE_LABEL[view.phase]}</small>}
+            {s.status === "done" && <small>{s.record[0]}–{s.record[1]} · {s.labelKey ? t(s.labelKey) : s.label} · +{s.points}</small>}
+            {s.status === "current" && <small>{t(PHASE_KEY[view.phase])}</small>}
             {s.status === "future" && <small>—</small>}
           </div>
         </li>
@@ -50,7 +50,7 @@ export function RunEnd({ view, onNew }) {
       <p className="ax-note">{s.titles} {s.titles === 1 ? t("fr_title_one") : t("fr_title_many")}</p>
       <table className="fr-table" aria-label={t("fr_breakdown")}>
         <thead><tr><th>{t("fr_season")}</th><th>{t("fr_record")}</th><th>{t("fr_result")}</th><th>{t("fr_points")}</th></tr></thead>
-        <tbody>{s.rows.map((r) => <tr key={r.season} className={r.title ? "champ" : ""}><td>{r.season}</td><td>{r.record}</td><td>{r.label}</td><td>+{r.points}</td></tr>)}</tbody>
+        <tbody>{s.rows.map((r) => <tr key={r.season} className={r.title ? "champ" : ""}><td>{r.season}</td><td>{r.record}</td><td>{r.labelKey ? t(r.labelKey) : r.label}</td><td>+{r.points}</td></tr>)}</tbody>
       </table>
       {view.seed && <p className="ax-note">{t("duel_seed")}: <code>{view.seed}</code></p>}
       <div className="ax-actions"><button type="button" className="ax-btn" onClick={onNew}>{t("fr_new_run")}</button></div>
