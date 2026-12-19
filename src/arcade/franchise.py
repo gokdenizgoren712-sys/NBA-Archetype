@@ -53,6 +53,9 @@ SCORE_ALL_LEAGUE = 5         # All-League 1. beşinde oyuncunun her kartı
 DYNASTY_STEP = 0.25          # üst üste şampiyonlukta o sezonun şampiyonluk puanı ×(1 + 0.25·(seri−1))
 CAPPED_FRAC = 0.85           # "$20 front office" modu: maaş tavanı ×0.75
 DRAFT_LOTTERY_K = 1.0         # R3c: oyuncunun draft adayı çekimi önceki sezon sıralamasına bağlı (kötü sezon → yüksek nadirlik ağırlığı yükselir)
+HOME_MULT = 0.04             # R3d saha avantajı: gerçek motor maçlarında ev sahibi starter KOPYALARINA off/dfn ×(1+HOME_MULT) (motor dosyasına dokunulmaz)
+HOME_EDGE = 1.0              # hızlı modelde ev sahibi için Δr bonusu: `calibrate_home` (n=1500) HOME_MULT=0,04 için gerçek motorda kazanma oranı %45,3→%50,3 ⇒ edge ≈ 1,0 (0,02 → 0,58)
+HOME_GAMES = (0, 1, 4, 6)    # bo7 serisinde yüksek tohum 1-2-5-7. maçlarda ev sahibi
 AI_TOP_TIER = 4             # R3b ikinci düğme: önceki sezon ilk 4 AI takımın tavanı sezon başına AI_TOP_CAP_STEP artar (0 = kapalı)
 AI_TOP_CAP_STEP = 0
 AI_DRAFT_LOOK = 1            # AI draftta kaç adaya bakar (1 = ağırlıklı çekilen ilk aday; 3 = oyuncu gibi en değerlisini seçer)
@@ -463,13 +466,21 @@ def play_game(cards_a: list, cards_b: list, seed: str, mine: Optional[int] = Non
     return {"score": list(st["score"]), "winner": st["winner"]}
 
 
-def _user_game(U, st, opp: int, seed: str, tactic: Optional[str] = None, day: Optional[int] = None, playoffs: bool = False) -> tuple:
+def _user_game(U, st, opp: int, seed: str, tactic: Optional[str] = None, day: Optional[int] = None, playoffs: bool = False,
+               home: Optional[bool] = None) -> tuple:
     """Oyuncunun bir maçı → (kazandı mı, [oyuncu_sayı, rakip_sayı]). Taraf tohumdan (alternatif ev sahibi yok; adil yazı-tura).
     R2: jokerler + sakatlık/kimya etkileri starter KOPYALARINA uygulanır (day=None → etkisiz süre); Grit & Grind playoff'ta rakip kopyalarına."""
     mine_cards, sid, bid = _eff_cards(U, st, day, playoffs)
     opp_cards = _cards(U, st, st["teams"][opp]["roster"])
     if playoffs:
         opp_cards = FJ.opp_mod(_jokers(U, st), _cards(U, st, sid), opp_cards)
+    if home is None:                                                                  # normal sezon: tohumlu yarı yarıya ev/deplasman
+        home = rng(seed, "home").random() < 0.5
+    if home:                                                                           # ev sahibi starter KOPYALARI ×(1+HOME_MULT)
+        for c in mine_cards[:STARTERS]:
+            c["off"], c["dfn"] = FJ._clip(c["off"] * (1 + HOME_MULT)), FJ._clip(c["dfn"] * (1 + HOME_MULT))
+    else:
+        opp_cards = [dict(c, off=FJ._clip(c["off"] * (1 + HOME_MULT)), dfn=FJ._clip(c["dfn"] * (1 + HOME_MULT))) for c in opp_cards]
     side = rng(seed, "side").randint(0, 1)
     a, b = (mine_cards, opp_cards) if side == 0 else (opp_cards, mine_cards)
     res = play_game(a, b, seed, mine=side, starters=sid, bench=bid, tactic=tactic)
@@ -478,7 +489,9 @@ def _user_game(U, st, opp: int, seed: str, tactic: Optional[str] = None, day: Op
 
 
 def _fast_winner(st, a: int, b: int, power: dict, key) -> int:
-    return a if rng(st["seed"], "fast", *key).random() < p_win(power[a], power[b]) else b
+    """Normal sezon hızlı model: ev sahibi tohumlu yazı-tura (yarı yarıya), ev sahibine +HOME_EDGE."""
+    edge = HOME_EDGE if rng(st["seed"], "homec", *key).random() < 0.5 else -HOME_EDGE
+    return a if rng(st["seed"], "fast", *key).random() < p_win(power[a] + edge, power[b]) else b
 
 
 def _powers(U, st) -> dict:
@@ -540,10 +553,19 @@ def _start_playoffs(U: Universe, st: dict) -> None:
         _finish_playoffs(U, st)
 
 
+def _higher_seed(st, a: int, b: int) -> int:
+    seeds = st["playoffs"]["seeds"]
+    return a if seeds.index(a) < seeds.index(b) else b
+
+
 def _series_fast(st, a, b, power, key) -> int:
+    """Hızlı model bo7: yüksek tohum 1-2-5-7. maçlarda ev sahibi (+HOME_EDGE)."""
     wa = wb = g = 0
+    hi = _higher_seed(st, a, b)
     while wa < WINS_NEEDED and wb < WINS_NEEDED:
-        if rng(st["seed"], "sfast", *key, g).random() < p_win(power[a], power[b]):
+        home = hi if g in HOME_GAMES else (a + b - hi)
+        edge = HOME_EDGE if home == a else -HOME_EDGE
+        if rng(st["seed"], "sfast", *key, g).random() < p_win(power[a] + edge, power[b]):
             wa += 1
         else:
             wb += 1
@@ -568,7 +590,9 @@ def series_tactic(U: Universe, st: dict, tactic: str) -> None:
             wm = wo = 0
             games = []
             while wm < WINS_NEEDED and wo < WINS_NEEDED:
-                won, pts = _user_game(U, st, opp, f"{st['seed']}:{st['season']}:p{rd}:{len(games)}", tactic, playoffs=True)
+                hi_me = _higher_seed(st, 0, opp) == 0
+                won, pts = _user_game(U, st, opp, f"{st['seed']}:{st['season']}:p{rd}:{len(games)}", tactic, playoffs=True,
+                                      home=(len(games) in HOME_GAMES) == hi_me)
                 wm += won
                 wo += not won
                 games.append({"won": won, "pts": pts})
@@ -1125,7 +1149,12 @@ def view(U: Universe, st: dict) -> dict:
                            "rounds": [{"round": r["round"], "series": [{k: v for k, v in s.items() if k != "games"} | ({"games": s["games"]} if s.get("user") else {})
                                                                      for s in r["series"]]} for r in po["rounds"]]}
     if st["phase"] == "season_end" and st["season_end"]:
-        out["season_end"] = st["season_end"]
+        out["season_end"] = dict(st["season_end"])
+        h = st["history"][-1] if st["history"] else None
+        if h and h.get("all_league"):                                  # ödül kartları (önceki sezon kartları evrende durur)
+            out["season_end"]["awards"] = {"mvp": _card(U, st, h["mvp"]["id"]) if h.get("mvp") else None, "mvp_you": h.get("mvp_you", False),
+                                           "all_league": [_card(U, st, i) for i in h["all_league"]], "all_league_you": h.get("all_league_you", 0),
+                                           "streak": h.get("streak", 0), "title": h["title"]}
     if st["phase"] == "finished" and st.get("mode") != "daily":        # günlük tohum gün bitene dek hiçbir yanıtta yok
         out["seed"] = st["seed"]
     return out
@@ -1165,3 +1194,21 @@ def calibrate(U: Universe, n: int = 200, seed: str = "cal") -> dict:
         d = sum(x[0] for x in ch) / len(ch)
         bins.append((round(d, 1), len(ch), round(sum(x[1] for x in ch) / len(ch), 3), round(p_win(d, 0, SCALE), 3)))
     return {"best_scale": best, "nll": round(nll(best), 1), "nll_const": round(nll(SCALE), 1), "bins": bins}
+
+
+def calibrate_home(U: Universe, n: int = 400, seed: str = "calhome") -> dict:
+    """HOME_EDGE'i gerçek motordaki HOME_MULT etkisine uydurur: aynı tohumlu çiftlerde A tarafına (ev sahibi) starter ×(1+HOME_MULT) verip/vermeden
+    A'nın kazanma oranları → edge = SCALE·(logit(p_home) − logit(p_plain)). Döner {p_plain, p_home, edge, n}."""
+    st = new_run(U, seed)
+    w_plain = w_home = 0
+    for k in range(n):
+        a, b = rng(seed, "pair", k).sample(range(TEAMS), 2)
+        ca, cb = _cards(U, st, st["teams"][a]["roster"]), _cards(U, st, st["teams"][b]["roster"])
+        sa = [c["id"] for c in best_five(ca)]
+        ba = [c["id"] for c in ca if c["id"] not in sa]
+        home = [dict(c, off=FJ._clip(c["off"] * (1 + HOME_MULT)), dfn=FJ._clip(c["dfn"] * (1 + HOME_MULT))) if c["id"] in sa else c for c in ca]
+        w_plain += play_game(ca, cb, f"{seed}:{k}", mine=0, starters=sa, bench=ba)["winner"] == 0
+        w_home += play_game(home, cb, f"{seed}:{k}", mine=0, starters=sa, bench=ba)["winner"] == 0
+    lg = lambda p: math.log(max(1e-3, min(1 - 1e-3, p)) / (1 - max(1e-3, min(1 - 1e-3, p))))
+    pp, ph = w_plain / n, w_home / n
+    return {"p_plain": round(pp, 3), "p_home": round(ph, 3), "edge": round(SCALE * (lg(ph) - lg(pp)), 2), "n": n}

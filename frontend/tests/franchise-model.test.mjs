@@ -134,3 +134,22 @@ test("R2 helpers: joker effect text, sign plan/check, decision buttons, trade ta
   assert.equal(m.rosterKey({ roster: [{ id: "x" }, { id: "y" }] }), "x|y");
   assert.deepEqual(m.jokerWho({ who: ["c1", "zz"] }, roster), ["P1"]);
 });
+
+test("R3 helpers: 10-season map, mode states, coach effect, new-run body, awards rows", async () => {
+  const m = await import("../src/game/franchise/franchiseModel.js");
+  assert.equal(m.seasonMap({ seasons: 10, season: 3, phase: "regular", history: [] }).length, 10);
+  const meta = { points: 4, unlocks: ["coach"], catalog: { "era-80s": 4, capped: 6, coach: 3 } };
+  const by = (id) => m.RUN_MODES.find((x) => x.id === id);
+  assert.deepEqual(m.modeState(by("campaign"), null), { locked: false, reason: null, cost: 0, affordable: true });
+  assert.equal(m.modeState(by("era-80s"), null).reason, "signin");
+  assert.deepEqual(m.modeState(by("era-80s"), meta), { locked: true, reason: "points", cost: 4, affordable: true });
+  assert.equal(m.modeState(by("capped"), meta).affordable, false);
+  assert.equal(m.modeState(by("era-80s"), { ...meta, unlocks: ["era-80s"] }).locked, false);
+  assert.equal(m.RUN_MODES.length, 7); assert.equal(by("daily").seasons, 5);
+  assert.deepEqual(m.coachEffect({ tag: "OFF GURU" }), { key: "fr_fo_coach_off", p: { a: 3 } });
+  assert.equal(m.coachEffect({ tag: "DEF GURU" }).key, "fr_fo_coach_def"); assert.equal(m.coachEffect({ tag: null }).key, "fr_fo_coach_neutral");
+  assert.deepEqual(m.newRunBody("campaign", { coach: "steve-kerr", scout4: true }, meta), { mode: "campaign", coach: "steve-kerr" });   // scout4 kilitli → gönderilmez
+  assert.deepEqual(m.newRunBody("capped", { coach: "x", scout4: true }, null), { mode: "capped" });
+  assert.equal(m.awardRows(null), null);
+  assert.deepEqual(m.awardRows({ mvp: { id: "a" }, mvp_you: true, all_league: [1, 2], all_league_you: 2, streak: 2 }), { mvp: { id: "a" }, mvpYou: true, allLeague: [1, 2], alYou: 2, streak: 2, dynasty: true });
+});

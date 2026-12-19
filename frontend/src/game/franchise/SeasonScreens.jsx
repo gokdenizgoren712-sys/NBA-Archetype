@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useLang } from "../../contexts/LanguageContext";
 import GameCard from "../duel/GameCard";
 import TeamBadge from "../duel/TeamBadge";
-import { standingsRows, blockSummary, progressPct, teamMap, bracketColumns, userSeries, TACTICS, TACTIC_LABEL, TACTIC_BEATS, ROUND_LABEL, agingRow, resultLabel } from "./franchiseModel";
+import { awardRows, standingsRows, blockSummary, progressPct, teamMap, bracketColumns, userSeries, TACTICS, TACTIC_LABEL, TACTIC_BEATS, ROUND_LABEL, agingRow, resultLabel } from "./franchiseModel";
 
 function TeamCell({ team, size = 22 }) {
   return team ? <span className="fr-team"><TeamBadge team={{ ...team, name: team.name }} size={size} /><b>{team.name}</b></span> : <span className="fr-team"><i>—</i></span>;
@@ -104,6 +104,7 @@ export function SeasonEnd({ view, onNext, busy, last }) {
   const { t } = useLang();
   const h = view.history[view.history.length - 1];
   const rows = (view.season_end?.aging || []).map(agingRow);
+  const awards = awardRows(view.season_end?.awards);
   return (
     <section className="fr-end" aria-label={t("fr_season_end")}>
       <div className="ax-result fr-summary">
@@ -111,6 +112,17 @@ export function SeasonEnd({ view, onNext, busy, last }) {
         <h2>{resultLabel(h)}</h2>
         <p className="ax-note">{h?.record[0]}–{h?.record[1]} · {t("fr_champion")}: {h?.champion_name} · +{h?.points} {t("fr_points")} · {t("fr_total")}: <b>{view.score}</b></p>
       </div>
+      {awards && (
+        <div className="fr-awards" aria-label={t("fr_aw_title")}>
+          <h3>{t("fr_aw_title")}</h3>
+          {awards.streak >= 1 && <p className="ax-note">{awards.dynasty ? t("fr_aw_dynasty", { n: awards.streak }) : t("fr_aw_streak", { n: awards.streak })}</p>}
+          <div className="fr-aw-row">
+            <div className="fr-aw-mvp"><p className="ax-eyebrow">{t("fr_aw_mvp")}</p>{awards.mvp && <GameCard card={awards.mvp} size="xs" />}{awards.mvpYou && <p className="ax-note" role="status">{t("fr_aw_mvp_you")}</p>}</div>
+            <div className="fr-aw-all"><p className="ax-eyebrow">{t("fr_aw_all")}</p><div className="fr-row">{awards.allLeague.map((c) => <div key={c.id} className="fr-cell"><GameCard card={c} size="xs" /></div>)}</div>
+              {awards.alYou > 0 && <p className="ax-note" role="status">{t("fr_aw_all_you", { n: awards.alYou })}</p>}</div>
+          </div>
+        </div>
+      )}
       <h3>{t("fr_aging")}</h3>
       <ol className="fr-aging">
         {rows.map((r) => (

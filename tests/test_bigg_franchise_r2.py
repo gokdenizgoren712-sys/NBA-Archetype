@@ -41,12 +41,16 @@ def test_katalog_matristen_turer_elle_bonus_yok(cat):
     off = [AFFINITY_MATRIX.values[i][j] for i in range(12) for j in range(12) if i != j]
     assert abs(base - sorted(off)[len(off) // 2]) < 1e-9
     pairs = [j for j in cat if j["kind"] == "pair"]
-    above = {tuple(sorted((a, b))) for a in AFFINITY_MATRIX.index for b in AFFINITY_MATRIX.index if a < b and AFFINITY_MATRIX.loc[a, b] > base}
-    assert {tuple(sorted(j["pair"])) for j in pairs} == above and len(cat) == len(above) + len(FJ.MOD_RULES)      # uyumu medyanın üstündekilerin hepsi
+    allp = sorted(AFFINITY_MATRIX.loc[a, b] for a in AFFINITY_MATRIX.index for b in AFFINITY_MATRIX.index if a < b)
+    cut = allp[int(len(allp) * FJ.AFF_PAIR_PCT / 100)]
+    above = {tuple(sorted((a, b))) for a in AFFINITY_MATRIX.index for b in AFFINITY_MATRIX.index if a < b and AFFINITY_MATRIX.loc[a, b] > cut}
+    badges = [j for j in cat if j["kind"] == "badge"]
+    assert {tuple(sorted(j["pair"])) for j in pairs} == above                                           # uyumu 40. persantilin üstündeki tüm çiftler
+    assert len(cat) == len(above) + len(FJ.MOD_RULES) + len(badges) and badges and all(j["rule"]["min"] == FJ.BADGE_MIN for j in badges)
     ps = sorted(max(FJ.P_MIN, j["p"]) for j in cat)
     p_ref = ps[len(ps) // 2]
     for j in pairs:                                                   # b = K·(uyum − taban) × (p_ref/p)^γ  (sürekli EV eşitleme; nadirlik etiketi yalnız gösterim)
-        want = round(max(FJ.B_FLOOR, FJ.JOKER_K * (float(AFFINITY_MATRIX.loc[j["pair"][0], j["pair"][1]]) - base)) * (p_ref / max(FJ.P_MIN, j["p"])) ** FJ.GAMMA * FJ.calib().get(j["id"], 1.0), 4)
+        want = round(min(FJ.B_MAX, max(FJ.B_FLOOR, FJ.JOKER_K * (float(AFFINITY_MATRIX.loc[j["pair"][0], j["pair"][1]]) - base)) * (p_ref / max(FJ.P_MIN, j["p"])) ** FJ.GAMMA) * FJ.calib().get(j["id"], 1.0), 4)
         assert j["b"] == want and j["b"] > 0
     assert all(j["rarity"] in FJ.RARITY_ORDER for j in cat)
 

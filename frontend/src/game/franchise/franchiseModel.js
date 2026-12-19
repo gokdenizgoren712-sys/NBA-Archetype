@@ -222,3 +222,46 @@ export function jokerWho(j, roster) {
   const by = Object.fromEntries((roster || []).map((c) => [c.id, c.name]));
   return (j.who || []).map((id) => by[id]).filter(Boolean);
 }
+
+
+// ── R3: modlar, Front Office meta, ödüller ──────────────────────────────────────────
+export const RUN_MODES = [
+  { id: "campaign", seasons: 10, lock: null, labelKey: "fr_mode_campaign", subKey: "fr_mode_campaign_sub" },
+  { id: "daily", seasons: 5, lock: null, labelKey: "fr_mode_daily", subKey: "fr_mode_daily_sub" },
+  { id: "era-80s", seasons: 10, lock: "era-80s", labelKey: "fr_mode_era80", subKey: "fr_mode_era_sub" },
+  { id: "era-90s", seasons: 10, lock: "era-90s", labelKey: "fr_mode_era90", subKey: "fr_mode_era_sub" },
+  { id: "era-00s", seasons: 10, lock: "era-00s", labelKey: "fr_mode_era00", subKey: "fr_mode_era_sub" },
+  { id: "era-10s", seasons: 10, lock: "era-10s", labelKey: "fr_mode_era10", subKey: "fr_mode_era_sub" },
+  { id: "capped", seasons: 10, lock: "capped", labelKey: "fr_mode_capped", subKey: "fr_mode_capped_sub" },
+];
+
+/** Mod durumu: kilitli mi ve neden. meta = {points, unlocks, catalog} (girişli) ya da null (misafir: yalnız campaign + daily). */
+export function modeState(mode, meta) {
+  if (!mode.lock) return { locked: false, reason: null, cost: 0, affordable: true };
+  if (!meta) return { locked: true, reason: "signin", cost: 0, affordable: false };
+  if (meta.unlocks.includes(mode.lock)) return { locked: false, reason: null, cost: 0, affordable: true };
+  const cost = meta.catalog[mode.lock] ?? 0;
+  return { locked: true, reason: "points", cost, affordable: meta.points >= cost };
+}
+
+/** Koç etkisi (yan değişim, toplam sıfır): OFF GURU +%3 OFF / −%3 DEF; DEF GURU tersi; diğerleri nötr. */
+export function coachEffect(coach, shift = 0.03) {
+  const pct = Math.round(shift * 1000) / 10;
+  if (coach?.tag === "OFF GURU") return { key: "fr_fo_coach_off", p: { a: pct } };
+  if (coach?.tag === "DEF GURU") return { key: "fr_fo_coach_def", p: { a: pct } };
+  return { key: "fr_fo_coach_neutral", p: {} };
+}
+
+/** Yeni koşu gövdesi: kilitli seçenekler gönderilmez (sunucu zaten 403 verir; burada yalnız açık olanlar). */
+export function newRunBody(modeId, { coach, scout4 }, meta) {
+  const body = { mode: modeId };
+  if (meta?.unlocks.includes("coach") && coach) body.coach = coach;
+  if (meta?.unlocks.includes("scout4") && scout4) body.scout4 = true;
+  return body;
+}
+
+/** Sezon sonu ödülleri (view.season_end.awards) → gösterim satırları. */
+export function awardRows(aw) {
+  if (!aw) return null;
+  return { mvp: aw.mvp, mvpYou: !!aw.mvp_you, allLeague: aw.all_league || [], alYou: aw.all_league_you || 0, streak: aw.streak || 0, dynasty: (aw.streak || 0) >= 2 };
+}

@@ -11,6 +11,13 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Big Games İŞ-13d (R3d) — Saha avantajı + joker kataloğu genişletme; İŞ-14 (R3 ön yüzü)
+**Eklendi**
+- Saha avantajı: bo7'de yüksek tohum 1-2-5-7. maçlarda ev sahibi; normal sezonda tohumlu yarı yarıya ev/deplasman. Gerçek motor maçlarında ev sahibi starter kopyalarına ×(1+`HOME_MULT`=0,04) (kazanma %45,3→%50,3 ölçüldü), hızlı modelde `HOME_EDGE`=1,0 (`calibrate_home`, n=1500).
+- Joker kataloğu: arketip ikilileri medyan yerine 40. persantil üstü (35), her rozet için "≥2 starter bu rozete sahip" jokeri (13; b = rozetin en sık eşlendiği 2 arketipin matris uyumundan), etki tavanı `B_MAX`=0,15; kalibrasyon (N=60 daily, 4 tur) yeniden üretildi. Toplam 52 joker.
+- İŞ-14 ön yüz (R3): mod seçimi (Campaign / Daily / Era 80s–10s / $20 Front Office; kilitliyse kilit/puan), Front Office meta ekranı (puan, kilit açma, koç seçici + yan etki metni, 4. aday), günlük koşu durumu + tablo, 10 sezon koşu haritası, sezon sonu ödülleri (MVP, All-League 1. beşi, seri/hanedan). Sezon sonu görünümüne `awards` kartları eklendi.
+**Ölçüm (EV botu)**: campaign ort. 1,05 şampiyonluk / 0 oranı %50 / %10,5 s/s; daily 0,35 / %75 / %7 (joker max %32); capped 0,4 / %75 / %4; era 80s %9, 90s %5, 00s %12,5, 10s %14 s/s. Saha avantajı 0 oranını düşürmedi; hedefler (ort. 1,4–1,8, 0 oranı ≤%25) TUTMADI.
+
 ### Big Games İŞ-13c (R3c) — Franchise son denge turu
 **Değişti**
 - Oyuncunun draft adayı çekimi önceki sezon sıralamasına bağlı (lottery): ağırlık = nadirlik^(1+K·(0,5−pos)), pos 0 (en kötü) … 1 (en iyi), `DRAFT_LOTTERY_K=1,0`. `START_CAP_FRAC` 0,70→0,80 denendi, etkisi yok (havuz bench/rotation sınırlı) → 0,70'te kaldı.
