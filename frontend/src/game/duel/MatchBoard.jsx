@@ -5,11 +5,10 @@ import GameCard from "./GameCard";
 import TeamBadge from "./TeamBadge";
 import BondLayer from "./BondLayer";
 import {
-  TACTICS, TACTIC_BEATS, LINEUP_SIZE, selectReducer, initialSelect, canSubmit, stageOf, nameMap, logLine, openAttackers, openDefenders, isLocked,
+  TACTICS, TACTIC_KEYS, TACTIC_BEATS, LINEUP_SIZE, selectReducer, initialSelect, canSubmit, stageOf, nameMap, logLine, openAttackers, openDefenders, isLocked,
   lastQuarter, resultOf, fatigueFor, pairsFor,
 } from "./duelModel";
 
-const TACTIC_KEY = { pace_space: "Pace & Space", zone: "Zone", post_up: "Post-up", switch: "Switch" };
 
 export default function MatchBoard({ view, opponent, onMove, onStrength, busy, error, onAgain, onEdit, banner = null }) {
   const { t } = useLang();
@@ -117,8 +116,8 @@ export default function MatchBoard({ view, opponent, onMove, onStrength, busy, e
             <div className="duel-tactics" role="group" aria-label={t("duel_tactic")}>
               {TACTICS.map((k) => (
                 <button key={k} type="button" className={st.tactic === k ? "on" : ""} aria-pressed={st.tactic === k} onClick={() => act({ type: "tactic", tactic: k })}
-                  title={`${TACTIC_KEY[k]} beats ${TACTIC_KEY[TACTIC_BEATS[k]]}`}>
-                  <b>{TACTIC_KEY[k]}</b><small>{t("duel_beats")} {TACTIC_KEY[TACTIC_BEATS[k]]}</small>
+                  title={t("duel_tip_beats", { a: t(TACTIC_KEYS[k]), b: t(TACTIC_KEYS[TACTIC_BEATS[k]]) })}>
+                  <b>{t(TACTIC_KEYS[k])}</b><small>{t("duel_beats")} {t(TACTIC_KEYS[TACTIC_BEATS[k]])}</small>
                 </button>
               ))}
               <button type="button" className="ax-btn duel-submit" disabled={!canSubmit(st, view) || busy} onClick={() => act({ type: "submit" })}>{t("duel_submit")}</button>
@@ -188,7 +187,7 @@ function LogPanel({ view, names, t, compact }) {
     <aside className={`duel-log${compact ? " compact" : ""}`} aria-label={t("duel_log")}>
       <h3>{t("duel_log")}</h3>
       {rows.length === 0 ? <p className="ax-note">{t("duel_log_empty")}</p> : (
-        <ol>{rows.map((e, i) => <li key={`${e.q}-${i}-${e.shooter}`} className={e.side === view.you ? "mine" : "theirs"}><small>Q{e.q}</small> {logLine(e, names, view.you)}</li>)}</ol>
+        <ol>{rows.map((e, i) => <li key={`${e.q}-${i}-${e.shooter}`} className={e.side === view.you ? "mine" : "theirs"}><small>{t("duel_q_short", { n: e.q })}</small> {logLine(e, names, view.you, t)}</li>)}</ol>
       )}
     </aside>
   );
@@ -199,7 +198,7 @@ function QuarterOverlay({ lq, me, byId, names, onClose, t }) {
   return (
     <div className="duel-overlay" role="dialog" aria-modal="true" aria-label={`${t("duel_quarter")} ${lq.q}`}>
       <div className="ax-result duel-qend">
-        <p className="ax-eyebrow">{lq.ot ? `OT${lq.q - 4}` : `${t("duel_quarter")} ${lq.q}`} · {t("duel_final_q")}</p>
+        <p className="ax-eyebrow">{lq.ot ? t("duel_ot", { n: lq.q - 4 }) : `${t("duel_quarter")} ${lq.q}`} · {t("duel_final_q")}</p>
         <div className="ax-score">{lq.pts[me]} – {lq.pts[1 - me]}</div>
         {mvp && <><p className="ax-note">{t("duel_q_mvp")}: <b>{names[lq.mvp.card]}</b></p><div className="duel-mvp"><GameCard card={mvp} size="lg" glow /></div></>}
         <div className="ax-actions"><button type="button" className="ax-btn" autoFocus onClick={onClose}>{t("duel_continue")}</button></div>

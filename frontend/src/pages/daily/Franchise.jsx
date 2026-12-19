@@ -16,7 +16,7 @@ import { SeasonSim, PlayoffView, SeasonEnd } from "../../game/franchise/SeasonSc
 import { JokerOffer, JokerStrip } from "../../game/franchise/JokerCards";
 import { MarketPanel, TradePanel } from "../../game/franchise/MarketTrade";
 import DecisionCard from "../../game/franchise/DecisionCard";
-import { parseSavedRun, PHASE_LABEL, rosterKey, raceFromSearch } from "../../game/franchise/franchiseModel";
+import { parseSavedRun, PHASE_KEY, rosterKey, raceFromSearch } from "../../game/franchise/franchiseModel";
 import "../../game/duel/duel.css";
 import "../../game/franchise/franchise.css";
 import "./arcade.css";
@@ -90,7 +90,7 @@ export default function Franchise() {
     } catch (e) { setErr(msg(e, t("fr_err_new"))); } finally { setBusy(false); }
   };
 
-  const resumeInfo = saved ? { label: "" } : mine ? { label: `${t("fr_season")} ${mine.season} · ${PHASE_LABEL[mine.phase]}` } : null;
+  const resumeInfo = saved ? { label: "" } : mine ? { label: `${t("fr_season")} ${mine.season} · ${t(PHASE_KEY[mine.phase])}` } : null;
 
   const newRun = async (body) => {
     setBusy(true); setErr("");
@@ -140,7 +140,7 @@ export default function Franchise() {
         <div>
           <p className="ax-eyebrow">{t("fr_eyebrow")}</p>
           <h1>{t("fr_title")}</h1>
-          {view && <p className="ax-sub">{t("fr_season")} {view.season}/{view.seasons} · {PHASE_LABEL[view.phase]} · {t("fr_score")} <b>{view.score}</b></p>}
+          {view && <p className="ax-sub">{t("fr_season")} {view.season}/{view.seasons} · {t(PHASE_KEY[view.phase])} · {t("fr_score")} <b>{view.score}</b></p>}
         </div>
         {view && <button type="button" className="ax-btn ghost" onClick={leave}>{t("fr_exit")}</button>}
       </div>

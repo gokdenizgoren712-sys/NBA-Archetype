@@ -3,17 +3,16 @@ import { useLang } from "../../contexts/LanguageContext";
 import useMediaQuery from "../../hooks/useMediaQuery";
 import GameCard from "./GameCard";
 import TeamBadge from "./TeamBadge";
-import { CLASS_GROUPS, RARITIES, LEVELS, DECK_SIZE, salaryBar, canAdd, classMix, filterCards, deckProblems } from "./duelModel";
+import { CLASS_GROUPS, CLASS_KEYS, RARITY_KEYS, RARITIES, LEVELS, DECK_SIZE, salaryBar, canAdd, classMix, filterCards, deckProblems } from "./duelModel";
 
-const CLASS_LABEL = { carrier: "Ball handler", finisher: "Finisher", defense: "Defense", system: "System" };
 
-function Row({ c, onAdd, reason, inDeck }) {
+function Row({ c, onAdd, reason, inDeck, t }) {
   return (
     <li className={`duel-row r-${c.rarity}${inDeck ? " in" : ""}`}>
-      <span className="duel-row-main"><strong>{c.name}</strong><small>{c.season} · {c.primary_arch} · {CLASS_LABEL[c.class_group]}</small></span>
-      <span className="duel-row-stats" aria-label="Offense, defense, chemistry">{c.off}/{c.dfn}/{c.chem}</span>
+      <span className="duel-row-main"><strong>{c.name}</strong><small>{c.season} · {c.primary_arch} · {t(CLASS_KEYS[c.class_group])}</small></span>
+      <span className="duel-row-stats" aria-label={t("duel_aria_stats")}>{c.off}/{c.dfn}/{c.chem}</span>
       <span className="duel-row-sal">${c.salary}</span>
-      <button type="button" className="ax-btn ghost duel-add" disabled={!!reason || inDeck} onClick={() => onAdd(c)} aria-label={`Add ${c.name}`}>{inDeck ? "✓" : "+"}</button>
+      <button type="button" className="ax-btn ghost duel-add" disabled={!!reason || inDeck} onClick={() => onAdd(c)} aria-label={t("duel_aria_add", { name: c.name })}>{inDeck ? "✓" : "+"}</button>
     </li>
   );
 }
@@ -37,17 +36,17 @@ export default function DeckBuilder({ seasons, season, onSeason, pool, loading, 
             <select value={season} onChange={(e) => onSeason(e.target.value)}>{seasons.map((s) => <option key={s} value={s}>{s}</option>)}</select>
           </label>
           <label>{t("duel_class")}
-            <select value={group} onChange={(e) => setGroup(e.target.value)}><option value="">{t("duel_all")}</option>{CLASS_GROUPS.map((g) => <option key={g} value={g}>{CLASS_LABEL[g]}</option>)}</select>
+            <select value={group} onChange={(e) => setGroup(e.target.value)}><option value="">{t("duel_all")}</option>{CLASS_GROUPS.map((g) => <option key={g} value={g}>{t(CLASS_KEYS[g])}</option>)}</select>
           </label>
           <label>{t("duel_rarity")}
-            <select value={rarity} onChange={(e) => setRarity(e.target.value)}><option value="">{t("duel_all")}</option>{RARITIES.map((r) => <option key={r} value={r}>{r}</option>)}</select>
+            <select value={rarity} onChange={(e) => setRarity(e.target.value)}><option value="">{t("duel_all")}</option>{RARITIES.map((r) => <option key={r} value={r}>{t(RARITY_KEYS[r])}</option>)}</select>
           </label>
           <label className="grow">{t("duel_search")}
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("duel_search_ph")} />
           </label>
         </div>
         {loading ? <p className="ax-note" role="status">{t("duel_loading")}</p> : shown.length === 0 ? <p className="ax-note">{t("duel_no_cards")}</p> : mobile ? (
-          <ul className="duel-list">{shown.map((c) => <Row key={c.id} c={c} inDeck={ids.has(c.id)} reason={canAdd(deck, c, cap, minSalary)} onAdd={onAdd} />)}</ul>
+          <ul className="duel-list">{shown.map((c) => <Row key={c.id} t={t} c={c} inDeck={ids.has(c.id)} reason={canAdd(deck, c, cap, minSalary)} onAdd={onAdd} />)}</ul>
         ) : (
           <div className="duel-cards">
             {shown.map((c) => { const why = canAdd(deck, c, cap, minSalary); return (
@@ -64,12 +63,12 @@ export default function DeckBuilder({ seasons, season, onSeason, pool, loading, 
           <span>{t("duel_salary")}: ${bar.spent} / ${cap} · {t("duel_left")} ${bar.left}</span>
         </div>
         <div className="duel-mix" aria-label={t("duel_class_mix")}>
-          {CLASS_GROUPS.map((g) => <span key={g} className={`duel-chip g-${g}`}>{CLASS_LABEL[g]} <b>{mix[g]}</b></span>)}
+          {CLASS_GROUPS.map((g) => <span key={g} className={`duel-chip g-${g}`}>{t(CLASS_KEYS[g])} <b>{mix[g]}</b></span>)}
         </div>
         <ol className="duel-slots">
           {Array.from({ length: DECK_SIZE }, (_, i) => deck[i] ? (
             <li key={deck[i].id} className={lineupIds.has(deck[i].id) ? "best" : ""}>
-              <button type="button" className="duel-slot full" onClick={() => onRemove(deck[i])} aria-label={`Remove ${deck[i].name}`}>
+              <button type="button" className="duel-slot full" onClick={() => onRemove(deck[i])} aria-label={t("duel_aria_remove", { name: deck[i].name })}>
                 <b>{deck[i].name}</b><small>${deck[i].salary}</small>
               </button>
             </li>

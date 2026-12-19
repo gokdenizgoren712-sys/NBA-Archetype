@@ -20,7 +20,7 @@ export function SpectatorMatch({ pub }) {
           </div>
         ))}
       </div>
-      {pub.log.length > 0 && <details><summary>{t("duel_cup_log")}</summary><ol className="duel-spec-log">{pub.log.slice(-12).map((l, i) => <li key={i}>{logLine(l, nameOf, 0)}</li>)}</ol></details>}
+      {pub.log.length > 0 && <details><summary>{t("duel_cup_log")}</summary><ol className="duel-spec-log">{pub.log.slice(-12).map((l, i) => <li key={i}>{logLine(l, nameOf, 0, t)}</li>)}</ol></details>}
     </div>
   );
 }

@@ -11,6 +11,13 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Big Games İŞ-19 — Card Duel Türkçesi
+**Eklendi**
+- `/basketball/game/duel` `TRANSLATED_ROUTES`'a girdi (Franchise rotası bilinçli olarak YOK, gizli). Tüm Card Duel sekmeleri + PlayerCard oyun etiketleri TR.
+- Yeni i18n anahtarları: sınıf/taktik/nadirlik adları, erişilebilirlik (`duel_aria_*`), ipuçları, maç günlüğü satırları (`logLine(..., t)`), uzatma/çeyrek kısaltması, Franchise faz/tur/sonuç etiketleri (`PHASE_KEY`, `ROUND_KEYS`, `resultKey`).
+- Test: `tests/duel-tr-leftovers.test.mjs` (TR değeri EN ile aynı kalan duel_/fr_ anahtarı whitelist dışında olamaz).
+**Değişti**
+- Sabit İngilizce etiket haritaları (DeckBuilder CLASS_LABEL, MatchBoard TACTIC_KEY, Franchise PHASE/ROUND/TACTIC etiketleri, TeamBadge aria, SeasonScreens OFF/DEF) `t()` anahtarlarına bağlandı; eski İngilizce dışa aktarımlar node testleri için korundu.
 - **Franchise denge hedefleri güncellendi (kullanıcı kararı A, 12-19):** 10 sezonda ort. 1–2 şampiyonluk + 0 oranı ≤%45; joker
   max seçilme ≤%35 (5 sezon) / ≤%55 (10 sezon). `tests/test_bigg_franchise_balance.py` bantları buna göre; ayar turları kapandı.
 

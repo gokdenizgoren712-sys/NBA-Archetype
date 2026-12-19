@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useLang } from "../../contexts/LanguageContext";
 import GameCard from "../duel/GameCard";
 import TeamBadge from "../duel/TeamBadge";
-import { awardRows, standingsRows, blockSummary, progressPct, teamMap, bracketColumns, userSeries, TACTICS, TACTIC_LABEL, TACTIC_BEATS, ROUND_LABEL, agingRow, resultLabel } from "./franchiseModel";
+import { awardRows, standingsRows, blockSummary, progressPct, teamMap, bracketColumns, userSeries, TACTICS, TACTIC_KEYS, TACTIC_BEATS, ROUND_KEYS, agingRow, resultKey } from "./franchiseModel";
 
 function TeamCell({ team, size = 22 }) {
   return team ? <span className="fr-team"><TeamBadge team={{ ...team, name: team.name }} size={size} /><b>{team.name}</b></span> : <span className="fr-team"><i>—</i></span>;
@@ -62,7 +62,7 @@ export function PlayoffView({ view, onTactic, busy }) {
       <div className="fr-bracket" role="group" aria-label={t("fr_bracket")}>
         {cols.map((c) => (
           <div key={c.round} className={`fr-col ${c.status}`}>
-            <span className="ax-eyebrow">{ROUND_LABEL[c.round - 1] || `${t("duel_quarter")} ${c.round}`}</span>
+            <span className="ax-eyebrow">{ROUND_KEYS[c.round - 1] ? t(ROUND_KEYS[c.round - 1]) : `${t("duel_quarter")} ${c.round}`}</span>
             <div className="fr-series-list">
               {c.series.map((s, i) => (
                 <div key={i} className={`fr-series${s.user || s.a === 0 || s.b === 0 ? " mine" : ""}`}>
@@ -87,10 +87,10 @@ export function PlayoffView({ view, onTactic, busy }) {
       )}
       {canPlay && (
         <div className="fr-tactics" role="group" aria-label={t("duel_tactic")}>
-          <p className="ax-eyebrow">{t("fr_pick_tactic")} · {ROUND_LABEL[po.round - 1]}</p>
+          <p className="ax-eyebrow">{t("fr_pick_tactic")} · {ROUND_KEYS[po.round - 1] ? t(ROUND_KEYS[po.round - 1]) : ""}</p>
           {TACTICS.map((k) => (
-            <button key={k} type="button" disabled={busy} onClick={() => onTactic(k)} title={`${TACTIC_LABEL[k]} ${t("duel_beats")} ${TACTIC_LABEL[TACTIC_BEATS[k]]}`}>
-              <b>{TACTIC_LABEL[k]}</b><small>{t("duel_beats")} {TACTIC_LABEL[TACTIC_BEATS[k]]}</small>
+            <button key={k} type="button" disabled={busy} onClick={() => onTactic(k)} title={`${t(TACTIC_KEYS[k])} ${t("duel_beats")} ${t(TACTIC_KEYS[TACTIC_BEATS[k]])}`}>
+              <b>{t(TACTIC_KEYS[k])}</b><small>{t("duel_beats")} {t(TACTIC_KEYS[TACTIC_BEATS[k]])}</small>
             </button>
           ))}
         </div>
@@ -109,7 +109,7 @@ export function SeasonEnd({ view, onNext, busy, last }) {
     <section className="fr-end" aria-label={t("fr_season_end")}>
       <div className="ax-result fr-summary">
         <p className="ax-eyebrow">{t("fr_season")} {h?.season}/{view.seasons}</p>
-        <h2>{resultLabel(h)}</h2>
+        <h2>{h ? t(resultKey(h)) : ""}</h2>
         <p className="ax-note">{h?.record[0]}–{h?.record[1]} · {t("fr_champion")}: {h?.champion_name} · +{h?.points} {t("fr_points")} · {t("fr_total")}: <b>{view.score}</b></p>
       </div>
       {awards && (
@@ -133,7 +133,7 @@ export function SeasonEnd({ view, onNext, busy, last }) {
             <div className="fr-aging-info">
               <b>{r.name}</b>
               <span className={`fr-chip ${r.how}`}>{t(`fr_aging_${r.how}`)}</span>
-              {r.delta && <small>OFF {r.delta.off >= 0 ? "+" : ""}{r.delta.off} · DEF {r.delta.dfn >= 0 ? "+" : ""}{r.delta.dfn} · ${r.delta.salary >= 0 ? "+" : ""}{r.delta.salary}</small>}
+              {r.delta && <small>{t("gm.card.off")} {r.delta.off >= 0 ? "+" : ""}{r.delta.off} · {t("gm.card.def")} {r.delta.dfn >= 0 ? "+" : ""}{r.delta.dfn} · ${r.delta.salary >= 0 ? "+" : ""}{r.delta.salary}</small>}
             </div>
           </li>
         ))}
