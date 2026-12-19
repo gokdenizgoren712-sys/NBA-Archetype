@@ -119,7 +119,8 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 | İŞ-12 R2 Franchise ön yüzü + joker dengesi (EV botu ≤%30) | R2 | b61b934 | Alındı 12-19 (joker max %46 → İŞ-13'te γ ile) |
 | İŞ-13 R3 backend: 10 sezon, ödüller/hanedan, meta ağaç, günlük koşu, era/capped modları, joker γ dengesi | R3 | 736eae7 | Alındı 12-19 (kampanya 3.5–3.8 şampiyonluk/10 sezon — fazla kolay; joker max %45) |
 | İŞ-13b R3 denge: AI draft + AI serbest oyuncu, capped yalnız oyuncuya, joker otomatik kalibrasyonu | R3 | fd9c262 | Alındı 12-19 (ort. 1.0–1.2 ✓, 0 oranı %43 ✗, capped fazla zor, joker max %40–52 ✗) |
-| İŞ-13c son denge: oyuncu draft'ı standings'e bağlı, CAPPED_FRAC, joker teklif ağırlığı c_j² | R3 | — | Gönderildi 12-19 |
+| İŞ-13c son denge: oyuncu draft'ı standings'e bağlı, CAPPED_FRAC, joker teklif ağırlığı c_j² | R3 | alındı 12-19 | ort. 0.95, 0 oranı %50, capped ≈½ ✓, joker max %42 |
+| İŞ-13d saha avantajı (playoff varyansı) + joker kataloğu genişletme; ardından İŞ-14 R3 ön yüzü | R3 | — | Gönderildi 12-19 |
 | İŞ-14 R3 ön yüzü | R3 | — | Kuyrukta |
 | Card Duel canlı: v2.8.0 (PR #62, main c1ffaef) | D | — | 12-19 |
 | Kuyruk sonu: Card Duel Türkçesi (TRANSLATED_ROUTES'a /basketball/game/duel + tr metin denetimi) | D | — | Kuyrukta (QA öncesi) |
@@ -153,6 +154,9 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
   - Big Games içinde de: D3'e Düello günlük varyantı, R3'e "kısıtlı bütçe" koşu modifikatörü olarak yeniden kullanılır.
 
 ## Açık riskler
+
+- **Roguelike hedefleri birlikte tutmuyor olabilir (12-19):** ort. 1–2 şampiyonluk + 0 oranı ≤%25 Poisson gereği ort. ≈1.4+ ister;
+  joker ≤%30 seçilme EV botunda yapısal olarak zor (5 seçim, katalog ~33). İŞ-13d sonrası tutmazsa kullanıcıya hedef düzeltmesi önerilecek.
 
 - **Roguelike zorluğu (R1 ölçümü):** orta bot 5 sezonda şampiyonluk %6.8/sezon (50 koşu: %72 koşu 0 şampiyonluk). R3 hedefi
   (10 sezonda ort. 1–2, 0 oranı ≤%25) ≈ %12–18/sezon ister → R2 jokerleri/pazar/takas sonrası kalibre edilecek (başlangıç
