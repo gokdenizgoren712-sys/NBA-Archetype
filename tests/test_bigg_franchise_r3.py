@@ -131,14 +131,15 @@ def test_era_havuzu_siniri_ve_capped_modu(U):
         else:
             F.act(U, st, {"type": "set_roster", "order": sorted(st["teams"][0]["roster"], key=lambda i: F._card(U, st, i)["salary"])[:F.ROSTER]})
     cap = F.new_run(U, "cp1", "capped")
-    assert cap["cap"] == int(F.FRANCHISE_CAP * F.CAPPED_FRAC) and F._cap(cap) == 60 and F.view(U, cap)["cap"] == 60
+    ccap = int(F.FRANCHISE_CAP * F.CAPPED_FRAC)
+    assert cap["cap"] == ccap and F._cap(cap) == ccap and F.view(U, cap)["cap"] == ccap
     sal = sorted(c["salary"] for c in U.all)
     thr = sal[int(len(sal) * F.CAPPED_BAND_Q)]
     assert all(F._card(U, cap, i)["salary"] <= thr for i in cap["teams"][0]["roster"])                # yalnız en ucuz maaş bandı
-    assert sum(F._card(U, cap, i)["salary"] for i in cap["teams"][0]["roster"]) <= 60
+    assert sum(F._card(U, cap, i)["salary"] for i in cap["teams"][0]["roster"]) <= ccap
     assert F._cap(F.new_run(U, "cp1")) == F.FRANCHISE_CAP
     assert all(F._team_cap(t) == F.FRANCHISE_CAP for t in cap["teams"][1:])                          # capped tavanı YALNIZ oyuncuya; AI normal tavanda
-    assert sum(F._card(U, cap, i)["salary"] for t in cap["teams"][1:] for i in t["roster"]) > 19 * 60 * 0.9
+    assert sum(F._card(U, cap, i)["salary"] for t in cap["teams"][1:] for i in t["roster"]) > 19 * ccap * 0.9
 
 
 def test_meta_normalize_ve_gunluk_kilitler_kapali():
@@ -302,3 +303,42 @@ def test_joker_kalibrasyon_dosyasi_katsayilari_aralikta():
     d = json.loads(FJ.CALIB_FILE.read_text())
     assert d["coef"] and all(FJ.CALIB_RANGE[0] <= c <= FJ.CALIB_RANGE[1] for c in d["coef"].values())
     assert d["generated"] and d["script"].endswith("--calibrate")
+
+
+def test_draft_lottery_kotu_sezon_nadirlik_agirligini_yukseltir(U):
+    """R3c: aday çekim ağırlığı RARITY_WEIGHT^(1+K·(0,5−pos)); en kötü sezon (pos 0) üs 1,5, en iyi (pos 1) üs 0,5 (formül yorumlu, kart değeri elle yok)."""
+    st = F.new_run(U, "lot1")
+    assert F._standing_pos(st) == 0.5
+    st["prev_order"] = [0] + [i for i in range(1, F.TEAMS)]
+    assert F._standing_pos(st) == 0.0
+    st["prev_order"] = [i for i in range(1, F.TEAMS)] + [0]
+    assert F._standing_pos(st) == 1.0
+    top = {r: 0 for r in ("legend", "star", "starter", "rotation", "bench")}
+    for pos_order, key in (([0] + list(range(1, F.TEAMS)), "bad"), (list(range(1, F.TEAMS)) + [0], "good")):
+        n = 0
+        for k in range(120):
+            s2 = F.new_run(U, f"lot{k}")
+            s2["season"] = 2
+            s2["prev_order"] = pos_order
+            F._open_draft(U, s2)
+            n += sum(F._card(U, s2, i)["rarity"] in ("legend", "star", "starter") for i in s2["draft"]["ids"])
+        top[key] = n
+    assert top["bad"] > top["good"]                                                              # kötü sezon → daha iyi adaylar
+
+
+def test_joker_teklifi_agirlikli_ve_arketip_tekrari_yok(U):
+    cat = F.catalog(U)
+    seen = set()
+    for season in range(1, 40):
+        ids = FJ.offer(cat, [], "of1", season)
+        js = [j for j in cat if j["id"] in ids]
+        assert len(ids) == FJ.OFFER_N
+        for a in range(len(js)):
+            for b in range(a + 1, len(js)):
+                assert not (FJ._archs(js[a]) & FJ._archs(js[b]))                                 # aynı arketipi paylaşan iki joker birlikte sunulmaz
+        seen |= set(ids)
+    assert len(seen) > 10
+    low = {j["id"]: dict(j, c=0.3) if j["id"] == cat[0]["id"] else dict(j, c=1.0) for j in cat}
+    cnt = sum(cat[0]["id"] in FJ.offer(list(low.values()), [], "of2", k) for k in range(300))
+    ref = sum(cat[1]["id"] in FJ.offer(list(low.values()), [], "of2", k) for k in range(300))
+    assert cnt < ref                                                                              # düşük c_j (çok seçilen) daha seyrek teklif edilir
