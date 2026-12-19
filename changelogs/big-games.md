@@ -11,6 +11,14 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Big Games İŞ-11 (R2) — Franchise backend: joker kartlar, pazar, takas, karar anları
+**Eklendi**
+- `src/arcade/franchise_jokers.py`: otomatik joker kataloğu — matriste köşegen dışı en yüksek 30 arketip ikilisi + 4 modifier jokeri (Five-Out, Grit & Grind, Heliocentric Bargain, Twin Towers); etki `b = JOKER_K·(uyum − AFF_BASE)` × nadirlik çarpanı (matristen türer, elle bonus yok); nadirlik koşulun rastgele 8'li kadroda tutma olasılığından (Monte Carlo); etkiler starter KOPYALARINA uygulanır (orijinal kart bozulmaz).
+- `franchise.py`: draft sonrası "3'ten 1 joker" (≤5 slot, doluysa `drop`), sezon başı 5 kartlık pazar vitrini (sezonda 1 alım, tavan + kadro kuralı), sezon başına 1 takas jetonu ve AI karşılık teklifi (değer yakını ± gürültü, ihtiyaca göre, en iyi 2 kart korunur, tavan denetimi), sezonda 3 karar anı (sakatlık, kimya krizi, trade deadline; tohumlu zamanlama; sim bloğu duraklar, bekleyen kararda `sim_block` reddedilir; gizli süre görünümde yok). Yeni eylemler: `joker_pick`, `joker_drop`, `market_buy`, `trade_propose`, `trade_accept`, `trade_decline`, `decision_choose`.
+- Görünüm: `jokers` (aktif/pasif + etkileyen kartlar), `joker_offer`, `market`, `trade` (`left`, `offer`, `no_offer`), `pending_decision`, `decisions_left`, `effects`.
+- Denge: `scripts/bigg_franchise_balance.py` (50 koşu × 5 sezon, orta bot) ve `tests/test_bigg_franchise_balance.py` (`-m balance`, N env ile). R1 tabanı %7,2 → R2 %15,6 şampiyonluk/sezon.
+- Testler: `tests/test_bigg_franchise_r2.py`; mevcut franchise testleri karar anlarını çözen `sim_step` yardımcısına geçirildi.
+
 ### Big Games İŞ-10 (D3b) — Günlük meydan okuma + Tarih modu (backend)
 **Eklendi**
 - `src/arcade/duel_modes.py`: günlük havuz (40 kart; her sınıf grubundan ≥4, nadirlik payı genele yakın, tavan altında 12'li kurulabilir), rakip destesi (havuz DIŞINDAN, hard AI, uydurma takım), gizli anahtardan türeyen maç tohumu; replay ile sonuç doğrulama; şampiyon türetme (playoff kaydı, seri doğrulamalı — 42 sezon), şampiyon destesi (gerçek kadro, tavansız; eksikse sezonun en iyi kartlarıyla tamamlanır), "Chicago '96" adı (takım adı/maskot/logo yok), güce göre artan 10 basamaklı tohumlu merdiven.

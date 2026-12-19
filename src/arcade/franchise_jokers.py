@@ -1,0 +1,184 @@
+# -*- coding: utf-8 -*-
+"""Franchise Roguelike R2 — JOKER kartlar, pazar, takas teklifi, karar anları (saf mantık; franchise.py çağırır). Motora dokunmaz.
+
+Joker = oyuncu değil, koşu boyunca kalıcı sinerji (≤5 slot). Katalog ELLE bonus İÇERMEZ: etki büyüklüğü `b`, config.roles.AFFINITY_MATRIX'ten türer
+  b = JOKER_K × (uyum − AFF_BASE), AFF_BASE = matrisin köşegen-dışı medyanı; sonra nadirlik çarpanı. Nadirlik, koşulun rastgele 8'li kadroda tutma
+  olasılığından (Monte Carlo, tohumlu) gelir: nadir koşul = yüksek nadirlik. Etki starter KOPYALARINA uygulanır (orijinal kart bozulmaz).
+Koşul kuralları (hangi arketip/rozet) veri olarak aşağıdadır — kart değeri/sabit bonus değil.
+"""
+
+from __future__ import annotations
+
+from itertools import combinations
+from typing import Optional
+
+from config.roles import AFFINITY_MATRIX
+from src.arcade.common import rng
+
+MAX_JOKERS = 5
+OFFER_N = 3
+JOKER_K = 0.32            # uyum farkı → çarpan: matris farkı ~0.15 (en iyi çift) ≈ %5 starter çarpanı; denge ölçümüyle ayarlanır
+B_FLOOR = 0.02            # modifier jokerlerinin taban etkisi (matris farkı ≤0 olsa da joker anlamlı kalsın)
+TOP_PAIRS = 30            # köşegen dışı en yüksek ikili sayısı
+RARITY_MULT = {"basic": 1.0, "advanced": 1.25, "legendary": 1.5}   # nadir koşul → daha güçlü etki (koşul zor tuttuğu için)
+RARITY_ORDER = ("basic", "advanced", "legendary")
+MC_ROSTERS = 400          # nadirlik Monte Carlo örnek sayısı
+STARTERS = 5
+
+# Modifier jokerleri: koşul kuralı (veri). archs = b'yi matristen türetmek için başvurulan arketipler (satır ortalaması).
+MOD_RULES = (
+    {"id": "five-out", "name": "Five-Out", "archs": ("Spacer",), "arch": ("Spacer",), "badges": ("Three-Level", "Stretch"), "min": 3,
+     "text": "3+ starters are Spacers or Three-Level/Stretch shooters: offense up, defense slightly down"},
+    {"id": "grit-grind", "name": "Grit & Grind", "archs": ("Stopper", "Connector"), "arch": ("Stopper", "Connector"), "badges": (), "min": 2,
+     "text": "2+ Stopper/Connector starters: opponents score less in playoff series"},
+    {"id": "heliocentric-bargain", "name": "Heliocentric Bargain", "archs": ("Engine", "Creator"), "arch": (), "badges": ("Heliocentric",), "min": 1,
+     "text": "One Heliocentric starter with four different archetypes around him: he soars, the rest give a little"},
+    {"id": "twin-towers", "name": "Twin Towers", "archs": ("Anchor", "Rim Runner"), "arch": ("Anchor", "Rim Runner"), "badges": (), "min": 2,
+     "text": "Two bigs (Anchor / Rim Runner) start together: defense up, offense slightly down"},
+)
+
+
+def _aff():
+    return AFFINITY_MATRIX
+
+
+def aff_base() -> float:
+    """Matrisin köşegen-dışı medyanı."""
+    m = _aff().values
+    n = len(m)
+    off = [m[i][j] for i in range(n) for j in range(n) if i != j]
+    return float(sorted(off)[len(off) // 2])
+
+
+def _row_mean(arch: str) -> float:
+    m = _aff()
+    return float((m.loc[arch].sum() - m.loc[arch, arch]) / (len(m) - 1))
+
+
+# ── Koşullar ─────────────────────────────────────────────────────────────────────
+def _has_badge(c: dict, names) -> bool:
+    return any(b["name"] in names for b in c.get("badges", []))
+
+
+def check(j: dict, starters: list) -> dict:
+    """Koşul durumu: {"active": bool, "who": [card id, ...]} (etkilenen/şart sağlayan kartlar)."""
+    k = j["kind"]
+    if k == "pair":
+        a, b = j["pair"]
+        ca = [c for c in starters if c["primary_arch"] == a]
+        cb = [c for c in starters if c["primary_arch"] == b]
+        return {"active": bool(ca and cb), "who": [c["id"] for c in ca + cb]}
+    r = j["rule"]
+    if j["id"] == "heliocentric-bargain":
+        hel = [c for c in starters if _has_badge(c, r["badges"])]
+        if len(hel) == 1 and len({c["primary_arch"] for c in starters}) == STARTERS:
+            return {"active": True, "who": [hel[0]["id"]]}
+        return {"active": False, "who": []}
+    if j["id"] == "twin-towers":
+        a = [c for c in starters if c["primary_arch"] == "Anchor"]
+        rr = [c for c in starters if c["primary_arch"] == "Rim Runner"]
+        ok = len(a) >= 2 or (a and rr)
+        return {"active": bool(ok), "who": [c["id"] for c in a + rr]}
+    hit = [c for c in starters if c["primary_arch"] in r["arch"] or (r["badges"] and _has_badge(c, r["badges"]))]
+    return {"active": len(hit) >= r["min"], "who": [c["id"] for c in hit]}
+
+
+def _clip(x: float) -> int:
+    return max(1, min(99, int(round(x))))
+
+
+def apply(j: dict, starters: list) -> list:
+    """Joker etkisi: starter KOPYALARI döner (orijinaller değişmez). Etkin değilse aynı kopyalar. Grit & Grind rakipte çalışır (opp_mod)."""
+    out = [dict(c) for c in starters]
+    st = check(j, starters)
+    if not st["active"] or j["kind"] == "opp":
+        return out
+    b = j["b"]
+    who = set(st["who"])
+    for c in out:
+        if j["kind"] == "pair":
+            c["off"], c["dfn"] = _clip(c["off"] * (1 + b)), _clip(c["dfn"] * (1 + b))
+        elif j["id"] == "five-out":
+            c["off"], c["dfn"] = _clip(c["off"] * (1 + b)), _clip(c["dfn"] * (1 - b / 2))
+        elif j["id"] == "twin-towers":
+            c["off"], c["dfn"] = _clip(c["off"] * (1 - b / 3)), _clip(c["dfn"] * (1 + b))
+        elif j["id"] == "heliocentric-bargain":
+            m = 1 + 2 * b if c["id"] in who else 1 - b / 4
+            c["off"], c["dfn"] = _clip(c["off"] * m), _clip(c["dfn"] * m)
+    return out
+
+
+def opp_mod(jokers: list, starters: list, opp: list) -> list:
+    """Playoff serilerinde rakip kopyaları: Grit & Grind etkinse rakip off −b."""
+    out = [dict(c) for c in opp]
+    for j in jokers:
+        if j["kind"] == "opp" and check(j, starters)["active"]:
+            for c in out:
+                c["off"] = _clip(c["off"] * (1 - j["b"]))
+    return out
+
+
+def apply_all(jokers: list, starters: list) -> list:
+    """Tüm joker etkileri art arda starter kopyalarına."""
+    cur = [dict(c) for c in starters]
+    for j in jokers:
+        cur = apply_with(j, cur)
+    return cur
+
+
+def apply_with(j: dict, cur: list) -> list:
+    """Koşul ORİJİNAL (etkisiz) starter listesinden değil, o anki listeden denetlenir; arketip/rozet alanları kopyada korunur."""
+    return apply(j, cur)
+
+
+# ── Katalog ─────────────────────────────────────────────────────────────────────
+def _rare_probability(j: dict, universe: list, seed: str) -> float:
+    """Koşulun rastgele 8'li kadroda (en iyi 5 starter) tutma oranı."""
+    r = rng(seed, "joker-mc", j["id"])
+    hit = 0
+    for _ in range(MC_ROSTERS):
+        ros = r.sample(universe, 8)
+        top = sorted(ros, key=lambda c: (-(0.55 * c["off"] + 0.45 * c["dfn"]), c["id"]))[:STARTERS]
+        hit += check(j, top)["active"]
+    return hit / MC_ROSTERS
+
+
+def build_catalog(universe: list, seed: str = "joker-catalog") -> list:
+    """Katalog (otomatik): arketip ikilisi jokerleri (matriste en yüksek TOP_PAIRS çift) + modifier jokerleri. Her jokerin b'si matristen, nadirliği
+    koşulun tutma olasılığından (olasılık sırasına göre üçe bölünür: yüksek olasılık=basic … düşük=legendary)."""
+    m = _aff()
+    names = list(m.index)
+    base = aff_base()
+    jokers = []
+    pairs = sorted(((float(m.loc[a, b]), a, b) for a, b in combinations(sorted(names), 2)), key=lambda x: (-x[0], x[1], x[2]))[:TOP_PAIRS]
+    for aff, a, b in pairs:
+        jokers.append({"id": f"pair-{a}-{b}".lower().replace(" ", "-"), "kind": "pair", "name": f"{a} + {b}", "pair": [a, b], "aff": round(aff, 3),
+                       "b0": JOKER_K * (aff - base), "text": f"{a} and {b} both start: all starters' offense and defense up"})
+    for r in MOD_RULES:
+        aff = sum(_row_mean(x) for x in r["archs"]) / len(r["archs"])
+        jokers.append({"id": r["id"], "kind": "opp" if r["id"] == "grit-grind" else "mod", "name": r["name"], "rule": r, "aff": round(aff, 3),
+                       "b0": max(B_FLOOR, JOKER_K * (aff - base)), "text": r["text"]})
+    for j in jokers:
+        j["p"] = round(_rare_probability(j, universe, seed), 4)
+    order = sorted(jokers, key=lambda j: (-j["p"], j["id"]))          # olası → nadir
+    n = len(order)
+    for i, j in enumerate(order):
+        j["rarity"] = RARITY_ORDER[min(2, i * 3 // n)]
+        j["b"] = round(max(B_FLOOR, j["b0"]) * RARITY_MULT[j["rarity"]], 4)
+        del j["b0"]
+    return sorted(jokers, key=lambda j: j["id"])
+
+
+def public(j: dict, active: Optional[bool] = None, who=None) -> dict:
+    out = {k: j[k] for k in ("id", "name", "kind", "rarity", "b", "text") if k in j}
+    if active is not None:
+        out["active"] = active
+        out["who"] = who or []
+    return out
+
+
+def offer(catalog: list, owned: list, seed: str, season: int) -> list:
+    """Draft sonrası "3'ten 1": sahip olunmayanlardan tohumlu 3 joker id'si."""
+    left = [j for j in catalog if j["id"] not in owned]
+    r = rng(seed, "joker-offer", season)
+    return [j["id"] for j in r.sample(left, min(OFFER_N, len(left)))]

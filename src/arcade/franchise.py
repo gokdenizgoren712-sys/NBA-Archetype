@@ -24,6 +24,7 @@ from src.arcade import duel as dq
 from src.arcade import match as M
 from src.arcade import match_ai as AI
 from src.arcade.common import rng
+from src.arcade import franchise_jokers as FJ
 from src.arcade.teams import team_identity
 
 # ── Oyun kuralları ──────────────────────────────────────────────────────────────
@@ -55,6 +56,18 @@ ROOKIE_AGE = 19              # yaşı olmayan (tarihsel) kartta: ilk sezon yaş�
 RETIRE_AGE = 36              # sonraki sezon verisi yok ve yaş ≥ bu → emeklilik
 
 PHASES = ("draft", "roster", "regular", "playoffs", "season_end", "finished")
+# R2: pazar / takas / karar anları sabitleri (denge ölçümüyle ayarlanır)
+MARKET_SIZE = 5
+TRADE_NOISE = 0.06           # AI karşılık teklifinin değer gürültüsü (±)
+TRADE_NEED_BONUS = 0.04      # AI, takas edilen kartın sınıf grubu beşlisindeki en zayıf grupsa biraz daha cömert teklif eder
+PROTECTED_TOP = 2            # AI en iyi 2 kartını takasa koymaz
+DECISION_WINDOWS = {"injury": (8, 28), "chem": (32, 50), "deadline": (54, 66)}   # sezon günü aralıkları (tohumlu zamanlama)
+INJURY_GAMES = (5, 15)
+INJURY_PLAY_MULT = 0.85      # "play through": o süre off/dfn −%15
+INJURY_EXTEND_P = 0.20       # "play through": süre uzama ihtimali
+INJURY_EXTEND_X = 1.5
+CHEM_GAMES = 10
+CHEM_RIDE_MULT = 0.95        # "ride it out": o süre beşli −%5
 OUTCOME_RANK = {"Superstar": 5, "All-Star": 4, "Quality Starter": 3, "Starter": 2, "Rotation": 1, "Fringe": 0}
 
 
@@ -247,7 +260,8 @@ def _pick_roster(U: Universe, r, pool: list, cap: int, taken: set, size: int = R
 def new_run(U: Universe, seed: str) -> dict:
     """Yeni koşu: oyuncu + 19 AI takım. Oyuncu ZAYIF başlar (bench/rotation, tavanın ~%70'i); AI takımları zayıftan güçlüye çeşitli."""
     st = {"v": 1, "seed": seed, "season": 1, "phase": "draft", "moves": [], "extra": {}, "teams": [], "history": [], "score": 0,
-          "day": 0, "block": [], "draft": None, "playoffs": None, "season_end": None}
+          "day": 0, "block": [], "draft": None, "playoffs": None, "season_end": None,
+          "jokers": [], "joker_offer": None, "market": None, "trade": {"tokens": 0, "offer": None}, "decisions": [], "pending": None, "effects": []}
     r = rng(seed, "league")
     ra = rng(seed, "start-pool")
     bench = [c for c in U.all if c["rarity"] == "bench"]
@@ -364,13 +378,16 @@ def play_game(cards_a: list, cards_b: list, seed: str, mine: Optional[int] = Non
     return {"score": list(st["score"]), "winner": st["winner"]}
 
 
-def _user_game(U, st, opp: int, seed: str, tactic: Optional[str] = None) -> tuple:
-    """Oyuncunun bir maçı → (kazandı mı, [oyuncu_sayı, rakip_sayı]). Taraf tohumdan (alternatif ev sahibi yok; adil yazı-tura)."""
-    me = st["teams"][0]["roster"]
-    mine_cards, opp_cards = _cards(U, st, me), _cards(U, st, st["teams"][opp]["roster"])
+def _user_game(U, st, opp: int, seed: str, tactic: Optional[str] = None, day: Optional[int] = None, playoffs: bool = False) -> tuple:
+    """Oyuncunun bir maçı → (kazandı mı, [oyuncu_sayı, rakip_sayı]). Taraf tohumdan (alternatif ev sahibi yok; adil yazı-tura).
+    R2: jokerler + sakatlık/kimya etkileri starter KOPYALARINA uygulanır (day=None → etkisiz süre); Grit & Grind playoff'ta rakip kopyalarına."""
+    mine_cards, sid, bid = _eff_cards(U, st, day, playoffs)
+    opp_cards = _cards(U, st, st["teams"][opp]["roster"])
+    if playoffs:
+        opp_cards = FJ.opp_mod(_jokers(U, st), _cards(U, st, sid), opp_cards)
     side = rng(seed, "side").randint(0, 1)
     a, b = (mine_cards, opp_cards) if side == 0 else (opp_cards, mine_cards)
-    res = play_game(a, b, seed, mine=side, starters=me[:STARTERS], bench=me[STARTERS:], tactic=tactic)
+    res = play_game(a, b, seed, mine=side, starters=sid, bench=bid, tactic=tactic)
     pts = res["score"] if side == 0 else res["score"][::-1]
     return res["winner"] == side, pts
 
@@ -396,12 +413,18 @@ def _schedule(seed, season) -> list:
 def sim_block(U: Universe, st: dict) -> None:
     if st["phase"] != "regular":
         raise FranchiseError("Not in the regular season", "bad_phase")
+    _ensure(st)
+    if st["pending"]:
+        raise FranchiseError("Make your decision first", "pending_decision")
     power = _powers(U, st)
     sched = _schedule(st["seed"], st["season"])
     st["block"] = []
     for day in range(st["day"], min(GAMES, st["day"] + BLOCK)):
+        dec = next((d for d in st["decisions"] if not d["done"] and d["day"] <= day), None)
+        if dec and _open_decision(U, st, dec):
+            break                                              # karar anı: blok burada duraklar
         opp = sched[day]
-        won, pts = _user_game(U, st, opp, f"{st['seed']}:{st['season']}:g{day}")
+        won, pts = _user_game(U, st, opp, f"{st['seed']}:{st['season']}:g{day}", day=day)
         t0, t1 = st["teams"][0], st["teams"][opp]
         (t0 if won else t1)["w"] += 1
         (t1 if won else t0)["l"] += 1
@@ -414,7 +437,7 @@ def sim_block(U: Universe, st: dict) -> None:
             st["teams"][w]["w"] += 1
             st["teams"][a + b - w]["l"] += 1
         st["day"] = day + 1
-    if st["day"] >= GAMES:
+    if st["day"] >= GAMES and not st["pending"]:
         _start_playoffs(U, st)
 
 
@@ -460,7 +483,7 @@ def series_tactic(U: Universe, st: dict, tactic: str) -> None:
             wm = wo = 0
             games = []
             while wm < WINS_NEEDED and wo < WINS_NEEDED:
-                won, pts = _user_game(U, st, opp, f"{st['seed']}:{st['season']}:p{rd}:{len(games)}", tactic)
+                won, pts = _user_game(U, st, opp, f"{st['seed']}:{st['season']}:p{rd}:{len(games)}", tactic, playoffs=True)
                 wm += won
                 wo += not won
                 games.append({"won": won, "pts": pts})
@@ -548,13 +571,301 @@ def _refill(U: Universe, st: dict) -> None:
         t["roster"] = [c["id"] for c in ros]
 
 
+
+# ── R2: joker / pazar / takas / karar anları ──────────────────────────────────────
+def catalog(U: Universe) -> list:
+    """Joker kataloğu (otomatik; evren başına bir kez)."""
+    if getattr(U, "_jokers", None) is None:
+        U._jokers = FJ.build_catalog(U.all)
+    return U._jokers
+
+
+def _ensure(st: dict) -> dict:
+    """Eski (R1) durumlara R2 alanlarını ekler; replay'de new_run zaten ekler."""
+    st.setdefault("jokers", []); st.setdefault("joker_offer", None); st.setdefault("market", None)
+    st.setdefault("trade", {"tokens": 0, "offer": None}); st.setdefault("decisions", []); st.setdefault("pending", None); st.setdefault("effects", [])
+    return st
+
+
+def _jokers(U, st) -> list:
+    by = {j["id"]: j for j in catalog(U)}
+    return [by[i] for i in st["jokers"] if i in by]
+
+
+def _open_roster(U: Universe, st: dict) -> None:
+    """Draft sonrası kadro aşaması: 3'ten 1 joker teklifi, sezon başı pazar vitrini, 1 takas jetonu."""
+    _ensure(st)
+    st["phase"] = "roster"
+    ids = FJ.offer(catalog(U), st["jokers"], st["seed"], st["season"])
+    st["joker_offer"] = ids or None
+    st["market"] = {"ids": _market_ids(U, st), "bought": False}
+    st["trade"] = {"tokens": 1, "offer": None}
+    st["pending"], st["effects"], st["decisions"] = None, [], []
+
+
+def _market_ids(U, st) -> list:
+    r = rng(st["seed"], "market", st["season"])
+    used = _names_in_use(U, st)
+    ros = _cards(U, st, st["teams"][0]["roster"])
+    room = FRANCHISE_CAP - (_salary(ros) - max((c["salary"] for c in ros), default=0))      # en pahalı kartı bırakırsa kalan tavan payı
+    pool = [c for c in U.all if fold(c["name"]) not in used]
+    out = []
+    while len(out) < min(MARKET_SIZE, len(pool)):
+        w = [(3 if c["salary"] <= room else 1) * RARITY_WEIGHT.get(c["rarity"], 1) for c in pool]
+        pick = r.choices(pool, weights=w)[0]
+        out.append(pick["id"])
+        pool = [c for c in pool if fold(c["name"]) != fold(pick["name"])]
+    return out
+
+
+def _as_list(x) -> list:
+    return [] if x is None else list(x) if isinstance(x, (list, tuple)) else [x]
+
+
+def _joker_pick(U, st, action) -> None:
+    if st["phase"] != "roster" or not st["joker_offer"]:
+        raise FranchiseError("No joker offer right now", "bad_phase")
+    jid, drop = action.get("id"), action.get("drop")
+    if jid not in st["joker_offer"]:
+        raise FranchiseError("Pick one of the three jokers", "bad_move")
+    if len(st["jokers"]) >= FJ.MAX_JOKERS:
+        if drop not in st["jokers"]:
+            raise FranchiseError(f"Joker slots are full ({FJ.MAX_JOKERS}). Choose one to drop", "joker_full")
+        st["jokers"].remove(drop)
+    st["jokers"].append(jid)
+    st["joker_offer"] = None
+
+
+def _joker_drop(U, st, action) -> None:
+    if st["phase"] not in ("roster", "regular"):
+        raise FranchiseError("Not now", "bad_phase")
+    if action.get("id") not in st["jokers"]:
+        raise FranchiseError("You do not own that joker", "bad_move")
+    st["jokers"].remove(action["id"])
+
+
+def _market_buy(U, st, action) -> None:
+    mk = st["market"]
+    if st["phase"] != "roster" or not mk:
+        raise FranchiseError("The market is closed", "bad_phase")
+    if mk["bought"]:
+        raise FranchiseError("One signing per season", "market_used")
+    cid = action.get("id")
+    if cid not in mk["ids"]:
+        raise FranchiseError("That player is not on the board", "bad_move")
+    roster = st["teams"][0]["roster"]
+    drop = _as_list(action.get("drop"))
+    if any(d not in roster for d in drop) or len(set(drop)) != len(drop):
+        raise FranchiseError("Release cards you own", "bad_move")
+    new = [i for i in roster if i not in drop] + [cid]
+    card = _card(U, st, cid)
+    if fold(card["name"]) in {fold(_card(U, st, i)["name"]) for t in st["teams"] for i in t["roster"]}:
+        raise FranchiseError("That player is already on a roster", "bad_move")
+    if len(new) > ROSTER:
+        raise FranchiseError(f"Your roster is full ({ROSTER}). Release a player first", "roster_full")
+    if _salary(_cards(U, st, new)) > FRANCHISE_CAP:
+        raise FranchiseError("Over the salary cap", "over_cap")
+    st["teams"][0]["roster"] = new
+    mk["bought"] = True
+
+
+def _team_need(U, st, ti) -> Optional[str]:
+    """AI beşlisinin en zayıf sınıf grubu (en az temsil edilen; eşitlikte alfabetik)."""
+    five = best_five(_cards(U, st, st["teams"][ti]["roster"]))
+    groups = ("carrier", "defense", "finisher", "system")
+    return min(groups, key=lambda g: (sum(c["class_group"] == g for c in five), g))
+
+
+def ai_offer(U, st, ti: int, give_id: str, key) -> Optional[str]:
+    """AI takım `ti`, oyuncunun `give_id` kartına karşılık kendi kartından birini önerir (değer yakını ± gürültü; ihtiyaç doldurma eğilimi; en iyi 2'si
+    korunur; iki tarafta tavan kötüleşmez). Uygun yoksa None. Deterministik (koşu tohumu + key)."""
+    r = rng(st["seed"], "ai-offer", st["season"], ti, give_id, *key)
+    give = _card(U, st, give_id)
+    target = value(give) * (1 + r.uniform(-TRADE_NOISE, TRADE_NOISE))
+    if give["class_group"] == _team_need(U, st, ti):
+        target *= 1 + TRADE_NEED_BONUS
+    mine = _cards(U, st, st["teams"][0]["roster"])
+    theirs = _cards(U, st, st["teams"][ti]["roster"])
+    protected = {c["id"] for c in sorted(theirs, key=lambda c: (-value(c), c["id"]))[:PROTECTED_TOP]}
+    my_sal, th_sal = _salary(mine), _salary(theirs)
+    best = None
+    for c in sorted(theirs, key=lambda c: c["id"]):
+        if c["id"] in protected:
+            continue
+        my_new, th_new = my_sal - give["salary"] + c["salary"], th_sal - c["salary"] + give["salary"]
+        if (my_new > FRANCHISE_CAP and my_new > my_sal) or (th_new > FRANCHISE_CAP and th_new > th_sal):
+            continue
+        d = abs(value(c) - target)
+        if best is None or d < best[0]:
+            best = (d, c["id"])
+    return best[1] if best else None
+
+
+def _trade_propose(U, st, action) -> None:
+    _ensure(st)
+    if st["phase"] != "roster":
+        raise FranchiseError("Trades happen before the season starts", "bad_phase")
+    tr = st["trade"]
+    if tr["tokens"] < 1:
+        raise FranchiseError("No trade token left this season", "no_token")
+    give, ti = action.get("give"), action.get("team")
+    if give not in st["teams"][0]["roster"]:
+        raise FranchiseError("Offer one of your own players", "bad_move")
+    if not isinstance(ti, int) or isinstance(ti, bool) or not 1 <= ti < TEAMS:
+        raise FranchiseError("Pick an AI team", "bad_move")
+    got = ai_offer(U, st, ti, give, ("user",))
+    tr["tokens"] -= 1
+    if got is None:
+        tr["offer"] = None
+        raise_none = True
+    else:
+        tr["offer"] = {"team": ti, "give": give, "get": got}
+        raise_none = False
+    st["trade_note"] = "no_offer" if raise_none else None
+
+
+def _swap(U, st, ti, give, got) -> bool:
+    """Oyuncu `give` ↔ AI `got` takası; tavanlar tekrar denetlenir. Başarılıysa True."""
+    me, th = st["teams"][0], st["teams"][ti]
+    if give not in me["roster"] or got not in th["roster"]:
+        return False
+    cg, ct = _card(U, st, give), _card(U, st, got)
+    my_sal, th_sal = _salary(_cards(U, st, me["roster"])), _salary(_cards(U, st, th["roster"]))
+    my_new, th_new = my_sal - cg["salary"] + ct["salary"], th_sal - ct["salary"] + cg["salary"]
+    if (my_new > FRANCHISE_CAP and my_new > my_sal) or (th_new > FRANCHISE_CAP and th_new > th_sal):
+        raise FranchiseError("The trade breaks the salary cap", "over_cap")
+    me["roster"][me["roster"].index(give)] = got
+    th["roster"][th["roster"].index(got)] = give
+    return True
+
+
+def _trade_answer(U, st, accept: bool) -> None:
+    tr = st["trade"]
+    o = tr.get("offer")
+    if st["phase"] != "roster" or not o:
+        raise FranchiseError("There is no offer on the table", "bad_phase")
+    if accept:
+        _swap(U, st, o["team"], o["give"], o["get"])
+    tr["offer"] = None
+
+
+# karar anları
+def _schedule_decisions(st: dict) -> None:
+    r = rng(st["seed"], "decisions", st["season"])
+    st["decisions"] = sorted(({"kind": k, "day": r.randint(*DECISION_WINDOWS[k]), "done": False} for k in DECISION_WINDOWS), key=lambda d: d["day"])
+    st["pending"], st["effects"] = None, []
+
+
+def _active_effects(st: dict, day: Optional[int]) -> list:
+    return [] if day is None else [e for e in st.get("effects", []) if e["from"] <= day < e["until"]]
+
+
+def _open_decision(U, st, dec: dict) -> bool:
+    """Karar anını aç (sim bloğu burada durur). Uygulanamıyorsa (ör. uygun takas yok) kararı atlar ve False döner."""
+    r = rng(st["seed"], "decision", st["season"], dec["kind"])
+    roster = st["teams"][0]["roster"]
+    starters = roster[:STARTERS]
+    if dec["kind"] == "injury":
+        cid = r.choice(starters)
+        n = r.randint(*INJURY_GAMES)
+        st["pending"] = {"kind": "injury", "cid": cid, "options": ["rest", "play_through"], "secret": {"n": n, "ext": r.random() < INJURY_EXTEND_P}}
+    elif dec["kind"] == "chem":
+        pair = sorted(starters, key=lambda i: (_card(U, st, i)["chem"], i))[:2]
+        st["pending"] = {"kind": "chem", "cids": pair, "options": ["bench", "ride"], "secret": {}}
+    else:
+        ti = r.randint(1, TEAMS - 1)
+        give = r.choice(roster)
+        got = ai_offer(U, st, ti, give, ("deadline",))
+        if got is None:
+            dec["done"] = True
+            return False
+        st["pending"] = {"kind": "deadline", "team": ti, "give": give, "get": got, "options": ["accept", "decline"], "secret": {}}
+    st["pending"]["day"] = dec["day"]
+    return True
+
+
+def default_decision(st: dict) -> dict:
+    """Bekleyen karar için varsayılan eylem (bot/test): ilk seçenek; kimya krizinde "bench" ilk oyuncuyla."""
+    p = st["pending"]
+    ch = p["options"][0]
+    a = {"type": "decision_choose", "choice": ch}
+    if p["kind"] == "chem" and ch == "bench":
+        a["id"] = p["cids"][0]
+    return a
+
+
+def _decision_choose(U, st, action) -> None:
+    p = st.get("pending")
+    if not p:
+        raise FranchiseError("There is no decision to make", "bad_phase")
+    ch = action.get("choice")
+    if ch not in p["options"]:
+        raise FranchiseError("Pick one of the options", "bad_move")
+    day, k = st["day"], p["kind"]
+    if k == "injury":
+        n = p["secret"]["n"]
+        if ch == "rest":
+            st["effects"].append({"kind": "out", "cid": p["cid"], "from": day, "until": day + n})
+        else:
+            m = int(n * INJURY_EXTEND_X) if p["secret"]["ext"] else n
+            st["effects"].append({"kind": "hurt", "cid": p["cid"], "from": day, "until": day + m})
+    elif k == "chem":
+        if ch == "bench":
+            if action.get("id") not in p["cids"]:
+                raise FranchiseError("Pick one of the two players", "bad_move")
+            st["effects"].append({"kind": "bench", "cid": action["id"], "from": day, "until": day + CHEM_GAMES})
+        else:
+            st["effects"].append({"kind": "ride", "cid": None, "from": day, "until": day + CHEM_GAMES})
+    else:
+        if ch == "accept":
+            _swap(U, st, p["team"], p["give"], p["get"])
+    for d in st["decisions"]:
+        if d["kind"] == k and not d["done"]:
+            d["done"] = True
+    st["pending"] = None
+
+
+def _eff_cards(U, st, day: Optional[int], playoffs: bool = False) -> tuple:
+    """Oyuncunun o maçtaki ETKİN kartları: (kartlar, starter_ids, bench_ids). Sakatlık/yedek etkileri + joker çarpanları KOPYALARA uygulanır;
+    orijinal kart sözlükleri değişmez."""
+    me = st["teams"][0]["roster"]
+    eff = _active_effects(st, day)
+    out = {e["cid"] for e in eff if e["kind"] == "out"}
+    bnc = {e["cid"] for e in eff if e["kind"] == "bench"}
+    order = [i for i in me if i not in out and i not in bnc] + [i for i in me if i in bnc]
+    if len(order) < STARTERS:
+        order, out = list(me), set()
+    sid, bid = order[:STARTERS], order[STARTERS:]
+    starters = [_card(U, st, i) for i in sid]
+    copies = FJ.apply_all(_jokers(U, st), starters)
+    for c in copies:
+        for e in eff:
+            if e["kind"] == "hurt" and e["cid"] == c["id"]:
+                c["off"], c["dfn"] = FJ._clip(c["off"] * INJURY_PLAY_MULT), FJ._clip(c["dfn"] * INJURY_PLAY_MULT)
+            elif e["kind"] == "ride":
+                c["off"], c["dfn"] = FJ._clip(c["off"] * CHEM_RIDE_MULT), FJ._clip(c["dfn"] * CHEM_RIDE_MULT)
+    return copies + [_card(U, st, i) for i in bid], sid, bid
+
+
+def joker_status(U, st) -> list:
+    """Kadro tahtası için: sahip olunan jokerler + koşul durumu (aktif/pasif) — şu anki ilk 5 (ya da en iyi 5)."""
+    ros = _cards(U, st, st["teams"][0]["roster"])
+    top = ros[:STARTERS] if st["phase"] in ("regular", "playoffs") else ros[:STARTERS]
+    out = []
+    for j in _jokers(U, st):
+        c = FJ.check(j, top) if len(top) >= STARTERS else {"active": False, "who": []}
+        out.append(FJ.public(j, c["active"], c["who"]))
+    return out
+
+
 # ── Eylemler ─────────────────────────────────────────────────────────────────────
 def act(U: Universe, st: dict, action: dict) -> dict:
     """Tek giriş noktası (istemci yalnız niyet): draft_pick | set_roster | sim_block | series_tactic | next_season."""
     if st["phase"] == "finished":
         raise FranchiseError("The run is over", "finished")
     t = (action or {}).get("type")
-    snap = {k: v for k, v in action.items() if k in ("type", "id", "order", "tactic")}
+    _ensure(st)
+    snap = {k: v for k, v in action.items() if k in ("type", "id", "order", "tactic", "drop", "team", "give", "choice")}
     if t == "draft_pick":
         _draft_pick(U, st, action.get("id"))
     elif t == "set_roster":
@@ -565,6 +876,20 @@ def act(U: Universe, st: dict, action: dict) -> dict:
         series_tactic(U, st, action.get("tactic"))
     elif t == "next_season":
         _next_season(U, st)
+    elif t == "joker_pick":
+        _joker_pick(U, st, action)
+    elif t == "joker_drop":
+        _joker_drop(U, st, action)
+    elif t == "market_buy":
+        _market_buy(U, st, action)
+    elif t == "trade_propose":
+        _trade_propose(U, st, action)
+    elif t == "trade_accept":
+        _trade_answer(U, st, True)
+    elif t == "trade_decline":
+        _trade_answer(U, st, False)
+    elif t == "decision_choose":
+        _decision_choose(U, st, action)
     else:
         raise FranchiseError("Unknown action", "bad_action")
     st["moves"].append(snap)
@@ -578,7 +903,7 @@ def _draft_pick(U, st, cid) -> None:
         raise FranchiseError("Pick one of the three prospects", "bad_move")
     st["teams"][0]["roster"].append(cid)
     st["draft"] = None
-    st["phase"] = "roster"
+    _open_roster(U, st)
 
 
 def _set_roster(U, st, order) -> None:
@@ -594,6 +919,8 @@ def _set_roster(U, st, order) -> None:
     st["teams"][0]["roster"] = list(order)
     st["phase"] = "regular"
     st["day"] = 0
+    st["joker_offer"], st["market"], st["trade"] = None, None, {"tokens": 0, "offer": None}      # vitrin kaybolur; alınmayan joker teklifi düşer
+    _schedule_decisions(st)
 
 
 def _next_season(U, st) -> None:
@@ -606,6 +933,7 @@ def _next_season(U, st) -> None:
     for t in st["teams"]:
         t["w"] = t["l"] = 0
     st["day"], st["block"], st["playoffs"], st["season_end"] = 0, [], None, None
+    st["pending"], st["effects"], st["decisions"] = None, [], []
     _open_draft(U, st)
 
 
@@ -633,6 +961,28 @@ def view(U: Universe, st: dict) -> dict:
         ls = M.lineup_strength(top)
         out["strength"] = {"lineup": [c["id"] for c in top], "mult": ls["mult"], "power": ls["power"], "affinity": ls["affinity"], "chem": ls["chem"],
                            "pillars": ls["pillars"], "pair_fit": M.pair_fit(top)}
+    out["jokers"] = joker_status(U, st)
+    out["joker_slots"] = FJ.MAX_JOKERS
+    if st.get("joker_offer"):
+        by = {j["id"]: j for j in catalog(U)}
+        out["joker_offer"] = [FJ.public(by[i]) for i in st["joker_offer"]]
+    if st.get("market"):
+        out["market"] = {"cards": [_card(U, st, i) for i in st["market"]["ids"]], "bought": st["market"]["bought"]}
+    tr = st.get("trade") or {"tokens": 0, "offer": None}
+    out["trade"] = {"left": tr["tokens"], "no_offer": st.get("trade_note") == "no_offer" and not tr.get("offer"),
+                    "offer": ({"team": tr["offer"]["team"], "give": _card(U, st, tr["offer"]["give"]), "get": _card(U, st, tr["offer"]["get"])} if tr.get("offer") else None)}
+    if st.get("pending"):                                     # gizli süre (sakatlık N, uzama) ASLA çıkmaz
+        p = st["pending"]
+        pv = {"kind": p["kind"], "options": p["options"]}
+        if p["kind"] == "injury":
+            pv["card"] = _card(U, st, p["cid"])
+        elif p["kind"] == "chem":
+            pv["cards"] = [_card(U, st, i) for i in p["cids"]]
+        else:
+            pv.update({"team": p["team"], "give": _card(U, st, p["give"]), "get": _card(U, st, p["get"])})
+        out["pending_decision"] = pv
+    out["decisions_left"] = sum(1 for d in st.get("decisions", []) if not d["done"])
+    out["effects"] = [{"kind": e["kind"], "cid": e["cid"]} for e in _active_effects(st, st["day"]) if st["phase"] == "regular"]
     if st["phase"] == "draft" and st["draft"]:
         out["draft"] = {"candidates": [{"card": _card(U, st, i), "hint": st["draft"]["hints"][i]} for i in st["draft"]["ids"]],
                         "must_release": max(0, len(me["roster"]) + 1 - ROSTER)}
