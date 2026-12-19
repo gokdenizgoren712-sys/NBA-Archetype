@@ -112,8 +112,8 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 | İŞ-07 R1 Franchise backend (5 sezon, motor + API) | R1 | b4bd8ac | Alındı 12-14 |
 | İŞ-08 R1 Franchise ön yüzü | R1 | 156912e | Alındı 12-14 (1280/390 doğrulandı) |
 | İŞ-08b Franchise düzeltmeleri (draft tepsisi, mobil şerit, kısaltmalar) | R1 | 174b689 | Alındı 12-14 |
-| İŞ-09 D3a dereceli Elo + 3–4 kişi turnuva | D3 | big-games-dev (WIP) | DURAKLATILDI — yarım |
-| İŞ-10 D3b günlük meydan okuma + Tarih modu (şampiyon merdiveni) | D3 | — | Kuyrukta |
+| İŞ-09 D3a dereceli Elo + 3–4 kişi turnuva | D3 | 1dee7a6 | Alındı 12-19 |
+| İŞ-10 D3b günlük meydan okuma + Tarih modu (şampiyon merdiveni) | D3 | — | Gönderildi 12-19 |
 | İŞ-04 tarihsel rozet tahmini | G0c | b59e1d6 | Alındı 12-13 (9 modifier, R²≥0.5) |
 | G0b maç motoru + AI | G0b | big-games (planlayıcı) | Bitti 12-12 — prototip kartlarla, maaşı eşit destelerde sınıf oranı 0.46–0.56, maç ~24 ms |
 
