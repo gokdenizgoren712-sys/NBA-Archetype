@@ -472,7 +472,7 @@ export default function FantasyMock() {
       {state.next_pick && <span className="fz-meta">{t("fz.mk.chance", { n: state.next_pick, p: pct(rec.available_next_pick) })}</span>}
       <ProjectionTag />
       <ValidationNotice v={state.validation} compact />
-      <button className="fz-gold" style={phone ? { height: 54, borderRadius: 12, fontSize: 18 } : undefined} disabled={busy}
+      <button className="fz-gold" style={phone ? { height: 54, borderRadius: "var(--radius)", fontSize: 18 } : undefined} disabled={busy}
         onClick={() => draft(rec.player_id)}>{t("fz.mk.draft_name", { name: shortName(rec.player.name) })}</button>
     </div>
   );

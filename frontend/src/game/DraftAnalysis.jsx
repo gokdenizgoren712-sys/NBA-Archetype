@@ -34,7 +34,7 @@ function TeamHero({ team, fit, align = "left" }) {
 
   return (
     <div className={`flex-1 min-w-0 flex items-center gap-3${right ? " flex-row-reverse text-right" : ""}`}>
-      <div className="relative shrink-0 w-[62px] h-[62px] rounded-2xl flex items-center justify-center"
+      <div className="relative shrink-0 w-[62px] h-[62px] rounded-[var(--radius-frame)] flex items-center justify-center"
         style={{ color: gHex, border: `1px solid ${gHex}55`, background: gHex + "14" }}>
         <span className="aura-blob" style={{ "--slot-color": gHex, left: "50%", top: -14, width: 100, height: 66, transform: "translateX(-50%)", opacity: 0.3 }} />
         <span className="relative font-logo font-black" style={{ fontSize: 30 }}>{grade}</span>

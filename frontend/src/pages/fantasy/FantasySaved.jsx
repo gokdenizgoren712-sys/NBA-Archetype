@@ -170,9 +170,9 @@ export default function FantasySaved() {
             <span className="fz-grip" style={{ marginBottom: 10 }} />
             <span className="fz-meta" style={{ padding: "4px 12px 8px" }}>{menu.name}</span>
             {[[t("fz.sv.open"), () => { setMenu(null); open(menu.id); }], [t("fz.sv.duplicate"), () => { setMenu(null); duplicate(menu.id); }]].map(([l, fn]) => (
-              <button key={l} onClick={fn} style={{ height: 52, border: 0, borderRadius: 10, background: "transparent", color: "#e5e5e5", fontSize: 16, textAlign: "left", padding: "0 12px" }}>{l}</button>
+              <button key={l} onClick={fn} style={{ height: 52, border: 0, borderRadius: "var(--radius)", background: "transparent", color: "#e5e5e5", fontSize: 16, textAlign: "left", padding: "0 12px" }}>{l}</button>
             ))}
-            <button onClick={() => remove(menu.id)} style={{ height: 52, border: 0, borderRadius: 10, background: "transparent", color: "#f87171", fontSize: 16, textAlign: "left", padding: "0 12px" }}>{t("fz.sv.delete")}</button>
+            <button onClick={() => remove(menu.id)} style={{ height: 52, border: 0, borderRadius: "var(--radius)", background: "transparent", color: "#f87171", fontSize: 16, textAlign: "left", padding: "0 12px" }}>{t("fz.sv.delete")}</button>
             <button className="fz-btn" style={{ height: 52, marginTop: 6, fontSize: 16 }} onClick={() => setMenu(null)}>{t("fz.sv.cancel")}</button>
           </div>
         </div>

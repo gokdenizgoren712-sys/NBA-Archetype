@@ -10,7 +10,7 @@
   font: 700 30px var(--sb-font-display); letter-spacing: .08em; text-transform: uppercase;
 }
 .sb-info-btn {
-  width: 44px; height: 44px; flex: none; border-radius: 44px; cursor: pointer;
+  width: 44px; height: 44px; flex: none; border-radius: 50%; cursor: pointer;
   border: 1.5px solid rgba(255, 255, 255, .25); background: transparent; color: var(--sb-text);
   font: 600 16px var(--sb-font-body);
 }
@@ -88,7 +88,7 @@
 .sb-sort { height: 38px; flex: none; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 6px; overflow-x: auto; border-bottom: 1px solid rgba(255, 255, 255, .06); }
 .sb-sort .lbl { flex: none; font: 11px var(--sb-font-mono); color: var(--sb-muted); letter-spacing: .08em; }
 .sb-sort button {
-  flex: none; min-height: 26px; padding: 0 10px; border-radius: 99px; cursor: pointer; white-space: nowrap;
+  flex: none; min-height: 26px; padding: 0 10px; border-radius: 999px; cursor: pointer; white-space: nowrap;
   border: 1px solid rgba(255, 255, 255, .18); background: transparent; color: #c9c9d0; font: 600 12px var(--sb-font-body);
 }
 .sb-sort button[aria-pressed="true"] { border-color: var(--sb-accent); background: rgba(255, 255, 255, .08); color: #fff; }
@@ -107,7 +107,7 @@
 .sb-row .pos { height: 28px; border-radius: 3px; background: rgba(255, 255, 255, .1); display: flex; align-items: center; justify-content: center; font: 600 12px var(--sb-font-mono); }
 .sb-row .nm { font: 600 15px var(--sb-font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-row .sub { display: flex; gap: 8px; align-items: center; margin-top: 3px; min-width: 0; }
-.sb-row .arch { font: 600 12px var(--sb-font-body); padding: 1px 8px; border-radius: 99px; white-space: nowrap; }
+.sb-row .arch { font: 600 12px var(--sb-font-body); padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
 .sb-row .st { font: 12px var(--sb-font-mono); color: var(--sb-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-row .tags { display: flex; gap: 4px; justify-content: flex-end; min-width: 0; }
 .sb-row .tag {
@@ -127,14 +127,14 @@
 /* Tahta */
 .sb-bpanel { padding: 14px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; min-height: 0; }
 .sb-bhead { display: flex; justify-content: space-between; align-items: center; }
-.sb-bhead .filled { font: 600 12px var(--sb-font-mono); padding: 5px 10px; border-radius: 99px; background: rgba(255, 255, 255, .08); }
+.sb-bhead .filled { font: 600 12px var(--sb-font-mono); padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, .08); }
 .sb-bhead .sb-card-title { font-size: 20px; }
 .sb-bboard { position: relative; flex: 1; min-height: 0; border: 1px solid var(--sb-line); border-radius: 3px; background: rgba(255, 255, 255, .02); }
 .sb-bboard svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sb-bboard path { fill: none; stroke: rgba(var(--sb-accent-rgb), .35); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 .sb-bslot { position: absolute; width: 96px; margin: -28px 0 0 -48px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .sb-bslot .dot {
-  width: 52px; height: 52px; box-sizing: border-box; border-radius: 52px; cursor: default;
+  width: 52px; height: 52px; box-sizing: border-box; border-radius: 50%; cursor: default;
   border: 1.5px dashed rgba(255, 255, 255, .35); background: rgba(12, 14, 16, .7);
   display: flex; align-items: center; justify-content: center; padding: 0;
   font: 700 20px var(--sb-font-display); color: var(--sb-text-3); transition: all .3s;
@@ -200,7 +200,7 @@
 
 /* Uçan token */
 .sb-token {
-  position: fixed; z-index: 60; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 56px; pointer-events: none;
+  position: fixed; z-index: 60; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; pointer-events: none;
   background: var(--sb-accent); color: #0b0b0d; display: flex; align-items: center; justify-content: center;
   font: 700 22px var(--sb-font-display); box-shadow: 0 0 26px var(--sb-glow);
 }

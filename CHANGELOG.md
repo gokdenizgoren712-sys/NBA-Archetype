@@ -9,6 +9,16 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.7.26 — 2026-12-19
+
+### Değişti (frontend)
+- Sert köşe dili site genelinde geri getirildi: kartlar ve paneller 6px, butonlar/inputlar/chip'ler 4px, yuvarlak öğeler yuvarlak. 38 dosyada sabit değerler token'a çevrildi; oyuncu ticaret kartı ve RankIt istisna. DESIGN.md güncellendi; 6px üstü köşeyi yakalayan regresyon testi eklendi.
+
+## v2.7.25 — 2026-12-19
+
+### Düzeltildi (frontend)
+- Cap Space: kart altındaki OFF/DEF/CHM satırı üç eşit hücre (sayı üstte, etiket altta); telefonda taşmıyor, yandaki kartın satırıyla birleşmiyor. Deal or Dunk kutu değeri, Higher/Lower değeri ve HL Race satır adı dar ekranda taşmıyor.
+
 ## v2.7.24 — 2026-12-16
 
 ### Düzeltildi (frontend)

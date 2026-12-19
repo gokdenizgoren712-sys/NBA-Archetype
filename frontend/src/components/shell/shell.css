@@ -32,18 +32,18 @@
 /* Spor anahtarı — iki kolon segment */
 .pa-sport {
   display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
-  background: #131313; border-radius: 10px; padding: 3px; margin-bottom: 22px;
+  background: #131313; border-radius: var(--radius-frame); padding: 3px; margin-bottom: 22px;
 }
 .pa-sport-btn {
-  height: 32px; border: 0; border-radius: 8px; background: transparent;
+  height: 32px; border: 0; border-radius: var(--radius); background: transparent;
   display: flex; align-items: center; justify-content: center; gap: 6px;
   font-family: var(--font-sans); font-size: 13px; font-weight: 500; color: var(--text-muted);
   cursor: pointer; transition: background .15s ease, color .15s ease;
 }
 .pa-sport-btn:hover { color: var(--text-primary); }
 .pa-sport-btn.on { background: #222; color: var(--text-primary); cursor: default; }
-.pa-sport.compact { grid-template-columns: 1fr; border-radius: 12px; margin-bottom: 16px; }
-.pa-sport.compact .pa-sport-btn { width: 40px; height: 36px; border-radius: 9px; }
+.pa-sport.compact { grid-template-columns: 1fr; border-radius: var(--radius-frame); margin-bottom: 16px; }
+.pa-sport.compact .pa-sport-btn { width: 40px; height: 36px; border-radius: var(--radius); }
 
 /* Gruplu nav */
 .pa-nav { display: flex; flex-direction: column; gap: 18px; flex: 1; }
@@ -56,7 +56,7 @@
 .pa-nav-item {
   position: relative; height: 38px; width: 100%;
   display: flex; align-items: center; gap: 12px; padding: 0 10px;
-  border: 0; border-radius: 10px; background: transparent;
+  border: 0; border-radius: var(--radius-frame); background: transparent;
   font-family: var(--font-sans); font-size: 14px; font-weight: 500; color: var(--text-secondary);
   text-align: left; text-decoration: none; cursor: pointer;
   transition: background .15s ease, color .15s ease;
@@ -75,17 +75,17 @@
 .pa-nav-kids-wrap { display: flex; flex-direction: column; }
 .pa-nav-kids { display: flex; flex-direction: column; gap: 1px; padding: 2px 0 4px; }
 .pa-nav-kid {
-  height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 40px; border-radius: 9px;
+  height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 40px; border-radius: var(--radius-frame);
   font-size: 13px; font-weight: 500; color: var(--text-muted); text-decoration: none;
 }
 .pa-nav-kid span { flex: 1; }
 .pa-nav-kid:hover { color: var(--text-primary); }
 .pa-nav-kid.on { background: #1a1a1a; color: var(--text-primary); }
 .pa-nav-kid i { width: 5px; height: 5px; border-radius: 3px; background: var(--acc, #FFB11B); }
-.pa-drawer .pa-nav-kid { height: 44px; padding-left: 46px; font-size: 14px; border-radius: 12px; }
+.pa-drawer .pa-nav-kid { height: 44px; padding-left: 46px; font-size: 14px; border-radius: var(--radius-frame); }
 .pa-nav-kid:focus-visible { outline: 2px solid var(--acc, #FFB11B); outline-offset: 2px; }
 
-.pa-side.collapsed .pa-nav-item { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 12px; }
+.pa-side.collapsed .pa-nav-item { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: var(--radius-frame); }
 .pa-side.collapsed .pa-nav-dot { position: absolute; right: 8px; top: 8px; width: 5px; height: 5px; }
 
 .pa-side-foot {
@@ -106,7 +106,7 @@
 .pa-bar-menu {
   width: 44px; height: 44px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  background: none; border: 0; border-radius: 12px; cursor: pointer;
+  background: none; border: 0; border-radius: var(--radius-frame); cursor: pointer;
 }
 .pa-bar-title {
   flex: 1; min-width: 0; font-family: var(--font-logo); font-size: 20px; font-weight: 700;
@@ -131,14 +131,14 @@
 
 /* Hesap */
 .pa-avatar {
-  width: 32px; height: 32px; flex-shrink: 0; border-radius: 16px; border: 0;
+  width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; border: 0;
   display: flex; align-items: center; justify-content: center;
   background: var(--acc, #FFB11B); color: #0b0b0b;
   font-family: var(--font-logo); font-weight: 700; font-size: 14px; cursor: pointer;
   box-shadow: 0 0 16px color-mix(in srgb, var(--acc, #FFB11B) 35%, transparent);
 }
 .pa-signin {
-  height: 32px; padding: 0 14px; flex-shrink: 0; border: 0; border-radius: 10px;
+  height: 32px; padding: 0 14px; flex-shrink: 0; border: 0; border-radius: var(--radius-frame);
   background: var(--fill-2); color: var(--text-primary);
   font-family: var(--font-sans); font-size: 13px; font-weight: 500; cursor: pointer;
 }
@@ -175,13 +175,13 @@
   width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
   background: none; border: 0; cursor: pointer; margin-right: -10px;
 }
-.pa-drawer .pa-sport { position: relative; border-radius: 12px; }
-.pa-drawer .pa-sport-btn { height: 44px; border-radius: 9px; font-size: 14px; }
+.pa-drawer .pa-sport { position: relative; border-radius: var(--radius-frame); }
+.pa-drawer .pa-sport-btn { height: 44px; border-radius: var(--radius); font-size: 14px; }
 .pa-drawer-groups { position: relative; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
 .pa-drawer .pa-nav-title { padding: 0 12px 6px; }
 .pa-drawer-item {
   height: 46px; display: flex; align-items: center; gap: 14px; padding: 0 12px;
-  border-radius: 12px; text-decoration: none;
+  border-radius: var(--radius-frame); text-decoration: none;
   font-size: 15px; font-weight: 500; color: var(--text-secondary);
 }
 .pa-drawer-item .lbl { flex: 1; }
@@ -189,10 +189,10 @@
 .pa-drawer-item.on { background: color-mix(in srgb, var(--acc) 10%, transparent); color: var(--text-primary); }
 .pa-drawer-user {
   position: relative; margin-top: 14px; display: flex; align-items: center; gap: 12px;
-  min-height: 60px; padding: 12px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .04);
+  min-height: 60px; padding: 12px; border: 0; border-radius: var(--radius-frame); background: rgba(255, 255, 255, .04);
   color: var(--text-primary); font-family: var(--font-sans); text-align: left; cursor: pointer;
 }
-.pa-drawer-user .pa-avatar { width: 36px; height: 36px; border-radius: 18px; font-size: 15px; box-shadow: none; }
+.pa-drawer-user .pa-avatar { width: 36px; height: 36px; border-radius: 50%; font-size: 15px; box-shadow: none; }
 .pa-drawer-user .who { flex: 1; font-size: 14px; font-weight: 600; }
 .pa-drawer-user .go { font-size: 13px; color: var(--text-muted); }
 
