@@ -128,7 +128,7 @@ süren tarafın kazanma oranı (`balance.class_lean_rates`). Önceki "6 kartlık
 | İŞ-19 Card Duel Türkçesi (TRANSLATED_ROUTES) | D | 406c9d3 | Alındı 12-19 |
 | İŞ-20 QA hazırlığı (balance tam set, Playwright e2e, QA sonuçları bölümü) | QA | 406c9d3 | Alındı 12-19 — release cut 0efa339 dispatcher'a |
 | Franchise canlı: v2.9.3 (PR #66, main 8ff3f42) | R | — | 12-20 |
-| İŞ-21 Big Games hata kodu geçişi (api_error, duel.*/franchise.*/arcade.cards.*) | Bakım | — | Gönderildi 12-20 |
+| İŞ-21 Big Games hata kodu geçişi (api_error, duel.*/franchise.*/cards.*/room.*) | Bakım | 901bb35 | Alındı 12-20 |
 | İŞ-22 /api/admin/arcade-balance + admin sayfası (gerçek kullanıcı denge takibi) | Bakım | — | Onaylandı 12-20, İŞ-21 sonrası gönderildi |
 | İŞ-14 R3 ön yüzü | R3 | — | Kuyrukta |
 | Card Duel canlı: v2.8.0 (PR #62, main c1ffaef) | D | — | 12-19 |
