@@ -52,6 +52,10 @@ def test_franchise_eslemesi():
     assert history.franchise("SEA") == "OKC" and history.franchise("NJN") == "BKN"
     assert history.franchise("CHH") == "NOP" and history.franchise("CHA") == "CHA"
     assert history.franchise("XYZ") == "XYZ"
+    for old, new in {"UTH": "UTA", "SAN": "SAS", "SDC": "LAC", "BUF": "LAC", "KCK": "SAC", "VAN": "MEM", "NOH": "NOP",
+                     "NOK": "NOP", "SEA": "OKC", "NJN": "BKN", "NYN": "BKN", "SDR": "HOU", "WSB": "WAS", "PHO": "PHX",
+                     "CHO": "CHA", "CHP": "WAS", "SFW": "GSW", "SYR": "PHI", "MNL": "LAL"}.items():
+        assert history.franchise(old) == new, old
 
 
 def test_elo_kazanan_yukselir_franchise_surer():
@@ -159,6 +163,7 @@ def test_api_uclari(client, raw_dir):
     assert client.get("/api/history/elo/leaderboard?kind=peak&limit=3").json()["rows"]
     cur = client.get("/api/history/elo/current").json()
     assert cur["as_of"] == "1948-01-01" and cur["rows"][0]["elo"] >= cur["rows"][-1]["elo"]
+    assert {r["franchise"] for r in cur["rows"]} == {"BOS", "OKC"}         # 1947-48'de oynayanlar; NYK/LAL düşer
     assert client.get("/api/history/elo/team/okc").json()["seasons"]
     assert client.get("/api/history/elo/team/ZZZ").json()["code"] == "history.team_not_found"
     sc = client.get("/api/history/scorigami").json()

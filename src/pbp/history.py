@@ -30,7 +30,13 @@ FRANCHISE = {
     "LAL": "LAL", "MNL": "LAL",
     "DET": "DET", "FTW": "DET",
     "HOU": "HOU", "SDR": "HOU",
-    "SAS": "SAS",
+    "SAS": "SAS", "SAN": "SAS",           # SAN: eski San Antonio kodu (stats.nba.com tarihsel)
+    "UTH": "UTA",                         # Utah Jazz eski kodu
+    "PHO": "PHX", "PHX": "PHX",
+    "NYN": "BKN", "BRK": "BKN",           # New York Nets, Brooklyn alternatif kodu
+    "CHO": "CHA",                         # Charlotte Hornets 2014+ alternatif kodu
+    "CHP": "WAS", "CHZ": "WAS",           # Chicago Packers / Zephyrs → Baltimore/Washington zinciri
+    "GOS": "GSW", "NOR": "NOP",
 }
 
 START_ELO = 1500.0

@@ -11,6 +11,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Düzeltildi
+- **`/api/history/elo/current` yalnız aktif franchise'ları gösterir.** En son sezonda maçı olan 30 takım, güncel kodlarla; feshedilmiş takımlar (AND vb.) tarih uçlarında kalır. Franchise zincirine eksik tarihsel kodlar eklendi (UTH→UTA, SAN→SAS, PHO→PHX, NYN/BRK→BKN, CHO→CHA, CHP/CHZ→WAS…); Elo serileri bu kodlarda artık tek zincir.
+
 ### Eklendi
 - **PBP özellik katmanı F2 (kazanma olasılığı).** `src/pbp/winprob.py` (lojistik WP modeli: fark/√kalan süre, fark, ön-maç Elo, OT; walk-forward Brier + kalibrasyon),
   `src/pbp/f2.py` (WPA, maç metrikleri, Heartbreak, Worth Watching 1–10, closers), `derived.build_f2` (ilk tur tüm sezonlar + model eğitimi, sonra gece yalnız güncel sezon;

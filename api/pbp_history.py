@@ -68,15 +68,21 @@ def elo_leaderboard(kind: str = Query("peak", pattern="^(peak|end)$"), limit: in
 
 @router.get("/elo/current")
 def elo_current(limit: int = Query(40, ge=1, le=100)):
-    """Son maç sonrası franchise Elo'su (güncel sıralama)."""
+    """Son maç sonrası franchise Elo'su — YALNIZ en son sezonda maçı olan (aktif) franchise'lar, güncel kodlarla.
+    Feshedilmiş takımlar (Anderson Packers vb.) burada yok, tarih uçlarında (elo/team, leaderboard) kalır."""
     g = _load("elo_games")
+    if g.empty:
+        return {"rows": [], "as_of": None}
+    latest = g["SEASON_START"].max()
+    cur = g[g["SEASON_START"] == latest]
+    active = set(cur["HOME_FR"]) | set(cur["AWAY_FR"])
     last = {}
     for r in g.itertuples(index=False):
         last[r.HOME_FR] = r.HOME_ELO_POST
         last[r.AWAY_FR] = r.AWAY_ELO_POST
-    rows = sorted(({"franchise": f, "elo": round(float(v), 1)} for f, v in last.items()),
+    rows = sorted(({"franchise": f, "elo": round(float(v), 1)} for f, v in last.items() if f in active),
                   key=lambda x: -x["elo"])[:limit]
-    return {"rows": rows, "as_of": str(g["GAME_DATE"].max()) if len(g) else None}
+    return {"rows": rows, "as_of": str(g["GAME_DATE"].max()), "season": _season_label(latest)}
 
 
 @router.get("/elo/team/{franchise}")
