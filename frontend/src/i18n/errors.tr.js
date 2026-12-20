@@ -293,4 +293,7 @@ export const errorsTr = {
   "err.history.team_not_found": "Takım bulunamadı",
   "err.history.invalid_score": "Kazanan skoru kaybeden skorundan yüksek olmalı",
   "err.pbp.export_empty": "Bu sezon/tablo için veri yok",
+  "err.history.invalid_season": "Sezon 2025-26 biçiminde olmalı",
+  "err.history.invalid_game_id": "Maç kimliği 10 haneli NBA maç kimliği olmalı",
+  "err.history.game_not_found": "Maç bulunamadı",
 };
