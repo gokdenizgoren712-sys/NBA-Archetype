@@ -194,3 +194,9 @@
 .cs-table .ad-th span, .cs-tr span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .cs-note { margin-top: 10px; }
 .cs-table .cs-tr span.tags { white-space: normal; line-height: 1.35; }
+
+/* Arcade balance: tablolar dar ekranda yatay kaydırılır (sayfa değil) */
+.ab-page { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ab-table { overflow-x: auto; }
+.ab-table .ad-th, .ab-table .ad-tr { min-width: 640px; }
+.ab-note { margin-top: 10px; }

@@ -48,6 +48,7 @@ const Profile        = lazy(() => import("./pages/Profile"));
 const ArticleList    = lazy(() => import("./pages/admin/ArticleList"));
 const AdminData      = lazy(() => import("./pages/admin/AdminData"));
 const ContentStudio  = lazy(() => import("./pages/admin/ContentStudio"));
+const ArcadeBalance  = lazy(() => import("./pages/admin/ArcadeBalance"));
 const ArticleEditor  = lazy(() => import("./pages/admin/ArticleEditor"));
 const UserList       = lazy(() => import("./pages/admin/UserList"));
 const RankItBroadcasts = lazy(() => import("./pages/admin/RankItBroadcasts"));
@@ -283,6 +284,7 @@ function AppInner() {
               <Route path="/admin"                    element={<Navigate to="/admin/data" replace />} />
               <Route path="/admin/data"               element={<AdminData />} />
               <Route path="/admin/content"            element={<ContentStudio />} />
+              <Route path="/admin/arcade-balance"     element={<ArcadeBalance />} />
               <Route path="/admin/articles"           element={<ArticleList />} />
               <Route path="/admin/articles/new"       element={<ArticleEditor />} />
               <Route path="/admin/articles/:id/edit"  element={<ArticleEditor />} />
