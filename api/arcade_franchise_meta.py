@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import secrets
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from src.arcade import franchise as fr
@@ -15,6 +15,7 @@ from src.arcade import franchise_meta as FM
 from src.arcade.common import day_key
 
 from . import arcade as A
+from .errors import api_error
 from .auth import SECRET_KEY, get_current_user, get_optional_user
 from .db import get_conn
 
@@ -31,24 +32,28 @@ def _save_meta(conn, uid: int, points: int, unlocks: list) -> None:
                  "unlocks_json=excluded.unlocks_json, updated=datetime('now')", (uid, points, json.dumps(sorted(set(unlocks)))))
 
 
+_VALUE_CODES = {"Unknown mode": "franchise.unknown_mode", "Unknown coach": "franchise.unknown_coach", "This mode cannot be raced": "franchise.mode_not_raceable"}
+
+
 def check_new(body, user) -> tuple:
     """Yeni koşu modu/seçenekleri + meta kilit doğrulaması. Misafir yalnız varsayılan kampanya; günlük mod /franchise/daily/start'tan."""
     mode = body.mode if body else "campaign"
     if mode == "daily":
-        raise HTTPException(400, "Use the daily challenge endpoint")
+        raise api_error(400, "franchise.use_daily_endpoint", "Use the daily challenge endpoint")
     try:
         opts = FM.normalize_opts(mode, {"coach": body.coach, "scout4": body.scout4} if body else None)
     except ValueError as e:
-        raise HTTPException(422, str(e))
+        code = _VALUE_CODES.get(str(e), "arcade.invalid_request")
+        raise api_error(422, code, str(e))
     need = FM.required_unlocks(mode, opts)
     if need:
         if user is None:
-            raise HTTPException(403, "Sign in to use Front Office unlocks")
+            raise api_error(403, "franchise.sign_in_for_unlocks", "Sign in to use Front Office unlocks")
         with get_conn() as conn:
             have = set(_meta(conn, int(user["sub"]))["unlocks"])
         miss = [k for k in need if k not in have]
         if miss:
-            raise HTTPException(403, f"Locked: {', '.join(miss)}")
+            raise api_error(403, "franchise.locked", f"Locked: {', '.join(miss)}", missing=", ".join(miss))
     return mode, opts
 
 
@@ -57,7 +62,7 @@ def finish_hook(conn, row, st: dict, U) -> None:
     if st.get("mode") == "daily":
         rp = fr.replay(U, st["seed"], st["moves"], "daily")
         if rp["score"] != st["score"] or rp["phase"] != "finished":
-            raise HTTPException(409, "Result could not be verified")
+            raise api_error(409, "duel.result_unverified", "Result could not be verified")
         d = conn.execute("SELECT id, finished FROM franchise_daily WHERE run_id=?", (row["id"],)).fetchone()
         if d and not d["finished"]:
             detail = {"history": st["history"], "moves": st["moves"]}            # tohum yazılmaz (türetilebilir; gün sonuna dek gizli)
@@ -86,15 +91,15 @@ class UnlockBody(BaseModel):
 @router.post("/franchise/meta/unlock")
 def meta_unlock(body: UnlockBody, user=Depends(get_current_user)):
     if body.key not in FM.UNLOCKS:
-        raise HTTPException(422, "Unknown unlock")
+        raise api_error(422, "franchise.unknown_unlock", "Unknown unlock")
     uid = int(user["sub"])
     with get_conn() as conn:
         m = _meta(conn, uid)
         if body.key in m["unlocks"]:
-            raise HTTPException(409, "Already unlocked")
+            raise api_error(409, "franchise.already_unlocked", "Already unlocked")
         cost = FM.UNLOCKS[body.key]
         if m["points"] < cost:
-            raise HTTPException(402, f"Not enough Front Office points ({m['points']} / {cost})")
+            raise api_error(402, "franchise.unlock_need_points", f"Not enough Front Office points ({m['points']} / {cost})", points=m["points"], cost=cost)
         _save_meta(conn, uid, m["points"] - cost, m["unlocks"] + [body.key])
         m = _meta(conn, uid)
     return m
@@ -132,7 +137,7 @@ def daily_today(request: Request, response: Response, user=Depends(get_optional_
 def daily_start(request: Request, response: Response, user=Depends(get_optional_user)):
     uid, guest = _identity(request, response, user)
     if A._fr_limited(A._duel_key(request, user)):
-        raise HTTPException(429, "Too many new runs — slow down")
+        raise api_error(429, "franchise.too_many_runs", "Too many new runs — slow down")
     day = day_key()
     U = fr._universe()
     iph = A._ip_hash(request) if guest else None
@@ -140,7 +145,7 @@ def daily_start(request: Request, response: Response, user=Depends(get_optional_
     with get_conn() as conn:
         row = _drow(conn, day, uid, guest)
         if row and row["finished"]:
-            raise HTTPException(409, "You already played today's run")
+            raise api_error(409, "franchise.daily_already_played", "You already played today's run")
         if row:                                           # yarım kalan günlük koşu: aynı koşu, yeni token (kimlik çerez/hesaptan doğrulandı)
             conn.execute("UPDATE franchise_runs SET token_hash=? WHERE id=?", (A._fr_hash(token), row["run_id"]))
             st = json.loads(conn.execute("SELECT state_json FROM franchise_runs WHERE id=?", (row["run_id"],)).fetchone()["state_json"])
@@ -148,7 +153,7 @@ def daily_start(request: Request, response: Response, user=Depends(get_optional_
         if guest:
             n = conn.execute("SELECT COUNT(*) FROM franchise_daily WHERE ip_hash=? AND day=? AND guest_id IS NOT NULL", (iph, day)).fetchone()[0]
             if n >= A.GUEST_DAILY_IP_CAP:
-                raise HTTPException(429, "Too many guest games were played from this network today. Sign in to play your own.")
+                raise api_error(429, "capspace.guest_rate_limited", "Too many guest games were played from this network today. Sign in to play your own.")
         seed = FM.daily_seed(day, SECRET_KEY)
         st = fr.new_run(U, seed, "daily")
         run_id = secrets.token_urlsafe(9)
@@ -170,7 +175,7 @@ def daily_board(day: str = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"), limit: i
 def _race_record(conn, row, st: dict, U) -> None:
     rp = fr.replay(U, st["seed"], st["moves"], st.get("mode", "campaign"))
     if rp["score"] != st["score"] or rp["phase"] != "finished":
-        raise HTTPException(409, "Result could not be verified")
+        raise api_error(409, "duel.result_unverified", "Result could not be verified")
     conn.execute("INSERT OR IGNORE INTO franchise_races(code,run_id,user_id,score,summary_json) VALUES(?,?,?,?,?)",
                  (st["race"], row["id"], row["user_id"], st["score"], json.dumps(FM.race_summary(st))))
 
@@ -187,9 +192,9 @@ def race_create(run_id: str, body: RaceBody, user=Depends(get_optional_user)):
         row = A._fr_load(conn, run_id, body.token, user)
         st = json.loads(row["state_json"])
         if st["phase"] != "finished":
-            raise HTTPException(400, "Finish the run first")
+            raise api_error(400, "franchise.finish_run_first", "Finish the run first")
         if st.get("mode", "campaign") not in FM.RACE_MODES:
-            raise HTTPException(400, "This mode cannot be raced")
+            raise api_error(400, "franchise.mode_not_raceable", "This mode cannot be raced")
         code = st.get("race") or FM.race_encode(st["seed"], st["mode"], SECRET_KEY)
         if not st.get("race"):
             st["race"] = code
@@ -202,10 +207,10 @@ def race_create(run_id: str, body: RaceBody, user=Depends(get_optional_user)):
 def race_start(code: str, request: Request, user=Depends(get_optional_user)):
     """Kodla aynı tohum/modla yeni koşu; meta kilitleri bu koşu için kapalı (seçenek yok)."""
     if A._fr_limited(A._duel_key(request, user)):
-        raise HTTPException(429, "Too many new runs — slow down")
+        raise api_error(429, "franchise.too_many_runs", "Too many new runs — slow down")
     dec = FM.race_decode(code, SECRET_KEY)
     if not dec:
-        raise HTTPException(404, "Race not found")
+        raise api_error(404, "franchise.race_not_found", "Race not found")
     seed, mode = dec
     U = fr._universe()
     st = fr.new_run(U, seed, mode, None)
@@ -221,7 +226,7 @@ def race_start(code: str, request: Request, user=Depends(get_optional_user)):
 def race_get(code: str):
     dec = FM.race_decode(code, SECRET_KEY)
     if not dec:
-        raise HTTPException(404, "Race not found")
+        raise api_error(404, "franchise.race_not_found", "Race not found")
     _, mode = dec
     with get_conn() as conn:
         rows = conn.execute("SELECT r.score, r.summary_json, u.username FROM franchise_races r LEFT JOIN users u ON u.id=r.user_id WHERE r.code=? "

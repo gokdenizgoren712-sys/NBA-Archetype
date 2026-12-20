@@ -13,6 +13,7 @@ import "./admin.css";
 export const ADMIN_TABS = [
   { to: "/admin/data", label: "Data" },
   { to: "/admin/content", label: "Studio" },
+  { to: "/admin/arcade-balance", label: "Balance" },
   { to: "/admin/articles", label: "Content", also: /^\/admin\/articles/ },
   { to: "/admin/users", label: "Users" },
   { to: "/admin/reports", label: "Reports" },

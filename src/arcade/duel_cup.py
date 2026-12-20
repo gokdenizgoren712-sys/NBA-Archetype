@@ -31,10 +31,10 @@ class CupDriver(DeckLobby):
     def can_start(self, room: Room) -> None:
         live = [p for p in room.players if p.connected]
         if not 3 <= len(live) <= 4:
-            raise RoomError("A cup needs three or four players", "cup_size")
+            raise RoomError("A cup needs three or four players", "cup_size", "room.cup_size")
         miss = [p.name for p in live if p.token not in self._decks(room)]
         if miss:
-            raise RoomError(f"{', '.join(miss)} still need{'s' if len(miss) == 1 else ''} to pick a deck", "deck_missing")
+            raise RoomError(f"{', '.join(miss)} still need{'s' if len(miss) == 1 else ''} to pick a deck", "deck_missing", "room.deck_missing", {"names": ", ".join(miss)})
 
     # ── başlangıç / ağaç ─────────────────────────────────────────────────────────
     def start(self, room: Room, now: float) -> None:
@@ -115,16 +115,16 @@ class CupDriver(DeckLobby):
     def action(self, room: Room, player: Player, msg: dict, now: float) -> None:
         self._now = now
         if room.state != "playing":
-            raise RoomError("The cup is over", "not_playing")
+            raise RoomError("The cup is over", "not_playing", "room.cup_over")
         mv = msg.get("v")
         if not isinstance(mv, dict) or mv.get("type") not in ("lineup", "assign"):
-            raise RoomError("Unknown move", "bad_message")
+            raise RoomError("Unknown move", "bad_message", "duel.unknown_move")
         m = next((x for x in self._live(room) if self._side_of(x, player.token) is not None), None)
         if m is None:
-            raise RoomError("You are not playing a match right now — you are watching", "spectator")
+            raise RoomError("You are not playing a match right now — you are watching", "spectator", "room.spectator")
         side = self._side_of(m, player.token)
         if m["run"]["ai"][side]:
-            raise RoomError("Your side is AI-controlled now", "ai_controlled")
+            raise RoomError("Your side is AI-controlled now", "ai_controlled", "room.ai_controlled")
         try:
             done = DR.act(m["run"], side, mv, now, self.move_seconds)
         except M.MatchError as e:

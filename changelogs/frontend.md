@@ -11,7 +11,18 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.11.0 — 2026-12-20 (main'e çıktı)
+
+### Düzeltildi
+- **Bakım sayfası yalnız gerçek bakımda açılır**: önceden `/api` altındaki her 503 (yalnız `/api/history/*` hariç) site geneli "Birazdan döneceğiz" sayfasını açıyordu. Artık gövdesinde `code` olmayan (ya da `code:"maintenance"`) 503 bakım sayılır; kodlu 503'ler (`history.no_data`, `assistant.unavailable`, `capspace.board_building`…) sayfanın kendi hata/boş durumuna düşer. JSON olmayan (proxy/ara katman) 503 bakım sayılmaya devam eder. Karar mantığı `lib/maintenance.js`, "Check again" yoklaması da aynı kuralı kullanır; `/api/history/` istisnası kaldırıldı. Testler: `tests/maintenance.test.mjs`.
+
 ## v2.9.2 — 2026-12-19 (main'e çıktı)
+
+### Eklendi
+- **History bölümü (PBP F1)**: Analyze altında "History" girişi ve dört sayfa (`/basketball/history/{elo,scorigami,margins,one-of-one}`): Elo (güncel sıralama, franchise zaman çizgisi grafiği, tüm zamanların en yüksek sezonları), Scorigami (kazanan×kaybeden skor ızgarası, yalnız bir kez görülenler vurgulu, skor sorgulama), Margins (fark histogramı, en büyük/en yakın maçlar, sezon filtresi), One of One (oyuncu/asgari sayı filtreli liste). `/api/history/*` istemcisi `lib/history.js`; veri türetilmediyse `history.no_data` 503'ü boş durum ekranı gösterir. TR/EN (`history.*.js`), `TRANSLATED_ROUTES`'ta, 6/4px köşe kuralına uyar. Testler: `tests/history.test.mjs`.
+
+### Düzeltildi
+- **Bakım sayfası yanlış tetiklenmesi**: `/api/history/*` 503 yanıtı (veri henüz hazır değil) artık site geneli "Birazdan döneceğiz" bakım sayfasını açmıyor.
 
 ### Değişti
 - **Sunucu hata mesajları Türkçe (i18n Faz 6 ön yüz)**: backend'in `{detail, code, params}` hata gövdesi tek noktada çevriliyor (`i18n/apiError.js` `errorText`): `code` varsa `err.<code>` (params ile), sözlükte yoksa / code yoksa / genel kodsa (`fantasy|arcade|capspace.invalid_request`, `rosters.profile_save_failed`: dinamik sunucu metni) `detail`'e düşer; `validation.invalid_input` için genel metin. `errors.en.js` + `errors.tr.js` `api/error_codes.json`'daki 174 kodun 170'ini kapsar. Giriş/kayıt/ayarlar/hesap silme/Google, Lineup/Online/With a Friend ve `lib/{arcade,predictions,fantasyAssistant}`, `fantasyApi`, Guess istemcileri bu yoldan geçer. Eski `{detail:{code,message}}` gövdeleri (fantasy asistanı, franchise), Card Duel/Franchise/RankIt/admin hataları aynen eski davranışta. Parity + ayrıştırıcı testleri: `tests/api-error.test.mjs`.

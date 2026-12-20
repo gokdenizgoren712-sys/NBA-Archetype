@@ -11,6 +11,33 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.11.0 — 2026-12-20 (main'e çıktı)
+
+### Eklendi
+- **PBP özellik katmanı F3 (beşli / ikili / üçlü / on-off / kapatan beşli / arketip uyum ölçümü).** `src/pbp/lineups.py`: rotasyon giriş/çıkışları + periyot sınırları + son-5-dk başlangıcı
+  kırılım noktası → her dilimde iki takımın beşlisi sabit; sayı ve tahmini top (FGA + 0.44·FTA + TOV − OREB) olaylardan dilime atanır. `derived.build_f3[_season]`
+  (ilk tur tüm sezonlar, sonra gece güncel sezon; yalnız pbp VE rotasyonu doğrulanmış maçlar, `coverage` yanıtta; mismatch/empty maçlar dışarıda).
+  - `/api/history/lineups` (+`clutch=true`), `/duos`, `/trios`, `/on-off` (+`archetype=`), `/closing-lineups`, `/archetype-fit?kind=duo|trio&from_season&to_season&min_poss&prior_poss`.
+  - **Arketip uyum ölçümü AYRI tablo:** ikili/üçlü arketip anahtarına göre top-ağırlıklı net rating (küçük örnek `prior_poss` ile 0'a çekilir); ikili için elle yazılmış
+    `config/roles.py` AFFINITY_MATRIX değeri yalnız karşılaştırma sütunu (`hand_affinity`) + sıra korelasyonu olarak döner, global varsayılana KARIŞMAZ.
+    Yalnız arketip eşlemesi (player_scores.primary_arch) olan sezonlar dahil (`seasons`).
+  - Yeni hata kodu `history.season_not_found` (frontend sözlükleri dahil). Türetme işçisi: F3 çıktısı yoksa/eskiyse günlük saati beklemeden yeniden türetir.
+
+### Değişti
+- **Türetme işçisi sürüm izler.** `derived.DERIVE_VERSION` (=2): derived meta/model sürümü farklıysa ya da F2 çıktısı/modeli yoksa işçi açılış gecikmesinden sonra günlük saati beklemeden yeniden türetir (admin token gerekmeden dağıtım sonrası otomatik); eski model sürümü F2'yi baştan eğitir.
+
+### Düzeltildi
+- **`/api/history/elo/current` yalnız aktif franchise'ları gösterir.** En son sezonda maçı olan 30 takım, güncel kodlarla; feshedilmiş takımlar (AND vb.) tarih uçlarında kalır. Franchise zincirine eksik tarihsel kodlar eklendi (UTH→UTA, SAN→SAS, PHO→PHX, NYN/BRK→BKN, CHO→CHA, CHP/CHZ→WAS…); Elo serileri bu kodlarda artık tek zincir.
+
+### Eklendi
+- **PBP özellik katmanı F2 (kazanma olasılığı).** `src/pbp/winprob.py` (lojistik WP modeli: fark/√kalan süre, fark, ön-maç Elo, OT; walk-forward Brier + kalibrasyon),
+  `src/pbp/f2.py` (WPA, maç metrikleri, Heartbreak, Worth Watching 1–10, closers), `derived.build_f2` (ilk tur tüm sezonlar + model eğitimi, sonra gece yalnız güncel sezon;
+  yalnız pbp'si DOĞRULANMIŞ (done) maçlar, `coverage` yanıtta). Top kimde bilgisi modelde YOK (pbp'den güvenilir çıkmıyor; bilinçli sapma).
+  - `/api/history/wp/model` (katsayılar + walk-forward), `/worth-watching/{game_id}` (sonuç/skor SIZMAZ: puan + etiketler),
+    `/worth-watching/rankit/{match_id}` (rankit_matches.provider='nba' → provider_match_id = NBA game_id), `/worth-watching?date=|season=`,
+    `/craziest`, `/heartbreak`, `/biggest-shots`, `/closers` (+oyuncu başına arketip rozeti, `archetype=` süzgeci), `/closers/archetypes`, `/elo/champions` (şampiyon Elo'su).
+  - Yeni hata kodları: `history.invalid_season`, `history.invalid_game_id`, `history.game_not_found` (frontend errors.en/tr.js dahil).
+
 ## v2.10.0 — 2026-12-20 (main'e çıktı)
 
 ### Eklendi

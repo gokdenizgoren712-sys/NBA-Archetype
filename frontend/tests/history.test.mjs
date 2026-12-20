@@ -1,0 +1,48 @@
+// History bölümü: saf yardımcılar (lib/history.js) + rota/sözlük bağları.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mergePairs, gridBounds, heat, cellAt, lineScale, polyline, bucketMargins, splitLine } from "../src/lib/history.js";
+import { contentLang } from "../src/i18n/coverage.js";
+import { DICTS } from "../src/i18n/index.js";
+
+test("mergePairs: (kazanan,kaybeden) anahtarında birleştirir, sonraki liste üstüne yazar", () => {
+  const m = mergePairs([{ winner: 100, loser: 90, count: 5 }], [{ winner: 100, loser: 90, count: 1 }, { winner: 101, loser: 99, count: 1 }]);
+  assert.equal(m.length, 2);
+  assert.equal(m.find((p) => p.winner === 100).count, 1);
+});
+
+test("gridBounds / cellAt: üst-sol = en yüksek kazanan, en düşük kaybeden", () => {
+  const b = gridBounds([{ winner: 120, loser: 100 }, { winner: 110, loser: 90 }]);
+  assert.deepEqual([b.minL, b.maxL, b.minW, b.maxW, b.cols, b.rows], [90, 100, 110, 120, 11, 11]);
+  assert.deepEqual(cellAt(b, 0, 0, 110, 110), { loser: 90, winner: 120 });
+  assert.deepEqual(cellAt(b, 109, 109, 110, 110), { loser: 100, winner: 110 });
+  assert.equal(cellAt(b, -1, 5, 110, 110), null);
+  assert.equal(gridBounds([]), null);
+});
+
+test("heat: 0 → 0, tek sefer → 0.25, en çok → 1", () => {
+  assert.equal(heat(0, 10), 0);
+  assert.equal(heat(1, 10), 0.25);
+  assert.equal(heat(10, 10), 1);
+  assert.ok(heat(5, 10) > 0.25 && heat(5, 10) < 1);
+});
+
+test("lineScale/polyline: aralık 50'ye yuvarlanır, y ters çevrilir", () => {
+  const sc = lineScale([1500, 1620], 640, 240);
+  assert.equal(sc.lo, 1450); assert.equal(sc.hi, 1650);
+  assert.ok(sc.y(1620) < sc.y(1500));
+  assert.match(polyline([1500, 1620], sc), /^M[\d.]+ [\d.]+ L[\d.]+ [\d.]+$/);
+});
+
+test("bucketMargins: cap üstü tek kovaya toplanır", () => {
+  const b = bucketMargins([{ margin: 1, games: 5 }, { margin: 40, games: 2 }, { margin: 41, games: 3 }, { margin: 60, games: 4 }], 40);
+  assert.deepEqual(b.map((x) => x.games), [5, 2, 7]);
+  assert.equal(b.at(-1).tail, true);
+});
+
+test("splitLine: 41-7-3", () => assert.deepEqual(splitLine("41-7-3"), ["41", "7", "3"]));
+
+test("History rotaları çevrildi; menü etiketleri iki dilde", () => {
+  for (const p of ["/basketball/history", "/basketball/history/elo", "/basketball/history/scorigami", "/basketball/history/margins", "/basketball/history/one-of-one"]) assert.equal(contentLang(p, "tr"), "tr");
+  for (const k of ["nav.history", "nav.one_of_one", "ex.t.history", "ex.t.margins"]) assert.ok(DICTS.en[k] && DICTS.tr[k], k);
+});

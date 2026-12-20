@@ -30,7 +30,13 @@ FRANCHISE = {
     "LAL": "LAL", "MNL": "LAL",
     "DET": "DET", "FTW": "DET",
     "HOU": "HOU", "SDR": "HOU",
-    "SAS": "SAS",
+    "SAS": "SAS", "SAN": "SAS",           # SAN: eski San Antonio kodu (stats.nba.com tarihsel)
+    "UTH": "UTA",                         # Utah Jazz eski kodu
+    "PHO": "PHX", "PHX": "PHX",
+    "NYN": "BKN", "BRK": "BKN",           # New York Nets, Brooklyn alternatif kodu
+    "CHO": "CHA",                         # Charlotte Hornets 2014+ alternatif kodu
+    "CHP": "WAS", "CHZ": "WAS",           # Chicago Packers / Zephyrs → Baltimore/Washington zinciri
+    "GOS": "GSW", "NOR": "NOP",
 }
 
 START_ELO = 1500.0
@@ -139,6 +145,19 @@ def elo_leaderboard(elo: dict, kind: str = "peak", limit: int = 25) -> list[dict
     return [{"season": f"{int(r.SEASON_START)}-{(int(r.SEASON_START) + 1) % 100:02d}", "franchise": r.FRANCHISE,
              "end_elo": float(r.END_ELO), "peak_elo": float(r.PEAK_ELO), "peak_date": r.PEAK_DATE}
             for r in s.itertuples(index=False)]
+
+
+def champions_from_games(games: pd.DataFrame) -> dict[int, str]:
+    """{sezon_başlangıç_yılı: şampiyon franchise}: o sezonun playoff'larının SON maçını kazanan (Finals son maçı)."""
+    if games is None or games.empty or "SEASON_TYPE" not in games.columns:
+        return {}
+    po = games[(games["SEASON_TYPE"] == "Playoffs") & (games["HOME_PTS"] != games["AWAY_PTS"])]
+    out = {}
+    for season, g in po.groupby("SEASON"):
+        last = g.sort_values(["GAME_DATE", "GAME_ID"]).iloc[-1]
+        s = _season_start_of(season)
+        out[s] = franchise(last.HOME if last.HOME_PTS > last.AWAY_PTS else last.AWAY, s)
+    return out
 
 
 def champion_elo(elo: dict, champions: dict[int, str]) -> list[dict]:

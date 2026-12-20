@@ -253,3 +253,13 @@ Frontend sayfaları her faz API'si hazır oldukça Frontend oturumuna verilir. H
 
 **§12 ilerleme (2026-12-20):** F0 + F1 backend yazıldı (bkz. changelogs/basketball.md). Canlı doğrulama bekliyor: türetme Railway'de ilk turu koşunca
 `/api/history/*` dolar; Elo parametreleri (K=20, ev avantajı 100, sezon geri çekilme %25) varsayılan, şampiyon Elo'su için şampiyon listesi F2'de playoff sonuçlarından türetilecek.
+
+**§12 F2 (2026-12-20):** WP modeli (winprob.py) + WPA/Heartbreak/Worth Watching/closers (f2.py). Sapma: "top kimde" özelliği yok. Worth Watching = oyunun seyrinden bileşik
+(çılgınlık %40, kapanış farkı %20, lider değişimi %15, geri dönüş %15, OT %10) → tüm tarihsel dağılımdaki yüzdelik, 1–10 (medyan ≈ 5.5).
+RankIt eşlemesi: rankit_matches.provider='nba' ve provider_match_id = NBA game_id (src/rankit_sync.py zaten bunu yazıyor) → `/worth-watching/rankit/{match_id}`.
+Canlıda doğrulanacak: walk-forward Brier (<0.25 referansından belirgin düşük olmalı), kalibrasyon eğrisi, Worth Watching dağılımı.
+
+**§12 F3 (2026-12-20):** lineups.py + build_f3. Net rating = (verilen−yenilen)/ort. top ×100; top tahmini = FGA+0.44·FTA+TOV−OREB (OREB subType'ı "Offensive" ile başlayanlar; subType boşsa 0).
+Dilimleme: iki takımın giriş/çıkışları ∪ periyot sınırları ∪ Q4'ün son 5 dk başlangıcı; olaylar (a,b] aralığına atanır (aynı saniyedeki sayı önceki dilime). Clutch: dilim başlangıcında fark ±5.
+Canlıda doğrulanacak: net rating'in kutu skoru +/- ile uyumu (tek maç kontrolü), arketip eşlemesi olan sezon sayısı (1996-2012 için player_scores yoksa `archetype-fit` yalnız 2013+ kullanır),
+OREB subType'ının gerçek değeri.

@@ -11,6 +11,26 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.11.0 — 2026-12-20 (main'e çıktı)
+
+### Big Games İŞ-22 — Admin › Arcade balance
+**Eklendi**
+- `GET /api/admin/arcade-balance?days=7|30` (`api/arcade_admin.py`, yalnız admin: 401/403): MEVCUT tablolardan (franchise_runs, arcade_runs, duel_daily) hesap/replay olmadan; 10 dk bellek önbelleği (pencere başına).
+  - Franchise campaign (10 sezon): N, şampiyonluk/koşu ortalaması (+%95 aralık), dağılım 0/1/2/3+, 0-şampiyonluk oranı (Wilson %95); joker seçilme oranları (`moves` içindeki `joker_pick`) 10 sezonluk campaign ve 5 sezonluk (daily + eski kayıtlar) ayrı, ilk 10 + max oran. Bantlar (karar A): ort. 1–2, 0-oranı ≤%45, joker max ≤%55 (10 sezon) / ≤%35 (5 sezon).
+  - Card Duel: modlara göre N ve kazanma oranı (vs-AI: single/history/daily; daily misafir dahil `duel_daily`; oda/kupa insan-insan → yalnız N); sınıf yaslanması DESTE bileşiminden (`deck_cards` anlık görüntüsü; daha çok kart taşıyan tarafın kazanma oranı, ayrıca vs-AI'da yalnız insan tarafı), bant 0.45–0.55. Oda (arkadaş + dereceli) tek modda kayıtlı, ayrılamaz.
+  - Bayrak: kırmızı = %95 aralığı bandın tamamen dışında, sarı = nokta dışında ama aralık bandı kesiyor, gri = N<30 "Insufficient data".
+- Admin sayfası `/admin/arcade-balance` (sekme "Balance"): 7/30 gün seçici, tablolar, bayrak noktaları; admin sayfaları i18n dışı (İngilizce), mobilde tablolar kendi içinde kayar.
+- Testler: `tests/test_bigg_admin_balance.py` (sahte satırlarla oran/bant/bayrak, yetki 401/403, geçersiz pencere, önbellek, Wilson), `frontend/tests/admin-arcade-balance.test.mjs`.
+
+### Big Games İŞ-21 — Hata kodu geçişi (Düello / Franchise / Odalar)
+**Eklendi**
+- Motor hataları kod taşır: `MatchError`, `DuelError`, `FranchiseError`, `RoomError` isteğe bağlı `ec` (+ `params`) alır; metin ve davranış DEĞİŞMEDİ (`match.py`'de yalnız kurucu argümanı + raise noktalarında kod). Yeni `api/arcade_errors.py` (`duel_http`, `fr_http`) motor hatasını `ApiError`'a çevirir: `detail` aynen (franchise/oda hatalarında eski `{code, message}` nesnesi), üstüne `code` + `params`.
+- `api/error_codes.json`'a 115 kod (`duel.*`, `franchise.*`, `cards.unknown_card`, `room.*`; tekrar eden metinler mevcut kodu paylaşır: `capspace.guest_rate_limited`, `arcade.unknown_game`); `errors.en.js`/`errors.tr.js` (doğal Türkçe). Kod adı notu: `arcade.cards.*` yerine `cards.*` (kod biçimi `ad.alt` tek nokta).
+- WS hata karelerine `ecode` + `params` (eski `code` kısa oda kodu aynen); `RoomLobby` hatayı `errorText` ile çevirir. HTTP tarafı `arcadeReq` → `errorTextNow` ile zaten kodla çevrilir.
+- Testler: `tests/test_bigg_error_codes.py` (motor `ec` ↔ sözlük/params AST taraması, franchise motorunda kodsuz hata yok, uç gövdelerinde `code`+`detail`, WS kareleri), `frontend/tests/api-error.test.mjs` (Big Games TR çevirisi).
+**Değişti**
+- `api/errors.py` docstring kapsamı daraltıldı; `tests/test_api_error_codes.py` kapsam dışı listesinden `arcade_duel_modes.py` çıkarıldı, kullanılmayan-kod taraması `src/arcade/` motor kodlarını da sayar.
+
 ## v2.9.0 — 2026-12-19 (main'e çıktı)
 
 ### Big Games İŞ-19 — Card Duel Türkçesi

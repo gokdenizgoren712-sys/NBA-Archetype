@@ -92,9 +92,11 @@ def dec(o):
 class RoomError(Exception):
     """İstemciye gösterilebilir kural hatası. `code` makine-okur, `args[0]` metin."""
 
-    def __init__(self, message: str, code: str = "bad_request"):
+    def __init__(self, message: str, code: str = "bad_request", ec: str | None = None, params: dict | None = None):
         super().__init__(message)
         self.code = code
+        self.ec = ec                  # API hata kodu (api/error_codes.json); yoksa istemci metne düşer
+        self.params = params or {}
 
 
 @dataclass
@@ -144,7 +146,7 @@ class Driver:
         raise NotImplementedError
 
     def action(self, room: Room, player: Player, msg: dict, now: float) -> None:
-        raise RoomError("This game takes no actions", "no_actions")
+        raise RoomError("This game takes no actions", "no_actions", "room.no_actions")
 
     def tick(self, room: Room, now: float) -> bool:           # süre dolumu vb.; durum değiştiyse True
         return False
@@ -158,7 +160,7 @@ class Driver:
     # Lobi kancaları (isteğe bağlı; varsayılan davranış eskisiyle aynı): lobide oyuncu verisi (ör. deste) gönderme,
     # başlamadan önce kadro/veri doğrulaması, lobide oyuncuya özel görünüm.
     def lobby_action(self, room: Room, player: Player, msg: dict, now: float) -> None:
-        raise RoomError("No game in progress", "not_playing")
+        raise RoomError("No game in progress", "not_playing", "room.not_playing")
 
     def can_start(self, room: Room) -> None:                  # başlatmayı reddetmek için RoomError fırlat
         return None
@@ -198,7 +200,7 @@ class Manager:
             code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LEN))
             if code not in self.rooms:
                 return code
-        raise RoomError("Could not allocate a room code", "busy")
+        raise RoomError("Could not allocate a room code", "busy", "room.busy")
 
     def _unique_name(self, room: Room, name: str) -> str:
         taken = {p.name.lower() for p in room.players}
@@ -220,12 +222,12 @@ class Manager:
 
     def create(self, game: str, nickname: str, user_id: Optional[int] = None) -> tuple[Room, Player]:
         if game not in ROOM_GAMES:
-            raise RoomError(f"Unknown game '{game}'", "unknown_game")
+            raise RoomError(f"Unknown game '{game}'", "unknown_game", "arcade.unknown_game", {"game": game})
         if game in GATES and not GATES[game]():
-            raise RoomError(f"Unknown game '{game}'", "unknown_game")               # bayrak kapalı: varlığı sızdırılmaz
+            raise RoomError(f"Unknown game '{game}'", "unknown_game", "arcade.unknown_game", {"game": game})               # bayrak kapalı: varlığı sızdırılmaz
         self.sweep()
         if len(self.rooms) >= MAX_ROOMS:
-            raise RoomError("The server is full right now — try again in a few minutes", "server_full")
+            raise RoomError("The server is full right now — try again in a few minutes", "server_full", "room.server_full")
         now = self.clock()
         room = Room(code=self._new_code(), game=game, created=now, last_activity=now)
         host = self._add_player(room, nickname, user_id)
@@ -238,9 +240,9 @@ class Manager:
         driver = self.drivers.get(room.game)
         cap = min(MAX_PLAYERS, driver.max_players if driver else MAX_PLAYERS)
         if room.state != "lobby":
-            raise RoomError("This game already started", "already_started")
+            raise RoomError("This game already started", "already_started", "room.already_started")
         if len(room.players) >= cap:
-            raise RoomError("This room is full", "room_full")
+            raise RoomError("This room is full", "room_full", "room.room_full")
         p = self._add_player(room, nickname, user_id)
         self._touch(room)
         room.rev += 1
@@ -249,14 +251,14 @@ class Manager:
     def get(self, code: str) -> Room:
         room = self.rooms.get((code or "").strip().upper())
         if not room:
-            raise RoomError("Room not found or expired", "not_found")
+            raise RoomError("Room not found or expired", "not_found", "room.not_found")
         return room
 
     def authenticate(self, code: str, token: str) -> tuple[Room, Player]:
         room = self.get(code)
         p = room.by_token(token or "")
         if not p:
-            raise RoomError("Invalid or expired player token", "bad_token")
+            raise RoomError("Invalid or expired player token", "bad_token", "room.bad_token")
         return room, p
 
     def _touch(self, room: Room) -> None:
@@ -317,9 +319,9 @@ class Manager:
     def handle(self, room: Room, player: Player, msg: dict) -> None:
         """İstemci mesajı → durum değişikliği. Kural ihlali RoomError."""
         if not isinstance(msg, dict) or not isinstance(msg.get("t"), str):
-            raise RoomError("Malformed message", "bad_message")
+            raise RoomError("Malformed message", "bad_message", "room.bad_message")
         if not self._rate_ok(player):
-            raise RoomError("Slow down — too many messages", "rate_limited")
+            raise RoomError("Slow down — too many messages", "rate_limited", "room.rate_limited")
         t = msg["t"]
         now = self.clock()
         self._touch(room)
@@ -343,9 +345,9 @@ class Manager:
                 room.rev += 1
                 return
             if room.state not in ("playing", "round_reveal"):
-                raise RoomError("No game in progress", "not_playing")
+                raise RoomError("No game in progress", "not_playing", "room.not_playing")
             if not driver:
-                raise RoomError("This game is not available yet", "not_available")
+                raise RoomError("This game is not available yet", "not_available", "room.not_available")
             before = (room.state, room.round_no)
             driver.action(room, player, msg, now)
             room.rev += 1
@@ -356,17 +358,17 @@ class Manager:
 
     def _start(self, room: Room, player: Player, now: float) -> None:
         if player.token != room.host_token:
-            raise RoomError("Only the host can start the game", "not_host")
+            raise RoomError("Only the host can start the game", "not_host", "room.not_host")
         if room.state != "lobby":
             raise RoomError("The game already started", "already_started")
         driver = self.drivers.get(room.game)
         if not driver:
-            raise RoomError("This game is not available yet", "not_available")
+            raise RoomError("This game is not available yet", "not_available", "room.not_available")
         live = [p for p in room.players if p.connected]
         if len(live) < max(MIN_PLAYERS, driver.min_players):
-            raise RoomError(f"Need at least {max(MIN_PLAYERS, driver.min_players)} players", "not_enough_players")
+            raise RoomError(f"Need at least {max(MIN_PLAYERS, driver.min_players)} players", "not_enough_players", "room.not_enough_players", {"min": max(MIN_PLAYERS, driver.min_players)})
         if any(not p.ready for p in live if p.token != room.host_token):
-            raise RoomError("Everyone has to be ready", "not_ready")
+            raise RoomError("Everyone has to be ready", "not_ready", "room.not_ready")
         driver.can_start(room)                    # sürücü reddedebilir (ör. eksik deste); durum henüz değişmedi
         room.players = live                       # bağlantısızlar lobiden düşer (oyun başlarken sabit kadro)
         room.state, room.round_no, room.deadline = "playing", 1, None

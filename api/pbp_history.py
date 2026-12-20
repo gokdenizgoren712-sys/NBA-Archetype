@@ -19,7 +19,6 @@ from .errors import api_error
 
 router = APIRouter(prefix="/api/history", tags=["history"])
 
-CHAMPIONS_NOTE = "champion Elo: şampiyon listesi henüz verilmedi (F2'de playoff sonuçlarından türetilecek)"
 
 
 def _dir() -> Path:
@@ -69,15 +68,21 @@ def elo_leaderboard(kind: str = Query("peak", pattern="^(peak|end)$"), limit: in
 
 @router.get("/elo/current")
 def elo_current(limit: int = Query(40, ge=1, le=100)):
-    """Son maç sonrası franchise Elo'su (güncel sıralama)."""
+    """Son maç sonrası franchise Elo'su — YALNIZ en son sezonda maçı olan (aktif) franchise'lar, güncel kodlarla.
+    Feshedilmiş takımlar (Anderson Packers vb.) burada yok, tarih uçlarında (elo/team, leaderboard) kalır."""
     g = _load("elo_games")
+    if g.empty:
+        return {"rows": [], "as_of": None}
+    latest = g["SEASON_START"].max()
+    cur = g[g["SEASON_START"] == latest]
+    active = set(cur["HOME_FR"]) | set(cur["AWAY_FR"])
     last = {}
     for r in g.itertuples(index=False):
         last[r.HOME_FR] = r.HOME_ELO_POST
         last[r.AWAY_FR] = r.AWAY_ELO_POST
-    rows = sorted(({"franchise": f, "elo": round(float(v), 1)} for f, v in last.items()),
+    rows = sorted(({"franchise": f, "elo": round(float(v), 1)} for f, v in last.items() if f in active),
                   key=lambda x: -x["elo"])[:limit]
-    return {"rows": rows, "as_of": str(g["GAME_DATE"].max()) if len(g) else None}
+    return {"rows": rows, "as_of": str(g["GAME_DATE"].max()), "season": _season_label(latest)}
 
 
 @router.get("/elo/team/{franchise}")
@@ -91,6 +96,13 @@ def elo_team(franchise: str):
             "seasons": [{"season": _season_label(r.SEASON_START), "end_elo": float(r.END_ELO),
                          "peak_elo": float(r.PEAK_ELO), "peak_date": r.PEAK_DATE}
                         for r in sub.itertuples(index=False)]}
+
+
+@router.get("/elo/champions")
+def elo_champions():
+    """Şampiyonun (playoff'un son maçını kazanan) sezon sonu Elo'su ve o sezonki lig sırası."""
+    games = _load("games")
+    return {"rows": hist.champion_elo(_elo_obj(), hist.champions_from_games(games))}
 
 
 # ── Scorigami ───────────────────────────────────────────────────────────────
@@ -159,3 +171,330 @@ def one_of_one(limit: int = Query(50, ge=1, le=500), min_pts: int | None = Query
 def _meta_slim() -> dict:
     m = _meta()
     return {k: m.get(k) for k in ("first_season", "last_season", "last_game_date", "built_at") if k in m}
+
+
+# ── F2: kazanma olasılığı, Worth Watching, Heartbreak, en büyük şutlar, Closers ─────────
+
+import json  # noqa: E402
+import re  # noqa: E402
+
+from src.pbp import common, f2  # noqa: E402
+
+_SEASON_RE = re.compile(r"^\d{4}-\d{2}$")
+
+
+def _season_of_game(game_id: str) -> str | None:
+    """NBA maç kimliği 00SYY... (S: tür, YY: sezon başlangıç yılının son 2 hanesi)."""
+    if not re.fullmatch(r"\d{10}", game_id):
+        return None
+    yy = int(game_id[3:5])
+    start = 1900 + yy if yy >= 46 else 2000 + yy
+    return common.season_label(start)
+
+
+def _season_file(season: str, name: str) -> pd.DataFrame:
+    p = _dir() / f"{season}__{name}.parquet"
+    if not p.exists():
+        raise api_error(503, "history.no_data", "History data is not built yet — try again later")
+    return _read(str(p), p.stat().st_mtime)
+
+
+def _json_file(name: str) -> dict:
+    p = _dir() / name
+    if not p.exists():
+        raise api_error(503, "history.no_data", "History data is not built yet — try again later")
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def _latest_f2_season() -> str:
+    m = _json_file("_f2_meta.json")
+    seasons = m.get("seasons_built") or []
+    if not seasons:
+        raise api_error(503, "history.no_data", "History data is not built yet — try again later")
+    return sorted(seasons)[-1]
+
+
+def _season_arg(season: str | None) -> str:
+    if season is None:
+        return _latest_f2_season()
+    if not _SEASON_RE.match(season):
+        raise api_error(400, "history.invalid_season", "Season must look like 2025-26")
+    return season
+
+
+def _ww_row(r) -> dict:
+    """Sonucu açıklamayan Worth Watching satırı: puan + etiketler (skor/kazanan YOK)."""
+    return {"game_id": r["game_id"], "worth_watching": float(r["worth_watching"]), "tags": f2.tags(r)}
+
+
+@router.get("/wp/model")
+def wp_model():
+    """Kazanma olasılığı modeli: katsayılar + walk-forward Brier ve kalibrasyon (sezon s, s'den önceki sezonlarla eğitilmiş)."""
+    m = _json_file("_all__wp_model.json")
+    return {"features": m["model"]["features"], "coef": m["model"]["coef"], "intercept": m["model"]["intercept"],
+            "trained_games": m["model"]["games"], "trained_at": m.get("trained_at"), "walk_forward": m["walk_forward"]}
+
+
+@router.get("/worth-watching/{game_id}")
+def worth_watching(game_id: str):
+    """Worth Watching? 1–10 — sonucu açıklamadan. NBA maç kimliğiyle (RankIt `provider_match_id` ile aynı)."""
+    season = _season_of_game(game_id)
+    if season is None:
+        raise api_error(400, "history.invalid_game_id", "Game id must be a 10-digit NBA game id")
+    m = _season_file(season, "game_metrics")
+    hit = m[m["game_id"] == game_id]
+    if hit.empty:
+        raise api_error(404, "history.game_not_found", "Game not found")
+    r = hit.iloc[0]
+    return {**_ww_row(r), "season": season, "coverage": {"used": int(r["coverage_used"]), "games": int(r["coverage_games"])}}
+
+
+@router.get("/worth-watching/rankit/{match_id}")
+def worth_watching_rankit(match_id: int):
+    """RankIt maç kimliği (rankit_matches.id) → NBA game_id (provider='nba') → Worth Watching."""
+    from .db import get_conn
+    with get_conn() as conn:
+        row = conn.execute("SELECT provider, provider_match_id FROM rankit_matches WHERE id=?", (match_id,)).fetchone()
+    if not row or row[0] != "nba" or not row[1]:
+        raise api_error(404, "history.game_not_found", "Game not found")
+    return worth_watching(str(row[1]))
+
+
+@router.get("/worth-watching")
+def worth_watching_day(date: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"), season: str | None = None,
+                       min_score: float = Query(0, ge=0, le=10), limit: int = Query(30, ge=1, le=200)):
+    """Bir günün maçları ya da sezonun en izlenesi — skor/kazanan YOK. Takım kısaltmaları var (spoiler değil)."""
+    games = _load("games")
+    if date:
+        day = games[games["GAME_DATE"] == date]
+        if day.empty:
+            return {"date": date, "games": []}
+        start = int(date[:4]) if int(date[5:7]) >= 8 else int(date[:4]) - 1
+        m = _season_file(common.season_label(start), "game_metrics")
+        m = m[m["game_id"].isin(day["GAME_ID"])]
+    else:
+        m = _season_file(_season_arg(season), "game_metrics")
+    m = m[m["worth_watching"] >= min_score].sort_values("worth_watching", ascending=False).head(limit)
+    teams = games.set_index("GAME_ID")[["GAME_DATE", "HOME", "AWAY"]]
+    rows = []
+    for r in m.to_dict("records"):
+        t = teams.loc[r["game_id"]] if r["game_id"] in teams.index else None
+        rows.append({**_ww_row(r), "date": None if t is None else t["GAME_DATE"],
+                     "home": None if t is None else t["HOME"], "away": None if t is None else t["AWAY"]})
+    return {"date": date, "season": season, "games": rows}
+
+
+def _top_games(season: str, col: str, limit: int, ascending: bool = False) -> list[dict]:
+    m = _season_file(season, "game_metrics").sort_values(col, ascending=ascending).head(limit)
+    games = _load("games").set_index("GAME_ID")
+    out = []
+    for r in m.to_dict("records"):
+        g = games.loc[r["game_id"]] if r["game_id"] in games.index else None
+        out.append({"game_id": r["game_id"], "date": None if g is None else g["GAME_DATE"],
+                    "home": None if g is None else g["HOME"], "away": None if g is None else g["AWAY"],
+                    "home_pts": None if g is None else int(g["HOME_PTS"]), "away_pts": None if g is None else int(g["AWAY_PTS"]),
+                    col: float(r[col]), "worth_watching": float(r["worth_watching"]), "tags": f2.tags(r)})
+    return out
+
+
+@router.get("/craziest")
+def craziest(season: str | None = Query(None), limit: int = Query(20, ge=1, le=100)):
+    """Sezonun en çılgın maçları (kazanma olasılığındaki toplam hareket). Sonuç açıklanır — spoiler uyarısı arayüzde."""
+    s = _season_arg(season)
+    return {"season": s, "games": _top_games(s, "excitement", limit)}
+
+
+@router.get("/heartbreak")
+def heartbreak(season: str | None = Query(None), limit: int = Query(20, ge=1, le=100)):
+    """Heartbreak Index: kaybeden takımın son 5 dakikadaki en yüksek kazanma olasılığı (0-100)."""
+    s = _season_arg(season)
+    return {"season": s, "games": _top_games(s, "heartbreak", limit)}
+
+
+@router.get("/biggest-shots")
+def biggest_shots(season: str | None = Query(None), limit: int = Query(20, ge=1, le=100)):
+    """Sezonun en büyük WPA'lı skor olayları."""
+    s = _season_arg(season)
+    e = _season_file(s, "wpa_events").copy()
+    e["abs"] = e["wpa"].abs()
+    e = e.sort_values("abs", ascending=False).head(limit).drop(columns="abs")
+    return {"season": s, "shots": _records(e)}
+
+
+@router.get("/closers")
+def closers(season: str | None = Query(None), limit: int = Query(25, ge=1, le=200),
+            min_clutch_pts: int = Query(10, ge=0), archetype: str | None = Query(None, max_length=40),
+            sort: str = Query("wpa", pattern="^(wpa|pts)$")):
+    """Clutch (son 5 dk, ±5): oyuncu başına puan ve WPA, o sezonun primary_arch rozetiyle; archetype= süzgeci."""
+    s = _season_arg(season)
+    c = _season_file(s, "closers")
+    c = c[c["clutch_pts"] >= min_clutch_pts].copy()
+    amap = common.load_archetype_map(s)
+    c["archetype"] = c["person_id"].map(amap)
+    if archetype:
+        c = c[c["archetype"].fillna("").str.lower() == archetype.lower()]
+    c = c.sort_values("clutch_wpa" if sort == "wpa" else "clutch_pts", ascending=False).head(limit)
+    return {"season": s, "archetypes_available": bool(amap), "players": _records(c)}
+
+
+@router.get("/closers/archetypes")
+def closers_by_archetype(season: str | None = Query(None), min_clutch_pts: int = Query(10, ge=0)):
+    """Arketip başına clutch toplamı: hangi arketip son dakikalarda değer üretiyor."""
+    s = _season_arg(season)
+    c = _season_file(s, "closers")
+    c = c[c["clutch_pts"] >= min_clutch_pts].copy()
+    c["archetype"] = c["person_id"].map(common.load_archetype_map(s))
+    g = c.dropna(subset=["archetype"]).groupby("archetype").agg(
+        players=("person_id", "nunique"), clutch_pts=("clutch_pts", "sum"), clutch_wpa=("clutch_wpa", "sum")).reset_index()
+    g["wpa_per_player"] = (g["clutch_wpa"] / g["players"]).round(4)
+    g["clutch_wpa"] = g["clutch_wpa"].round(4)
+    return {"season": s, "archetypes": _records(g.sort_values("wpa_per_player", ascending=False))}
+
+
+# ── F3: beşli / ikili / üçlü / on-off / kapatan beşli / arketip uyum ölçümü ─────────
+
+import numpy as np  # noqa: E402
+
+from src.pbp import lineups as lu  # noqa: E402
+
+
+def _f3_meta() -> dict:
+    return _json_file("_f3_meta.json")
+
+
+def _f3_season(season: str | None) -> str:
+    built = _f3_meta().get("seasons_built") or []
+    if not built:
+        raise api_error(503, "history.no_data", "History data is not built yet — try again later")
+    if season is None:
+        return sorted(built)[-1]
+    if not _SEASON_RE.match(season):
+        raise api_error(400, "history.invalid_season", "Season must look like 2025-26")
+    if season not in built:
+        raise api_error(404, "history.season_not_found", "No lineup data for this season")
+    return season
+
+
+def _with_net(df: pd.DataFrame, pre: str = "") -> pd.DataFrame:
+    d = df.copy()
+    d["minutes"] = (d[pre + "secs"] / 60).round(1)
+    d["net_rating"] = np.round(lu.net_rating(d[pre + "pts_for"], d[pre + "pts_against"], d[pre + "poss_for"],
+                                             d[pre + "poss_against"]), 2)
+    return d
+
+
+def _team_filter(d: pd.DataFrame, team: str | None) -> pd.DataFrame:
+    return d[d["team"].fillna("").str.upper() == team.upper()] if team else d
+
+
+def _lineup_rows(d: pd.DataFrame, cols: list[str], limit: int, sort: str) -> list[dict]:
+    key = {"net": "net_rating", "minutes": "minutes"}.get(sort, "net_rating")
+    d = d.dropna(subset=["net_rating"]).sort_values(key, ascending=False).head(limit)
+    return _records(d[cols])
+
+
+@router.get("/lineups")
+def lineups(season: str | None = Query(None), team: str | None = Query(None, max_length=4), min_minutes: float = Query(50, ge=0),
+            limit: int = Query(25, ge=1, le=200), sort: str = Query("net", pattern="^(net|minutes)$"),
+            clutch: bool = False):
+    """Beşli net rating (100 topa). clutch=true: yalnız son 5 dk ±5 dilimleri. Rotasyonu/pbp'si doğrulanmamış maçlar dışarıda (coverage)."""
+    s = _f3_season(season)
+    d = _season_file(s, "lineups")
+    d = _team_filter(d, team)
+    if clutch:
+        d = d.assign(**{c: d["c_" + c] for c in lu.STAT})
+    d = _with_net(d)
+    d = d[d["minutes"] >= min_minutes]
+    cols = ["team", "players", "names", "games", "minutes", "pts_for", "pts_against", "net_rating", "closing_games"]
+    return {"season": s, "clutch": clutch, "coverage": _f3_meta()["coverage"].get(s), "lineups": _lineup_rows(d, cols, limit, sort)}
+
+
+def _groups(kind: str, season, team, player, min_minutes, limit, sort):
+    s = _f3_season(season)
+    d = _team_filter(_season_file(s, kind), team)
+    if player:
+        d = d[d["names"].str.contains(player, case=False, regex=False)]
+    d = _with_net(d)
+    d = d[d["minutes"] >= min_minutes]
+    cols = ["team", "group", "names", "minutes", "pts_for", "pts_against", "net_rating"]
+    return {"season": s, "coverage": _f3_meta()["coverage"].get(s), kind: _lineup_rows(d, cols, limit, sort)}
+
+
+@router.get("/duos")
+def duos(season: str | None = Query(None), team: str | None = Query(None, max_length=4),
+         player: str | None = Query(None, min_length=2, max_length=60), min_minutes: float = Query(200, ge=0),
+         limit: int = Query(25, ge=1, le=200), sort: str = Query("net", pattern="^(net|minutes)$")):
+    """İkili net rating (birlikte sahadayken)."""
+    return _groups("duos", season, team, player, min_minutes, limit, sort)
+
+
+@router.get("/trios")
+def trios(season: str | None = Query(None), team: str | None = Query(None, max_length=4),
+          player: str | None = Query(None, min_length=2, max_length=60), min_minutes: float = Query(100, ge=0),
+          limit: int = Query(25, ge=1, le=200), sort: str = Query("net", pattern="^(net|minutes)$")):
+    """Üçlü net rating."""
+    return _groups("trios", season, team, player, min_minutes, limit, sort)
+
+
+@router.get("/on-off")
+def on_off(season: str | None = Query(None), team: str | None = Query(None, max_length=4),
+           min_minutes: float = Query(300, ge=0), limit: int = Query(25, ge=1, le=300),
+           sort: str = Query("on_off", pattern="^(on_off|on_net)$"), archetype: str | None = Query(None, max_length=40)):
+    """On/off: oyuncu sahadayken ve dışındayken takım net rating'i. archetype= süzgeci o sezonun primary_arch'ına göre."""
+    s = _f3_season(season)
+    d = _team_filter(_season_file(s, "onoff"), team).copy()
+    d["on_minutes"] = (d["on_secs"] / 60).round(1)
+    d = d[d["on_minutes"] >= min_minutes]
+    amap = common.load_archetype_map(s)
+    d["archetype"] = d["person_id"].map(amap)
+    if archetype:
+        d = d[d["archetype"].fillna("").str.lower() == archetype.lower()]
+    d = d.dropna(subset=[sort]).sort_values(sort, ascending=False).head(limit)
+    cols = ["person_id", "name", "team", "archetype", "on_minutes", "on_net", "off_net", "on_off"]
+    return {"season": s, "coverage": _f3_meta()["coverage"].get(s), "players": _records(d[cols])}
+
+
+@router.get("/closing-lineups")
+def closing_lineups(season: str | None = Query(None), team: str | None = Query(None, max_length=4),
+                    limit: int = Query(25, ge=1, le=100)):
+    """Maçı kapatan beşliler (takımın son diliminde sahada olan beşli), en sık kapatandan."""
+    s = _f3_season(season)
+    d = _with_net(_team_filter(_season_file(s, "lineups"), team))
+    d = d[d["closing_games"] > 0].sort_values("closing_games", ascending=False).head(limit)
+    cols = ["team", "players", "names", "closing_games", "games", "minutes", "net_rating"]
+    return {"season": s, "coverage": _f3_meta()["coverage"].get(s), "lineups": _records(d[cols])}
+
+
+@router.get("/archetype-fit")
+def archetype_fit(kind: str = Query("duo", pattern="^(duo|trio)$"), from_season: str | None = Query(None, pattern=r"^\d{4}-\d{2}$"),
+                  to_season: str | None = Query(None, pattern=r"^\d{4}-\d{2}$"), min_poss: float = Query(2000, ge=0),
+                  prior_poss: float = Query(500, ge=0)):
+    """ÖLÇÜLMÜŞ arketip uyumu: birlikte sahada olan ikili/üçlünün (arketip anahtarına göre) top-ağırlıklı net rating'i,
+    küçük örnek prior_poss ile 0'a çekilmiş. AYRI tablo: config/roles.py'deki elle yazılmış AFFINITY_MATRIX'e
+    KARIŞTIRILMAZ; ikili için karşılaştırma sütunu (hand_affinity) ve sıra korelasyonu verilir.
+    Yalnız arketip eşlemesi olan sezonlar (archetype_seasons) dahil."""
+    meta = _f3_meta()
+    seasons = [s for s in sorted(meta.get("archetype_seasons") or [])
+               if (not from_season or s >= from_season) and (not to_season or s <= to_season)]
+    frames = []
+    for s in seasons:
+        p = _dir() / f"{s}__arch_fit_{kind}s.parquet"
+        if p.exists():
+            frames.append(_read(str(p), p.stat().st_mtime))
+    if not frames:
+        raise api_error(503, "history.no_data", "History data is not built yet — try again later")
+    d = pd.concat(frames, ignore_index=True).groupby("key", as_index=False).agg(
+        secs=("secs", "sum"), poss=("poss", "sum"), pts_diff=("pts_diff", "sum"), n_groups=("n_groups", "sum"))
+    d["raw_net"] = np.round(d["pts_diff"] / d["poss"].where(d["poss"] > 0) * 100, 2)
+    d["net_rating"] = np.round(lu.shrunk_net(d["pts_diff"], d["poss"], prior_poss), 2)
+    d = d[d["poss"] >= min_poss].sort_values("net_rating", ascending=False)
+    out = {"kind": kind, "seasons": seasons, "min_poss": min_poss, "prior_poss": prior_poss}
+    if kind == "duo" and len(d):
+        from config.roles import get_affinity
+        hand = [get_affinity(*k.split("|")) for k in d["key"]]
+        d["hand_affinity"] = [round(h, 3) for h in hand]
+        r = d[["net_rating", "hand_affinity"]].corr(method="spearman").iloc[0, 1] if len(d) > 2 else None
+        out["rank_correlation_with_hand_matrix"] = None if r is None or pd.isna(r) else round(float(r), 3)
+    d["minutes"] = (d["secs"] / 60).round(0)
+    out["pairs" if kind == "duo" else "trios"] = _records(d.drop(columns=["pts_diff", "secs"]))
+    return out
