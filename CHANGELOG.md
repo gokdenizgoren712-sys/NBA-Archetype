@@ -9,6 +9,11 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.9.3 — 2026-12-20
+
+### Düzeltildi
+- **Franchise ön yüz bayrağı derlemeye ulaşmıyordu:** `Dockerfile`'da `VITE_FRANCHISE` build ARG'ı yoktu; Railway değişkeni bundle'a gömülmüyordu. ARG + ENV eklendi. Franchise Roguelike açılışı: Railway'de `FRANCHISE_ENABLED=1` + `VITE_FRANCHISE=1`.
+
 ## v2.9.2 — 2026-12-19
 
 ### Değişti (frontend)

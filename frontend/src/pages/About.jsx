@@ -14,6 +14,14 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.9.3", date: "December 2026",
+    label: "Franchise",
+    items: [
+      "New game mode: Franchise. Build a team over a 10-season campaign with jokers, trades, draft picks and playoff runs",
+      "Daily run, era and $20 front-office modes, a same-seed race against a friend, and a 2–4 player shared draft league",
+    ],
+  },
+  {
     version: "v2.9.2", date: "December 2026",
     label: "Error messages in Turkish",
     items: [
