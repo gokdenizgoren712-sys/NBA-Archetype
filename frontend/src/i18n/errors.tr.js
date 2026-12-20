@@ -178,4 +178,5 @@ export const errorsTr = {
   "err.history.invalid_season": "Sezon 2025-26 biçiminde olmalı",
   "err.history.invalid_game_id": "Maç kimliği 10 haneli NBA maç kimliği olmalı",
   "err.history.game_not_found": "Maç bulunamadı",
+  "err.history.season_not_found": "Bu sezon için beşli verisi yok",
 };

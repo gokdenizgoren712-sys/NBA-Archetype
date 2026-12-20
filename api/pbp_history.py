@@ -349,3 +349,152 @@ def closers_by_archetype(season: str | None = Query(None), min_clutch_pts: int =
     g["wpa_per_player"] = (g["clutch_wpa"] / g["players"]).round(4)
     g["clutch_wpa"] = g["clutch_wpa"].round(4)
     return {"season": s, "archetypes": _records(g.sort_values("wpa_per_player", ascending=False))}
+
+
+# ── F3: beşli / ikili / üçlü / on-off / kapatan beşli / arketip uyum ölçümü ─────────
+
+import numpy as np  # noqa: E402
+
+from src.pbp import lineups as lu  # noqa: E402
+
+
+def _f3_meta() -> dict:
+    return _json_file("_f3_meta.json")
+
+
+def _f3_season(season: str | None) -> str:
+    built = _f3_meta().get("seasons_built") or []
+    if not built:
+        raise api_error(503, "history.no_data", "History data is not built yet — try again later")
+    if season is None:
+        return sorted(built)[-1]
+    if not _SEASON_RE.match(season):
+        raise api_error(400, "history.invalid_season", "Season must look like 2025-26")
+    if season not in built:
+        raise api_error(404, "history.season_not_found", "No lineup data for this season")
+    return season
+
+
+def _with_net(df: pd.DataFrame, pre: str = "") -> pd.DataFrame:
+    d = df.copy()
+    d["minutes"] = (d[pre + "secs"] / 60).round(1)
+    d["net_rating"] = np.round(lu.net_rating(d[pre + "pts_for"], d[pre + "pts_against"], d[pre + "poss_for"],
+                                             d[pre + "poss_against"]), 2)
+    return d
+
+
+def _team_filter(d: pd.DataFrame, team: str | None) -> pd.DataFrame:
+    return d[d["team"].fillna("").str.upper() == team.upper()] if team else d
+
+
+def _lineup_rows(d: pd.DataFrame, cols: list[str], limit: int, sort: str) -> list[dict]:
+    key = {"net": "net_rating", "minutes": "minutes"}.get(sort, "net_rating")
+    d = d.dropna(subset=["net_rating"]).sort_values(key, ascending=False).head(limit)
+    return _records(d[cols])
+
+
+@router.get("/lineups")
+def lineups(season: str | None = Query(None), team: str | None = Query(None, max_length=4), min_minutes: float = Query(50, ge=0),
+            limit: int = Query(25, ge=1, le=200), sort: str = Query("net", pattern="^(net|minutes)$"),
+            clutch: bool = False):
+    """Beşli net rating (100 topa). clutch=true: yalnız son 5 dk ±5 dilimleri. Rotasyonu/pbp'si doğrulanmamış maçlar dışarıda (coverage)."""
+    s = _f3_season(season)
+    d = _season_file(s, "lineups")
+    d = _team_filter(d, team)
+    if clutch:
+        d = d.assign(**{c: d["c_" + c] for c in lu.STAT})
+    d = _with_net(d)
+    d = d[d["minutes"] >= min_minutes]
+    cols = ["team", "players", "names", "games", "minutes", "pts_for", "pts_against", "net_rating", "closing_games"]
+    return {"season": s, "clutch": clutch, "coverage": _f3_meta()["coverage"].get(s), "lineups": _lineup_rows(d, cols, limit, sort)}
+
+
+def _groups(kind: str, season, team, player, min_minutes, limit, sort):
+    s = _f3_season(season)
+    d = _team_filter(_season_file(s, kind), team)
+    if player:
+        d = d[d["names"].str.contains(player, case=False, regex=False)]
+    d = _with_net(d)
+    d = d[d["minutes"] >= min_minutes]
+    cols = ["team", "group", "names", "minutes", "pts_for", "pts_against", "net_rating"]
+    return {"season": s, "coverage": _f3_meta()["coverage"].get(s), kind: _lineup_rows(d, cols, limit, sort)}
+
+
+@router.get("/duos")
+def duos(season: str | None = Query(None), team: str | None = Query(None, max_length=4),
+         player: str | None = Query(None, min_length=2, max_length=60), min_minutes: float = Query(200, ge=0),
+         limit: int = Query(25, ge=1, le=200), sort: str = Query("net", pattern="^(net|minutes)$")):
+    """İkili net rating (birlikte sahadayken)."""
+    return _groups("duos", season, team, player, min_minutes, limit, sort)
+
+
+@router.get("/trios")
+def trios(season: str | None = Query(None), team: str | None = Query(None, max_length=4),
+          player: str | None = Query(None, min_length=2, max_length=60), min_minutes: float = Query(100, ge=0),
+          limit: int = Query(25, ge=1, le=200), sort: str = Query("net", pattern="^(net|minutes)$")):
+    """Üçlü net rating."""
+    return _groups("trios", season, team, player, min_minutes, limit, sort)
+
+
+@router.get("/on-off")
+def on_off(season: str | None = Query(None), team: str | None = Query(None, max_length=4),
+           min_minutes: float = Query(300, ge=0), limit: int = Query(25, ge=1, le=300),
+           sort: str = Query("on_off", pattern="^(on_off|on_net)$"), archetype: str | None = Query(None, max_length=40)):
+    """On/off: oyuncu sahadayken ve dışındayken takım net rating'i. archetype= süzgeci o sezonun primary_arch'ına göre."""
+    s = _f3_season(season)
+    d = _team_filter(_season_file(s, "onoff"), team).copy()
+    d["on_minutes"] = (d["on_secs"] / 60).round(1)
+    d = d[d["on_minutes"] >= min_minutes]
+    amap = common.load_archetype_map(s)
+    d["archetype"] = d["person_id"].map(amap)
+    if archetype:
+        d = d[d["archetype"].fillna("").str.lower() == archetype.lower()]
+    d = d.dropna(subset=[sort]).sort_values(sort, ascending=False).head(limit)
+    cols = ["person_id", "name", "team", "archetype", "on_minutes", "on_net", "off_net", "on_off"]
+    return {"season": s, "coverage": _f3_meta()["coverage"].get(s), "players": _records(d[cols])}
+
+
+@router.get("/closing-lineups")
+def closing_lineups(season: str | None = Query(None), team: str | None = Query(None, max_length=4),
+                    limit: int = Query(25, ge=1, le=100)):
+    """Maçı kapatan beşliler (takımın son diliminde sahada olan beşli), en sık kapatandan."""
+    s = _f3_season(season)
+    d = _with_net(_team_filter(_season_file(s, "lineups"), team))
+    d = d[d["closing_games"] > 0].sort_values("closing_games", ascending=False).head(limit)
+    cols = ["team", "players", "names", "closing_games", "games", "minutes", "net_rating"]
+    return {"season": s, "coverage": _f3_meta()["coverage"].get(s), "lineups": _records(d[cols])}
+
+
+@router.get("/archetype-fit")
+def archetype_fit(kind: str = Query("duo", pattern="^(duo|trio)$"), from_season: str | None = Query(None, pattern=r"^\d{4}-\d{2}$"),
+                  to_season: str | None = Query(None, pattern=r"^\d{4}-\d{2}$"), min_poss: float = Query(2000, ge=0),
+                  prior_poss: float = Query(500, ge=0)):
+    """ÖLÇÜLMÜŞ arketip uyumu: birlikte sahada olan ikili/üçlünün (arketip anahtarına göre) top-ağırlıklı net rating'i,
+    küçük örnek prior_poss ile 0'a çekilmiş. AYRI tablo: config/roles.py'deki elle yazılmış AFFINITY_MATRIX'e
+    KARIŞTIRILMAZ; ikili için karşılaştırma sütunu (hand_affinity) ve sıra korelasyonu verilir.
+    Yalnız arketip eşlemesi olan sezonlar (archetype_seasons) dahil."""
+    meta = _f3_meta()
+    seasons = [s for s in sorted(meta.get("archetype_seasons") or [])
+               if (not from_season or s >= from_season) and (not to_season or s <= to_season)]
+    frames = []
+    for s in seasons:
+        p = _dir() / f"{s}__arch_fit_{kind}s.parquet"
+        if p.exists():
+            frames.append(_read(str(p), p.stat().st_mtime))
+    if not frames:
+        raise api_error(503, "history.no_data", "History data is not built yet — try again later")
+    d = pd.concat(frames, ignore_index=True).groupby("key", as_index=False).agg(
+        secs=("secs", "sum"), poss=("poss", "sum"), pts_diff=("pts_diff", "sum"), n_groups=("n_groups", "sum"))
+    d["raw_net"] = np.round(d["pts_diff"] / d["poss"].where(d["poss"] > 0) * 100, 2)
+    d["net_rating"] = np.round(lu.shrunk_net(d["pts_diff"], d["poss"], prior_poss), 2)
+    d = d[d["poss"] >= min_poss].sort_values("net_rating", ascending=False)
+    out = {"kind": kind, "seasons": seasons, "min_poss": min_poss, "prior_poss": prior_poss}
+    if kind == "duo" and len(d):
+        from config.roles import get_affinity
+        hand = [get_affinity(*k.split("|")) for k in d["key"]]
+        d["hand_affinity"] = [round(h, 3) for h in hand]
+        r = d[["net_rating", "hand_affinity"]].corr(method="spearman").iloc[0, 1] if len(d) > 2 else None
+        out["rank_correlation_with_hand_matrix"] = None if r is None or pd.isna(r) else round(float(r), 3)
+    d["minutes"] = (d["secs"] / 60).round(0)
+    out["pairs" if kind == "duo" else "trios"] = _records(d.drop(columns=["pts_diff", "secs"]))
+    return out

@@ -11,6 +11,16 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **PBP özellik katmanı F3 (beşli / ikili / üçlü / on-off / kapatan beşli / arketip uyum ölçümü).** `src/pbp/lineups.py`: rotasyon giriş/çıkışları + periyot sınırları + son-5-dk başlangıcı
+  kırılım noktası → her dilimde iki takımın beşlisi sabit; sayı ve tahmini top (FGA + 0.44·FTA + TOV − OREB) olaylardan dilime atanır. `derived.build_f3[_season]`
+  (ilk tur tüm sezonlar, sonra gece güncel sezon; yalnız pbp VE rotasyonu doğrulanmış maçlar, `coverage` yanıtta; mismatch/empty maçlar dışarıda).
+  - `/api/history/lineups` (+`clutch=true`), `/duos`, `/trios`, `/on-off` (+`archetype=`), `/closing-lineups`, `/archetype-fit?kind=duo|trio&from_season&to_season&min_poss&prior_poss`.
+  - **Arketip uyum ölçümü AYRI tablo:** ikili/üçlü arketip anahtarına göre top-ağırlıklı net rating (küçük örnek `prior_poss` ile 0'a çekilir); ikili için elle yazılmış
+    `config/roles.py` AFFINITY_MATRIX değeri yalnız karşılaştırma sütunu (`hand_affinity`) + sıra korelasyonu olarak döner, global varsayılana KARIŞMAZ.
+    Yalnız arketip eşlemesi (player_scores.primary_arch) olan sezonlar dahil (`seasons`).
+  - Yeni hata kodu `history.season_not_found` (frontend sözlükleri dahil). Türetme işçisi: F3 çıktısı yoksa/eskiyse günlük saati beklemeden yeniden türetir.
+
 ### Değişti
 - **Türetme işçisi sürüm izler.** `derived.DERIVE_VERSION` (=2): derived meta/model sürümü farklıysa ya da F2 çıktısı/modeli yoksa işçi açılış gecikmesinden sonra günlük saati beklemeden yeniden türetir (admin token gerekmeden dağıtım sonrası otomatik); eski model sürümü F2'yi baştan eğitir.
 
