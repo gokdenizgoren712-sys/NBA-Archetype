@@ -11,6 +11,15 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Big Games İŞ-22 — Admin › Arcade balance
+**Eklendi**
+- `GET /api/admin/arcade-balance?days=7|30` (`api/arcade_admin.py`, yalnız admin: 401/403): MEVCUT tablolardan (franchise_runs, arcade_runs, duel_daily) hesap/replay olmadan; 10 dk bellek önbelleği (pencere başına).
+  - Franchise campaign (10 sezon): N, şampiyonluk/koşu ortalaması (+%95 aralık), dağılım 0/1/2/3+, 0-şampiyonluk oranı (Wilson %95); joker seçilme oranları (`moves` içindeki `joker_pick`) 10 sezonluk campaign ve 5 sezonluk (daily + eski kayıtlar) ayrı, ilk 10 + max oran. Bantlar (karar A): ort. 1–2, 0-oranı ≤%45, joker max ≤%55 (10 sezon) / ≤%35 (5 sezon).
+  - Card Duel: modlara göre N ve kazanma oranı (vs-AI: single/history/daily; daily misafir dahil `duel_daily`; oda/kupa insan-insan → yalnız N); sınıf yaslanması DESTE bileşiminden (`deck_cards` anlık görüntüsü; daha çok kart taşıyan tarafın kazanma oranı, ayrıca vs-AI'da yalnız insan tarafı), bant 0.45–0.55. Oda (arkadaş + dereceli) tek modda kayıtlı, ayrılamaz.
+  - Bayrak: kırmızı = %95 aralığı bandın tamamen dışında, sarı = nokta dışında ama aralık bandı kesiyor, gri = N<30 "Insufficient data".
+- Admin sayfası `/admin/arcade-balance` (sekme "Balance"): 7/30 gün seçici, tablolar, bayrak noktaları; admin sayfaları i18n dışı (İngilizce), mobilde tablolar kendi içinde kayar.
+- Testler: `tests/test_bigg_admin_balance.py` (sahte satırlarla oran/bant/bayrak, yetki 401/403, geçersiz pencere, önbellek, Wilson), `frontend/tests/admin-arcade-balance.test.mjs`.
+
 ### Big Games İŞ-21 — Hata kodu geçişi (Düello / Franchise / Odalar)
 **Eklendi**
 - Motor hataları kod taşır: `MatchError`, `DuelError`, `FranchiseError`, `RoomError` isteğe bağlı `ec` (+ `params`) alır; metin ve davranış DEĞİŞMEDİ (`match.py`'de yalnız kurucu argümanı + raise noktalarında kod). Yeni `api/arcade_errors.py` (`duel_http`, `fr_http`) motor hatasını `ApiError`'a çevirir: `detail` aynen (franchise/oda hatalarında eski `{code, message}` nesnesi), üstüne `code` + `params`.
