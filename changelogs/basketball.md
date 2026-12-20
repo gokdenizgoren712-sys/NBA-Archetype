@@ -11,6 +11,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Değişti
+- **Türetme işçisi sürüm izler.** `derived.DERIVE_VERSION` (=2): derived meta/model sürümü farklıysa ya da F2 çıktısı/modeli yoksa işçi açılış gecikmesinden sonra günlük saati beklemeden yeniden türetir (admin token gerekmeden dağıtım sonrası otomatik); eski model sürümü F2'yi baştan eğitir.
+
 ### Düzeltildi
 - **`/api/history/elo/current` yalnız aktif franchise'ları gösterir.** En son sezonda maçı olan 30 takım, güncel kodlarla; feshedilmiş takımlar (AND vb.) tarih uçlarında kalır. Franchise zincirine eksik tarihsel kodlar eklendi (UTH→UTA, SAN→SAS, PHO→PHX, NYN/BRK→BKN, CHO→CHA, CHP/CHZ→WAS…); Elo serileri bu kodlarda artık tek zincir.
 

@@ -96,7 +96,7 @@ def refresh(force: bool = False, now: datetime | None = None) -> dict | None:
     if not _lock.acquire(blocking=False):
         return None
     try:
-        missing = derived.read_meta(derived_dir()) is None
+        missing = derived.needs_rebuild(pbp_dir()) is not None     # eksik/eski sürüm → günlük saati beklemeden
         if not claim(force=force, now=now, missing=missing):
             return None
         return run_once()

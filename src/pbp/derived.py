@@ -25,7 +25,8 @@ from . import history
 
 _SEASON_FILE = re.compile(r"^(\d{4}-\d{2})__gamelog_team\.parquet$")
 META = "_meta.json"
-VERSION = "1"
+DERIVE_VERSION = "2"      # türetme mantığı/şeması değişince artır → işçi günlük saati beklemeden yeniden türetir
+VERSION = DERIVE_VERSION
 PLAYER_COLS = ["PLAYER_ID", "PLAYER_NAME", "TEAM_ABBREVIATION", "GAME_ID", "GAME_DATE", "PTS", "REB", "AST", "SEASON"]
 
 
@@ -106,11 +107,35 @@ def read_meta(out_dir: Path | str) -> dict | None:
 
 # ── F2: kazanma olasılığı, WPA, maç metrikleri, closers ───────────────────────
 
-F2_VERSION = "1"
+F2_VERSION = DERIVE_VERSION
 MODEL_FILE = "_all__wp_model.json"
 WW_FILE = "_all__ww_quantiles.json"
 SAMPLE_PER_SEASON = 60_000
 _PBP_FILE = re.compile(r"^(\d{4}-\d{2})__pbp\.parquet$")
+
+
+def _model_version(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8")).get("version")
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
+def needs_rebuild(pbp_dir: Path | str) -> str | None:
+    """Türetilmiş çıktı eksik/eski mi? Nedenini döner (None: güncel). Ham veri yoksa None (yapılacak iş yok)."""
+    pbp_dir = Path(pbp_dir)
+    out = derived_dir(pbp_dir)
+    if not raw_seasons(pbp_dir) and not pbp_seasons(pbp_dir):
+        return None
+    meta = read_meta(out)
+    if meta is None:
+        return "no derived meta"
+    if meta.get("version") != DERIVE_VERSION:
+        return f"version {meta.get('version')} != {DERIVE_VERSION}"
+    if pbp_seasons(pbp_dir):
+        if _model_version(out / MODEL_FILE) != F2_VERSION or not (out / WW_FILE).exists():
+            return "f2 model missing or stale"
+    return None
 
 
 def pbp_seasons(pbp_dir: Path | str) -> list[str]:
@@ -157,7 +182,7 @@ def build_f2(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: li
     if not all_seasons:
         return {"ok": True, "skipped": "no raw pbp"}
     model_path, ww_path = out / MODEL_FILE, out / WW_FILE
-    full = seasons is None or not model_path.exists() or not ww_path.exists()
+    full = seasons is None or not model_path.exists() or not ww_path.exists() or _model_version(model_path) != F2_VERSION
     targets = all_seasons if full else [s for s in seasons if s in all_seasons]
     store = Store(pbp_dir)
     elo = _elo_logit(out)
