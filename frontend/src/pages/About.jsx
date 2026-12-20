@@ -14,6 +14,13 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.10.0", date: "December 2026",
+    label: "History data",
+    items: [
+      "Behind the scenes: every NBA game since 1946 now feeds team Elo ratings, Scorigami and one-of-one stat lines. Pages are coming next",
+    ],
+  },
+  {
     version: "v2.9.3", date: "December 2026",
     label: "Franchise",
     items: [

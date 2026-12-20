@@ -678,3 +678,21 @@ def test_rotation_tek_basina_n_5ten_azsa_kaynak_sorunu_yoksa_mismatch_kalir():
     box = _box([(1, p, 48.0) for p in range(1, 6)] + [(2, p, 48.0) for p in range(11, 16)])
     chk = va.check_rotation(rot, box)
     assert not chk.ok and not chk.source_missing and va.status_of(chk) == "mismatch"
+
+
+def test_admin_export_parquet_ve_derive(api):
+    import io
+
+    import pandas as pd
+    c, job, bad = api
+    r = c.get(f"/api/admin/pbp/export?season={NEWEST}&table=pbp")
+    assert r.status_code == 200 and int(r.headers["x-rows"]) > 10
+    df = pd.read_parquet(io.BytesIO(r.content))
+    assert "pointsTotal" in df.columns and len(df) == int(r.headers["x-rows"])
+    assert c.get(f"/api/admin/pbp/export?season={NEWEST}&table=gamelog_team").status_code == 200
+    miss = c.get("/api/admin/pbp/export?season=1990-91&table=pbp")
+    assert miss.status_code == 404 and "No data" in miss.json()["detail"]
+    assert c.get("/api/admin/pbp/export?season=bad&table=pbp").status_code == 422
+    assert c.get("/api/admin/pbp/export?season=2026-27&table=hack").status_code == 422
+    assert c.get("/api/admin/pbp/export/derived?name=_all__games").status_code == 404
+    assert "derived" in job.health()

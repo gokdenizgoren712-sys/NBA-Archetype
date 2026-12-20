@@ -171,4 +171,8 @@ export const errorsTr = {
   "err.rosters.roster_size": "Kadroda tam olarak {need} oyuncu olmalı",
   "err.rosters.save_failed": "Bu kadro kaydedilemedi — lütfen tekrar deneyin",
   "err.validation.invalid_input": "Girdiğiniz bilgilerden bazıları geçersiz. Kontrol edip tekrar deneyin.",
+  "err.history.no_data": "Tarih verisi henüz hazır değil — daha sonra tekrar deneyin",
+  "err.history.team_not_found": "Takım bulunamadı",
+  "err.history.invalid_score": "Kazanan skoru kaybeden skorundan yüksek olmalı",
+  "err.pbp.export_empty": "Bu sezon/tablo için veri yok",
 };

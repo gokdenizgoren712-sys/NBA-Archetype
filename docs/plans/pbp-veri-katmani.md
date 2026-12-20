@@ -223,3 +223,33 @@ yakalamadı. Çözüm: B için eşik %60 ve iki takım ayrı; A için `source_mi
 **Ek 6 (2026-12-14, RULES_VERSION=8):** v7 canlıda 40 → 11 rotation mismatch (source_missing_kinds team 24 / out 10; PTS mismatch 0). Kalan 11'in deseni: bir takım kaynak sorunlu yakalanmış, öteki takımda n=2-4
 (5'ten az, hiç fazla yok) ama dakika toplamı %60 eşiğinin üstünde → satır eksikliği; aynı maçta kaynak sorunlu takım varsa o da kaynak sınıfına alınır. 0022500620 (tek takım, n 3-4, min 4, maçta başka kaynak sorunu yok)
 bu kuralla düşmez; gerçek mismatch mi kaynak mı, örneğine bakılacak.
+
+
+## 12. Özellik planı — PBP üstüne tarihsel/analitik katman (2026-12-20)
+
+**Durum (canlı sync-health):** geri doldurma TAMAM: 38.401 maç (1996-97 → bugün). pbp done 38.209 / mismatch 185 / empty 7; rotasyon done 35.674 / mismatch 2.559 / empty 168.
+Gamelog (oyuncu + takım) 1946-47'den beri. Volume 4,7 GB, kullanılan ~376 MB. Ham olaylarda x/yLegacy, shotDistance, actionType/subType, description, skor var.
+Türetilmiş özellik YOK (`derive.py` iskelet). Ham veri yalnız Railway volume'unda.
+
+**Mimari kararlar**
+- Türetme Railway'de AYRI süreç (nba_season_sync kalıbı, aynı kilit): ham → `season_data/pbp/derived/{sezon}__{tablo}.parquet` (sezona bağlı) ve `derived/_all__{tablo}.parquet` (tüm tarih);
+  tüm sezonlar bir kez + gece yalnız güncel sezon. API YALNIZ türetilmişi okur. `sync-health.pbp.derived`.
+- Gerçek veriyle geliştirme: `GET /api/admin/pbp/export?season=X&table=pbp|rotation|gamelog_player|gamelog_team` (parquet indirir, yalnız admin). Token yönetimi dispatcher ile.
+- Rotasyon mismatch/empty maçlar beşli/on-off'tan dışlanır; yanıtlarda `coverage` (kullanılan / toplam maç).
+- Her şey arketip katmanından geçer: oyuncu → o sezonun `primary_arch`'ı (1996+ tarihsel etiketler mevcut).
+- NBA Miner'ın verisi/metni/tasarımı KOPYALANMAZ; sayfa/uç adları bizim (`/api/history/*`, Explore altında "History" ve "Lab").
+
+**Fazlar (her biri ayrı sürüm)**
+- **F0 Altyapı:** export ucu, derive işçisi + derived dizini + sync-health, ortak yardımcılar (oyun saati/possession, clutch = son 5 dk ±5, sezon→arketip eşleme).
+- **F1 Takım tarihi (yalnız gamelog):** Elo 1946+ (franchise eşlemesi, sezon sonu/zirve, şampiyon Elo'su), Scorigami, Margins, One of One (comeback F2'de WP ile). API + testler.
+- **F2 Kazanma olasılığı modeli:** fark, kalan süre, periyot, top kimde (+ev, ön-maç Elo farkı); lojistik/GBM, walk-forward (Brier, kalibrasyon). Çıktılar: WPA/en büyük şutlar, en çılgın maçlar, Heartbreak Index,
+  **Worth Watching? 1–10** (sonucu söylemeden; RankIt'e gidecek), Closers/clutch (oyuncu + ARKETİP).
+- **F3 Beşliler/on-off:** stint tabanlı beşli/ikili/üçlü net rating, on/off, kapatan beşli; **arketip ikili/üçlü ampirik uyum matrisi 1996+** → elle yazılmış AFFINITY_MATRIX'e karşı ölçüm,
+  AYRI tablo + açık parametre (CLAUDE.md "global varsayılana bulaştırma" kararına uygun).
+- **F4 Keşif:** asist ağı (arketip ağı dahil), Signature Moves (subType), şut haritası (hex), Rivalries, Nemesis/Revenge (gamelog), Milestone Watch.
+- **Sonra:** Time Machine (Big Games motoru + gerçek kadrolar), Free Throw Lab, Holiday games.
+
+Frontend sayfaları her faz API'si hazır oldukça Frontend oturumuna verilir. Her fazda: derive (saf fonksiyon, sahte veriyle test) → derived parquet → API ucu → bekçi test; canlı doğrulama export ucuyla.
+
+**§12 ilerleme (2026-12-20):** F0 + F1 backend yazıldı (bkz. changelogs/basketball.md). Canlı doğrulama bekliyor: türetme Railway'de ilk turu koşunca
+`/api/history/*` dolar; Elo parametreleri (K=20, ev avantajı 100, sezon geri çekilme %25) varsayılan, şampiyon Elo'su için şampiyon listesi F2'de playoff sonuçlarından türetilecek.

@@ -171,4 +171,8 @@ export const errorsEn = {
   "err.rosters.roster_size": "Roster must have exactly {need} players",
   "err.rosters.save_failed": "Could not save this roster — please try again",
   "err.validation.invalid_input": "Some of the information you entered is not valid. Check it and try again.",
+  "err.history.no_data": "History data is not built yet — try again later",
+  "err.history.team_not_found": "Franchise not found",
+  "err.history.invalid_score": "Winner score must be higher than loser score",
+  "err.pbp.export_empty": "No data for this season/table",
 };

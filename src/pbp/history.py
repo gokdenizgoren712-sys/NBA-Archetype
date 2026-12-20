@@ -1,0 +1,248 @@
+# -*- coding: utf-8 -*-
+"""F1 — Takım tarihi (yalnız maç kaydı): Elo, Scorigami, Margins, One of One.
+
+SAF fonksiyonlar: takım/oyuncu maç kaydı çerçevesi girer, JSON-uyumlu sözlük/çerçeve çıkar.
+Maç kaydı şeması (leaguegamelog): takım için TEAM_ID, TEAM_ABBREVIATION, TEAM_NAME, GAME_ID, GAME_DATE,
+MATCHUP ("GSW vs. LAL" ev · "GSW @ LAL" deplasman), PTS, SEASON, SEASON_TYPE (WL varsa kullanılır).
+"""
+from __future__ import annotations
+
+import math
+
+import pandas as pd
+
+# ── Franchise eşlemesi (kısaltma → franchise kimliği) ─────────────────────────
+# Elo'nun 1946'dan sürekli akması için taşınan/yeniden adlanan takımlar tek zincirde. Anahtar: tarihsel
+# kısaltma; değer: franchise etiketi (bugünkü kısaltma). Listede olmayan kısaltma kendisidir.
+FRANCHISE = {
+    "NOP": "NOP", "NOH": "NOP", "NOK": "NOP",
+    "BKN": "BKN", "NJN": "BKN",
+    "OKC": "OKC", "SEA": "OKC",
+    "MEM": "MEM", "VAN": "MEM",
+    "CHA": "CHA", "CHH": "NOP",          # eski Charlotte Hornets (CHH, 1988-2002) → New Orleans; CHA = 2004+ Bobcats/Hornets
+    "WAS": "WAS", "WSB": "WAS", "BAL": "WAS",
+    "SAC": "SAC", "KCK": "SAC", "KCO": "SAC", "CIN": "SAC", "ROC": "SAC",
+    "LAC": "LAC", "SDC": "LAC", "BUF": "LAC",
+    "UTA": "UTA", "NOJ": "UTA",
+    "GSW": "GSW", "SFW": "GSW", "PHW": "GSW",
+    "PHI": "PHI", "SYR": "PHI",
+    "ATL": "ATL", "STL": "ATL", "MLH": "ATL", "TRI": "ATL",
+    "LAL": "LAL", "MNL": "LAL",
+    "DET": "DET", "FTW": "DET",
+    "HOU": "HOU", "SDR": "HOU",
+    "SAS": "SAS",
+}
+
+START_ELO = 1500.0
+K_FACTOR = 20.0
+HOME_ADV = 100.0
+SEASON_REVERT = 0.25            # sezon başında ortalamaya (1505) %25 çekilir
+LEAGUE_MEAN = 1505.0
+
+
+def franchise(abbr: str, season_start: int | None = None) -> str:
+    """Kısaltma → franchise etiketi (season_start şimdilik kullanılmıyor; ileride aynı kısaltma farklı franchise
+    olursa ayrım için imzada duruyor)."""
+    return FRANCHISE.get(str(abbr), str(abbr))
+
+
+def _season_start_of(row_season) -> int:
+    return int(str(row_season)[:4])
+
+
+def games_from_team_log(team: pd.DataFrame) -> pd.DataFrame:
+    """Takım-maç satırlarını (2 satır/maç) tek satırlık maçlara çevirir.
+    Çıktı: GAME_ID, GAME_DATE, SEASON, SEASON_TYPE, HOME, AWAY (kısaltma), HOME_NAME, AWAY_NAME, HOME_PTS, AWAY_PTS."""
+    if team is None or team.empty:
+        return pd.DataFrame(columns=["GAME_ID", "GAME_DATE", "SEASON", "SEASON_TYPE", "HOME", "AWAY",
+                                     "HOME_NAME", "AWAY_NAME", "HOME_PTS", "AWAY_PTS"])
+    t = team.copy()
+    t["GAME_ID"] = t["GAME_ID"].astype(str)
+    t["_home"] = t["MATCHUP"].astype(str).str.contains(" vs. ", regex=False)
+    if "SEASON" not in t.columns:
+        t["SEASON"] = ""
+    if "SEASON_TYPE" not in t.columns:
+        t["SEASON_TYPE"] = ""
+    if "TEAM_NAME" not in t.columns:
+        t["TEAM_NAME"] = t["TEAM_ABBREVIATION"]
+    h = t[t["_home"]].drop_duplicates("GAME_ID").set_index("GAME_ID")
+    a = t[~t["_home"]].drop_duplicates("GAME_ID").set_index("GAME_ID")
+    ids = h.index.intersection(a.index)
+    out = pd.DataFrame({
+        "GAME_DATE": h.loc[ids, "GAME_DATE"].astype(str).str[:10], "SEASON": h.loc[ids, "SEASON"],
+        "SEASON_TYPE": h.loc[ids, "SEASON_TYPE"],
+        "HOME": h.loc[ids, "TEAM_ABBREVIATION"], "AWAY": a.loc[ids, "TEAM_ABBREVIATION"],
+        "HOME_NAME": h.loc[ids, "TEAM_NAME"], "AWAY_NAME": a.loc[ids, "TEAM_NAME"],
+        "HOME_PTS": pd.to_numeric(h.loc[ids, "PTS"], errors="coerce"),
+        "AWAY_PTS": pd.to_numeric(a.loc[ids, "PTS"], errors="coerce")})
+    out = out.dropna(subset=["HOME_PTS", "AWAY_PTS"]).reset_index().rename(columns={"index": "GAME_ID"})
+    out["HOME_PTS"] = out["HOME_PTS"].astype(int)
+    out["AWAY_PTS"] = out["AWAY_PTS"].astype(int)
+    return out.sort_values(["GAME_DATE", "GAME_ID"]).reset_index(drop=True)
+
+
+def _records(df: pd.DataFrame) -> list[dict]:
+    """numpy türlerinden arınmış kayıt listesi (JSON'a doğrudan gider)."""
+    import json
+    return json.loads(df.to_json(orient="records"))
+
+
+# ── Elo ──────────────────────────────────────────────────────────────────────
+
+def _mov_multiplier(margin: int, elo_diff_winner: float) -> float:
+    """538 tarzı: büyük farkta daha çok güncelleme, ama favori büyük kazanınca şişmesin."""
+    return ((abs(margin) + 3) ** 0.8) / (7.5 + 0.006 * elo_diff_winner)
+
+
+def compute_elo(games: pd.DataFrame, k: float = K_FACTOR, home_adv: float = HOME_ADV) -> dict:
+    """Tüm maçlardan franchise Elo'su. Döndürür:
+    {"games": maç başına DataFrame (ön/son Elo, beklenen kazanma),
+     "seasons": sezon sonu/zirve Elo satırları, "current": {franchise: Elo}}"""
+    elo: dict[str, float] = {}
+    rows, season_end, last_season = [], {}, None
+    peak: dict[tuple, tuple] = {}
+    for g in games.itertuples(index=False):
+        s = _season_start_of(g.SEASON) if str(g.SEASON) else int(str(g.GAME_DATE)[:4])
+        if last_season is not None and s != last_season:
+            for f in elo:
+                elo[f] = elo[f] * (1 - SEASON_REVERT) + LEAGUE_MEAN * SEASON_REVERT
+        last_season = s
+        fh, fa = franchise(g.HOME, s), franchise(g.AWAY, s)
+        eh, ea = elo.setdefault(fh, START_ELO), elo.setdefault(fa, START_ELO)
+        diff = eh + home_adv - ea
+        p_home = 1.0 / (1.0 + 10 ** (-diff / 400.0))
+        margin = g.HOME_PTS - g.AWAY_PTS
+        if margin == 0:
+            continue
+        home_won = margin > 0
+        winner_diff = diff if home_won else -diff
+        shift = k * _mov_multiplier(margin, winner_diff) * ((1.0 if home_won else 0.0) - p_home)
+        elo[fh], elo[fa] = eh + shift, ea - shift
+        rows.append((g.GAME_ID, g.GAME_DATE, s, fh, fa, round(eh, 1), round(ea, 1), round(p_home, 4),
+                     round(elo[fh], 1), round(elo[fa], 1), int(home_won)))
+        for f in (fh, fa):
+            season_end[(s, f)] = (elo[f], g.GAME_DATE)
+            if (s, f) not in peak or elo[f] > peak[(s, f)][0]:
+                peak[(s, f)] = (elo[f], g.GAME_DATE)
+    gm = pd.DataFrame(rows, columns=["GAME_ID", "GAME_DATE", "SEASON_START", "HOME_FR", "AWAY_FR", "HOME_ELO_PRE",
+                                     "AWAY_ELO_PRE", "P_HOME", "HOME_ELO_POST", "AWAY_ELO_POST", "HOME_WON"])
+    seasons = pd.DataFrame(
+        [(s, f, round(v[0], 1), round(peak[(s, f)][0], 1), peak[(s, f)][1]) for (s, f), v in season_end.items()],
+        columns=["SEASON_START", "FRANCHISE", "END_ELO", "PEAK_ELO", "PEAK_DATE"])
+    return {"games": gm, "seasons": seasons, "current": {f: round(v, 1) for f, v in elo.items()}}
+
+
+def elo_leaderboard(elo: dict, kind: str = "peak", limit: int = 25) -> list[dict]:
+    """Sezon-bazlı zirve ya da sezon sonu Elo'su en yüksek takım-sezonları (tüm zamanlar)."""
+    col = "PEAK_ELO" if kind == "peak" else "END_ELO"
+    s = elo["seasons"].sort_values(col, ascending=False).head(limit)
+    return [{"season": f"{int(r.SEASON_START)}-{(int(r.SEASON_START) + 1) % 100:02d}", "franchise": r.FRANCHISE,
+             "end_elo": float(r.END_ELO), "peak_elo": float(r.PEAK_ELO), "peak_date": r.PEAK_DATE}
+            for r in s.itertuples(index=False)]
+
+
+def champion_elo(elo: dict, champions: dict[int, str]) -> list[dict]:
+    """champions: {sezon_başlangıç_yılı: franchise}. Şampiyonun sezon-sonu Elo'su ve lig sırası."""
+    out = []
+    se = elo["seasons"]
+    for s, f in sorted(champions.items()):
+        sub = se[se["SEASON_START"] == s].sort_values("END_ELO", ascending=False).reset_index(drop=True)
+        row = sub[sub["FRANCHISE"] == f]
+        if row.empty:
+            continue
+        out.append({"season": f"{s}-{(s + 1) % 100:02d}", "franchise": f, "end_elo": float(row.iloc[0]["END_ELO"]),
+                    "rank": int(row.index[0]) + 1, "of": int(len(sub))})
+    return out
+
+
+# ── Scorigami ────────────────────────────────────────────────────────────────
+
+def scorigami(games: pd.DataFrame) -> dict:
+    """Her (kazanan, kaybeden) skor çifti kaç kez görüldü. İlk görülme tarihi/maçı ve bir kez görülenler.
+    {"table": [{winner, loser, count, first_date, first_game_id}], "unique": bir kez görülen çift sayısı, "games": N}"""
+    if games.empty:
+        return {"table": [], "unique": 0, "games": 0, "distinct": 0}
+    g = games[games["HOME_PTS"] != games["AWAY_PTS"]].copy()
+    g["W"] = g[["HOME_PTS", "AWAY_PTS"]].max(axis=1)
+    g["L"] = g[["HOME_PTS", "AWAY_PTS"]].min(axis=1)
+    g = g.sort_values(["GAME_DATE", "GAME_ID"])
+    grp = g.groupby(["W", "L"])
+    t = grp.agg(count=("GAME_ID", "size"), first_date=("GAME_DATE", "first"), first_game_id=("GAME_ID", "first"))
+    t = t.reset_index().rename(columns={"W": "winner", "L": "loser"})
+    return {"table": _records(t), "unique": int((t["count"] == 1).sum()), "games": int(len(g)),
+            "distinct": int(len(t))}
+
+
+def scorigami_lookup(games: pd.DataFrame, winner: int, loser: int) -> dict:
+    """Bu skor daha önce kaç kez görüldü? (count=0 → yeni scorigami)"""
+    if games.empty:
+        return {"winner": int(winner), "loser": int(loser), "count": 0, "scorigami": True}
+    w = games[["HOME_PTS", "AWAY_PTS"]].max(axis=1)
+    lo = games[["HOME_PTS", "AWAY_PTS"]].min(axis=1)
+    hit = games[(w == winner) & (lo == loser)].sort_values(["GAME_DATE", "GAME_ID"])
+    out = {"winner": int(winner), "loser": int(loser), "count": int(len(hit)), "scorigami": hit.empty}
+    if not hit.empty:
+        out["first_date"] = str(hit.iloc[0]["GAME_DATE"])
+        out["last_date"] = str(hit.iloc[-1]["GAME_DATE"])
+    return out
+
+
+def new_scorigamis(games: pd.DataFrame, date: str) -> list[dict]:
+    """Verilen günde (ET GAME_DATE) ilk kez görülen skorlar: o günden ÖNCE hiç görülmemiş çiftler."""
+    if games.empty:
+        return []
+    w = games[["HOME_PTS", "AWAY_PTS"]].max(axis=1)
+    lo = games[["HOME_PTS", "AWAY_PTS"]].min(axis=1)
+    before = set(zip(w[games["GAME_DATE"] < date], lo[games["GAME_DATE"] < date]))
+    seen_today, out = set(), []
+    for r in games[games["GAME_DATE"] == date].sort_values("GAME_ID").itertuples():
+        pair = (max(r.HOME_PTS, r.AWAY_PTS), min(r.HOME_PTS, r.AWAY_PTS))
+        if pair[0] == pair[1] or pair in before or pair in seen_today:
+            continue
+        seen_today.add(pair)
+        out.append({"game_id": r.GAME_ID, "date": date, "home": r.HOME, "away": r.AWAY,
+                    "home_pts": int(r.HOME_PTS), "away_pts": int(r.AWAY_PTS)})
+    return out
+
+
+# ── Margins ──────────────────────────────────────────────────────────────────
+
+def margins(games: pd.DataFrame, limit: int = 25) -> dict:
+    """Fark dağılımı + en büyük farklı maçlar. (Geri dönüşler F2'de kazanma olasılığıyla.)"""
+    if games.empty:
+        return {"histogram": [], "biggest": [], "closest": [], "games": 0, "mean_margin": None}
+    g = games[games["HOME_PTS"] != games["AWAY_PTS"]].copy()
+    g["MARGIN"] = (g["HOME_PTS"] - g["AWAY_PTS"]).abs()
+    hist = g["MARGIN"].value_counts().sort_index()
+    cols = ["GAME_ID", "GAME_DATE", "HOME", "AWAY", "HOME_PTS", "AWAY_PTS", "MARGIN"]
+    rec = lambda f: [{k.lower(): v for k, v in r.items()} for r in _records(f[cols])]  # noqa: E731
+    return {"games": int(len(g)), "mean_margin": round(float(g["MARGIN"].mean()), 2),
+            "histogram": [{"margin": int(m), "games": int(n)} for m, n in hist.items()],
+            "biggest": rec(g.sort_values(["MARGIN", "GAME_DATE"], ascending=[False, True]).head(limit)),
+            "closest": rec(g[g["MARGIN"] == 1].sort_values("GAME_DATE", ascending=False).head(limit))}
+
+
+# ── One of One ───────────────────────────────────────────────────────────────
+
+def one_of_one(player_log: pd.DataFrame, stats=("PTS", "REB", "AST"), limit: int = 50,
+               min_pts: int | None = None) -> dict:
+    """Oyuncu maç kaydında (PTS-REB-AST) çizgisi TARİHTE yalnız bir kez görülmüş maçlar.
+    Satırda üç istatistikten biri NaN ise atlanır (eski sezonlarda AST/REB eksik olabilir)."""
+    cols = list(stats)
+    if player_log is None or player_log.empty or any(c not in player_log.columns for c in cols):
+        return {"lines": [], "total_lines": 0, "unique": 0, "games": 0}
+    d = player_log.dropna(subset=cols).copy()
+    for c in cols:
+        d[c] = d[c].astype(int)
+    d["LINE_KEY"] = d[cols].astype(str).agg("-".join, axis=1)
+    sizes = d.groupby("LINE_KEY")["LINE_KEY"].transform("size")
+    uniq = d[sizes == 1]
+    if min_pts is not None:
+        uniq = uniq[uniq["PTS"] >= min_pts]
+    uniq = uniq.sort_values(["PTS", "GAME_DATE"], ascending=[False, False])
+    out = [{"player_id": int(r.PLAYER_ID), "player": r.PLAYER_NAME, "game_id": str(r.GAME_ID),
+            "date": str(r.GAME_DATE)[:10], "team": r.TEAM_ABBREVIATION, "line": r.LINE_KEY,
+            **{c.lower(): int(getattr(r, c)) for c in cols}}
+           for r in uniq.head(limit).itertuples(index=False)] if not uniq.empty else []
+    return {"lines": out, "total_lines": int(d["LINE_KEY"].nunique()), "unique": int((sizes == 1).sum()),
+            "games": int(len(d))}
