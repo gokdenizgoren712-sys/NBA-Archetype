@@ -43,7 +43,8 @@ def test_her_api_error_cagrisi_listedeki_bir_kodu_kullanir():
 
 def test_listedeki_her_kod_en_az_bir_yerde_kullanilir():
     used = {lit for _, _, lit, _, _ in _calls() if lit}
-    text = "\n".join(p.read_text(encoding="utf-8") for p in API.glob("*.py"))
+    # Motor hata kodları (Big Games) src/arcade/*.py içinde `ec` olarak yazılır; oda kodları `room.<kod>` biçiminde.
+    text = "\n".join(p.read_text(encoding="utf-8") for p in [*API.glob("*.py"), *(ROOT / "src" / "arcade").glob("*.py")])
     for code in CODES:
         assert code in used or f'"{code}"' in text, f"kullanılmayan kod: {code}"
 
@@ -62,7 +63,7 @@ def test_ayni_metin_ayni_kod(tmp_path):
 
 
 def test_kapsam_disi_dosyalarda_api_error_yok():
-    for name in ("rankit.py", "arcade_duel_modes.py"):
+    for name in ("rankit.py",):
         assert "api_error" not in (API / name).read_text(encoding="utf-8"), name
 
 

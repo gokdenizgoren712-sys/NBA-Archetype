@@ -49,7 +49,7 @@ def daily_pool(cards: list, day: str, season: str) -> list:
     """40 kart: her sınıf grubundan ≥4, kalanı genel nadirlik payına yakın; tavan altında anlamlı 12'li kurulabilir. Deterministik."""
     base = sorted(cards, key=lambda c: c["id"])
     if len(base) < POOL_SIZE + DECK:
-        raise dq.DuelError("Card pool too small for a daily challenge", 409)
+        raise dq.DuelError("Card pool too small for a daily challenge", 409, "duel.daily_pool_too_small")
     targets = _rarity_targets(base, POOL_SIZE)
     for attempt in range(60):
         r = rng("duel-daily-pool", season, day, attempt)
@@ -85,7 +85,7 @@ def daily_pool(cards: list, day: str, season: str) -> list:
         except dq.DuelError:
             continue
         return sorted(chosen, key=lambda c: c["id"])
-    raise dq.DuelError("Could not build a daily pool", 409)
+    raise dq.DuelError("Could not build a daily pool", 409, "duel.daily_pool_failed")
 
 
 def daily_spec(cards: list, day: str, season: str, secret: str) -> dict:

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLang } from "../../contexts/LanguageContext";
 import { useRoom } from "../../hooks/useRoom";
+import { errorText } from "../../i18n/apiError";
 import { NICK_KEY, clearSession, codeFromSearch, createRoom, inviteUrl, joinRoom, loadSession, roomCode, saveSession } from "../../lib/rooms";
 import { shareText } from "../../lib/arcade";
 import "./arcade.css";
@@ -71,7 +72,7 @@ function Room({ code, session, title, path, toast, setToast, onLeft, children, l
     return (
       <>
         {status === "reconnecting" && <p className="rl-banner" role="status">{t("gm.rl.offline")}</p>}
-        {error && <p className="ax-note" role="alert">{error.message}</p>}
+        {error && <p className="ax-note" role="alert">{errorText(t, { code: error.ecode, params: error.params, detail: error.message })}</p>}
         {children?.({ room, send, msLeft })}
       </>
     );
@@ -103,7 +104,7 @@ function Room({ code, session, title, path, toast, setToast, onLeft, children, l
       </ul>
       {lobbyExtra?.({ room, send, me })}
       {!room.available && <p className="ax-note">{t("gm.rl.soon")}</p>}
-      {error && <p className="ax-note" role="alert">{error.message}</p>}
+      {error && <p className="ax-note" role="alert">{errorText(t, { code: error.ecode, params: error.params, detail: error.message })}</p>}
       <div className="ax-actions">
         {!room.is_host && !hideReady && <button type="button" className="ax-btn" aria-pressed={!!me?.ready} onClick={() => send({ t: "ready", v: !me?.ready })}>{me?.ready ? t("gm.rl.not_ready") : t("gm.rl.ready_btn")}</button>}
         {room.is_host && <button type="button" className="ax-btn" disabled={!canStart || !room.available} onClick={() => send({ t: "start" })}>{t("gm.rl.start")}</button>}
