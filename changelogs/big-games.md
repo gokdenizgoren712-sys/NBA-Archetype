@@ -11,6 +11,15 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Big Games İŞ-21 — Hata kodu geçişi (Düello / Franchise / Odalar)
+**Eklendi**
+- Motor hataları kod taşır: `MatchError`, `DuelError`, `FranchiseError`, `RoomError` isteğe bağlı `ec` (+ `params`) alır; metin ve davranış DEĞİŞMEDİ (`match.py`'de yalnız kurucu argümanı + raise noktalarında kod). Yeni `api/arcade_errors.py` (`duel_http`, `fr_http`) motor hatasını `ApiError`'a çevirir: `detail` aynen (franchise/oda hatalarında eski `{code, message}` nesnesi), üstüne `code` + `params`.
+- `api/error_codes.json`'a 115 kod (`duel.*`, `franchise.*`, `cards.unknown_card`, `room.*`; tekrar eden metinler mevcut kodu paylaşır: `capspace.guest_rate_limited`, `arcade.unknown_game`); `errors.en.js`/`errors.tr.js` (doğal Türkçe). Kod adı notu: `arcade.cards.*` yerine `cards.*` (kod biçimi `ad.alt` tek nokta).
+- WS hata karelerine `ecode` + `params` (eski `code` kısa oda kodu aynen); `RoomLobby` hatayı `errorText` ile çevirir. HTTP tarafı `arcadeReq` → `errorTextNow` ile zaten kodla çevrilir.
+- Testler: `tests/test_bigg_error_codes.py` (motor `ec` ↔ sözlük/params AST taraması, franchise motorunda kodsuz hata yok, uç gövdelerinde `code`+`detail`, WS kareleri), `frontend/tests/api-error.test.mjs` (Big Games TR çevirisi).
+**Değişti**
+- `api/errors.py` docstring kapsamı daraltıldı; `tests/test_api_error_codes.py` kapsam dışı listesinden `arcade_duel_modes.py` çıkarıldı, kullanılmayan-kod taraması `src/arcade/` motor kodlarını da sayar.
+
 ## v2.9.0 — 2026-12-19 (main'e çıktı)
 
 ### Big Games İŞ-19 — Card Duel Türkçesi

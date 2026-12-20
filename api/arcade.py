@@ -29,6 +29,7 @@ from typing import Optional
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from .errors import api_error
+from .arcade_errors import duel_http, fr_http
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -230,7 +231,7 @@ _DUELS = dq.Store()
 
 
 def _duel_err(e: "dq.DuelError"):
-    return HTTPException(e.status, str(e))
+    return duel_http(e)
 
 
 def _duel_key(request: Request, user) -> str:
@@ -302,10 +303,10 @@ def duel_strength(body: DuelStrengthBody):
     for cid in body.card_ids:
         c = bg_cards.card_by_id(cid)
         if c is None:
-            raise HTTPException(404, f"Unknown card '{cid}'")
+            raise api_error(404, "cards.unknown_card", f"Unknown card '{cid}'", card_id=cid)
         cs.append(c)
     if len({c["player_id"] for c in cs}) != len(cs):
-        raise HTTPException(400, "Same player twice")
+        raise api_error(400, "duel.duplicate_player", "Same player twice")
     five = cs if len(cs) == bg_match.LINEUP_SIZE else (dq.best_five(cs) if len(cs) > bg_match.LINEUP_SIZE else None)
     if five is None:
         return {"lineup": [], "strength": None, "salary_cap": bg_match.SALARY_CAP}
@@ -317,15 +318,15 @@ def duel_strength(body: DuelStrengthBody):
 @router.post("/duel/single")
 def duel_single(body: DuelSingleBody, request: Request, user=Depends(get_optional_user)):
     if body.level not in dq.LEVELS:
-        raise HTTPException(422, f"Unknown level '{body.level}'")
+        raise api_error(422, "duel.unknown_level", f"Unknown level '{body.level}'", level=body.level)
     if _DUELS.limited(_duel_key(request, user), "create"):
-        raise HTTPException(429, "Too many matches, slow down")
+        raise api_error(429, "duel.too_many_matches", "Too many matches, slow down")
     season, pool = _duel_pool(body.season)
     deck = []
     for cid in body.deck:   # serbest havuz: farklı sezonlar karışabilir
         c = bg_cards.card_by_id(cid)
         if c is None:
-            raise HTTPException(404, f"Unknown card '{cid}'")
+            raise api_error(404, "cards.unknown_card", f"Unknown card '{cid}'", card_id=cid)
         deck.append(c)
     try:
         bg_match.validate_deck(deck)
@@ -333,7 +334,7 @@ def duel_single(body: DuelSingleBody, request: Request, user=Depends(get_optiona
         ai = dq.ai_deck([c for c in pool if c["player_id"] not in mine], secrets.token_hex(6), body.level)
         mid, rec = _DUELS.create(deck, ai, body.level, int(user["sub"]) if user else None, season)
     except bg_match.MatchError as e:
-        raise HTTPException(400, str(e))
+        raise duel_http(e, 400)
     except dq.DuelError as e:
         raise _duel_err(e)
     return _duel_out(mid, rec)
@@ -351,7 +352,7 @@ def duel_single_get(match_id: str, user=Depends(get_optional_user)):
 @router.post("/duel/single/{match_id}/move")
 def duel_single_move(match_id: str, body: DuelMoveBody, request: Request, user=Depends(get_optional_user)):
     if _DUELS.limited(_duel_key(request, user), "move"):
-        raise HTTPException(429, "Too many moves, slow down")
+        raise api_error(429, "duel.too_many_moves", "Too many moves, slow down")
     try:
         rec, new_log = _DUELS.move(match_id, int(user["sub"]) if user else None, body.move)
     except dq.DuelError as e:
@@ -421,7 +422,7 @@ class FranchiseNewBody(BaseModel):
 @router.post("/franchise/new", dependencies=[Depends(_require_franchise)])
 def franchise_new(request: Request, body: Optional[FranchiseNewBody] = None, user=Depends(get_optional_user)):
     if _fr_limited(_duel_key(request, user)):
-        raise HTTPException(429, "Too many new runs — slow down")
+        raise api_error(429, "franchise.too_many_runs", "Too many new runs — slow down")
     U = fr._universe()
     seed = secrets.token_hex(8)
     from . import arcade_franchise_meta as fm
@@ -468,7 +469,7 @@ def franchise_strength(run_id: str, body: FranchiseStrengthBody, user=Depends(ge
     try:
         return fr.strength_of(fr._universe(), json.loads(row["state_json"]), body.ids)
     except fr.FranchiseError as e:
-        raise HTTPException(400, {"code": e.code, "message": str(e)})
+        raise fr_http(e)
 
 
 @router.get("/franchise/{run_id}", dependencies=[Depends(_require_franchise)])
@@ -488,7 +489,7 @@ def franchise_act(run_id: str, body: FranchiseActBody, user=Depends(get_optional
             try:
                 fr.act(U, st, body.action)
             except fr.FranchiseError as e:
-                raise HTTPException(400, {"code": e.code, "message": str(e)})
+                raise fr_http(e)
             done = st["phase"] == "finished"
             if done and not row["finished"]:
                 from . import arcade_franchise_meta as fm

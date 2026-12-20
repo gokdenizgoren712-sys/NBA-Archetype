@@ -60,7 +60,12 @@ QUARTER_PHASES = ("lineup", "matchup")
 
 
 class MatchError(Exception):
-    """Kural ihlali (istemciye gösterilebilir)."""
+    """Kural ihlali (istemciye gösterilebilir). `ec`/`params`: API hata kodu (api/error_codes.json); davranışı etkilemez."""
+
+    def __init__(self, message: str, ec: str | None = None, params: dict | None = None):
+        super().__init__(message)
+        self.ec = ec
+        self.params = params or {}
 
 
 # ── Yardımcılar ──────────────────────────────────────────────────────────────
@@ -109,15 +114,15 @@ _AFF = _FastAffinity(AFFINITY_MATRIX)
 
 def validate_deck(cards: list, cap: int = SALARY_CAP, size: int = DECK_SIZE) -> None:
     if len(cards) != size:
-        raise MatchError(f"Deck must have {size} cards")
+        raise MatchError(f"Deck must have {size} cards", "duel.deck_size", {"size": size})
     ids = [c["id"] for c in cards]
     if len(set(ids)) != len(ids):
-        raise MatchError("Duplicate card")
+        raise MatchError("Duplicate card", "duel.duplicate_card")
     pids = [c.get("player_id", c["id"]) for c in cards]
     if len(set(pids)) != len(pids):
-        raise MatchError("Same player twice")
+        raise MatchError("Same player twice", "duel.duplicate_player")
     if sum(int(c.get("salary", 0)) for c in cards) > cap:
-        raise MatchError("Deck is over the salary cap")
+        raise MatchError("Deck is over the salary cap", "duel.deck_over_cap")
 
 
 _POWER_CACHE: dict = {}
@@ -236,30 +241,30 @@ def act(state: dict, side: int, move: dict) -> dict:
     """Tek giriş noktası: move = {"type": "lineup", "lineup": [5 id], "tactic": str} | {"type": "assign",
     "defender": id, "attacker": id}. Durumu yerinde değiştirir ve döndürür."""
     if state["phase"] == "done":
-        raise MatchError("Match is over")
+        raise MatchError("Match is over", "duel.match_over")
     t = move.get("type")
     if t == "lineup":
         _submit_lineup(state, side, list(move.get("lineup") or []), move.get("tactic"))
     elif t == "assign":
         _assign(state, side, move.get("defender"), move.get("attacker"))
     else:
-        raise MatchError("Unknown move")
+        raise MatchError("Unknown move", "duel.unknown_move")
     state["moves"].append([side, dict(move)])
     return state
 
 
 def _submit_lineup(state, side, lineup, tactic):
     if state["phase"] != "lineup":
-        raise MatchError("Not the lineup phase")
+        raise MatchError("Not the lineup phase", "duel.not_lineup_phase")
     if state["pending"][side] is not None:
-        raise MatchError("Lineup already submitted")
+        raise MatchError("Lineup already submitted", "duel.lineup_submitted")
     if len(lineup) != LINEUP_SIZE or len(set(lineup)) != LINEUP_SIZE:
-        raise MatchError(f"Pick {LINEUP_SIZE} different cards")
+        raise MatchError(f"Pick {LINEUP_SIZE} different cards", "duel.pick_cards", {"count": LINEUP_SIZE})
     av = set(available(state, side))
     if any(cid not in av for cid in lineup):
-        raise MatchError("Card not available")
+        raise MatchError("Card not available", "duel.card_unavailable")
     if tactic not in TACTICS:
-        raise MatchError("Pick a tactic")
+        raise MatchError("Pick a tactic", "duel.pick_tactic")
     state["pending"][side] = {"lineup": lineup, "tactic": tactic}
     if all(p is not None for p in state["pending"]):
         _reveal(state)
@@ -329,13 +334,13 @@ def _advance_matchup(state):
 
 def _assign(state, side, defender, attacker):
     if state["phase"] != "matchup":
-        raise MatchError("Not the matchup phase")
+        raise MatchError("Not the matchup phase", "duel.not_matchup_phase")
     m = state["matchup"]
     if m["turn"] != side:
-        raise MatchError("Not your turn")
+        raise MatchError("Not your turn", "duel.not_your_turn")
     atts, defs = _open(state, side)
     if attacker not in atts or defender not in defs:
-        raise MatchError("Invalid matchup")
+        raise MatchError("Invalid matchup", "duel.invalid_matchup")
     m["pairs"][side][attacker] = defender
     m["turn"] = 1 - side
     _advance_matchup(state)

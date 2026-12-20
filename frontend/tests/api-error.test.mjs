@@ -56,3 +56,18 @@ test("errorText: validation.invalid_input → genel metin (detail Pydantic liste
   assert.match(errorText(tIn("en"), body), /not valid/);
   assert.match(errorText(tIn("tr"), body), /geçersiz/);
 });
+
+test("Big Games: düello/franchise/oda kodları dilde çevrilir, detail nesnesi (franchise) code varken yok sayılır", () => {
+  const room = { code: "room.not_enough_players", params: { min: 2 }, detail: "Need at least 2 players" };
+  assert.equal(errorText(tIn("en"), room), "Need at least 2 players");
+  assert.equal(errorText(tIn("tr"), room), "En az 2 oyuncu gerekli");
+  const fr = { code: "franchise.roster_full", params: { max: 9 }, detail: { code: "roster_full", message: "Your roster is full (9). Release a player first" } };
+  assert.equal(errorText(tIn("tr"), fr), "Kadronuz dolu (9). Önce bir oyuncu bırakın");
+  assert.equal(errorText(tIn("tr"), { code: "duel.deck_size", params: { size: 12 }, detail: "x" }), "Deste 12 karttan oluşmalı");
+  assert.equal(errorText(tIn("tr"), { detail: { code: "x", message: "Legacy" } }), "Legacy");    // kodsuz eski gövde
+});
+
+test("Big Games: her duel./franchise./room./cards. kodunun TR metni İngilizceden farklı (çevrilmiş)", () => {
+  const same = Object.keys(CODES).filter((c) => /^(duel|franchise|room|cards)\./.test(c)).filter((c) => errorsTr[`err.${c}`] === errorsEn[`err.${c}`]);
+  assert.deepEqual(same, []);
+});

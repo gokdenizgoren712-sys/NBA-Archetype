@@ -34,9 +34,11 @@ MIN_SALARY_FLOOR = 1
 class DuelError(Exception):
     """İstemciye gösterilebilir hata. `status` HTTP kodu."""
 
-    def __init__(self, message: str, status: int = 400):
+    def __init__(self, message: str, status: int = 400, ec: str | None = None, params: dict | None = None):
         super().__init__(message)
         self.status = status
+        self.ec = ec                  # API hata kodu (api/error_codes.json)
+        self.params = params or {}
 
 
 # ── Deste kurma ──────────────────────────────────────────────────────────────
@@ -119,7 +121,7 @@ def ai_deck(pool: list, seed, level: str, cap: int = M.SALARY_CAP) -> list:
     """Havuzdan tavan altında 12 farklı oyunculu deste. easy rastgele; medium/hard değer/maaş açgözlü + sınıf çeşitliliği
     + en iyi beşli gücüyle seçim (hard daha çok deneme ve gürültü)."""
     if level not in LEVELS:
-        raise DuelError("Unknown level")
+        raise DuelError("Unknown level", 400, "duel.level_invalid")
     r = rng("ai_deck", seed, level)
     if level == "easy":
         deck = _random_valid(pool, r, cap)
@@ -134,7 +136,7 @@ def ai_deck(pool: list, seed, level: str, cap: int = M.SALARY_CAP) -> list:
                 if d: cands.append(d)
         deck = max(cands, key=best_five_power) if cands else None
     if not deck:
-        raise DuelError("Card pool too small for a deck", 409)
+        raise DuelError("Card pool too small for a deck", 409, "duel.pool_too_small")
     M.validate_deck(deck, cap)
     return deck
 
@@ -212,7 +214,7 @@ class Store:
         """opponent: hazır rakip kimliği (günlük/tarih modu); ai_cap=None → rakip destesi tavansız (gerçek kadro), insan destesi yine tavan altında."""
         self.purge()
         if len(self.m) >= self.max:
-            raise DuelError("Too many active matches, try again soon", 503)
+            raise DuelError("Too many active matches, try again soon", 503, "duel.server_busy")
         seed = seed or M.new_seed()
         opp = opponent or team_identity(f"opp:{seed}")
         if ai_cap is None:
@@ -229,9 +231,9 @@ class Store:
     def get(self, mid: str, user_id: Optional[int]) -> dict:
         rec = self.m.get(mid)
         if rec is None:
-            raise DuelError("Match not found", 404)
+            raise DuelError("Match not found", 404, "duel.match_not_found")
         if rec["user_id"] is not None and rec["user_id"] != user_id:
-            raise DuelError("Match not found", 404)
+            raise DuelError("Match not found", 404, "duel.match_not_found")
         rec["last"] = self.clock()
         return rec
 
@@ -243,7 +245,7 @@ class Store:
         try:
             M.act(st, 0, move)
         except M.MatchError as e:
-            raise DuelError(str(e), 400)
+            raise DuelError(str(e), 400, getattr(e, "ec", None), getattr(e, "params", None))
         _ai_advance(st, rec["level"])
         return rec, st["log"][before:]
 

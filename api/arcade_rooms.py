@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,6 +34,8 @@ from src.arcade.hl_race import HLRace  # noqa: E402
 
 from .auth import get_current_user, get_optional_user  # noqa: E402
 from .db import get_conn  # noqa: E402
+from .errors import api_error  # noqa: E402
+from .arcade_errors import duel_http, fr_http  # noqa: E402
 
 router = APIRouter(prefix="/api/arcade", tags=["Games rooms"])
 
@@ -97,7 +99,7 @@ def _limit_create(request: Request) -> None:
     key = _ip(request)
     hits = [t for t in _CREATE_HITS.get(key, []) if now - t < CREATE_WINDOW]
     if len(hits) >= CREATE_LIMIT:
-        raise HTTPException(429, "Too many rooms created — wait a few minutes")
+        raise api_error(429, "room.too_many_rooms", "Too many rooms created — wait a few minutes")
     hits.append(now)
     _CREATE_HITS[key] = hits
     if len(_CREATE_HITS) > 2000:
@@ -364,9 +366,19 @@ def restore_rooms() -> int:
     return n
 
 
-def _err(e: rm.RoomError) -> HTTPException:
+def _err(e: rm.RoomError):
     status = {"not_found": 404, "bad_token": 403, "room_full": 409, "already_started": 409, "server_full": 503}.get(e.code, 422)
-    return HTTPException(status, {"code": e.code, "message": str(e)})
+    return fr_http(e, status)                              # detail {code,message} aynen; üstüne API hata kodu + params
+
+
+def _frame(e: rm.RoomError) -> dict:
+    """WS hata karesi: `code` (kısa oda kodu, eski) aynen; `ecode`/`params` varsa istemci çevirir."""
+    out = {"t": "error", "code": e.code, "message": str(e)}
+    if getattr(e, "ec", None):
+        out["ecode"] = e.ec
+        if e.params:
+            out["params"] = e.params
+    return out
 
 
 async def broadcast(code: str) -> None:
@@ -495,7 +507,7 @@ async def room_ws(ws: WebSocket, code: str, token: str = ""):
     try:
         room, me = MANAGER.authenticate(code, token)
     except rm.RoomError as e:
-        await ws.send_json({"t": "error", "code": e.code, "message": str(e)})
+        await ws.send_json(_frame(e))
         await ws.close(code=4401)
         return
     code = room.code
@@ -513,12 +525,12 @@ async def room_ws(ws: WebSocket, code: str, token: str = ""):
         while True:
             raw = await ws.receive_text()
             if len(raw) > MAX_FRAME:
-                await ws.send_json({"t": "error", "code": "too_big", "message": "Message too large"})
+                await ws.send_json({"t": "error", "code": "too_big", "message": "Message too large", "ecode": "room.too_big"})
                 continue
             try:
                 msg = json.loads(raw)
             except ValueError:
-                await ws.send_json({"t": "error", "code": "bad_message", "message": "Malformed message"})
+                await ws.send_json({"t": "error", "code": "bad_message", "message": "Malformed message", "ecode": "room.bad_message"})
                 continue
             if not me.connected and code in MANAGER.rooms:        # bayat işaretlenmişti ama geri döndü
                 MANAGER.set_connected(room, me, True)
@@ -526,7 +538,7 @@ async def room_ws(ws: WebSocket, code: str, token: str = ""):
             try:
                 MANAGER.handle(room, me, msg)
             except rm.RoomError as e:
-                await ws.send_json({"t": "error", "code": e.code, "message": str(e)})
+                await ws.send_json(_frame(e))
                 continue
             if code in MANAGER.rooms:
                 _persist(room)
@@ -561,12 +573,12 @@ async def ranked_queue(body: RankedQueueBody, user=Depends(get_current_user)):
     for cid in body.deck:
         c = _card_lookup(cid)
         if c is None:
-            raise HTTPException(404, f"Unknown card '{cid}'")
+            raise api_error(404, "cards.unknown_card", f"Unknown card '{cid}'", card_id=cid)
         cards.append(c)
     try:
         _m.validate_deck(cards)
     except _m.MatchError as e:
-        raise HTTPException(400, str(e))
+        raise duel_http(e, 400)
     with get_conn() as conn:
         r, _, _ = _rating_row(conn, uid, rank.season_key())
         name = _username(conn, uid)

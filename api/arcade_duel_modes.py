@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Optional
 
 import pandas as pd
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from src.arcade import cards as bg_cards
@@ -26,6 +26,7 @@ from src.arcade.common import day_key
 
 from . import arcade as A
 from . import season_data
+from .errors import api_error
 from .auth import SECRET_KEY, get_optional_user
 from .db import get_conn
 
@@ -50,9 +51,9 @@ def _out(mid: str, rec: dict, new_log=None, extra: Optional[dict] = None) -> dic
 
 def _owned(rec: dict, uid, guest) -> None:
     if rec.get("mode") not in ("daily", "history"):
-        raise HTTPException(404, "Match not found")
+        raise api_error(404, "duel.match_not_found", "Match not found")
     if (rec.get("owner_uid") is not None and rec["owner_uid"] != uid) or (rec.get("owner_guest") is not None and rec["owner_guest"] != guest):
-        raise HTTPException(404, "Match not found")
+        raise api_error(404, "duel.match_not_found", "Match not found")
 
 
 def _pool_deck(ids: list, cards_by_id: dict) -> list:
@@ -60,12 +61,12 @@ def _pool_deck(ids: list, cards_by_id: dict) -> list:
     for cid in ids:
         c = cards_by_id.get(cid)
         if c is None:
-            raise HTTPException(404, f"Unknown card '{cid}'")
+            raise api_error(404, "cards.unknown_card", f"Unknown card '{cid}'", card_id=cid)
         deck.append(c)
     try:
         bg_match.validate_deck(deck)
     except bg_match.MatchError as e:
-        raise HTTPException(400, str(e))
+        raise A.duel_http(e, 400)
     return deck
 
 
@@ -123,7 +124,7 @@ def daily_today(request: Request, response: Response, user=Depends(get_optional_
 def daily_start(body: DeckBody, request: Request, response: Response, user=Depends(get_optional_user)):
     uid, guest = _identity(request, response, user)
     if A._DUELS.limited(A._duel_key(request, user), "create"):
-        raise HTTPException(429, "Too many matches, slow down")
+        raise api_error(429, "duel.too_many_matches", "Too many matches, slow down")
     day, season = day_key(), season_data.current_season()
     try:
         sp = _spec(day, season)
@@ -134,7 +135,7 @@ def daily_start(body: DeckBody, request: Request, response: Response, user=Depen
     with get_conn() as conn:
         row = _daily_row(conn, day, uid, guest)
         if row and row["finished"]:
-            raise HTTPException(409, "You already played today's challenge")
+            raise api_error(409, "duel.daily_already_played", "You already played today's challenge")
         if row and row["match_id"] in A._DUELS.m:       # yarım kalan deneme: kaldığı yerden
             rec = A._DUELS.get(row["match_id"], uid)
             return _out(row["match_id"], rec, extra={"day": day})
@@ -142,7 +143,7 @@ def daily_start(body: DeckBody, request: Request, response: Response, user=Depen
         if row is None and guest:
             n = conn.execute("SELECT COUNT(*) FROM duel_daily WHERE ip_hash=? AND day=? AND guest_id IS NOT NULL", (iph, day)).fetchone()[0]
             if n >= GUEST_DAILY_IP_CAP:
-                raise HTTPException(429, "Too many guest games were played from this network today. Sign in to play your own.")
+                raise api_error(429, "capspace.guest_rate_limited", "Too many guest games were played from this network today. Sign in to play your own.")
         try:
             mid, rec = A._DUELS.create(deck, sp["opp_deck"], "hard", uid, season, seed=sp["seed"], opponent=sp["opponent"],
                                        extra={"mode": "daily", "day": day, "owner_uid": uid, "owner_guest": guest})
@@ -160,14 +161,14 @@ def _finish_daily(rec: dict, mid: str, uid, guest) -> dict:
     st = rec["state"]
     deck, ai = rec["decks"]
     if not dm.result_matches(st, deck, ai):
-        raise HTTPException(409, "Result could not be verified")
+        raise api_error(409, "duel.result_unverified", "Result could not be verified")
     diff = st["score"][0] - st["score"][1]
     detail = {"winner": st["winner"], "final": list(st["score"]), "moves": st["moves"], "deck": [c["id"] for c in deck], "ai_deck": [c["id"] for c in ai],
               "season": rec["season"], "deck_sha": dq.deck_sha(deck, ai)}          # tohum (st['seed']) kasıtlı olarak yazılmaz: türetilebilir, gün sonuna dek gizli
     with get_conn() as conn:
         row = _daily_row(conn, rec["day"], uid, guest)
         if row is None or row["finished"]:
-            raise HTTPException(409, "Already recorded")
+            raise api_error(409, "duel.already_recorded", "Already recorded")
         conn.execute("UPDATE duel_daily SET finished=1, score=?, detail_json=? WHERE id=?", (diff, json.dumps(detail), row["id"]))
         if uid is not None:
             conn.execute("INSERT INTO arcade_runs(user_id,game,day,mode,score,detail_json) VALUES(?,?,?,?,?,?)",
@@ -181,13 +182,13 @@ def _finish_daily(rec: dict, mid: str, uid, guest) -> dict:
 def daily_move(match_id: str, body: MoveBody, request: Request, response: Response, user=Depends(get_optional_user)):
     uid, guest = _identity(request, response, user)
     if A._DUELS.limited(A._duel_key(request, user), "move"):
-        raise HTTPException(429, "Too many moves, slow down")
+        raise api_error(429, "duel.too_many_moves", "Too many moves, slow down")
     try:
         rec = A._DUELS.get(match_id, uid)
     except dq.DuelError as e:
         raise A._duel_err(e)
     if rec.get("mode") != "daily":
-        raise HTTPException(404, "Match not found")
+        raise api_error(404, "duel.match_not_found", "Match not found")
     _owned(rec, uid, guest)
     try:
         rec, new_log = A._DUELS.move(match_id, uid, body.move)
@@ -243,7 +244,7 @@ def _progress(conn, uid) -> tuple:
 def history_ladder(request: Request, seed: Optional[str] = Query(None, pattern=r"^[a-z0-9]{6,24}$"), user=Depends(get_optional_user)):
     """Girişli: kalıcı tohum + ilerleme. Misafir: ?seed= (istemci üretir, ilerleme istemcide)."""
     if not _champions():
-        raise HTTPException(404, "No champion data yet")
+        raise api_error(404, "duel.no_champion_data", "No champion data yet")
     if user:
         with get_conn() as conn:
             rung, seed = _progress(conn, int(user["sub"]))
@@ -266,33 +267,33 @@ class HistStart(BaseModel):
 def history_start(body: HistStart, request: Request, response: Response, user=Depends(get_optional_user)):
     uid, guest = _identity(request, response, user)
     if A._DUELS.limited(A._duel_key(request, user), "create"):
-        raise HTTPException(429, "Too many matches, slow down")
+        raise api_error(429, "duel.too_many_matches", "Too many matches, slow down")
     if uid is not None:
         with get_conn() as conn:
             prog, seed = _progress(conn, uid)
     else:
         prog, seed = body.unlocked, body.seed
         if not seed:
-            raise HTTPException(422, "seed is required")
+            raise api_error(422, "duel.seed_required", "seed is required")
     lad = _ladder(seed)
     if body.rung >= len(lad):
-        raise HTTPException(404, "No such rung")
+        raise api_error(404, "duel.no_such_rung", "No such rung")
     if body.rung > prog:
-        raise HTTPException(403, "This rung is locked")
+        raise api_error(403, "duel.rung_locked", "This rung is locked")
     r = lad[body.rung]
     pool = {c["id"]: c for c in bg_cards.build_cards(season_data.current_season())}
     deck = []
     for cid in body.deck:                                  # serbest havuz: herhangi bir sezon kartı (tavan altında)
         c = pool.get(cid) or bg_cards.card_by_id(cid)
         if c is None:
-            raise HTTPException(404, f"Unknown card '{cid}'")
+            raise api_error(404, "cards.unknown_card", f"Unknown card '{cid}'", card_id=cid)
         deck.append(c)
     try:
         bg_match.validate_deck(deck)
         mid, rec = A._DUELS.create(deck, r["deck"], "hard", uid, r["season"], opponent=dm_team(r), ai_cap=None,
                                    extra={"mode": "history", "rung": body.rung, "ladder_seed": seed, "owner_uid": uid, "owner_guest": guest})
     except bg_match.MatchError as e:
-        raise HTTPException(400, str(e))
+        raise A.duel_http(e, 400)
     except dq.DuelError as e:
         raise A._duel_err(e)
     return _out(mid, rec, extra={"rung": body.rung, "label": r["label"]})
@@ -307,13 +308,13 @@ def dm_team(r: dict) -> dict:
 def history_move(match_id: str, body: MoveBody, request: Request, response: Response, user=Depends(get_optional_user)):
     uid, guest = _identity(request, response, user)
     if A._DUELS.limited(A._duel_key(request, user), "move"):
-        raise HTTPException(429, "Too many moves, slow down")
+        raise api_error(429, "duel.too_many_moves", "Too many moves, slow down")
     try:
         rec = A._DUELS.get(match_id, uid)
     except dq.DuelError as e:
         raise A._duel_err(e)
     if rec.get("mode") != "history":
-        raise HTTPException(404, "Match not found")
+        raise api_error(404, "duel.match_not_found", "Match not found")
     _owned(rec, uid, guest)
     try:
         rec, new_log = A._DUELS.move(match_id, uid, body.move)
@@ -324,7 +325,7 @@ def history_move(match_id: str, body: MoveBody, request: Request, response: Resp
     if st["phase"] == "done" and not rec["saved"]:
         deck, ai = rec["decks"]
         if not dm.result_matches(st, deck, ai, ai_cap=None):
-            raise HTTPException(409, "Result could not be verified")
+            raise api_error(409, "duel.result_unverified", "Result could not be verified")
         won = st["winner"] == 0
         rec["saved"] = True
         unlocked = rec["rung"] + 1 if won else rec["rung"]

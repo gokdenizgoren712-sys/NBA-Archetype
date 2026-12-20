@@ -5,7 +5,8 @@
     {"detail": "<İngilizce metin, AYNEN>", "code": "auth.invalid_credentials", "params": {...}}
 `detail` değişmez (RankIt APK ve eski istemciler onu okur). İstemci `code`'u Türkçeye/İngilizceye çevirir, `params` dinamik
 kısımları (oyuncu adı, sayı, sezon) taşır. Kod → metin → params listesi: api/error_codes.json (frontend sözlüğü buradan kurulur).
-Kapsam dışı: api/rankit*.py, /api/admin/*, Big Games (arcade_duel_modes, düello/franchise uçları).
+Kapsam dışı: api/rankit*.py, /api/admin/*.
+Big Games (düello/franchise/oda) motor hataları: api/arcade_errors.py (kod motorda `ec`/`params` olarak taşınır, detail aynen).
 """
 from __future__ import annotations
 
