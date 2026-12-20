@@ -33,7 +33,8 @@ export function installMaintenanceWatch() {
   window.fetch = async (...args) => {
     const res = await orig(...args);
     const url = String(args[0]?.url || args[0] || "");
-    if (res.status === 503 && url.includes("/api/")) {
+    // /api/history/* 503 = "veri henüz türetilmedi" (history.no_data), bakım değil: sayfa kendi boş durumunu gösterir.
+    if (res.status === 503 && url.includes("/api/") && !url.includes("/api/history/")) {
       window.dispatchEvent(new CustomEvent(EVENT, { detail: parseMaintenance(res.headers) }));
     }
     return res;
