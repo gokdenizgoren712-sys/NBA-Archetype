@@ -23,6 +23,7 @@ const Settings       = lazy(() => import("./pages/Settings"));
 const Players        = lazy(() => import("./pages/Players"));
 const Lineups        = lazy(() => import("./pages/Lineups"));
 const ExploreHub      = lazy(() => import("./pages/ExploreHub"));
+const HistoryHub      = lazy(() => import("./pages/history/HistoryHub"));
 const FundamentalsHub = lazy(() => import("./pages/FundamentalsHub"));
 const LineupGame     = lazy(() => import("./pages/LineupGame"));
 const GameModeSelect = lazy(() => import("./pages/GameModeSelect"));
@@ -234,6 +235,8 @@ function AppInner() {
               <Route path="/basketball/explore"             element={<ExploreHub />} />
               <Route path="/basketball/compare"             element={<ExploreHub />} />
               <Route path="/basketball/affinity"            element={<ExploreHub />} />
+              <Route path="/basketball/history"             element={<Navigate to="/basketball/history/elo" replace />} />
+              <Route path="/basketball/history/:tab"        element={<HistoryHub />} />
               <Route path="/basketball/glossary"            element={<FundamentalsHub />} />
               <Route path="/basketball/about"               element={<FundamentalsHub />} />
               <Route path="/basketball/gleague"             element={<GLeague />} />

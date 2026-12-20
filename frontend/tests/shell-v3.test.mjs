@@ -23,6 +23,7 @@ test("bakım kapısı bayrak arkasında; saatler yalnız yanıt başlıklarında
   assert.match(m, /VITE_MAINTENANCE_GATE !== "0"/);
   assert.match(m, /Retry-After/);
   assert.match(m, /res\.status === 503/);
+  assert.match(m, /isMaintenanceResponse/);
   assert.match(src("App.jsx"), /<MaintenanceGate>/);
 });
 
