@@ -11,6 +11,16 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **PBP özellik katmanı F0 + F1 (takım tarihi, yalnız maç kaydından).** Plan: `docs/plans/pbp-veri-katmani.md` §12.
+  - F0: `GET /api/admin/pbp/export?season=&table=pbp|rotation|gamelog_player|gamelog_team` (parquet indirir, admin) ve
+    `/api/admin/pbp/export/derived?name=`; türetme işçisi `api/pbp_derive.py` (günde bir, nba_season_sync ile aynı kilit,
+    `POST /api/admin/pbp/derive`), çıktı `season_data/pbp/derived/`; sync-health `pbp.derived`; ortak yardımcılar `src/pbp/common.py`
+    (oyun saati, clutch = son 5 dk ±5, sezon→arketip eşlemesi).
+  - F1 (`src/pbp/history.py`, `api/pbp_history.py`, public `/api/history/*`): `elo/leaderboard`, `elo/current`, `elo/team/{franchise}`
+    (1946'dan franchise zinciriyle Elo), `scorigami` (+`/lookup`, `/new`), `margins`, `one-of-one`. Veri henüz türetilmediyse 503 `history.no_data`.
+  - Yeni hata kodları: `history.no_data`, `history.team_not_found`, `history.invalid_score`, `pbp.export_empty`.
+
 ## v2.9.1 — 2026-12-19 (main'e çıktı)
 
 ### Eklendi

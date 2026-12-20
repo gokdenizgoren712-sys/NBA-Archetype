@@ -154,8 +154,10 @@ from .fantasy import router as _fantasy_router
 app.include_router(_fantasy_router)
 
 # PBP / maç kaydı geri doldurma — yönetici start/pause uçları (api/pbp_sync.py; PBP_BACKFILL=1 ile açılır)
+from .pbp_history import router as _history_router   # F1: /api/history/* (Elo, Scorigami, Margins, One of One)
 from .pbp_sync import router as _pbp_router
 app.include_router(_pbp_router)
+app.include_router(_history_router)
 from .content_studio import router as _content_router      # admin Content Studio (/api/admin/content/*)
 app.include_router(_content_router)
 
@@ -3305,6 +3307,12 @@ try:
     _start_content_sync()
 except Exception as _e:
     print(f"[startup] Content Studio sync failed to start: {_e}", flush=True)
+
+try:
+    from .pbp_derive import start_pbp_derive as _start_pbp_derive    # ham maç kaydı → derived/ (günlük)
+    _start_pbp_derive()
+except Exception as _e:
+    print(f"[startup] PBP derive failed to start: {_e}", flush=True)
 
 try:
     from .pbp_sync import start_pbp_sync as _start_pbp_sync       # PBP_BACKFILL=1 yoksa hiçbir şey yapmaz
