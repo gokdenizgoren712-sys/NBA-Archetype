@@ -11,6 +11,16 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.9.1 — 2026-12-19 (main'e çıktı)
+
+### Eklendi
+- **API hata yanıtlarına sabit `code` ve `params` (i18n Faz 6, backend).** Kullanıcıya gösterilen hatalar `api_error(status, code, detail, **params)` ile (`api/errors.py`)
+  döner: `{"detail": "<mevcut İngilizce metin AYNEN>", "code": "auth.invalid_credentials", "params": {...}}`; `detail` değişmez (RankIt APK ve eski istemciler onu okur),
+  dinamik kısımlar (oyuncu adı, sezon, sayı) `params`'ta. 174 kod, alan önekli (auth, account, blog, players, lineups, rosters, game, corrections, fantasy, assistant, guess, arcade, capspace).
+  Pydantic 422 hataları `code: "validation.invalid_input"` alır (detail listesi aynı). Kod → metin → params → durum listesi `api/error_codes.json`'da (frontend sözlüğü buradan kurulur).
+  Kapsam: main.py (admin hariç), fantasy*, guess, arcade (Big Games düello/franchise uçları hariç). Kapsam dışı: rankit*, /api/admin/*, arcade_duel_modes.
+  Mevcut `{code, message}` gövdeli hatalar (fantasy asistanı, franchise) aynen kaldı. Bekçi test: `tests/test_api_error_codes.py` (her çağrı listede, her kod kullanımda, params eşleşir).
+
 ## v2.7.16 — 2026-12-14 (main'e çıktı)
 
 ### Düzeltildi

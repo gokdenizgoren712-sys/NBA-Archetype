@@ -14,6 +14,35 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.9.3", date: "December 2026",
+    label: "Franchise",
+    items: [
+      "New game mode: Franchise. Build a team over a 10-season campaign with jokers, trades, draft picks and playoff runs",
+      "Daily run, era and $20 front-office modes, a same-seed race against a friend, and a 2–4 player shared draft league",
+    ],
+  },
+  {
+    version: "v2.9.2", date: "December 2026",
+    label: "Error messages in Turkish",
+    items: [
+      "Error messages from the server (sign-in, account, games, Fantasy) now appear in your chosen language",
+    ],
+  },
+  {
+    version: "v2.9.1", date: "December 2026",
+    label: "Legal pages in Turkish",
+    items: [
+      "Privacy Policy, Terms of Service, Community Guidelines, Affiliate Disclosure and Contact pages are now available in Turkish",
+    ],
+  },
+  {
+    version: "v2.9.0", date: "December 2026",
+    label: "Card Duel in Turkish",
+    items: [
+      "Card Duel is now fully available in Turkish: every tab, card label and match log line",
+    ],
+  },
+  {
     version: "v2.8.0", date: "December 2026",
     label: "Card Duel",
     items: [

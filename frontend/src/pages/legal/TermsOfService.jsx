@@ -1,13 +1,18 @@
 import { Link } from "react-router-dom";
 import LegalPageLayout, { Section } from "./LegalPageLayout";
+import { useLang } from "../../contexts/LanguageContext";
+import { TermsTr } from "./legalTr";
 
 export default function TermsOfService() {
+  const { t, lang } = useLang();
   return (
     <LegalPageLayout
-      title="Terms of Service"
-      description="The rules for using Primary Arch's stats, lineup builder game, and community features."
+      title={t("lg.terms.title")}
+      description={t("lg.terms.desc")}
       path="/terms-of-service"
     >
+      {lang === "tr" ? <TermsTr /> : (
+      <>
       <Section heading="What Primary Arch is">
         <p>
           Primary Arch is a statistics and entertainment site: it classifies basketball
@@ -88,6 +93,8 @@ export default function TermsOfService() {
           or the <Link to="/contact" style={{ color: "var(--yamabuki)" }}>contact page</Link>.
         </p>
       </Section>
+      </>
+      )}
     </LegalPageLayout>
   );
 }

@@ -6,6 +6,7 @@ import { rich } from "../i18n/rich";
 import { apiUrl } from "../lib/apiOrigin";
 import { Button, Tabs } from "../components/ui";
 import "./guess.css";
+import { errorTextNow } from "../i18n/apiError.js";
 
 // /basketball/game/predictions/guess[/:roomId] (eski /basketball/game/predictions/guess yönlendirilir) — sezon öncesi tahmin oyunları: galibiyet çizgisine over/under,
 // konferans bitiş sırası, şampiyon. İki mod: yerel (localStorage, aynı cihazdaki kişiler) ve
@@ -85,7 +86,7 @@ async function api(path, opts = {}) {
   let body = null;
   try { body = await res.json(); } catch { /* gövde yok */ }
   if (!res.ok) {
-    const err = new Error(typeof body?.detail === "string" ? body.detail : "Something went wrong. Try again.");
+    const err = new Error(typeof body?.detail === "string" ? errorTextNow(body) : "Something went wrong. Try again.");
     err.status = res.status;
     throw err;
   }

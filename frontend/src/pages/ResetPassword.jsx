@@ -5,6 +5,7 @@ import { SEO } from "../hooks/useSEO";
 import { passwordProblem, PASSWORD_MIN, PASSWORD_MAX } from "../lib/passwordRules";
 import { useLang } from "../contexts/LanguageContext";
 import AuthLayout, { AuthField } from "../components/auth/AuthLayout";
+import { errorText } from "../i18n/apiError";
 
 // Handoff 17d (Reset) — ipucu ve eşleşme hatası alanların altında.
 export default function ResetPassword() {
@@ -36,7 +37,7 @@ export default function ResetPassword() {
         body: JSON.stringify({ token: resetToken, password }),
       });
       const d = await res.json();
-      if (!res.ok) throw new Error(d.detail || t("auth.reset.fail"));
+      if (!res.ok) throw new Error(errorText(t, d) || t("auth.reset.fail"));
       login(d.token, d.user);
       navigate("/profile");
     } catch (e) { setError(e.message); }

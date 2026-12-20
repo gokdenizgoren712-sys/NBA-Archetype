@@ -119,6 +119,7 @@ test("contentLang: çevrilmiş rotada seçili dil, çevrilmemişte en (noktalı 
   assert.equal(contentLang("/basketball/game/deal", "tr"), "tr");
   assert.equal(contentLang("/basketball/game/single", "tr"), "tr");
   assert.equal(contentLang("/basketball/game/friend", "tr"), "tr");
+  for (const p of ["/privacy-policy", "/terms-of-service", "/community-guidelines", "/contact", "/affiliate-disclosure"]) assert.equal(contentLang(p, "tr"), "tr");
   assert.equal(contentLang("/rankit", "tr"), "en");   // kapsam dışı
   assert.equal(contentLang("/settings", "en"), "en");
   assert.ok(TRANSLATED_ROUTES.every((re) => re instanceof RegExp));

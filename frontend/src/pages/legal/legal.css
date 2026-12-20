@@ -103,3 +103,4 @@
   .lg-article { padding: 18px; }
   .ct-grid { grid-template-columns: minmax(0, 1fr); }
 }
+.lg-trnote { margin: 0 0 18px; font-size: 14px; color: var(--text-secondary); }

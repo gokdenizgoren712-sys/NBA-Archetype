@@ -8,6 +8,7 @@ import { ERAS } from "../game/eras";
 import { OnlineBoard, OnlineLive } from "../game/ui/OnlineUi";
 import { RoomGate } from "../game/ui/RoomUi";
 import "../game/game.css";
+import { errorText } from "../i18n/apiError";
 
 // ── Online Opponent ───────────────────────────────────────────────────────
 // İki giriş yolu, ikisi de aynı Salary Cap kuralıyla ve aynı best-of-7 motoruyla bitiyor:
@@ -102,7 +103,7 @@ export default function OnlineGame() {
     })
       .then(r => r.json().then(d => ({ ok: r.ok, d })))
       .then(({ ok, d }) => {
-        if (!ok) throw new Error(d.detail || "Could not join queue");
+        if (!ok) throw new Error(errorText(t, d) || "Could not join queue");
         setQueueSize(d.queue_size ?? null);
       })
       .catch(e => {
@@ -138,7 +139,7 @@ export default function OnlineGame() {
     })
       .then(r => r.json().then(d => ({ ok: r.ok, d })))
       .then(({ ok, d }) => {
-        if (!ok) throw new Error(d.detail || "Could not start challenge");
+        if (!ok) throw new Error(errorText(t, d) || "Could not start challenge");
         navigate(`/basketball/game/friend?room=${d.room_code}`);
       })
       .catch(e => setNotice(e.message))

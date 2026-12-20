@@ -8,6 +8,7 @@ import GoogleSignIn, { GOOGLE_CONFIGURED } from "../components/GoogleSignIn";
 import { fa } from "../lib/fantasyAssistant";
 import "../components/auth/auth.css";
 import "./settings.css";
+import { errorText } from "../i18n/apiError";
 
 // /settings (v3 Account Y1–Y4): Account · Security · Connections · Data & privacy.
 // Yazma uçları hazır (B1–B4): kullanıcı adı, e-posta (onay bağlantılı), şifre, Google bağlantısı, veri dışa aktarma.
@@ -39,7 +40,7 @@ function EmailRow({ me, token }) {
     try {
       const r = await fetch("/api/account", { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ email: val.trim() }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.detail || t("settings.email_fail"));
+      if (!r.ok) throw new Error(errorText(t, d) || t("settings.email_fail"));
       setNote({ type: "ok", text: t("settings.email_sent", { email: d.pending_email || val.trim() }) });
       setEdit(false); setVal("");
     } catch (e) { setNote({ type: "err", text: e.message }); } finally { setBusy(false); }
@@ -75,7 +76,7 @@ function AccountTab({ me, token, onSaved }) {
     try {
       const r = await fetch("/api/account", { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ username: name }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.detail || t("settings.save_fail"));
+      if (!r.ok) throw new Error(errorText(t, d) || t("settings.save_fail"));
       onSaved(d);
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
@@ -127,7 +128,7 @@ function SecurityTab({ me, token, logout, onToken }) {
     try {
       const r = await fetch("/api/account/change-password", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ current_password: f.cur, new_password: f.next }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.detail || t("settings.pw_fail"));
+      if (!r.ok) throw new Error(errorText(t, d) || t("settings.pw_fail"));
       if (d.token) onToken(d.token);   // diğer oturumlar kapandı: yeni jeton saklanmazsa kullanıcı da düşer
       setF({ cur: "", next: "", rep: "" }); setMsg({ type: "ok", text: t("settings.pw_updated") });
     } catch (e) { setMsg({ type: "err", text: e.message }); } finally { setBusy(false); }
@@ -214,7 +215,7 @@ function ConnectionsTab({ me, token, onSaved }) {
     try {
       const r = await fetch("/api/account/google/unlink", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.detail || t("settings.unlink_fail"));
+      if (!r.ok) throw new Error(errorText(t, d) || t("settings.unlink_fail"));
       onSaved({ google_linked: false });
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
@@ -251,7 +252,7 @@ function DataTab({ me, token }) {
       const r = await fetch("/api/account/export", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
       const d = await r.json().catch(() => ({}));
       if (r.status === 429) throw new Error(t("settings.export_429"));
-      if (!r.ok) throw new Error(d.detail || t("settings.export_fail"));
+      if (!r.ok) throw new Error(errorText(t, d) || t("settings.export_fail"));
       setExp({ busy: false, type: "ok", text: d.email ? t("settings.export_ok_to", { email: d.email }) : t("settings.export_ok") });
     } catch (e) { setExp({ busy: false, type: "err", text: e.message }); }
   };

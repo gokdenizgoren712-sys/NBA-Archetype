@@ -1,13 +1,18 @@
 import { Link } from "react-router-dom";
 import LegalPageLayout, { Section } from "./LegalPageLayout";
+import { useLang } from "../../contexts/LanguageContext";
+import { PrivacyTr } from "./legalTr";
 
 export default function PrivacyPolicy() {
+  const { t, lang } = useLang();
   return (
     <LegalPageLayout
-      title="Privacy Policy"
-      description="How Primary Arch collects, uses, and protects your account data."
+      title={t("lg.privacy.title")}
+      description={t("lg.privacy.desc")}
       path="/privacy-policy"
     >
+      {lang === "tr" ? <PrivacyTr /> : (
+      <>
       <Section heading="What we collect">
         <p>
           When you create an account, we collect your email address, a username you choose,
@@ -77,6 +82,8 @@ export default function PrivacyPolicy() {
           or the <Link to="/contact" style={{ color: "var(--yamabuki)" }}>contact page</Link>.
         </p>
       </Section>
+      </>
+      )}
     </LegalPageLayout>
   );
 }

@@ -3,6 +3,7 @@
 import { apiUrl } from "./apiOrigin.js";
 import { DICTS } from "../i18n/index.js";
 import { detectLang, translate, translatePlural } from "../i18n/core.js";
+import { errorTextNow } from "../i18n/apiError.js";
 
 // Saf yardımcılar `t`/`tp` alabilir (çağıran useLang'dan verir); verilmezse İngilizce (testler ve dil bilmeyen çağıranlar).
 const enT = (key, vars) => translate(DICTS, "en", key, vars);
@@ -41,7 +42,9 @@ async function req(method, path, { body, form, base = "/api/fantasy-assistant" }
     method, headers, cache: "no-store", body: form || (body !== undefined ? JSON.stringify(body) : undefined),
   });
   if (!res.ok) {
-    let d; try { d = (await res.json()).detail; } catch { /* gövde yok */ }
+    let b; try { b = await res.json(); } catch { /* gövde yok */ }
+    // Yeni biçim ({detail, code, params}): kodlu string detail çevrilir; eski {detail:{code,message}} aynen parseDetail'e gider.
+    const d = typeof b?.detail === "string" ? errorTextNow(b) : b?.detail;
     throw parseDetail(res.status, d, nowT());
   }
   return res.json();
