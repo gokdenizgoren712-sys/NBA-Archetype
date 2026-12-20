@@ -1069,6 +1069,27 @@
    "400"
   ]
  },
+ "history.invalid_score": {
+  "detail": "Winner score must be higher than loser score",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "history.no_data": {
+  "detail": "History data is not built yet — try again later",
+  "params": [],
+  "status": [
+   "503"
+  ]
+ },
+ "history.team_not_found": {
+  "detail": "Franchise not found",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
  "lineups.need_two_players": {
   "detail": "En az 2 oyuncu gerekli",
   "params": [],
@@ -1085,6 +1106,13 @@
  },
  "lineups.players_not_in_dataset": {
   "detail": "Players not found in dataset",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "pbp.export_empty": {
+  "detail": "No data for this season/table",
   "params": [],
   "status": [
    "404"

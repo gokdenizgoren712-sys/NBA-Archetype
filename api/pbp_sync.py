@@ -287,6 +287,11 @@ def _projection(disk: dict, prog: dict) -> dict:
 def health() -> dict:
     """sync-health 'pbp' bölümü. Kapalıyken de disk kullanımı döner (plan §3: önce boyutu bilmemiz lazım)."""
     out: dict = {"enabled": enabled(), "limit": limit(), "running": is_running(), "disk": _disk()}
+    try:
+        from . import pbp_derive
+        out["derived"] = pbp_derive.health()           # F0: türetilmiş tablolar (ham yedekleme kapalıyken de görünür)
+    except Exception as exc:                            # noqa: BLE001
+        out["derived"] = {"error": f"{type(exc).__name__}: {exc}"}
     d = pbp_dir()
     if not d.exists() or not (d / "_backfill.sqlite").exists():
         out["state"] = "idle" if enabled() else "disabled"
@@ -442,3 +447,50 @@ def admin_requeue(table: str = Query("pbp", pattern="^(pbp|rotation)$"), season:
          else _store().requeue(table, "mismatch", season, limit))
     print(f"ADMIN AUDIT: user {user['sub']} requeued {n} {table} mismatch games", flush=True)
     return {"ok": True, "requeued": n, "next": "POST /api/admin/pbp/start (limit applies)"}
+
+
+# ── F0: gerçek veriyle geliştirme için dışa aktarım + türetme ─────────────────
+
+EXPORT_TABLES = "^(pbp|rotation|gamelog_player|gamelog_team)$"
+
+
+@router.get("/export")
+def admin_export(season: str = Query(..., pattern=r"^\d{4}-\d{2}$"), table: str = Query(..., pattern=EXPORT_TABLES),
+                 user=Depends(require_admin)):
+    """Ham tablonun bir sezonunu parquet olarak indirir (geliştirme: gerçek veriyle türetme kodu yazmak için).
+    Maç başına en son kaynak kazanır (bekleyen parçalar dahil), yani diskte ne varsa o."""
+    import io
+
+    from fastapi import Response
+
+    from .errors import api_error
+
+    df = _store().read_table(season, table)
+    if df.empty:
+        raise api_error(404, "pbp.export_empty", "No data for this season/table")
+    buf = io.BytesIO()
+    df.to_parquet(buf, index=False, compression="zstd")
+    return Response(buf.getvalue(), media_type="application/octet-stream",
+                    headers={"Content-Disposition": f'attachment; filename="{season}__{table}.parquet"',
+                             "X-Rows": str(len(df))})
+
+
+@router.get("/export/derived")
+def admin_export_derived(name: str = Query(..., pattern=r"^[A-Za-z0-9_\-]+$"), user=Depends(require_admin)):
+    """Türetilmiş bir tabloyu (derived/{name}.parquet, ör. _all__elo_games) indirir."""
+    from fastapi.responses import FileResponse
+
+    from .errors import api_error
+    from .pbp_derive import derived_dir
+
+    p = derived_dir() / f"{name}.parquet"
+    if not p.exists():
+        raise api_error(404, "pbp.export_empty", "No data for this season/table")
+    return FileResponse(p, media_type="application/octet-stream", filename=p.name)
+
+
+@router.post("/derive")
+def admin_derive(user=Depends(require_admin)):
+    """Türetme turunu hemen başlatır (arka planda)."""
+    from . import pbp_derive
+    return {"started": pbp_derive.start_now()}

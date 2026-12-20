@@ -250,3 +250,6 @@ Türetilmiş özellik YOK (`derive.py` iskelet). Ham veri yalnız Railway volume
 - **Sonra:** Time Machine (Big Games motoru + gerçek kadrolar), Free Throw Lab, Holiday games.
 
 Frontend sayfaları her faz API'si hazır oldukça Frontend oturumuna verilir. Her fazda: derive (saf fonksiyon, sahte veriyle test) → derived parquet → API ucu → bekçi test; canlı doğrulama export ucuyla.
+
+**§12 ilerleme (2026-12-20):** F0 + F1 backend yazıldı (bkz. changelogs/basketball.md). Canlı doğrulama bekliyor: türetme Railway'de ilk turu koşunca
+`/api/history/*` dolar; Elo parametreleri (K=20, ev avantajı 100, sezon geri çekilme %25) varsayılan, şampiyon Elo'su için şampiyon listesi F2'de playoff sonuçlarından türetilecek.

@@ -1,0 +1,134 @@
+"""PBP türetme işçisi: ham maç kaydı/olaylar → season_data/pbp/derived/*.parquet (src/pbp/derived.py).
+
+Kural: ağ yok (yalnız volume'daki ham dosyalar), nba_season_sync ile AYNI kilit (çakışan ağır iş yok).
+Günde bir (UTC 11:00'dan sonra: content_gamelog 09:00'da yeni maçları getirmiş olur) + ham maç kaydı değiştiyse.
+Hata olursa RETRY_HOURS sonra. Yönetici: POST /api/admin/pbp/derive. Durum: sync-health → pbp.derived.
+"""
+from __future__ import annotations
+
+import threading
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from . import nba_season_sync
+from .db import get_conn
+
+JOB_NAME = "pbp_derive"
+DAILY_AFTER_UTC_HOUR = 11
+RETRY_HOURS = 1
+STARTUP_DELAY_SECONDS = 15 * 60
+POLL_SECONDS = 30 * 60
+
+_lock = nba_season_sync._lock
+_last: dict | None = None
+
+
+def pbp_dir() -> Path:
+    from .pbp_sync import pbp_dir as _d
+    return _d()
+
+
+def derived_dir() -> Path:
+    from src.pbp import derived
+    return derived.derived_dir(pbp_dir())
+
+
+def _threshold(now: datetime) -> str:
+    t = now.astimezone(timezone.utc).replace(hour=DAILY_AFTER_UTC_HOUR, minute=0, second=0, microsecond=0)
+    if now.astimezone(timezone.utc) < t:
+        t -= timedelta(days=1)
+    return t.strftime("%Y-%m-%d %H:%M:%S")
+
+
+def claim(force: bool = False, now: datetime | None = None, missing: bool = False) -> bool:
+    now = now or datetime.now(timezone.utc)
+    if force:
+        rule, args = "last_attempt IS NULL OR last_attempt < datetime('now','-1 minutes')", ()
+    elif missing:
+        rule, args = f"last_attempt IS NULL OR last_attempt < datetime('now','-{RETRY_HOURS} hours')", ()
+    else:
+        rule = f"""(last_success IS NULL OR last_success < ?)
+                   AND (last_attempt IS NULL OR last_attempt < datetime('now','-{RETRY_HOURS} hours'))"""
+        args = (_threshold(now),)
+    with get_conn() as conn:
+        cur = conn.execute(
+            f"""INSERT INTO rankit_sync_state(job_name,last_attempt,last_error)
+                VALUES(?,datetime('now'),'')
+                ON CONFLICT(job_name) DO UPDATE SET last_attempt=datetime('now') WHERE {rule}""",
+            (JOB_NAME, *args))
+        return cur.rowcount > 0
+
+
+def _mark(ok: bool, note: str) -> None:
+    with get_conn() as conn:
+        conn.execute(
+            """UPDATE rankit_sync_state SET
+                 last_success=CASE WHEN ? THEN datetime('now') ELSE last_success END,
+                 last_error=? WHERE job_name=?""", (int(ok), note[:1000], JOB_NAME))
+
+
+def run_once() -> dict:
+    global _last
+    from src.pbp import derived
+    started = time.time()
+    try:
+        summary = derived.build_f1(pbp_dir())
+        from . import pbp_history as history
+        history.invalidate()
+    except Exception as exc:                            # noqa: BLE001
+        summary = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+    ok = bool(summary.get("ok"))
+    _mark(ok, "" if ok else str(summary.get("error")))
+    _last = {**summary, "ms": int((time.time() - started) * 1000),
+             "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    print(f"[pbp-derive] {summary}", flush=True)
+    return summary
+
+
+def refresh(force: bool = False, now: datetime | None = None) -> dict | None:
+    from src.pbp import derived
+    if not _lock.acquire(blocking=False):
+        return None
+    try:
+        missing = derived.read_meta(derived_dir()) is None
+        if not claim(force=force, now=now, missing=missing):
+            return None
+        return run_once()
+    finally:
+        _lock.release()
+
+
+def start_now() -> bool:
+    if _lock.locked():
+        return False
+    threading.Thread(target=refresh, kwargs={"force": True}, name="pbp-derive-manual", daemon=True).start()
+    return True
+
+
+def health() -> dict:
+    from src.pbp import derived
+    out: dict = {"running": _lock.locked(), "last_run": _last, "meta": derived.read_meta(derived_dir())}
+    with get_conn() as conn:
+        row = conn.execute("SELECT last_attempt,last_success,last_error FROM rankit_sync_state WHERE job_name=?",
+                           (JOB_NAME,)).fetchone()
+    if row:
+        out.update({"last_attempt": row[0], "last_success": row[1], "last_error": row[2]})
+    return out
+
+
+def _worker() -> None:
+    time.sleep(STARTUP_DELAY_SECONDS)
+    while True:
+        try:
+            refresh()
+        except Exception as exc:                        # noqa: BLE001
+            print(f"[pbp-derive] failed: {exc}", flush=True)
+        time.sleep(POLL_SECONDS)
+
+
+def start_pbp_derive() -> None:
+    from .rankit_live_sync import background_jobs_enabled
+    if not background_jobs_enabled():
+        return
+    threading.Thread(target=_worker, name="pbp-derive", daemon=True).start()
