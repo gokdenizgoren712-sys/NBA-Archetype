@@ -135,6 +135,10 @@ def needs_rebuild(pbp_dir: Path | str) -> str | None:
     if pbp_seasons(pbp_dir):
         if _model_version(out / MODEL_FILE) != F2_VERSION or not (out / WW_FILE).exists():
             return "f2 model missing or stale"
+    if list(pbp_dir.glob("*__rotation.parquet")):
+        f3 = _read_json(out / F3_META)
+        if not f3 or f3.get("version") != DERIVE_VERSION:
+            return "f3 missing or stale"
     return None
 
 
@@ -240,3 +244,115 @@ def build_f2(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: li
     _write_json({"version": F2_VERSION, "full": full, "seasons_built": seasons_built, "coverage": cov_all,
                  "built_at": pd.Timestamp.now("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")}, out / "_f2_meta.json")
     return {"ok": True, "full": full, "seasons": len(metrics), "games": int(sum(len(m) for m in metrics.values()))}
+
+
+# ── F3: beşli / ikili / üçlü / on-off / kapatan beşli / arketip uyumu ─────────
+
+F3_META = "_f3_meta.json"
+
+
+def _keystr(t) -> str:
+    return "-".join(str(int(x)) for x in t)
+
+
+def _name_maps(pbp_dir: Path, season: str) -> tuple[dict, dict]:
+    pn, tn = {}, {}
+    p = pbp_dir / f"{season}__gamelog_player.parquet"
+    if p.exists():
+        d = pd.read_parquet(p, columns=["PLAYER_ID", "PLAYER_NAME"]).drop_duplicates("PLAYER_ID")
+        pn = dict(zip(d["PLAYER_ID"].astype(int), d["PLAYER_NAME"]))
+    p = pbp_dir / f"{season}__gamelog_team.parquet"
+    if p.exists():
+        d = pd.read_parquet(p, columns=["TEAM_ID", "TEAM_ABBREVIATION"]).drop_duplicates("TEAM_ID")
+        tn = dict(zip(d["TEAM_ID"].astype(int), d["TEAM_ABBREVIATION"]))
+    return pn, tn
+
+
+def build_f3_season(pbp_dir: Path | str, season: str, out_dir: Path | str | None = None,
+                    arch: dict | None = None, store=None) -> dict:
+    """Bir sezonun beşli/ikili/üçlü/on-off/arketip-uyum tablolarını yazar. Yalnız pbp VE rotasyonu doğrulanmış
+    (done) maçlar kullanılır; coverage döner. Rotasyon/pbp yoksa dosya yazmaz."""
+    from . import lineups as L
+    from .store import Store
+
+    pbp_dir = Path(pbp_dir)
+    out = Path(out_dir) if out_dir else derived_dir(pbp_dir)
+    store = store or Store(pbp_dir)
+    rot = store.read_table(season, "rotation")
+    pbp, cov = _season_pbp(store, season)
+    if rot.empty or pbp.empty:
+        return {"season": season, "skipped": "no rotation/pbp"}
+    rot = rot.copy()
+    rot["GAME_ID"] = rot["GAME_ID"].astype(str).str.zfill(10)
+    sm = store.status_map(season, "rotation")
+    total = rot["GAME_ID"].nunique()
+    if sm:
+        ok = {str(g).zfill(10) for g, r in sm.items() if r["status"] == "done"}
+        rot = rot[rot["GAME_ID"].isin(ok)]
+    games = sorted(set(rot["GAME_ID"]) & set(pbp["gameId"]))
+    rg = {g: d for g, d in rot.groupby("GAME_ID")}
+    pg = {g: d for g, d in pbp.groupby("gameId")}
+    segs = [L.game_segments(rg[g], pg[g]) for g in games]
+    segs = pd.concat([x for x in segs if len(x)], ignore_index=True) if segs else pd.DataFrame()
+    if segs.empty:
+        return {"season": season, "skipped": "no usable games"}
+    lin = L.aggregate_lineups(segs)
+    pn, tn = _name_maps(pbp_dir, season)
+    lo = lin.copy()
+    lo["team"] = lo["team_id"].map(tn)
+    lo["names"] = lo["players"].map(lambda t: " | ".join(str(pn.get(int(p), p)) for p in t))
+    lo["players"] = lo["players"].map(_keystr)
+    _write(lo, out / f"{season}__lineups.parquet")
+    for k, name in ((2, "duos"), (3, "trios")):
+        g = L.expand(lin, k)
+        g["team"] = g["team_id"].map(tn)
+        g["names"] = g["group"].map(lambda t: " | ".join(str(pn.get(int(p), p)) for p in t))
+        if arch:
+            fit = L.archetype_fit(g, arch, k)
+            _write(fit, out / f"{season}__arch_fit_{name}.parquet")
+        g["group"] = g["group"].map(_keystr)
+        _write(g, out / f"{season}__{name}.parquet")
+    oo = L.on_off(lin)
+    oo["name"] = oo["person_id"].map(pn)
+    oo["team"] = oo["team_id"].map(tn)
+    _write(oo, out / f"{season}__onoff.parquet")
+    return {"season": season, "games": len(games), "rotation_games": int(total), "lineups": int(len(lin)),
+            "coverage": {"used": len(games), "games": int(total)}, "archetypes": bool(arch)}
+
+
+def build_f3(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: list[str] | None = None,
+             log=lambda m: None, arch_loader=None) -> dict:
+    """seasons=None → rotasyonu olan tüm sezonlar (ilk tur / sürüm değişimi); liste → yalnız onlar."""
+    from .store import Store
+
+    pbp_dir = Path(pbp_dir)
+    out = Path(out_dir) if out_dir else derived_dir(pbp_dir)
+    avail = sorted({p.name.split("__")[0] for p in pbp_dir.glob("*__rotation.parquet")}
+                   | ({p.name.split("__")[0] for p in (pbp_dir / "_parts").glob("*__rotation__*.parquet")}
+                      if (pbp_dir / "_parts").exists() else set()))
+    if not avail:
+        return {"ok": True, "skipped": "no raw rotation"}
+    meta = _read_json(out / F3_META)
+    full = seasons is None or not meta or meta.get("version") != DERIVE_VERSION
+    targets = avail if full else [s for s in seasons if s in avail]
+    loader = arch_loader or __import__("src.pbp.common", fromlist=["x"]).load_archetype_map
+    store = Store(pbp_dir)
+    done, cov = {}, {}
+    for s in targets:
+        res = build_f3_season(pbp_dir, s, out, arch=loader(s), store=store)
+        if "skipped" not in res:
+            done[s], cov[s] = res, res["coverage"]
+            log(f"f3 {s}: {res['games']} games")
+    prev = {} if full else (meta or {})
+    built = sorted(set(prev.get("seasons_built", [])) | set(done))
+    _write_json({"version": DERIVE_VERSION, "seasons_built": built, "coverage": {**prev.get("coverage", {}), **cov},
+                 "archetype_seasons": sorted(set(prev.get("archetype_seasons", [])) | {s for s, r in done.items() if r["archetypes"]}),
+                 "built_at": pd.Timestamp.now("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")}, out / F3_META)
+    return {"ok": True, "full": full, "seasons": len(done), "games": int(sum(r["games"] for r in done.values()))}
+
+
+def _read_json(p: Path):
+    try:
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+    except Exception:                                   # noqa: BLE001
+        return None

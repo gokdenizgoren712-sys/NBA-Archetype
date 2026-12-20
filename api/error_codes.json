@@ -1738,6 +1738,13 @@
    "503"
   ]
  },
+ "history.season_not_found": {
+  "detail": "No lineup data for this season",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
  "history.team_not_found": {
   "detail": "Franchise not found",
   "params": [],
