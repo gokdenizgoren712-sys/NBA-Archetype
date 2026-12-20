@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.11.0 — 2026-12-20 (main'e çıktı)
+
 ### Düzeltildi
 - **Bakım sayfası yalnız gerçek bakımda açılır**: önceden `/api` altındaki her 503 (yalnız `/api/history/*` hariç) site geneli "Birazdan döneceğiz" sayfasını açıyordu. Artık gövdesinde `code` olmayan (ya da `code:"maintenance"`) 503 bakım sayılır; kodlu 503'ler (`history.no_data`, `assistant.unavailable`, `capspace.board_building`…) sayfanın kendi hata/boş durumuna düşer. JSON olmayan (proxy/ara katman) 503 bakım sayılmaya devam eder. Karar mantığı `lib/maintenance.js`, "Check again" yoklaması da aynı kuralı kullanır; `/api/history/` istisnası kaldırıldı. Testler: `tests/maintenance.test.mjs`.
 

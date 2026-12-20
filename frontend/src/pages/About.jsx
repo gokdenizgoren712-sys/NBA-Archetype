@@ -14,6 +14,14 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.11.0", date: "December 2026",
+    label: "History",
+    items: [
+      "New History section: franchise Elo ratings since 1946, Scorigami, game margins and one-of-one stat lines",
+      "Card Duel and Franchise error messages now appear in your language",
+    ],
+  },
+  {
     version: "v2.10.0", date: "December 2026",
     label: "History data",
     items: [

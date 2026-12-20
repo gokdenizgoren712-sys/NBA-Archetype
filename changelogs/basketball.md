@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.11.0 — 2026-12-20 (main'e çıktı)
+
 ### Eklendi
 - **PBP özellik katmanı F3 (beşli / ikili / üçlü / on-off / kapatan beşli / arketip uyum ölçümü).** `src/pbp/lineups.py`: rotasyon giriş/çıkışları + periyot sınırları + son-5-dk başlangıcı
   kırılım noktası → her dilimde iki takımın beşlisi sabit; sayı ve tahmini top (FGA + 0.44·FTA + TOV − OREB) olaylardan dilime atanır. `derived.build_f3[_season]`

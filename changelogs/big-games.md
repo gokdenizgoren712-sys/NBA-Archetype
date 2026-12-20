@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.11.0 — 2026-12-20 (main'e çıktı)
+
 ### Big Games İŞ-22 — Admin › Arcade balance
 **Eklendi**
 - `GET /api/admin/arcade-balance?days=7|30` (`api/arcade_admin.py`, yalnız admin: 401/403): MEVCUT tablolardan (franchise_runs, arcade_runs, duel_daily) hesap/replay olmadan; 10 dk bellek önbelleği (pencere başına).

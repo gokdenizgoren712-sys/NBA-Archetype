@@ -9,6 +9,29 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.11.0 — 2026-12-20
+
+### Eklendi (frontend) — History bölümü
+- Analyze altında **History** (`/basketball/history/{elo,scorigami,margins,one-of-one}`): güncel Elo sıralaması + franchise zaman çizgisi + tüm zamanların zirveleri; Scorigami ızgarası (bir kez görülen skorlar altın) + skor sorgulama; Margins histogramı + en büyük/en yakın; One of One filtrelenebilir liste. TR/EN.
+
+### Düzeltildi (frontend)
+- Bakım sayfası yalnız gerçek bakımda açılır: kodlu 503'ler (history.no_data, assistant.unavailable, capspace.board_building…) sayfanın kendi durumuna düşer (`lib/maintenance.js`).
+
+### Eklendi (basketball) — PBP F2
+- Kazanma olasılığı modeli (lojistik; fark/√kalan süre, fark, ön-maç Elo, OT; walk-forward Brier/kalibrasyon) + `/api/history/wp/model`, `worth-watching` (1–10, sonucu söylemez; RankIt maç kimliğiyle `/worth-watching/rankit/{id}`), `craziest`, `heartbreak`, `biggest-shots` (WPA), `closers` (+arketip), `elo/champions`.
+- Türetme `DERIVE_VERSION` değişince otomatik yeniden koşar.
+
+### Eklendi (basketball) — PBP F3
+- Beşliler ve on/off (rotasyon + olaylardan dilim bazlı; yalnız pbp ve rotasyonu doğrulanmış maçlar, `coverage`): `/api/history/lineups` (clutch dahil), `duos`, `trios`, `on-off` (+arketip filtresi), `closing-lineups`.
+- `/api/history/archetype-fit?kind=duo|trio`: arketip ikili/üçlülerinin ampirik net rating'i (0'a çekilmiş) + elle yazılmış AFFINITY_MATRIX ile sıra korelasyonu — AYRI ölçüm tablosu, global varsayılana karışmaz.
+
+### Düzeltildi (basketball)
+- `/api/history/elo/current` yalnız aktif 30 franchise; tarihsel kod zinciri genişledi (UTH→UTA, SAN→SAS, PHO→PHX, CHO→CHA…).
+
+### Eklendi (big-games)
+- Card Duel / Franchise / oda hataları kodlu (`duel.*`, `franchise.*`, `cards.*`, `room.*`, +115 kod, TR/EN).
+- Admin **Arcade balance** (`/admin/arcade-balance`, `GET /api/admin/arcade-balance?days=7|30`): Franchise şampiyonluk dağılımı/0 oranı, joker oranları, Card Duel sınıf kazanma; karar A bantlarına göre işaretli.
+
 ## v2.10.0 — 2026-12-20
 
 ### Eklendi (basketball) — PBP özellikleri F0 + F1 (plan: docs/plans/pbp-veri-katmani.md §12)
