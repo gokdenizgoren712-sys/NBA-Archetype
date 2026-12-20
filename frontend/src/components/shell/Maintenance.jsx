@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "../ui";
 import { useLang } from "../../contexts/LanguageContext";
+import { isMaintenanceResponse } from "../../lib/maintenance";
 
 // Bakım sayfası (v3 Account Y8), kabuksuz. Tetikleyici (B5, hazır): /api `503 + Retry-After` döndürünce açılır
 // (sunucuda MAINTENANCE_MODE=1). Varsayılan açık; VITE_MAINTENANCE_GATE=0 ile kapatılır.
@@ -25,7 +26,7 @@ export function parseMaintenance(headers) {
   return { started: dateHdr ? now : null, back };
 }
 
-/** fetch'i sarar: /api isteği 503 dönerse sayfayı tetikler. Bayrak kapalıyken hiçbir şey yapmaz. */
+/** fetch'i sarar: /api isteği gerçek bakım 503'ü dönerse sayfayı tetikler. Bayrak kapalıyken hiçbir şey yapmaz. */
 export function installMaintenanceWatch() {
   if (!MAINTENANCE_ENABLED || typeof window === "undefined" || window.__paMaint) return;
   window.__paMaint = true;
@@ -33,8 +34,7 @@ export function installMaintenanceWatch() {
   window.fetch = async (...args) => {
     const res = await orig(...args);
     const url = String(args[0]?.url || args[0] || "");
-    // /api/history/* 503 = "veri henüz türetilmedi" (history.no_data), bakım değil: sayfa kendi boş durumunu gösterir.
-    if (res.status === 503 && url.includes("/api/") && !url.includes("/api/history/")) {
+    if (res.status === 503 && url.includes("/api/") && await isMaintenanceResponse(res)) {
       window.dispatchEvent(new CustomEvent(EVENT, { detail: parseMaintenance(res.headers) }));
     }
     return res;
@@ -78,7 +78,7 @@ export function MaintenanceGate({ children }) {
     setChecking(true);
     try {
       const r = await fetch("/api/meta", { cache: "no-store" });
-      if (r.status === 503) setInfo(parseMaintenance(r.headers)); else setInfo(null);
+      if (await isMaintenanceResponse(r)) setInfo(parseMaintenance(r.headers)); else setInfo(null);
     } catch { /* ağ yok: sayfa kalır */ }
     setChecking(false);
   }, []);
