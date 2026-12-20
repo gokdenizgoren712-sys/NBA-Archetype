@@ -178,6 +178,8 @@ from .arcade_duel_modes import router as _arcade_duel_modes_router  # noqa: E402
 app.include_router(_arcade_duel_modes_router)
 from .arcade_franchise_meta import router as _arcade_franchise_meta_router  # noqa: E402  (Franchise R3 meta + günlük)
 app.include_router(_arcade_franchise_meta_router)
+from .arcade_admin import router as _arcade_admin_router  # noqa: E402  (Admin › Arcade balance — İŞ-22)
+app.include_router(_arcade_admin_router)
 from .prediction_lists import router as _prediction_lists_router  # noqa: E402  (Predictions B+C — kullanıcı listeleri)
 from .predictions import router as _predictions_router  # noqa: E402  (Predictions — veri destekli MVP/All-Star/All-NBA)
 app.include_router(_predictions_router)

@@ -63,24 +63,24 @@ class FranchiseLeagueDriver(Driver):
     def action(self, room: Room, player: Player, msg: dict, now: float) -> None:
         self._now = now
         if room.state != "playing":
-            raise RoomError("The league is over", "not_playing")
+            raise RoomError("The league is over", "not_playing", "room.league_over")
         v = msg.get("v")
         if not isinstance(v, dict) or v.get("type") not in CLIENT_ACTIONS:
-            raise RoomError("Unknown move", "bad_message")
+            raise RoomError("Unknown move", "bad_message", "duel.unknown_move")
         d = room.data
         me = self._me(room, player.token)
         if d["ai"][player.token]:
-            raise RoomError("An AI took over your team", "ai_controlled")
+            raise RoomError("An AI took over your team", "ai_controlled", "room.ai_took_over")
         if v["type"] == "next_season":
             if d["st"]["phase"] != "season_end":
-                raise RoomError("The season is not over", "bad_phase")
+                raise RoomError("The season is not over", "bad_phase", "franchise.season_not_over")
             if me not in d["ack"]:
                 d["ack"].append(me)
         else:
             try:
                 self._act(room, v, me)
             except FR.FranchiseError as e:
-                raise RoomError(str(e), e.code)
+                raise RoomError(str(e), e.code, e.ec, e.params)
         self._advance(room, now)
 
     def tick(self, room: Room, now: float) -> bool:

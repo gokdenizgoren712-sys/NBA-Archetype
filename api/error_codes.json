@@ -669,6 +669,15 @@
    "400"
   ]
  },
+ "cards.unknown_card": {
+  "detail": "Unknown card '{card_id}'",
+  "params": [
+   "card_id"
+  ],
+  "status": [
+   "404"
+  ]
+ },
  "common.not_found": {
   "detail": "Not Found",
   "params": [],
@@ -685,6 +694,222 @@
  },
  "corrections.same_archetype": {
   "detail": "Same archetype",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "duel.already_recorded": {
+  "detail": "Already recorded",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "duel.card_unavailable": {
+  "detail": "Card not available",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "duel.daily_already_played": {
+  "detail": "You already played today's challenge",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "duel.daily_pool_failed": {
+  "detail": "Could not build a daily pool",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "duel.daily_pool_too_small": {
+  "detail": "Card pool too small for a daily challenge",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "duel.deck_over_cap": {
+  "detail": "Deck is over the salary cap",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "duel.deck_size": {
+  "detail": "Deck must have {size} cards",
+  "params": [
+   "size"
+  ],
+  "status": [
+   "400"
+  ]
+ },
+ "duel.duplicate_card": {
+  "detail": "Duplicate card",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "duel.duplicate_player": {
+  "detail": "Same player twice",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "duel.invalid_matchup": {
+  "detail": "Invalid matchup",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "duel.level_invalid": {
+  "detail": "Unknown level",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "duel.lineup_submitted": {
+  "detail": "Lineup already submitted",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "duel.match_not_found": {
+  "detail": "Match not found",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "duel.match_over": {
+  "detail": "Match is over",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "duel.no_champion_data": {
+  "detail": "No champion data yet",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "duel.no_such_rung": {
+  "detail": "No such rung",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "duel.not_lineup_phase": {
+  "detail": "Not the lineup phase",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "duel.not_matchup_phase": {
+  "detail": "Not the matchup phase",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "duel.not_your_turn": {
+  "detail": "Not your turn",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "duel.pick_cards": {
+  "detail": "Pick {count} different cards",
+  "params": [
+   "count"
+  ],
+  "status": [
+   "400"
+  ]
+ },
+ "duel.pick_tactic": {
+  "detail": "Pick a tactic",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "duel.pool_too_small": {
+  "detail": "Card pool too small for a deck",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "duel.result_unverified": {
+  "detail": "Result could not be verified",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "duel.rung_locked": {
+  "detail": "This rung is locked",
+  "params": [],
+  "status": [
+   "403"
+  ]
+ },
+ "duel.seed_required": {
+  "detail": "seed is required",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "duel.server_busy": {
+  "detail": "Too many active matches, try again soon",
+  "params": [],
+  "status": [
+   "503"
+  ]
+ },
+ "duel.too_many_matches": {
+  "detail": "Too many matches, slow down",
+  "params": [],
+  "status": [
+   "429"
+  ]
+ },
+ "duel.too_many_moves": {
+  "detail": "Too many moves, slow down",
+  "params": [],
+  "status": [
+   "429"
+  ]
+ },
+ "duel.unknown_level": {
+  "detail": "Unknown level '{level}'",
+  "params": [
+   "level"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "duel.unknown_move": {
+  "detail": "Unknown move",
   "params": [],
   "status": [
    "400"
@@ -953,6 +1178,415 @@
   ],
   "status": [
    "422"
+  ]
+ },
+ "franchise.already_ready": {
+  "detail": "You are already ready",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.already_unlocked": {
+  "detail": "Already unlocked",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "franchise.daily_already_played": {
+  "detail": "You already played today's run",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "franchise.finish_run_first": {
+  "detail": "Finish the run first",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.joker_not_owned": {
+  "detail": "You do not own that joker",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.joker_slots_full": {
+  "detail": "Joker slots are full ({max}). Choose one to drop",
+  "params": [
+   "max"
+  ],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.keep_roster": {
+  "detail": "Keep {starters}–{roster} of your players (first {starters} start)",
+  "params": [
+   "starters",
+   "roster"
+  ],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.locked": {
+  "detail": "Locked: {missing}",
+  "params": [
+   "missing"
+  ],
+  "status": [
+   "403"
+  ]
+ },
+ "franchise.market_closed": {
+  "detail": "The market is closed",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.mode_not_raceable": {
+  "detail": "This mode cannot be raced",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.no_decision": {
+  "detail": "There is no decision to make",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.no_joker_offer": {
+  "detail": "No joker offer right now",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.no_offer": {
+  "detail": "There is no offer on the table",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.no_offer_for_you": {
+  "detail": "There is no offer for you",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.no_series": {
+  "detail": "No series to play",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.no_trade_token": {
+  "detail": "No trade token left this season",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.not_draft_phase": {
+  "detail": "Not the draft phase",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.not_in_league": {
+  "detail": "You are not in this league",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.not_now": {
+  "detail": "Not now",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.not_regular_season": {
+  "detail": "Not in the regular season",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.not_roster_phase": {
+  "detail": "Not the roster phase",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.not_your_pick": {
+  "detail": "It is not your turn to pick",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.offer_own_player": {
+  "detail": "Offer one of your own players",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.one_signing": {
+  "detail": "One signing per season",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.open_offer_exists": {
+  "detail": "You already have an open offer",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.over_cap": {
+  "detail": "Over the salary cap",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.pending_decision": {
+  "detail": "Make your decision first",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.pick_ai_team": {
+  "detail": "Pick an AI team",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.pick_another_player": {
+  "detail": "Pick another player",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.pick_joker": {
+  "detail": "Pick one of the three jokers",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.pick_one_of_two": {
+  "detail": "Pick one of the two players",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.pick_option": {
+  "detail": "Pick one of the options",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.pick_prospect": {
+  "detail": "Pick one of the three prospects",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.pick_starters": {
+  "detail": "Pick {starters} of your players",
+  "params": [
+   "starters"
+  ],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.player_not_on_board": {
+  "detail": "That player is not on the board",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.player_taken": {
+  "detail": "That player is already on a roster",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.prospect_taken": {
+  "detail": "That prospect is already taken",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.race_not_found": {
+  "detail": "Race not found",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "franchise.release_owned": {
+  "detail": "Release cards you own",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.roster_full": {
+  "detail": "Your roster is full ({max}). Release a player first",
+  "params": [
+   "max"
+  ],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.roster_over_cap": {
+  "detail": "Over the salary cap (${spent} / ${cap})",
+  "params": [
+   "spent",
+   "cap"
+  ],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.run_over": {
+  "detail": "The run is over",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.season_not_over": {
+  "detail": "The season is not over",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.sign_in_for_unlocks": {
+  "detail": "Sign in to use Front Office unlocks",
+  "params": [],
+  "status": [
+   "403"
+  ]
+ },
+ "franchise.too_many_runs": {
+  "detail": "Too many new runs — slow down",
+  "params": [],
+  "status": [
+   "429"
+  ]
+ },
+ "franchise.trade_no_longer_possible": {
+  "detail": "The trade is no longer possible",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.trade_not_on_rosters": {
+  "detail": "Both players must be on their rosters",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.trade_over_cap": {
+  "detail": "The trade breaks the salary cap",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.trade_window": {
+  "detail": "Trades happen before the season starts",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.unknown_action": {
+  "detail": "Unknown action",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.unknown_card": {
+  "detail": "Unknown card",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "franchise.unknown_coach": {
+  "detail": "Unknown coach",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "franchise.unknown_mode": {
+  "detail": "Unknown mode",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "franchise.unknown_unlock": {
+  "detail": "Unknown unlock",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "franchise.unlock_need_points": {
+  "detail": "Not enough Front Office points ({points} / {cost})",
+  "params": [
+   "points",
+   "cost"
+  ],
+  "status": [
+   "402"
+  ]
+ },
+ "franchise.use_daily_endpoint": {
+  "detail": "Use the daily challenge endpoint",
+  "params": [],
+  "status": [
+   "400"
   ]
  },
  "game.invalid_grade": {
@@ -1271,6 +1905,209 @@
   ],
   "status": [
    "400"
+  ]
+ },
+ "room.ai_controlled": {
+  "detail": "Your side is AI-controlled now",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.ai_took_over": {
+  "detail": "An AI took over your team",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.already_started": {
+  "detail": "This game already started",
+  "params": [],
+  "status": [
+   "409",
+   "422"
+  ]
+ },
+ "room.bad_deck_size": {
+  "detail": "A deck has {size} cards",
+  "params": [
+   "size"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "room.bad_message": {
+  "detail": "Malformed message",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.bad_token": {
+  "detail": "Invalid or expired player token",
+  "params": [],
+  "status": [
+   "403"
+  ]
+ },
+ "room.busy": {
+  "detail": "Could not allocate a room code",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.cup_over": {
+  "detail": "The cup is over",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.cup_size": {
+  "detail": "A cup needs three or four players",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.deck_missing": {
+  "detail": "{names} still need to pick a deck",
+  "params": [
+   "names"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "room.duel_over": {
+  "detail": "The duel is over",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.exactly_two": {
+  "detail": "A card duel needs exactly two players",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.league_over": {
+  "detail": "The league is over",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.no_actions": {
+  "detail": "This game takes no actions",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.not_available": {
+  "detail": "This game is not available yet",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.not_enough_players": {
+  "detail": "Need at least {min} players",
+  "params": [
+   "min"
+  ],
+  "status": [
+   "422"
+  ]
+ },
+ "room.not_found": {
+  "detail": "Room not found or expired",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "room.not_host": {
+  "detail": "Only the host can start the game",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.not_playing": {
+  "detail": "No game in progress",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.not_ready": {
+  "detail": "Everyone has to be ready",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.rate_limited": {
+  "detail": "Slow down — too many messages",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.room_full": {
+  "detail": "This room is full",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
+ "room.send_deck_first": {
+  "detail": "Send your deck first",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.server_full": {
+  "detail": "The server is full right now — try again in a few minutes",
+  "params": [],
+  "status": [
+   "503"
+  ]
+ },
+ "room.spectator": {
+  "detail": "You are not playing a match right now — you are watching",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.too_big": {
+  "detail": "Message too large",
+  "params": [],
+  "status": [
+   "422"
+  ]
+ },
+ "room.too_many_rooms": {
+  "detail": "Too many rooms created — wait a few minutes",
+  "params": [],
+  "status": [
+   "429"
+  ]
+ },
+ "room.unknown_deck_card": {
+  "detail": "Unknown card in your deck",
+  "params": [],
+  "status": [
+   "422"
   ]
  },
  "rosters.already_saved": {

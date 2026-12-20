@@ -92,9 +92,11 @@ OUTCOME_RANK = {"Superstar": 5, "All-Star": 4, "Quality Starter": 3, "Starter": 
 class FranchiseError(Exception):
     """İstemciye gösterilebilir kural hatası."""
 
-    def __init__(self, message: str, code: str = "bad_request"):
+    def __init__(self, message: str, code: str = "bad_request", ec: str | None = None, params: dict | None = None):
         super().__init__(message)
         self.code = code
+        self.ec = ec                  # API hata kodu (api/error_codes.json); metin değişmez
+        self.params = params or {}
 
 
 # ── Kart evreni ──────────────────────────────────────────────────────────────────
@@ -243,7 +245,7 @@ def age_card(U: Universe, c: dict, extra: dict, seed, tag) -> tuple:
 def _card(U: Universe, st: dict, cid: str) -> dict:
     c = U.by_id.get(cid) or st["extra"].get(cid)
     if c is None:
-        raise FranchiseError("Unknown card", "unknown_card")
+        raise FranchiseError("Unknown card", "unknown_card", ec="franchise.unknown_card")
     return c
 
 
@@ -560,11 +562,11 @@ def sim_block(U: Universe, st: dict) -> None:
     sonuç ikisine de yazılır); kalan takımlar hızlı modelle eşleşir. Karar anı gelen İNSAN bloğu durdurur; herhangi bir insanın bekleyen kararı varken
     simü ilerlemez (L2: 30 sn varsayılan seçenek)."""
     if st["phase"] != "regular":
-        raise FranchiseError("Not in the regular season", "bad_phase")
+        raise FranchiseError("Not in the regular season", "bad_phase", ec="franchise.not_regular_season")
     _ensure(st)
     hs = _humans(st)
     if any(_H(st, m)["pending"] for m in hs):
-        raise FranchiseError("Make your decision first", "pending_decision")
+        raise FranchiseError("Make your decision first", "pending_decision", ec="franchise.pending_decision")
     power = _powers(U, st)
     scheds = {m: _schedule(st["seed"], st["season"], m) for m in hs}
     for m in hs:
@@ -656,9 +658,9 @@ def series_tactic(U: Universe, st: dict, tactic: str, me: int = 0) -> None:
     po = st.get("playoffs")
     hm = po["hs"].get(str(me)) if po else None
     if st["phase"] != "playoffs" or not hm or not hm["in"] or hm["out"]:
-        raise FranchiseError("No series to play", "bad_phase")
+        raise FranchiseError("No series to play", "bad_phase", ec="franchise.no_series")
     if tactic not in M.TACTICS:
-        raise FranchiseError("Pick a tactic", "bad_move")
+        raise FranchiseError("Pick a tactic", "bad_move", ec="duel.pick_tactic")
     po["tactics"][str(me)] = tactic
     if all(str(m) in po["tactics"] for m in _humans(st) if po["hs"][str(m)]["in"] and not po["hs"][str(m)]["out"]):
         _play_round(U, st)
@@ -909,13 +911,13 @@ def _as_list(x) -> list:
 def _joker_pick(U, st, action, me: int = 0) -> None:
     h = _H(st, me)
     if st["phase"] != "roster" or not h["joker_offer"]:
-        raise FranchiseError("No joker offer right now", "bad_phase")
+        raise FranchiseError("No joker offer right now", "bad_phase", ec="franchise.no_joker_offer")
     jid, drop = action.get("id"), action.get("drop")
     if jid not in h["joker_offer"]:
-        raise FranchiseError("Pick one of the three jokers", "bad_move")
+        raise FranchiseError("Pick one of the three jokers", "bad_move", ec="franchise.pick_joker")
     if len(h["jokers"]) >= FJ.MAX_JOKERS:
         if drop not in h["jokers"]:
-            raise FranchiseError(f"Joker slots are full ({FJ.MAX_JOKERS}). Choose one to drop", "joker_full")
+            raise FranchiseError(f"Joker slots are full ({FJ.MAX_JOKERS}). Choose one to drop", "joker_full", ec="franchise.joker_slots_full", params={"max": FJ.MAX_JOKERS})
         h["jokers"].remove(drop)
     h["jokers"].append(jid)
     h["joker_offer"] = None
@@ -924,9 +926,9 @@ def _joker_pick(U, st, action, me: int = 0) -> None:
 def _joker_drop(U, st, action, me: int = 0) -> None:
     h = _H(st, me)
     if st["phase"] not in ("roster", "regular"):
-        raise FranchiseError("Not now", "bad_phase")
+        raise FranchiseError("Not now", "bad_phase", ec="franchise.not_now")
     if action.get("id") not in h["jokers"]:
-        raise FranchiseError("You do not own that joker", "bad_move")
+        raise FranchiseError("You do not own that joker", "bad_move", ec="franchise.joker_not_owned")
     h["jokers"].remove(action["id"])
 
 
@@ -934,24 +936,24 @@ def _market_buy(U, st, action, me: int = 0) -> None:
     h = _H(st, me)
     mk = h["market"]
     if st["phase"] != "roster" or not mk:
-        raise FranchiseError("The market is closed", "bad_phase")
+        raise FranchiseError("The market is closed", "bad_phase", ec="franchise.market_closed")
     if mk["bought"]:
-        raise FranchiseError("One signing per season", "market_used")
+        raise FranchiseError("One signing per season", "market_used", ec="franchise.one_signing")
     cid = action.get("id")
     if cid not in mk["ids"]:
-        raise FranchiseError("That player is not on the board", "bad_move")
+        raise FranchiseError("That player is not on the board", "bad_move", ec="franchise.player_not_on_board")
     roster = st["teams"][me]["roster"]
     drop = _as_list(action.get("drop"))
     if any(d not in roster for d in drop) or len(set(drop)) != len(drop):
-        raise FranchiseError("Release cards you own", "bad_move")
+        raise FranchiseError("Release cards you own", "bad_move", ec="franchise.release_owned")
     new = [i for i in roster if i not in drop] + [cid]
     card = _card(U, st, cid)
     if fold(card["name"]) in {fold(_card(U, st, i)["name"]) for t in st["teams"] for i in t["roster"]}:
-        raise FranchiseError("That player is already on a roster", "bad_move")
+        raise FranchiseError("That player is already on a roster", "bad_move", ec="franchise.player_taken")
     if len(new) > ROSTER:
-        raise FranchiseError(f"Your roster is full ({ROSTER}). Release a player first", "roster_full")
+        raise FranchiseError(f"Your roster is full ({ROSTER}). Release a player first", "roster_full", ec="franchise.roster_full", params={"max": ROSTER})
     if _salary(_cards(U, st, new)) > _cap(st):
-        raise FranchiseError("Over the salary cap", "over_cap")
+        raise FranchiseError("Over the salary cap", "over_cap", ec="franchise.over_cap")
     st["teams"][me]["roster"] = new
     mk["bought"] = True
 
@@ -992,15 +994,15 @@ def _trade_propose(U, st, action, me: int = 0) -> None:
     h = _H(st, me)
     _ensure(st)
     if st["phase"] != "roster":
-        raise FranchiseError("Trades happen before the season starts", "bad_phase")
+        raise FranchiseError("Trades happen before the season starts", "bad_phase", ec="franchise.trade_window")
     tr = h["trade"]
     if tr["tokens"] < 1:
-        raise FranchiseError("No trade token left this season", "no_token")
+        raise FranchiseError("No trade token left this season", "no_token", ec="franchise.no_trade_token")
     give, ti = action.get("give"), action.get("team")
     if give not in st["teams"][me]["roster"]:
-        raise FranchiseError("Offer one of your own players", "bad_move")
+        raise FranchiseError("Offer one of your own players", "bad_move", ec="franchise.offer_own_player")
     if not isinstance(ti, int) or isinstance(ti, bool) or not 1 <= ti < TEAMS:
-        raise FranchiseError("Pick an AI team", "bad_move")
+        raise FranchiseError("Pick an AI team", "bad_move", ec="franchise.pick_ai_team")
     got = ai_offer(U, st, ti, give, ("user",), me)
     tr["tokens"] -= 1
     if got is None:
@@ -1021,7 +1023,7 @@ def _swap(U, st, ti, give, got, me: int = 0) -> bool:
     my_sal, th_sal = _salary(_cards(U, st, mine["roster"])), _salary(_cards(U, st, th["roster"]))
     my_new, th_new = my_sal - cg["salary"] + ct["salary"], th_sal - ct["salary"] + cg["salary"]
     if (my_new > _cap(st) and my_new > my_sal) or (th_new > _team_cap(th) and th_new > th_sal):
-        raise FranchiseError("The trade breaks the salary cap", "over_cap")
+        raise FranchiseError("The trade breaks the salary cap", "over_cap", ec="franchise.trade_over_cap")
     mine["roster"][mine["roster"].index(give)] = got
     th["roster"][th["roster"].index(got)] = give
     return True
@@ -1032,7 +1034,7 @@ def _trade_answer(U, st, accept: bool, me: int = 0) -> None:
     tr = h["trade"]
     o = tr.get("offer")
     if st["phase"] != "roster" or not o:
-        raise FranchiseError("There is no offer on the table", "bad_phase")
+        raise FranchiseError("There is no offer on the table", "bad_phase", ec="franchise.no_offer")
     if accept:
         _swap(U, st, o["team"], o["give"], o["get"], me)
     tr["offer"] = None
@@ -1091,10 +1093,10 @@ def _decision_choose(U, st, action, me: int = 0) -> None:
     h = _H(st, me)
     p = h.get("pending")
     if not p:
-        raise FranchiseError("There is no decision to make", "bad_phase")
+        raise FranchiseError("There is no decision to make", "bad_phase", ec="franchise.no_decision")
     ch = action.get("choice")
     if ch not in p["options"]:
-        raise FranchiseError("Pick one of the options", "bad_move")
+        raise FranchiseError("Pick one of the options", "bad_move", ec="franchise.pick_option")
     day, k = st["day"], p["kind"]
     if k == "injury":
         n = p["secret"]["n"]
@@ -1106,7 +1108,7 @@ def _decision_choose(U, st, action, me: int = 0) -> None:
     elif k == "chem":
         if ch == "bench":
             if action.get("id") not in p["cids"]:
-                raise FranchiseError("Pick one of the two players", "bad_move")
+                raise FranchiseError("Pick one of the two players", "bad_move", ec="franchise.pick_one_of_two")
             h["effects"].append({"kind": "bench", "cid": action["id"], "from": day, "until": day + CHEM_GAMES})
         else:
             h["effects"].append({"kind": "ride", "cid": None, "from": day, "until": day + CHEM_GAMES})
@@ -1161,12 +1163,12 @@ def act(U: Universe, st: dict, action: dict, me: int = 0) -> dict:
     """Tek giriş noktası (istemci yalnız niyet): draft_pick | set_roster | sim_block | series_tactic | next_season | joker/pazar/takas/karar eylemleri.
     `me`: eylemi yapan insan (tek insan: 0). Kayıtlı hamleye me yalnız 0 değilse yazılır (tek-insan replay'leri değişmez)."""
     if st["phase"] == "finished":
-        raise FranchiseError("The run is over", "finished")
+        raise FranchiseError("The run is over", "finished", ec="franchise.run_over")
     U = _scope(U, st)
     t = (action or {}).get("type")
     _ensure(st)
     if me not in _humans(st):
-        raise FranchiseError("You are not in this league", "not_a_player")
+        raise FranchiseError("You are not in this league", "not_a_player", ec="franchise.not_in_league")
     snap = {k: v for k, v in action.items() if k in ("type", "id", "order", "tactic", "drop", "team", "give", "get", "to", "choice")}
     if me != 0:
         snap["me"] = me
@@ -1201,7 +1203,7 @@ def act(U: Universe, st: dict, action: dict, me: int = 0) -> dict:
     elif t == "htrade_expire":                                              # L2 sürücüsü: 60 sn dolan açık insan teklifleri (replay'de de oynanır)
         htrade_expire(st)
     else:
-        raise FranchiseError("Unknown action", "bad_action")
+        raise FranchiseError("Unknown action", "bad_action", ec="franchise.unknown_action")
     st["moves"].append(snap)
     return st
 
@@ -1215,15 +1217,15 @@ def htrade_propose(U, st, action, me: int = 0) -> None:
     h = _H(st, me)
     to, give, get = action.get("to"), action.get("give"), action.get("get")
     if st["phase"] != "roster":
-        raise FranchiseError("Trades happen before the season starts", "bad_phase")
+        raise FranchiseError("Trades happen before the season starts", "bad_phase", ec="franchise.trade_window")
     if to not in _humans(st) or to == me:
-        raise FranchiseError("Pick another player", "bad_move")
+        raise FranchiseError("Pick another player", "bad_move", ec="franchise.pick_another_player")
     if h["trade"]["tokens"] < 1:
-        raise FranchiseError("No trade token left this season", "no_token")
+        raise FranchiseError("No trade token left this season", "no_token", ec="franchise.no_trade_token")
     if give not in st["teams"][me]["roster"] or get not in st["teams"][to]["roster"]:
-        raise FranchiseError("Both players must be on their rosters", "bad_move")
+        raise FranchiseError("Both players must be on their rosters", "bad_move", ec="franchise.trade_not_on_rosters")
     if any(o["status"] == "open" and o["from"] == me for o in st["htrades"]):
-        raise FranchiseError("You already have an open offer", "bad_move")
+        raise FranchiseError("You already have an open offer", "bad_move", ec="franchise.open_offer_exists")
     h["trade"]["tokens"] -= 1
     st["htrades"].append({"id": len(st["htrades"]) + 1, "from": me, "to": to, "give": give, "get": get, "status": "open"})
 
@@ -1240,12 +1242,12 @@ def htrade_answer(U, st, accept: bool, me: int = 0) -> None:
     """Alıcı insan açık teklife cevap verir; kabulde iki kadro güncellenir (tavan iki tarafta kötüleşmez, kartlar hâlâ yerinde olmalı)."""
     o = next((x for x in st["htrades"] if x["status"] == "open" and x["to"] == me), None)
     if st["phase"] != "roster" or not o:
-        raise FranchiseError("There is no offer for you", "bad_phase")
+        raise FranchiseError("There is no offer for you", "bad_phase", ec="franchise.no_offer_for_you")
     if accept:
         ra, rb = st["teams"][o["from"]]["roster"], st["teams"][me]["roster"]
         if o["give"] not in ra or o["get"] not in rb or not _htrade_cap_ok(U, st, o["from"], o["give"], me, o["get"]):
             o["status"] = "void"
-            raise FranchiseError("The trade is no longer possible", "over_cap")
+            raise FranchiseError("The trade is no longer possible", "over_cap", ec="franchise.trade_no_longer_possible")
         ra[ra.index(o["give"])] = o["get"]
         rb[rb.index(o["get"])] = o["give"]
         o["status"] = "accepted"
@@ -1282,15 +1284,15 @@ def htrade_expire(st: dict) -> int:
 
 def _draft_pick(U, st, cid, me: int = 0) -> None:
     if st["phase"] != "draft":
-        raise FranchiseError("Not the draft phase", "bad_phase")
+        raise FranchiseError("Not the draft phase", "bad_phase", ec="franchise.not_draft_phase")
     if cid not in st["draft"]["ids"]:
-        raise FranchiseError("Pick one of the three prospects", "bad_move")
+        raise FranchiseError("Pick one of the three prospects", "bad_move", ec="franchise.pick_prospect")
     d = st["draft"]
     if d.get("seq"):                                                          # lig: yılan sırası
         if league_on_clock(st) != me:
-            raise FranchiseError("It is not your turn to pick", "not_your_turn")
+            raise FranchiseError("It is not your turn to pick", "not_your_turn", ec="franchise.not_your_pick")
         if cid in {c for _, c in d["picks"]}:
-            raise FranchiseError("That prospect is already taken", "bad_move")
+            raise FranchiseError("That prospect is already taken", "bad_move", ec="franchise.prospect_taken")
         st["teams"][me]["roster"].append(cid)
         d["picks"].append((me, cid))
         if len(d["picks"]) >= len(d["seq"]):
@@ -1307,16 +1309,16 @@ def _draft_pick(U, st, cid, me: int = 0) -> None:
 def _set_roster(U, st, order, me: int = 0) -> None:
     h = _H(st, me)
     if st["phase"] != "roster":
-        raise FranchiseError("Not the roster phase", "bad_phase")
+        raise FranchiseError("Not the roster phase", "bad_phase", ec="franchise.not_roster_phase")
     if me in st.get("ready", []):
-        raise FranchiseError("You are already ready", "already_ready")
+        raise FranchiseError("You are already ready", "already_ready", ec="franchise.already_ready")
     owned = st["teams"][me]["roster"]
     # 5–8 kart: en az bir beşli. Yaşlanmayla maaşlar artınca 8 kart tavana sığmayabilir; oyuncu daha az kartla devam edebilsin (kilitlenme yok).
     if (not isinstance(order, list) or not STARTERS <= len(order) <= ROSTER or len(set(order)) != len(order) or any(i not in owned for i in order)):
-        raise FranchiseError(f"Keep {STARTERS}–{ROSTER} of your players (first {STARTERS} start)", "bad_roster")
+        raise FranchiseError(f"Keep {STARTERS}–{ROSTER} of your players (first {STARTERS} start)", "bad_roster", ec="franchise.keep_roster", params={"starters": STARTERS, "roster": ROSTER})
     cards = _cards(U, st, order)
     if _salary(cards) > _cap(st):
-        raise FranchiseError(f"Over the salary cap (${_salary(cards)} / ${_cap(st)})", "over_cap")
+        raise FranchiseError(f"Over the salary cap (${_salary(cards)} / ${_cap(st)})", "over_cap", ec="franchise.roster_over_cap", params={"spent": _salary(cards), "cap": _cap(st)})
     st["teams"][me]["roster"] = list(order)
     st.setdefault("ready", [])
     if me not in st["ready"]:
@@ -1333,7 +1335,7 @@ def _set_roster(U, st, order, me: int = 0) -> None:
 
 def _next_season(U, st) -> None:
     if st["phase"] != "season_end":
-        raise FranchiseError("The season is not over", "bad_phase")
+        raise FranchiseError("The season is not over", "bad_phase", ec="franchise.season_not_over")
     if st["season"] >= _total(st):
         st["phase"] = "finished"
         return
@@ -1441,7 +1443,7 @@ def strength_of(U: Universe, st: dict, ids: list, me: int = 0) -> dict:
     U = _scope(U, st)
     owned = set(st["teams"][me]["roster"])
     if not isinstance(ids, list) or len(ids) != STARTERS or len(set(ids)) != STARTERS or any(i not in owned for i in ids):
-        raise FranchiseError(f"Pick {STARTERS} of your players", "bad_roster")
+        raise FranchiseError(f"Pick {STARTERS} of your players", "bad_roster", ec="franchise.pick_starters", params={"starters": STARTERS})
     cs = _cards(U, st, ids)
     ls = M.lineup_strength(cs)
     return {"lineup": ids, "strength": {k: ls[k] for k in ("power", "affinity", "chem", "mult", "pillars")}, "pair_fit": M.pair_fit(cs)}

@@ -26,7 +26,7 @@ MOVE_SECONDS = DR.MOVE_SECONDS
 
 
 def _code(e: Exception) -> RoomError:
-    return RoomError(str(e), "bad_move")
+    return RoomError(str(e), "bad_move", getattr(e, "ec", None), getattr(e, "params", None))
 
 
 class DeckLobby(Driver):
@@ -43,20 +43,20 @@ class DeckLobby(Driver):
     def lobby_action(self, room: Room, player: Player, msg: dict, now: float) -> None:
         v = msg.get("v")
         if not isinstance(v, dict) or v.get("type") != "deck":
-            raise RoomError("Send your deck first", "bad_message")
+            raise RoomError("Send your deck first", "bad_message", "room.send_deck_first")
         ids = v.get("cards")
         if not isinstance(ids, list) or len(ids) != M.DECK_SIZE or not all(isinstance(i, str) and len(i) < 40 for i in ids):
-            raise RoomError(f"A deck has {M.DECK_SIZE} cards", "bad_deck")
+            raise RoomError(f"A deck has {M.DECK_SIZE} cards", "bad_deck", "room.bad_deck_size", {"size": M.DECK_SIZE})
         cards = []
         for cid in ids:
             c = self.lookup(cid)
             if c is None:
-                raise RoomError("Unknown card in your deck", "bad_deck")
+                raise RoomError("Unknown card in your deck", "bad_deck", "room.unknown_deck_card")
             cards.append(c)
         try:
             M.validate_deck(cards)
         except M.MatchError as e:
-            raise RoomError(str(e), "bad_deck")
+            raise RoomError(str(e), "bad_deck", getattr(e, "ec", None), getattr(e, "params", None))
         self._decks(room)[player.token] = dq.snapshot(cards)      # token anahtarı: pid lobiden ayrılıp gelenle yeniden kullanılabilir      # yalnız motorun kullandığı alanlar (replay için de bu saklanır)
         player.ready = True
 
@@ -74,10 +74,10 @@ class CardDuelDriver(DeckLobby):
     def can_start(self, room: Room) -> None:
         live = [p for p in room.players if p.connected]
         if len(live) != 2:
-            raise RoomError("A card duel needs exactly two players", "exactly_two")
+            raise RoomError("A card duel needs exactly two players", "exactly_two", "room.exactly_two")
         miss = [p.name for p in live if p.token not in self._decks(room)]
         if miss:
-            raise RoomError(f"{', '.join(miss)} still need{'s' if len(miss) == 1 else ''} to pick a deck", "deck_missing")
+            raise RoomError(f"{', '.join(miss)} still need{'s' if len(miss) == 1 else ''} to pick a deck", "deck_missing", "room.deck_missing", {"names": ", ".join(miss)})
 
     # ── maç ──────────────────────────────────────────────────────────────────
     def start(self, room: Room, now: float) -> None:
@@ -98,13 +98,13 @@ class CardDuelDriver(DeckLobby):
 
     def action(self, room: Room, player: Player, msg: dict, now: float) -> None:
         if room.state != "playing":
-            raise RoomError("The duel is over", "not_playing")
+            raise RoomError("The duel is over", "not_playing", "room.duel_over")
         mv = msg.get("v")
         if not isinstance(mv, dict) or mv.get("type") not in ("lineup", "assign"):
-            raise RoomError("Unknown move", "bad_message")
+            raise RoomError("Unknown move", "bad_message", "duel.unknown_move")
         side = self._side(room, player)
         if room.data["ai"][side]:
-            raise RoomError("Your side is AI-controlled now", "ai_controlled")
+            raise RoomError("Your side is AI-controlled now", "ai_controlled", "room.ai_controlled")
         try:
             DR.act(room.data, side, mv, now, self.move_seconds)
         except M.MatchError as e:
