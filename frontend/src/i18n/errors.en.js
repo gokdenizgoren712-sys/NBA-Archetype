@@ -175,4 +175,7 @@ export const errorsEn = {
   "err.history.team_not_found": "Franchise not found",
   "err.history.invalid_score": "Winner score must be higher than loser score",
   "err.pbp.export_empty": "No data for this season/table",
+  "err.history.invalid_season": "Season must look like 2025-26",
+  "err.history.invalid_game_id": "Game id must be a 10-digit NBA game id",
+  "err.history.game_not_found": "Game not found",
 };

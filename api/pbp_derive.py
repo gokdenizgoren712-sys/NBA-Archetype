@@ -74,6 +74,11 @@ def run_once() -> dict:
     started = time.time()
     try:
         summary = derived.build_f1(pbp_dir())
+        try:                                              # F2 hatası F1'i ve işin başarısını bozmasın; ayrı raporlanır
+            seasons = derived.pbp_seasons(pbp_dir())
+            summary["f2"] = derived.build_f2(pbp_dir(), seasons=seasons[-1:] or None) if seasons else {"skipped": "no pbp"}
+        except Exception as exc:                          # noqa: BLE001
+            summary["f2"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
         from . import pbp_history as history
         history.invalidate()
     except Exception as exc:                            # noqa: BLE001

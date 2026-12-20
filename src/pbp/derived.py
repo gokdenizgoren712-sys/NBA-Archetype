@@ -89,9 +89,129 @@ def build_f1(pbp_dir: Path | str, out_dir: Path | str | None = None) -> dict:
     return summary
 
 
+def _write_json(obj: dict, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp")
+    tmp.write_text(json.dumps(obj), encoding="utf-8")
+    os.replace(tmp, path)
+
+
 def read_meta(out_dir: Path | str) -> dict | None:
     p = Path(out_dir) / META
     try:
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
     except Exception:                                   # noqa: BLE001
         return None
+
+
+# ── F2: kazanma olasılığı, WPA, maç metrikleri, closers ───────────────────────
+
+F2_VERSION = "1"
+MODEL_FILE = "_all__wp_model.json"
+WW_FILE = "_all__ww_quantiles.json"
+SAMPLE_PER_SEASON = 60_000
+_PBP_FILE = re.compile(r"^(\d{4}-\d{2})__pbp\.parquet$")
+
+
+def pbp_seasons(pbp_dir: Path | str) -> list[str]:
+    d = Path(pbp_dir)
+    found = {m.group(1) for p in d.glob("*__pbp.parquet") if (m := _PBP_FILE.match(p.name))}
+    found |= {p.name.split("__")[0] for p in (d / "_parts").glob("*__pbp__*.parquet")} if (d / "_parts").exists() else set()
+    return sorted(found)
+
+
+def _elo_logit(out: Path) -> dict[str, float]:
+    p = out / "_all__elo_games.parquet"
+    if not p.exists():
+        return {}
+    g = pd.read_parquet(p, columns=["GAME_ID", "P_HOME"])
+    pr = g["P_HOME"].clip(1e-4, 1 - 1e-4)
+    return dict(zip(g["GAME_ID"].astype(str), (pr / (1 - pr)).map(lambda x: float(__import__("math").log(x)))))
+
+
+def _season_pbp(store, season: str) -> tuple[pd.DataFrame, dict]:
+    """Sezonun pbp'si, YALNIZ doğrulanmış (done) maçlarla. coverage: kullanılan / toplam maç."""
+    pbp = store.read_table(season, "pbp")
+    if pbp.empty:
+        return pbp, {"games": 0, "used": 0}
+    pbp = pbp.copy()
+    pbp["gameId"] = pbp["gameId"].astype(str).str.zfill(10)
+    total = pbp["gameId"].nunique()
+    sm = store.status_map(season, "pbp")
+    if sm:
+        ok = {str(g).zfill(10) for g, r in sm.items() if r["status"] == "done"}
+        pbp = pbp[pbp["gameId"].isin(ok)]
+    return pbp, {"games": int(total), "used": int(pbp["gameId"].nunique())}
+
+
+def build_f2(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: list[str] | None = None,
+             log=lambda m: None) -> dict:
+    """WP modeli + sezon başına game_metrics / wpa_events / closers. seasons=None → hepsi (model yeniden eğitilir);
+    liste verilirse yalnız onlar (model dosyası ve WW dağılımı varsa onlar kullanılır, yoksa hepsi)."""
+    from . import f2, winprob
+    from .store import Store
+
+    pbp_dir = Path(pbp_dir)
+    out = Path(out_dir) if out_dir else derived_dir(pbp_dir)
+    all_seasons = pbp_seasons(pbp_dir)
+    if not all_seasons:
+        return {"ok": True, "skipped": "no raw pbp"}
+    model_path, ww_path = out / MODEL_FILE, out / WW_FILE
+    full = seasons is None or not model_path.exists() or not ww_path.exists()
+    targets = all_seasons if full else [s for s in seasons if s in all_seasons]
+    store = Store(pbp_dir)
+    elo = _elo_logit(out)
+
+    if full:
+        samples: dict[str, pd.DataFrame] = {}
+        for s in all_seasons:
+            pbp, _ = _season_pbp(store, s)
+            st = winprob.game_states(pbp, elo)
+            if len(st) > SAMPLE_PER_SEASON:
+                st = st.sample(SAMPLE_PER_SEASON, random_state=7)
+            if len(st):
+                samples[s] = st[["game_id", "action_number", "period", "t_reg", "margin", "elo", "home_won"]]
+        model = winprob.fit(pd.concat(samples.values(), ignore_index=True)) if samples else None
+        if model is None:
+            return {"ok": True, "skipped": "not enough pbp states to fit"}
+        wf = winprob.walk_forward(samples)
+        _write_json({"model": model, "walk_forward": wf, "version": F2_VERSION,
+                     "trained_at": pd.Timestamp.now("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")}, model_path)
+    else:
+        model = json.loads(model_path.read_text(encoding="utf-8"))["model"]
+
+    metrics: dict[str, pd.DataFrame] = {}
+    coverage: dict[str, dict] = {}
+    for s in targets:
+        pbp, cov = _season_pbp(store, s)
+        coverage[s] = cov
+        d = f2.with_wp(winprob.game_states(pbp, elo), model)
+        if d.empty:
+            continue
+        m = f2.game_metrics(d)
+        m["composite"] = f2.composite(m).round(4)
+        metrics[s] = m
+        _write(f2.wpa_events(d, pbp), out / f"{s}__wpa_events.parquet")
+        _write(f2.closers(d, pbp), out / f"{s}__closers.parquet")
+        log(f"f2 {s}: {len(m)} games")
+
+    if full:
+        allc = pd.concat([m["composite"] for m in metrics.values()], ignore_index=True) if metrics else pd.Series(dtype=float)
+        quant = f2.quantiles_of(allc)
+        _write_json({"quantiles": quant, "games": int(len(allc)), "version": F2_VERSION}, ww_path)
+    else:
+        quant = json.loads(ww_path.read_text(encoding="utf-8"))["quantiles"]
+    for s, m in metrics.items():
+        m["worth_watching"] = f2.worth_watching(m["composite"], quant)
+        m["coverage_used"], m["coverage_games"] = coverage[s]["used"], coverage[s]["games"]
+        _write(m, out / f"{s}__game_metrics.parquet")
+    prev = {}
+    try:
+        prev = json.loads((out / "_f2_meta.json").read_text(encoding="utf-8")) if not full else {}
+    except Exception:                                   # noqa: BLE001
+        prev = {}
+    seasons_built = sorted(set(prev.get("seasons_built", [])) | set(metrics))
+    cov_all = {**prev.get("coverage", {}), **{s: coverage[s] for s in metrics}}
+    _write_json({"version": F2_VERSION, "full": full, "seasons_built": seasons_built, "coverage": cov_all,
+                 "built_at": pd.Timestamp.now("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")}, out / "_f2_meta.json")
+    return {"ok": True, "full": full, "seasons": len(metrics), "games": int(sum(len(m) for m in metrics.values()))}

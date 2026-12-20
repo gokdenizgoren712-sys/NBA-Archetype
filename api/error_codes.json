@@ -1069,8 +1069,29 @@
    "400"
   ]
  },
+ "history.game_not_found": {
+  "detail": "Game not found",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "history.invalid_game_id": {
+  "detail": "Game id must be a 10-digit NBA game id",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
  "history.invalid_score": {
   "detail": "Winner score must be higher than loser score",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "history.invalid_season": {
+  "detail": "Season must look like 2025-26",
   "params": [],
   "status": [
    "400"

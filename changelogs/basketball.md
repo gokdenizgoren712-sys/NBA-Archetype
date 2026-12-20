@@ -11,6 +11,15 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **PBP özellik katmanı F2 (kazanma olasılığı).** `src/pbp/winprob.py` (lojistik WP modeli: fark/√kalan süre, fark, ön-maç Elo, OT; walk-forward Brier + kalibrasyon),
+  `src/pbp/f2.py` (WPA, maç metrikleri, Heartbreak, Worth Watching 1–10, closers), `derived.build_f2` (ilk tur tüm sezonlar + model eğitimi, sonra gece yalnız güncel sezon;
+  yalnız pbp'si DOĞRULANMIŞ (done) maçlar, `coverage` yanıtta). Top kimde bilgisi modelde YOK (pbp'den güvenilir çıkmıyor; bilinçli sapma).
+  - `/api/history/wp/model` (katsayılar + walk-forward), `/worth-watching/{game_id}` (sonuç/skor SIZMAZ: puan + etiketler),
+    `/worth-watching/rankit/{match_id}` (rankit_matches.provider='nba' → provider_match_id = NBA game_id), `/worth-watching?date=|season=`,
+    `/craziest`, `/heartbreak`, `/biggest-shots`, `/closers` (+oyuncu başına arketip rozeti, `archetype=` süzgeci), `/closers/archetypes`, `/elo/champions` (şampiyon Elo'su).
+  - Yeni hata kodları: `history.invalid_season`, `history.invalid_game_id`, `history.game_not_found` (frontend errors.en/tr.js dahil).
+
 ## v2.10.0 — 2026-12-20 (main'e çıktı)
 
 ### Eklendi
