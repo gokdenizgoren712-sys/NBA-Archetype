@@ -9,6 +9,16 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.10.0 — 2026-12-20
+
+### Eklendi (basketball) — PBP özellikleri F0 + F1 (plan: docs/plans/pbp-veri-katmani.md §12)
+- **F0 altyapı:** `api/pbp_derive.py` türetme işçisi (günde bir, `nba_season` kilidi, çıktı `season_data/pbp/derived/`), `POST /api/admin/pbp/derive`, admin parquet dışa aktarma (`/api/admin/pbp/export`, `/export/derived`), `src/pbp/common.py` (oyun saati, clutch, sezon→arketip). sync-health `pbp.derived`.
+- **F1 takım tarihi** (`/api/history/*`, herkese açık): Elo 1946+ (liderlik peak/end, güncel, franchise geçmişi; SEA→OKC gibi zincirler), Scorigami (tüm skorlar, sorgu, o gün ilk kez görülenler), Margins (histogram, en büyük/en yakın), One of One (tek kez görülen sayı-ribaund-asist çizgileri). Türetme koşmadıysa 503 `history.no_data`.
+- Canlı veriye karşı henüz çalıştırılmadı (sahte veriyle test); ilk türetme deploy'dan ~15 dk sonra.
+
+### Değişti (frontend)
+- 4 yeni hata kodunun TR/EN karşılığı (`history.*`, `pbp.export_empty`).
+
 ## v2.9.3 — 2026-12-20
 
 ### Düzeltildi

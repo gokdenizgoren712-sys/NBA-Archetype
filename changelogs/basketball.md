@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.10.0 — 2026-12-20 (main'e çıktı)
+
 ### Eklendi
 - **PBP özellik katmanı F0 + F1 (takım tarihi, yalnız maç kaydından).** Plan: `docs/plans/pbp-veri-katmani.md` §12.
   - F0: `GET /api/admin/pbp/export?season=&table=pbp|rotation|gamelog_player|gamelog_team` (parquet indirir, admin) ve
