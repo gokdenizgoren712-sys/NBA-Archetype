@@ -14,6 +14,13 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.13.1", date: "December 2026",
+    label: "Fix",
+    items: [
+      "Free Throws and Time Machine rosters now load after data updates",
+    ],
+  },
+  {
     version: "v2.13.0", date: "December 2026",
     label: "History & Lab",
     items: [

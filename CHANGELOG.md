@@ -9,6 +9,11 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.13.1 — 2026-12-21
+
+### basketball
+- Düzeltildi: PBP yeniden türetme yeni deploy'dan sonra 1 saatlik deneme penceresi yüzünden tetiklenmiyordu (Free Throws 503, Time Machine kadroları boş). `needs_rebuild` `_all__rosters` eksikliğini de görüyor; `run_once`'ta çift F4 koşusu kaldırıldı.
+
 ## v2.13.0 — 2026-12-21
 
 ### frontend (History + Lab sayfaları)

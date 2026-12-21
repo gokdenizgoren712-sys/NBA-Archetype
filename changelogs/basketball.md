@@ -11,6 +11,13 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.13.1 — 2026-12-21 (main'e çıktı)
+
+### Düzeltildi
+- **PBP yeniden türetme yeni deploy'dan sonra tetiklenmiyordu.** "Eksik/eski çıktı" yolu son denemeden 1 saat bekliyordu; bir önceki deploy'un denemesi (21:33) yeni sürümü (22:00) 22:45'e kadar engelliyordu. Artık deneme BU süreç başlamadan önceyse (yeni deploy = yeni kod) bekletmiyor; aynı süreçte hata döngüsü koruması (1 saat) duruyor.
+- `needs_rebuild` artık `_all__rosters.parquet` eksikliğini de görüyor (Time Machine kadroları; F1 meta sürümü aynı kalsa da).
+- `run_once` F4'ü iki kez koşturuyordu (birleştirme artığı): tek blok.
+
 ## v2.13.0 — 2026-12-21 (main'e çıktı)
 
 ### Eklendi
