@@ -150,6 +150,7 @@ def test_needs_rebuild_f3(built):
     (out / "_all__wp_model.json").write_text(f'{{"version": "{derived.DERIVE_VERSION}"}}')
     (out / "_all__ww_quantiles.json").write_text("{}")
     derived.build_f3(raw, arch_loader=lambda s: arch)
+    derived.build_f4(raw, arch_loader=lambda s: arch)
     (derived.derived_dir(raw) / "_meta.json").write_text(f'{{"version": "{derived.DERIVE_VERSION}"}}')
     assert derived.needs_rebuild(raw) is None
     (derived.derived_dir(raw) / "_f3_meta.json").unlink()

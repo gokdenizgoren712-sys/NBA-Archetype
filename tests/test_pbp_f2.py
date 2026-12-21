@@ -238,6 +238,7 @@ def test_needs_rebuild_surum_ve_eksik_f2(built, monkeypatch):
     (out / "_meta.json").write_text('{"version": "1"}', encoding="utf-8")
     assert "version 1" in derived.needs_rebuild(raw)
     (out / "_meta.json").write_text(f'{{"version": "{derived.DERIVE_VERSION}"}}', encoding="utf-8")
+    derived.build_f4(raw, arch_loader=lambda s: {})
     assert derived.needs_rebuild(raw) is None
     (out / "_all__wp_model.json").unlink()
     assert derived.needs_rebuild(raw) == "f2 model missing or stale"
@@ -256,3 +257,18 @@ def test_eski_model_surumu_tam_yeniden_egitir(built):
 
 def test_ham_yokken_rebuild_gerekmez(tmp_path):
     assert derived.needs_rebuild(tmp_path) is None
+
+
+def test_closers_ve_buyuk_sutlar_oyuncu_adi_kutu_kaydindan(built):
+    """Diskteki pbp'de playerName YOK (store._compact atar); adlar gamelog_player'dan gelmeli."""
+    raw, out = built
+    ids = list(range(100, 105)) + list(range(200, 205))
+    for y in range(2021, 2025):
+        s = f"{y}-{(y + 1) % 100:02d}"
+        pd.DataFrame([dict(PLAYER_ID=i, PLAYER_NAME=f"Name {i}", TEAM_ID=1, GAME_ID="x") for i in ids]).to_parquet(
+            raw / f"{s}__gamelog_player.parquet", index=False)
+    derived.build_f2(raw)
+    cl = pd.read_parquet(out / "2024-25__closers.parquet")
+    assert len(cl) and cl["player"].str.startswith("Name ").all()
+    ev = pd.read_parquet(out / "2024-25__wpa_events.parquet")
+    assert len(ev) and ev["player"].str.startswith("Name ").all()

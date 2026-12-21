@@ -498,3 +498,51 @@ def archetype_fit(kind: str = Query("duo", pattern="^(duo|trio)$"), from_season:
     d["minutes"] = (d["secs"] / 60).round(0)
     out["pairs" if kind == "duo" else "trios"] = _records(d.drop(columns=["pts_diff", "secs"]))
     return out
+
+
+# ── F4: keşif (asist ağı, hamleler, şut haritası, rivalries, nemesis, milestone) ─────────
+
+def _f4_meta() -> dict:
+    return _json_file("_f4_meta.json")
+
+
+def _f4_season(season: str | None) -> str:
+    built = _f4_meta().get("seasons_built") or []
+    if not built:
+        raise api_error(503, "history.no_data", "History data is not built yet — try again later")
+    if season is None:
+        return sorted(built)[-1]
+    if not _SEASON_RE.match(season):
+        raise api_error(400, "history.invalid_season", "Season must look like 2025-26")
+    if season not in built:
+        raise api_error(404, "history.season_not_found", "No lineup data for this season")
+    return season
+
+
+@router.get("/assist-network")
+def assist_network(season: str | None = Query(None), team: str | None = Query(None, max_length=4),
+                   player: str | None = Query(None, min_length=2, max_length=60), min_ast: int = Query(20, ge=1),
+                   limit: int = Query(30, ge=1, le=300)):
+    """Pasör → bitirici asist ağı (sezon). player= pasör ya da bitirici adında geçen kenarlar. Pasör, açıklamadaki
+    soyadından eşlenir; aynı soyadlı iki oyuncu olan maçlar atlanır (coverage: kenar sayısı = eşlenebilen asist)."""
+    s = _f4_season(season)
+    d = _team_filter(_season_file(s, "assists"), team)
+    if player:
+        m = (d["passer"].fillna("").str.contains(player, case=False, regex=False)
+             | d["scorer"].fillna("").str.contains(player, case=False, regex=False))
+        d = d[m]
+    d = d[d["ast"] >= min_ast].sort_values("ast", ascending=False).head(limit)
+    return {"season": s, "coverage": _f4_meta()["coverage"].get(s), "edges": _records(
+        d[["team", "passer_id", "passer", "scorer_id", "scorer", "ast", "pts", "games"]])}
+
+
+@router.get("/assist-network/archetypes")
+def assist_network_archetypes(season: str | None = Query(None), min_ast: int = Query(30, ge=0)):
+    """Arketip ağı: hangi arketip hangi arketipe pas veriyor (pasörün asistlerinin payı)."""
+    s = _f4_season(season)
+    p = _dir() / f"{s}__assist_arch.parquet"
+    if not p.exists():
+        return {"season": s, "archetypes_available": False, "pairs": []}
+    d = _read(str(p), p.stat().st_mtime)
+    d = d[d["ast"] >= min_ast].sort_values("ast", ascending=False)
+    return {"season": s, "archetypes_available": True, "pairs": _records(d)}

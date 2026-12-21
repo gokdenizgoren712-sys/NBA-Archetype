@@ -11,6 +11,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **F4 — asist ağı + arketip ağı.** `src/pbp/network.py`: asist `description` içindeki "(Soyadı N AST)"tan okunur, pasör AYNI maç+takımın kutu skoru kaydından (gamelog_player) soyadıyla eşlenir; aynı soyadlı iki oyuncu varsa kenar atlanır.
+  `derived.build_f4` (sezon başına tek pbp geçişi, adım kayıt defteri `F4_STEPS`; gece yalnız güncel sezon). `/api/history/assist-network` (team/player/min_ast) ve `/assist-network/archetypes` (pasör arketipi → bitirici arketipi, pasör payı).
+### Düzeltildi
+- **Closers / en büyük şutlarda oyuncu adı boştu.** Diskteki pbp'de `playerName` yok (store._compact atıyor); adlar artık gamelog_player'dan dolduruluyor (F2 türetmesi `DERIVE_VERSION`=3 ile zaten yeniden koşar).
+
 ### Değişti
 - **Worth Watching ölçeği açıldı.** Bileşik artık sabit tavanlı ham değerlerle değil, her özelliğin (çılgınlık, final farkı, lider değişimi, geri dönüş, clutch hareketi) TARİHSEL yüzdeliğiyle hesaplanır
   (ağırlıklar: çılgınlık .35, final farkı .20, geri dönüş .15, lider değişimi .10, clutch .10, uzatma +.10); canlıda 9.9'a doyan üst uç ayrışır. `DERIVE_VERSION`=3 → dağıtım sonrası F2/F3 otomatik yeniden türetilir.
