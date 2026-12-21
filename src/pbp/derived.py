@@ -109,6 +109,7 @@ def _build_player_tables(pbp_dir: Path, seasons: list[str], out: Path) -> None:
     _write(players.vs_team(d), out / "_all__vs_team.parquet")
     _write(players.revenge_games(d), out / "_all__revenge.parquet")
     _write(players.career_totals(d), out / "_all__career.parquet")
+    _write(players.team_rosters(d), out / "_all__rosters.parquet")
 
 
 def read_meta(out_dir: Path | str) -> dict | None:
@@ -412,7 +413,14 @@ def _f4_shots(pbp, ctx):
     return {"moves": moves, "shot_hex": hexes}
 
 
-F4_STEPS = {"assists": _f4_assists, "shots": _f4_shots}
+def _f4_free_throws(pbp, ctx):
+    from . import freethrows
+    ft = freethrows.summarize(freethrows.free_throw_rows(pbp))
+    ft["player"] = ft["person_id"].map(ctx["pn"])
+    return {"free_throws": ft}
+
+
+F4_STEPS = {"assists": _f4_assists, "shots": _f4_shots, "free_throws": _f4_free_throws}
 
 
 def build_f4_season(pbp_dir: Path | str, season: str, out_dir: Path | str | None = None, arch: dict | None = None,

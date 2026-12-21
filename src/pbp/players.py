@@ -92,3 +92,16 @@ def next_milestone(total: float, stat: str):
 
 def games_needed(gap: float, per_game) -> int | None:
     return int(math.ceil(gap / per_game)) if per_game and per_game > 0 else None
+
+
+def team_rosters(d: pd.DataFrame) -> pd.DataFrame:
+    """Gerçek kadrolar: sezon × franchise × oyuncu (normal sezon): maç, dakika, sayı/ribaunt/asist toplamı. Takım değiştirenin her takımı ayrı satır."""
+    cols = ["SEASON", "TEAM_FR", "PLAYER_ID", "player", "gp", "min", "pts", "reb", "ast"]
+    r = d[d["SEASON_TYPE"].fillna("Regular Season") == "Regular Season"]
+    if r.empty:
+        return pd.DataFrame(columns=cols)
+    r = r.assign(MIN=pd.to_numeric(r["MIN"], errors="coerce").fillna(0))
+    g = r.groupby(["SEASON", "TEAM_FR", "PLAYER_ID"], as_index=False).agg(
+        player=("PLAYER_NAME", "last"), gp=("GAME_ID", "nunique"), min=("MIN", "sum"), pts=("PTS", "sum"),
+        reb=("REB", "sum"), ast=("AST", "sum"))
+    return g[cols]
