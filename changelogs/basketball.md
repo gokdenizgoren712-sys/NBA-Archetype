@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+- `GET /api/history/seasons`: F1/F2/F3/F4 için türetilmiş sezon listeleri (+ F3/F4 arketip sezonları, first/latest); sezon seçiciler yalnız dolu sezonları gösterebilsin.
+
 ## v2.12.0 — 2026-12-21 (main'e çıktı)
 
 ### Eklendi

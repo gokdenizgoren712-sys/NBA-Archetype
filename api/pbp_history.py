@@ -227,6 +227,32 @@ def _ww_row(r) -> dict:
     return {"game_id": r["game_id"], "worth_watching": float(r["worth_watching"]), "tags": f2.tags(r)}
 
 
+def _meta_json(name: str) -> dict:
+    """Meta dosyası yoksa/bozuksa boş sözlük (sezon listesi ucu 503 vermesin)."""
+    try:
+        p = _dir() / name
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    except Exception:                                   # noqa: BLE001
+        return {}
+
+
+@router.get("/seasons")
+def seasons():
+    """Türetilmiş sezon listeleri (sezon seçiciler yalnız dolu sezonları göstersin): F1..F4 + arketip sezonları."""
+    f1 = _meta()
+    f2, f3, f4 = _meta_json("_f2_meta.json"), _meta_json("_f3_meta.json"), _meta_json("_f4_meta.json")
+    f1_seasons: list[str] = []
+    p = _dir() / "_all__games.parquet"
+    if p.exists():
+        d = _read(str(p), p.stat().st_mtime)
+        if "SEASON" in d.columns:
+            f1_seasons = sorted({str(x) for x in d["SEASON"].dropna() if str(x)})
+    return {"f1": f1_seasons, "f2": sorted(f2.get("seasons_built", [])), "f3": sorted(f3.get("seasons_built", [])),
+            "f3_archetypes": sorted(f3.get("archetype_seasons", [])), "f4": sorted(f4.get("seasons_built", [])),
+            "f4_archetypes": sorted(f4.get("archetype_seasons", [])),
+            "latest": (f1_seasons or [f1.get("last_season")])[-1], "first": (f1_seasons or [f1.get("first_season")])[0]}
+
+
 @router.get("/wp/model")
 def wp_model():
     """Kazanma olasılığı modeli: katsayılar + walk-forward Brier ve kalibrasyon (sezon s, s'den önceki sezonlarla eğitilmiş)."""

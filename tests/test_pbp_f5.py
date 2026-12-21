@@ -185,3 +185,10 @@ def test_api_time_machine(tm_client):
     assert same["p_a_game"] == 0.5 and same["p_a_series"] == 0.5
     assert c.get("/api/history/time-machine/team?team=bad").json()["code"] == "history.invalid_team_season"
     assert c.get("/api/history/time-machine/team?team=ZZZ:2024-25").json()["code"] == "history.team_not_found"
+
+
+def test_api_seasons(hol_client):
+    c = hol_client
+    r = c.get("/api/history/seasons").json()
+    assert r["f1"] == ["2024-25", "2025-26"] and r["first"] == "2024-25" and r["latest"] == "2025-26"
+    assert r["f2"] == [] and r["f3"] == [] and r["f4"] == [] and r["f3_archetypes"] == []
