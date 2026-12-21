@@ -11,6 +11,10 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Değişti
+- **Worth Watching ölçeği açıldı.** Bileşik artık sabit tavanlı ham değerlerle değil, her özelliğin (çılgınlık, final farkı, lider değişimi, geri dönüş, clutch hareketi) TARİHSEL yüzdeliğiyle hesaplanır
+  (ağırlıklar: çılgınlık .35, final farkı .20, geri dönüş .15, lider değişimi .10, clutch .10, uzatma +.10); canlıda 9.9'a doyan üst uç ayrışır. `DERIVE_VERSION`=3 → dağıtım sonrası F2/F3 otomatik yeniden türetilir.
+
 ## v2.11.0 — 2026-12-20 (main'e çıktı)
 
 ### Eklendi

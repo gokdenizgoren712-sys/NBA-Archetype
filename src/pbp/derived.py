@@ -25,7 +25,7 @@ from . import history
 
 _SEASON_FILE = re.compile(r"^(\d{4}-\d{2})__gamelog_team\.parquet$")
 META = "_meta.json"
-DERIVE_VERSION = "2"      # türetme mantığı/şeması değişince artır → işçi günlük saati beklemeden yeniden türetir
+DERIVE_VERSION = "3"      # türetme mantığı/şeması değişince artır → işçi günlük saati beklemeden yeniden türetir
 VERSION = DERIVE_VERSION
 PLAYER_COLS = ["PLAYER_ID", "PLAYER_NAME", "TEAM_ABBREVIATION", "GAME_ID", "GAME_DATE", "PTS", "REB", "AST", "SEASON"]
 
@@ -217,20 +217,22 @@ def build_f2(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: li
         d = f2.with_wp(winprob.game_states(pbp, elo), model)
         if d.empty:
             continue
-        m = f2.game_metrics(d)
-        m["composite"] = f2.composite(m).round(4)
-        metrics[s] = m
+        metrics[s] = f2.game_metrics(d)
         _write(f2.wpa_events(d, pbp), out / f"{s}__wpa_events.parquet")
         _write(f2.closers(d, pbp), out / f"{s}__closers.parquet")
-        log(f"f2 {s}: {len(m)} games")
+        log(f"f2 {s}: {len(metrics[s])} games")
 
     if full:
-        allc = pd.concat([m["composite"] for m in metrics.values()], ignore_index=True) if metrics else pd.Series(dtype=float)
+        allm = pd.concat(list(metrics.values()), ignore_index=True) if metrics else pd.DataFrame()
+        fq = f2.feature_quantiles(allm) if len(allm) else {}
+        allc = f2.composite(allm, fq) if len(allm) else pd.Series(dtype=float)
         quant = f2.quantiles_of(allc)
-        _write_json({"quantiles": quant, "games": int(len(allc)), "version": F2_VERSION}, ww_path)
+        _write_json({"quantiles": quant, "features": fq, "games": int(len(allc)), "version": F2_VERSION}, ww_path)
     else:
-        quant = json.loads(ww_path.read_text(encoding="utf-8"))["quantiles"]
+        ww = json.loads(ww_path.read_text(encoding="utf-8"))
+        quant, fq = ww["quantiles"], ww["features"]
     for s, m in metrics.items():
+        m["composite"] = f2.composite(m, fq).round(4)
         m["worth_watching"] = f2.worth_watching(m["composite"], quant)
         m["coverage_used"], m["coverage_games"] = coverage[s]["used"], coverage[s]["games"]
         _write(m, out / f"{s}__game_metrics.parquet")

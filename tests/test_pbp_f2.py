@@ -86,12 +86,14 @@ def test_game_metrics_ve_worth_watching(model_and_data):
     pbp, m, d = model_and_data
     gm = f2.game_metrics(d)
     assert len(gm) == 80 and gm["excitement"].min() > 0 and gm["heartbreak"].between(0, 100).all()
-    gm["composite"] = f2.composite(gm)
+    fq = f2.feature_quantiles(gm)
+    gm["composite"] = f2.composite(gm, fq)
     q = f2.quantiles_of(gm["composite"])
     ww = f2.worth_watching(gm["composite"], q)
     assert ww.min() >= 1 and ww.max() <= 10 and 4.5 <= np.median(ww) <= 6.5
     top = gm.assign(ww=ww).sort_values("ww", ascending=False).iloc[0]
     assert top["ww"] >= 9
+    assert len(set(np.round(ww[ww >= 9], 1))) >= 3              # üst uçta ayrışma var (doymuyor)
     t = f2.tags({"ot": 1, "periods": 6, "lead_changes": 9, "min_wp_winner": 0.05, "final_margin": 2,
                  "clutch_swing": 2.0})
     assert {"multiple_overtimes", "many_lead_changes", "big_comeback", "decided_in_final_possessions", "wild_finish"} <= set(t)
