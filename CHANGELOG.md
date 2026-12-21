@@ -9,6 +9,15 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.12.0 — 2026-12-21
+
+### basketball (PBP F4)
+- Eklendi: asist ağı + arketip asist ağı (`/api/history/assist-network`, `/archetypes`).
+- Eklendi: Signature Moves (şut alt türü) + altıgen şut haritası (`/signature-moves`, `/shot-map`).
+- Eklendi: Rivalries, Nemesis/Revenge, Milestone Watch (`/rivalries`, `/nemesis`, `/revenge`, `/milestones/*`) — 1946+ maç kaydından.
+- Düzeltildi: closers / en büyük şutlarda boş oyuncu adı (gamelog_player'dan).
+- Değişti: Worth Watching tarihsel yüzdelik bileşiği (üst uçta 9.9 doyması giderildi). `DERIVE_VERSION`=3 → tüm sezonlar otomatik yeniden türetilir.
+
 ## v2.11.0 — 2026-12-20
 
 ### Eklendi (frontend) — History bölümü

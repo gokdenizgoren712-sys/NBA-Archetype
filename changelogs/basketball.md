@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.12.0 — 2026-12-21 (main'e çıktı)
+
 ### Eklendi
 - **F4 — Rivalries, Nemesis/Revenge, Milestone Watch (maç kaydından, pbp gerekmez).** `src/pbp/players.py` + `history.head_to_head/top_rivalries`; `build_f1` artık `_all__vs_team|revenge|career` da üretir.
   `/api/history/rivalries` (+`/{a}/{b}` kafa kafaya: galibiyet, seri, playoff serileri, son maçlar), `/nemesis` (oyuncu: rakip başına sayı farkı) ve `/nemesis/team/{team}`, `/revenge` (eski takıma karşı ilk maç; `date`/`season`),
