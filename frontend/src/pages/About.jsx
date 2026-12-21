@@ -14,6 +14,15 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.13.0", date: "December 2026",
+    label: "History & Lab",
+    items: [
+      "History gets Worth Watching, Craziest, Heartbreak, Biggest Shots, Closers, Champions Elo, Rivalries, Milestones, Revenge, Holidays and Time Machine",
+      "New Lab section under Analyze: lineups, duos and trios, on-off, closing lineups, archetype fit, assist networks, signature moves, shot maps, nemesis and free throws",
+      "Season pickers now only list seasons that have data",
+    ],
+  },
+  {
     version: "v2.12.0", date: "December 2026",
     label: "History data",
     items: [

@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.13.0 — 2026-12-21 (main'e çıktı)
+
 ### Değişti
 - **Sezon seçicileri yalnız türetilmiş sezonları listeler**: History/Lab sayfaları `/api/history/seasons`'ı kullanır (F2 sayfaları→f2, Lab F3→f3, Archetype Fit→f3_archetypes, F4→f4, asist arketip görünümü→f4_archetypes, F1 tabanlı→f1). Liste boşsa ya da uç yoksa tüm NBA sezonlarına düşer.
 - `history.invalid_team_season` hata çevirisi eklendi (TR/EN); json'a düşene kadar parite testinde bekleyen kod olarak tanımlı.
