@@ -297,4 +297,5 @@ export const errorsEn = {
   "err.history.player_required": "Provide a player name or person_id",
   "err.history.player_not_found": "Player not found",
   "err.history.move_not_found": "Move not found",
+  "err.history.invalid_team_season": "Use FRANCHISE:SEASON, e.g. CHI:1995-96",
 };

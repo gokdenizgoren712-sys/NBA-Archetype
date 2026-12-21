@@ -370,3 +370,19 @@ def holiday_records(games: pd.DataFrame, holiday: str, min_games: int = 5) -> li
     out = [{"franchise": f, "wins": w, "losses": l, "games": w + l, "win_pct": round(w / (w + l), 3)}
            for f, (w, l) in rows.items() if w + l >= min_games]
     return sorted(out, key=lambda x: (-x["win_pct"], -x["games"]))
+
+
+# ── Time Machine: dönem-arası takım karşılaştırması (Elo tabanlı, dürüst belirsizlikle) ─────────
+
+def win_prob(elo_a: float, elo_b: float) -> float:
+    """A'nın tarafsız sahada B'yi yenme olasılığı (Elo)."""
+    return 1.0 / (1.0 + 10 ** (-(elo_a - elo_b) / 400.0))
+
+
+def series_win_prob(p: float, best_of: int = 7) -> float:
+    """Tek maç olasılığı p ise best_of'luk seride kazanma olasılığı (bağımsız maç varsayımı)."""
+    need = best_of // 2 + 1
+    total = 0.0
+    for losses in range(need):
+        total += math.comb(need - 1 + losses, losses) * (p ** need) * ((1 - p) ** losses)
+    return total

@@ -138,3 +138,50 @@ def test_api_holidays(hol_client):
     assert len(c.get("/api/history/holidays/christmas?season=2024-25").json()["games"]) == 1
     assert c.get("/api/history/holidays/christmas/records?min_games=1").json()["records"][0]["win_pct"] == 1.0
     assert c.get("/api/history/holidays/halloween").status_code == 422
+
+
+# ── Time Machine ─────────────────────────────────────────────────────────────
+
+def test_win_prob_ve_seri():
+    assert history.win_prob(1500, 1500) == 0.5
+    p = history.win_prob(1700, 1500)
+    assert 0.75 < p < 0.80 and history.win_prob(1500, 1700) == pytest.approx(1 - p)
+    assert history.series_win_prob(0.5, 7) == pytest.approx(0.5) and history.series_win_prob(0.5, 1) == 0.5
+    assert history.series_win_prob(0.7, 7) > 0.7 > history.series_win_prob(0.7, 1) - 0.01
+    assert history.series_win_prob(1.0, 7) == 1.0 and history.series_win_prob(0.0, 7) == 0.0
+
+
+@pytest.fixture
+def tm_client(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from api import main, pbp_derive, pbp_history
+    from src.pbp import common
+    raw = tmp_path / "pbp"
+    raw.mkdir()
+    holiday_team_log().to_parquet(raw / "2024-25__gamelog_team.parquet", index=False)
+    pl = []
+    for gid in ("1", "3", "4"):
+        for pid, name, team, mn in ((7, "Big Star", "BOS", 36), (8, "Bench Guy", "BOS", 12), (9, "Knick One", "NYK", 30)):
+            pl.append(dict(PLAYER_ID=pid, PLAYER_NAME=name, TEAM_ABBREVIATION=team, GAME_ID=gid, GAME_DATE="2024-11-28",
+                           MATCHUP=f"{team} vs. X", PTS=20, REB=5, AST=4, MIN=mn, SEASON="2024-25", SEASON_TYPE="Regular Season"))
+    pd.DataFrame(pl).to_parquet(raw / "2024-25__gamelog_player.parquet", index=False)
+    monkeypatch.setattr(pbp_derive, "pbp_dir", lambda: raw)
+    monkeypatch.setattr(common, "load_archetype_map", lambda season, read=None: {7: "Engine"})
+    derived.build_f1(raw)
+    pbp_history.invalidate()
+    return TestClient(main.app)
+
+
+def test_api_time_machine(tm_client):
+    c = tm_client
+    t = c.get("/api/history/time-machine/team?team=bos:2024-25").json()
+    assert t["franchise"] == "BOS" and t["record"] == {"wins": 3, "losses": 1}      # 1,3,4 BOS kazandı; 2'de kaybetti
+    assert t["roster"][0]["player"] == "Big Star" and t["roster"][0]["mpg"] == 36.0 and t["roster"][0]["archetype"] == "Engine"
+    assert t["roster"][1]["player"] == "Bench Guy" and t["roster"][1]["archetype"] is None
+    m = c.get("/api/history/time-machine/matchup?a=BOS:2024-25&b=NYK:2024-25").json()
+    assert m["p_a_game"] > 0.5 and m["p_a_series"] > m["p_a_game"] and m["cross_era"] is False and m["note"]
+    same = c.get("/api/history/time-machine/matchup?a=BOS:2024-25&b=BOS:2024-25&best_of=1").json()
+    assert same["p_a_game"] == 0.5 and same["p_a_series"] == 0.5
+    assert c.get("/api/history/time-machine/team?team=bad").json()["code"] == "history.invalid_team_season"
+    assert c.get("/api/history/time-machine/team?team=ZZZ:2024-25").json()["code"] == "history.team_not_found"

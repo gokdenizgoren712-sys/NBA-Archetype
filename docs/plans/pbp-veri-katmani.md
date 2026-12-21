@@ -272,3 +272,5 @@ OREB subType'ının gerçek değeri.
 **Canlıda doğrulanacaklar:** asist `description` biçimi ("(Soyadı N AST)") ve edge sayısı; OREB subType gerçek değeri; Worth Watching üst uç dağılımı; arketip eşlemesi olan sezon sayısı (archetype-fit `seasons`); net rating'in kutu skoru +/- ile tek maçta uyumu;
 ilk tam türetme süresi (F2/F3/F4 tüm sezonlar). Disk pbp'sinde playerName YOK → adlar gamelog_player'dan.
 **Açık / beklemede:** Time Machine, Free Throw Lab, Holiday games — Gökdeniz'in harcama limiti kararı gelene kadar BAŞLAMA. Açık PBP işleri: 5 rotasyon mismatch + 0022600265 PTS (durduruldu).
+
+**§12 F5 (2026-12-21):** Free Throw Lab (freethrows.py, `F4_STEPS["free_throws"]`), Holiday games (history.holiday_*), Time Machine veri katmanı (rosters + Elo matchup; Big Games motoru BU dalda yok → oyun bağlantısı Big Games dalıyla yapılır; Elo dönemler arası yaklaşık).

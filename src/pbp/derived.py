@@ -109,6 +109,7 @@ def _build_player_tables(pbp_dir: Path, seasons: list[str], out: Path) -> None:
     _write(players.vs_team(d), out / "_all__vs_team.parquet")
     _write(players.revenge_games(d), out / "_all__revenge.parquet")
     _write(players.career_totals(d), out / "_all__career.parquet")
+    _write(players.team_rosters(d), out / "_all__rosters.parquet")
 
 
 def read_meta(out_dir: Path | str) -> dict | None:

@@ -297,4 +297,5 @@ export const errorsTr = {
   "err.history.player_required": "Oyuncu adı ya da person_id verin",
   "err.history.player_not_found": "Oyuncu bulunamadı",
   "err.history.move_not_found": "Hamle bulunamadı",
+  "err.history.invalid_team_season": "FRANCHISE:SEZON biçimini kullanın, örn. CHI:1995-96",
 };

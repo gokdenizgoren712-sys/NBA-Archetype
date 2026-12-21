@@ -12,6 +12,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## [Yayınlanmamış]
 
 ### Eklendi
+- **F5 — Time Machine (veri katmanı).** Gerçek kadrolar (`_all__rosters`: sezon × franchise × oyuncu) + Elo tabanlı dönem-arası karşılaştırma. `/api/history/time-machine/team?team=CHI:1995-96` (rekor, sezon sonu/zirve Elo, dakikaya göre kadro + arketip rozeti),
+  `/time-machine/matchup?a=&b=&rating=peak|end&best_of=` (tek maç ve seri olasılığı). Elo her dönemin kendi içinde göreli → yanıtta `cross_era` ve açıklayıcı `note` var; Big Games motoru bu dalda olmadığı için oyun mantığına BAĞLANMADI (arayüz bu uçlardan kurulur). Yeni hata kodu `history.invalid_team_season`.
 - **F5 — Holiday games.** `history.holiday_games/holiday_records` (Noel, Şükran Günü = Kasım 4. Perşembe, MLK = Ocak 3. Pazartesi, Yılbaşı, sezon açılışı; yalnız normal sezon). `/api/history/holidays`, `/holidays/{holiday}` (maçlar, `season=`) ve `/holidays/{holiday}/records` (franchise W-L).
 - **F5 — Free Throw Lab.** `src/pbp/freethrows.py`: serbest atış atış sırasına ("1of2", "2of2", "technical"…) ve clutch'a (son 5 dk, fark ≤5) göre; `F4_STEPS`'e "free_throws" adımı.
   `/api/history/free-throws` (oyuncu: genel, sıra, clutch, lig karşılaştırması), `/free-throws/league`, `/free-throws/leaders` (`clutch=true`).

@@ -856,3 +856,65 @@ def holiday_games(holiday: str = Path(..., pattern=_HOLIDAY_RE), season: str | N
 def holiday_records(holiday: str = Path(..., pattern=_HOLIDAY_RE), min_games: int = Query(5, ge=1), limit: int = Query(30, ge=1, le=60)):
     """Franchise başına özel gün rekoru (tüm zamanlar), galibiyet oranına göre."""
     return {"holiday": holiday, "records": hist.holiday_records(_load("games"), holiday, min_games)[:limit]}
+
+
+# ── Time Machine: gerçek kadrolar + dönem-arası Elo karşılaştırması ─────────────
+
+import re as _re  # noqa: E402
+
+_TM_RE = _re.compile(r"^([A-Za-z]{2,4}):(\d{4}-\d{2})$")
+TM_NOTE = ("Elo her dönemin KENDİ içinde göreli: dönemler arası karşılaştırma yaklaşıktır (lig kalitesi/tempo/kurallar değişti); "
+           "olasılığı eğlence amaçlı bir tahmin olarak oku.")
+
+
+def _tm_spec(spec: str) -> tuple[str, str]:
+    m = _TM_RE.match(spec)
+    if not m:
+        raise api_error(400, "history.invalid_team_season", "Use FRANCHISE:SEASON, e.g. CHI:1995-96")
+    return hist.franchise(m.group(1).upper()), m.group(2)
+
+
+def _tm_elo(fr: str, season: str) -> pd.Series:
+    e = _load("elo_seasons")
+    start = int(season[:4])
+    row = e[(e["FRANCHISE"] == fr) & (e["SEASON_START"] == start)]
+    if row.empty:
+        raise api_error(404, "history.team_not_found", "Franchise not found")
+    return row.iloc[0]
+
+
+@router.get("/time-machine/team")
+def time_machine_team(spec: str = Query(..., alias="team", description="FRANCHISE:SEASON, e.g. CHI:1995-96"),
+                      limit: int = Query(15, ge=1, le=30)):
+    """Bir takım-sezonu profili: normal sezon rekoru, sezon sonu/zirve Elo, GERÇEK kadro (dakikaya göre) + arketip rozeti (varsa)."""
+    fr, season = _tm_spec(spec)
+    elo = _tm_elo(fr, season)
+    games = hist._fr_games(_load("games"))
+    sg = games[(games["SEASON"] == season) & (games["SEASON_TYPE"] == "Regular Season")]
+    w = int((sg["WF"] == fr).sum())
+    n = int(((sg["HF"] == fr) | (sg["AF"] == fr)).sum())
+    ros = _load("rosters")
+    ros = ros[(ros["SEASON"] == season) & (ros["TEAM_FR"] == fr)].sort_values("min", ascending=False).head(limit).copy()
+    amap = common.load_archetype_map(season)
+    ros["archetype"] = ros["PLAYER_ID"].map(amap)
+    ros["mpg"] = (ros["min"] / ros["gp"]).round(1)
+    for c in ("pts", "reb", "ast"):
+        ros[c + "_pg"] = (ros[c] / ros["gp"]).round(1)
+    return {"franchise": fr, "season": season, "record": {"wins": w, "losses": n - w},
+            "end_elo": float(elo["END_ELO"]), "peak_elo": float(elo["PEAK_ELO"]), "archetypes_available": bool(amap),
+            "roster": _records(ros[["PLAYER_ID", "player", "archetype", "gp", "mpg", "pts_pg", "reb_pg", "ast_pg"]])}
+
+
+@router.get("/time-machine/matchup")
+def time_machine_matchup(a: str = Query(..., description="FRANCHISE:SEASON"), b: str = Query(..., description="FRANCHISE:SEASON"),
+                         rating: str = Query("peak", pattern="^(peak|end)$"), best_of: int = Query(7, ge=1, le=7)):
+    """İki takım-sezonu arasında tarafsız saha tek maç ve seri kazanma olasılığı (Elo; peak = sezon içi zirve, end = sezon sonu).
+    Aynı dönemde anlamlı, dönemler arasında yaklaşık (bkz. note)."""
+    fa, sa = _tm_spec(a)
+    fb, sb = _tm_spec(b)
+    ea, eb = _tm_elo(fa, sa), _tm_elo(fb, sb)
+    col = "PEAK_ELO" if rating == "peak" else "END_ELO"
+    p = hist.win_prob(float(ea[col]), float(eb[col]))
+    return {"a": {"franchise": fa, "season": sa, "elo": float(ea[col])}, "b": {"franchise": fb, "season": sb, "elo": float(eb[col])},
+            "rating": rating, "p_a_game": round(p, 4), "p_a_series": round(hist.series_win_prob(p, best_of), 4), "best_of": best_of,
+            "cross_era": sa != sb, "note": TM_NOTE}
