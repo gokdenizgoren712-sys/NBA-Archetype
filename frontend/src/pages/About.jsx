@@ -14,6 +14,14 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.12.0", date: "December 2026",
+    label: "History data",
+    items: [
+      "New data behind History: rivalries, milestone watch, revenge games, assist networks, signature moves and shot maps",
+      "Worth Watching scores now separate the very best games instead of bunching at the top",
+    ],
+  },
+  {
     version: "v2.11.0", date: "December 2026",
     label: "History",
     items: [

@@ -25,7 +25,7 @@ from . import history
 
 _SEASON_FILE = re.compile(r"^(\d{4}-\d{2})__gamelog_team\.parquet$")
 META = "_meta.json"
-DERIVE_VERSION = "2"      # türetme mantığı/şeması değişince artır → işçi günlük saati beklemeden yeniden türetir
+DERIVE_VERSION = "3"      # türetme mantığı/şeması değişince artır → işçi günlük saati beklemeden yeniden türetir
 VERSION = DERIVE_VERSION
 PLAYER_COLS = ["PLAYER_ID", "PLAYER_NAME", "TEAM_ABBREVIATION", "GAME_ID", "GAME_DATE", "PTS", "REB", "AST", "SEASON"]
 
@@ -76,6 +76,7 @@ def build_f1(pbp_dir: Path | str, out_dir: Path | str | None = None) -> dict:
     player = _read_raw(pbp_dir, seasons, "gamelog_player", PLAYER_COLS)
     oo = history.one_of_one(player, limit=10 ** 9) if not player.empty else {"lines": [], "total_lines": 0,
                                                                               "unique": 0, "games": 0}
+    _build_player_tables(pbp_dir, seasons, out)
     _write(games, out / "_all__games.parquet")
     _write(elo["games"], out / "_all__elo_games.parquet")
     _write(elo["seasons"], out / "_all__elo_seasons.parquet")
@@ -95,6 +96,19 @@ def _write_json(obj: dict, path: Path) -> None:
     tmp = path.with_name(f".{path.name}.tmp")
     tmp.write_text(json.dumps(obj), encoding="utf-8")
     os.replace(tmp, path)
+
+
+def _build_player_tables(pbp_dir: Path, seasons: list[str], out: Path) -> None:
+    """Oyuncu maç kaydından Nemesis (oyuncu × rakip), Revenge ve kariyer toplamları (Milestone Watch)."""
+    from . import players
+    raw = _read_raw(pbp_dir, seasons, "gamelog_player", None)
+    if raw.empty:
+        return
+    keep = [c for c in players.RAW_COLS if c in raw.columns]
+    d = players.prepare(raw[keep])
+    _write(players.vs_team(d), out / "_all__vs_team.parquet")
+    _write(players.revenge_games(d), out / "_all__revenge.parquet")
+    _write(players.career_totals(d), out / "_all__career.parquet")
 
 
 def read_meta(out_dir: Path | str) -> dict | None:
@@ -135,6 +149,10 @@ def needs_rebuild(pbp_dir: Path | str) -> str | None:
     if pbp_seasons(pbp_dir):
         if _model_version(out / MODEL_FILE) != F2_VERSION or not (out / WW_FILE).exists():
             return "f2 model missing or stale"
+    if pbp_seasons(pbp_dir):
+        f4 = _read_json(out / F4_META)
+        if not f4 or f4.get("version") != DERIVE_VERSION or f4.get("steps") != sorted(F4_STEPS):
+            return "f4 missing or stale"
     if list(pbp_dir.glob("*__rotation.parquet")):
         f3 = _read_json(out / F3_META)
         if not f3 or f3.get("version") != DERIVE_VERSION:
@@ -217,20 +235,27 @@ def build_f2(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: li
         d = f2.with_wp(winprob.game_states(pbp, elo), model)
         if d.empty:
             continue
-        m = f2.game_metrics(d)
-        m["composite"] = f2.composite(m).round(4)
-        metrics[s] = m
-        _write(f2.wpa_events(d, pbp), out / f"{s}__wpa_events.parquet")
-        _write(f2.closers(d, pbp), out / f"{s}__closers.parquet")
-        log(f"f2 {s}: {len(m)} games")
+        metrics[s] = f2.game_metrics(d)
+        pn, _ = _name_maps(pbp_dir, s)                      # diskteki pbp'de playerName yok → kutu kaydından
+        ev, cl = f2.wpa_events(d, pbp), f2.closers(d, pbp)
+        if pn:
+            ev["player"] = ev["person_id"].map(pn).fillna(ev["player"])
+            cl["player"] = cl["person_id"].map(pn).fillna(cl["player"])
+        _write(ev, out / f"{s}__wpa_events.parquet")
+        _write(cl, out / f"{s}__closers.parquet")
+        log(f"f2 {s}: {len(metrics[s])} games")
 
     if full:
-        allc = pd.concat([m["composite"] for m in metrics.values()], ignore_index=True) if metrics else pd.Series(dtype=float)
+        allm = pd.concat(list(metrics.values()), ignore_index=True) if metrics else pd.DataFrame()
+        fq = f2.feature_quantiles(allm) if len(allm) else {}
+        allc = f2.composite(allm, fq) if len(allm) else pd.Series(dtype=float)
         quant = f2.quantiles_of(allc)
-        _write_json({"quantiles": quant, "games": int(len(allc)), "version": F2_VERSION}, ww_path)
+        _write_json({"quantiles": quant, "features": fq, "games": int(len(allc)), "version": F2_VERSION}, ww_path)
     else:
-        quant = json.loads(ww_path.read_text(encoding="utf-8"))["quantiles"]
+        ww = json.loads(ww_path.read_text(encoding="utf-8"))
+        quant, fq = ww["quantiles"], ww["features"]
     for s, m in metrics.items():
+        m["composite"] = f2.composite(m, fq).round(4)
         m["worth_watching"] = f2.worth_watching(m["composite"], quant)
         m["coverage_used"], m["coverage_games"] = coverage[s]["used"], coverage[s]["games"]
         _write(m, out / f"{s}__game_metrics.parquet")
@@ -356,3 +381,84 @@ def _read_json(p: Path):
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
     except Exception:                                   # noqa: BLE001
         return None
+
+
+# ── F4: pbp'den türeyen keşif tabloları (sezon başına tek geçiş; adımlar kayıt defterinde) ─────────
+
+F4_META = "_f4_meta.json"
+
+
+def _f4_assists(pbp, ctx):
+    from . import network
+    net = network.aggregate_edges(network.assist_edges(pbp, ctx.get("players")))
+    pn = ctx["pn"]
+    net["passer"] = net["passer_id"].map(pn)
+    net["scorer"] = net["scorer_id"].map(pn)
+    net["team"] = net["team_id"].map(ctx["tn"])
+    res = {"assists": net}
+    if ctx.get("arch"):
+        res["assist_arch"] = network.archetype_network(net, ctx["arch"])
+    return res
+
+
+def _f4_shots(pbp, ctx):
+    from . import shots
+    sh = shots.shot_rows(pbp)
+    pn = ctx["pn"]
+    moves = shots.signature_moves(sh)
+    moves["player"] = moves["person_id"].map(pn)
+    hexes = shots.shot_hex(sh)
+    hexes["player"] = hexes["person_id"].map(pn)
+    return {"moves": moves, "shot_hex": hexes}
+
+
+F4_STEPS = {"assists": _f4_assists, "shots": _f4_shots}
+
+
+def build_f4_season(pbp_dir: Path | str, season: str, out_dir: Path | str | None = None, arch: dict | None = None,
+                    store=None, steps: list[str] | None = None) -> dict:
+    from .store import Store
+    pbp_dir = Path(pbp_dir)
+    out = Path(out_dir) if out_dir else derived_dir(pbp_dir)
+    store = store or Store(pbp_dir)
+    pbp, cov = _season_pbp(store, season)
+    if pbp.empty:
+        return {"season": season, "skipped": "no pbp"}
+    pn, tn = _name_maps(pbp_dir, season)
+    pp = pbp_dir / f"{season}__gamelog_player.parquet"
+    players = pd.read_parquet(pp, columns=["GAME_ID", "TEAM_ID", "PLAYER_ID", "PLAYER_NAME"]) if pp.exists() else None
+    ctx = {"pn": pn, "tn": tn, "arch": arch, "season": season, "players": players}
+    written = {}
+    for name in steps or list(F4_STEPS):
+        for suffix, df in F4_STEPS[name](pbp, ctx).items():
+            _write(df, out / f"{season}__{suffix}.parquet")
+            written[suffix] = int(len(df))
+    return {"season": season, "coverage": cov, "written": written, "archetypes": bool(arch)}
+
+
+def build_f4(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: list[str] | None = None,
+             log=lambda m: None, arch_loader=None) -> dict:
+    pbp_dir = Path(pbp_dir)
+    out = Path(out_dir) if out_dir else derived_dir(pbp_dir)
+    avail = pbp_seasons(pbp_dir)
+    if not avail:
+        return {"ok": True, "skipped": "no raw pbp"}
+    meta = _read_json(out / F4_META)
+    full = seasons is None or not meta or meta.get("version") != DERIVE_VERSION or meta.get("steps") != sorted(F4_STEPS)
+    targets = avail if full else [s for s in seasons if s in avail]
+    loader = arch_loader or __import__("src.pbp.common", fromlist=["x"]).load_archetype_map
+    from .store import Store
+    store = Store(pbp_dir)
+    done, cov = {}, {}
+    for s in targets:
+        r = build_f4_season(pbp_dir, s, out, arch=loader(s), store=store)
+        if "skipped" not in r:
+            done[s], cov[s] = r, r["coverage"]
+            log(f"f4 {s}: {r['written']}")
+    prev = {} if full else (meta or {})
+    _write_json({"version": DERIVE_VERSION, "steps": sorted(F4_STEPS),
+                 "seasons_built": sorted(set(prev.get("seasons_built", [])) | set(done)),
+                 "archetype_seasons": sorted(set(prev.get("archetype_seasons", [])) | {s for s, r in done.items() if r["archetypes"]}),
+                 "coverage": {**prev.get("coverage", {}), **cov},
+                 "built_at": pd.Timestamp.now("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")}, out / F4_META)
+    return {"ok": True, "full": full, "seasons": len(done)}

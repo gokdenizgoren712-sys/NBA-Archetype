@@ -294,4 +294,7 @@ export const errorsEn = {
   "err.history.invalid_game_id": "Game id must be a 10-digit NBA game id",
   "err.history.game_not_found": "Game not found",
   "err.history.season_not_found": "No lineup data for this season",
+  "err.history.player_required": "Provide a player name or person_id",
+  "err.history.player_not_found": "Player not found",
+  "err.history.move_not_found": "Move not found",
 };
