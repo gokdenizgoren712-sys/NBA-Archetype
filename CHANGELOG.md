@@ -9,6 +9,18 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.13.0 — 2026-12-21
+
+### frontend (History + Lab sayfaları)
+- Eklendi: History F2 sekmeleri (Worth Watching, Craziest, Heartbreak, Biggest Shots, Closers, Champions Elo), F4 (Rivalries, Milestones, Revenge), F5 (Holidays, Time Machine).
+- Eklendi: Analyze → Lab bölümü: Lineups, Duos & Trios, On-Off, Closing Lineups, Archetype Fit, Assist Network, Signature Moves, Shot Map, Nemesis, Free Throws.
+- Değişti: sezon seçiciler yalnız türetilmiş sezonları listeler (`/api/history/seasons`).
+
+### basketball (PBP F5)
+- Eklendi: Free Throw Lab (`/free-throws*`), Holiday games (`/holidays*`), Time Machine veri katmanı (`/time-machine/team`, `/matchup`; dönemler arası "eğlence tahmini").
+- Eklendi: `GET /api/history/seasons`.
+- Not: F4 adım listesi değiştiği için F4 tüm sezonlar için yeniden türetilir; kadrolar (`_all__rosters`) ilk türetme turunda oluşur.
+
 ## v2.12.0 — 2026-12-21
 
 ### basketball (PBP F4)

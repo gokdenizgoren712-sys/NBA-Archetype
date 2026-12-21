@@ -1731,6 +1731,13 @@
    "400"
   ]
  },
+ "history.invalid_team_season": {
+  "detail": "Use FRANCHISE:SEASON, e.g. CHI:1995-96",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
  "history.move_not_found": {
   "detail": "Move not found",
   "params": [],

@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react";
-import { api } from "../../api";
+import { useState } from "react";
 import { useLang } from "../../contexts/LanguageContext";
 import { bucketMargins, history } from "../../lib/history";
-import { useHistory } from "./useHistory";
+import { useHistory, useSeasons } from "./useHistory";
 import { HistoryState } from "./HistoryHub";
 
 const W = 640, H = 220, PAD = { l: 8, r: 8, t: 10, b: 24 };
@@ -51,8 +50,7 @@ function GameRows({ rows }) {
 export default function MarginsPage() {
   const { t, fmtNumber } = useLang();
   const [season, setSeason] = useState("");
-  const [seasons, setSeasons] = useState([]);
-  useEffect(() => { api.seasons().then((d) => setSeasons((d.seasons || []).map((s) => (typeof s === "string" ? s : s.season || s.id)).filter(Boolean))).catch(() => {}); }, []);
+  const seasons = useSeasons("f1");
   const m = useHistory(() => history.margins({ limit: 15, season }), [season]);
   const d = m.data;
   return (

@@ -57,6 +57,7 @@ const PATHS = {
   monitor:  (c) => <g stroke={c.gray} strokeWidth="2"><rect x="3" y="4.5" width="18" height="12" rx="1.5" /><path d="M9 20 h6 M12 16.5 v3.5" /></g>,
   globe:    (c) => <g stroke={c.gray} strokeWidth="2"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12 h17 M12 3.5 a13 13 0 0 1 0 17 a13 13 0 0 1 0 -17" /></g>,
   trophy:   (c) => <g stroke={c.gray} strokeWidth="2"><path d="M7 4 h10 v5 a5 5 0 0 1 -10 0 z" /><path d="M7 5 H4 a2 2 0 0 0 0 4 h1.2" /><path d="M17 5 h3 a2 2 0 0 1 0 4 h-1.2" /><path d="M12 14 v3" /><path d="M8.5 20.5 h7 M9.5 17.5 h5 v3 h-5 z" /></g>,
+  flask:    (c) => <g stroke={c.gray} strokeWidth="2"><path d="M9.5 3.5h5M10.5 3.5v6L5 18.5a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3L13.5 9.5v-6" /><path d="M7.5 15h9" /></g>,
   star:     (c) => <polygon stroke={c.gray} points="12,3 14.7,8.6 20.8,9.3 16.3,13.5 17.5,19.6 12,16.6 6.5,19.6 7.7,13.5 3.2,9.3 9.3,8.6" />,
   wheel:    (c) => <g stroke={c.gray} strokeWidth="2"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2" /><path d="M12 3 v3.5 M12 17.5 V21 M3 12 h3.5 M17.5 12 H21 M5.6 5.6 l2.5 2.5 M15.9 15.9 l2.5 2.5 M18.4 5.6 l-2.5 2.5 M8.1 15.9 l-2.5 2.5" /></g>,
   cap:      (c) => <g stroke={c.gray} strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="M14.5 9 a3 2.2 0 0 0 -5 0.8 c0 2.6 5 1.4 5 4 a3 2.2 0 0 1 -5 0.8" /><path d="M12 6.5 v11" /></g>,

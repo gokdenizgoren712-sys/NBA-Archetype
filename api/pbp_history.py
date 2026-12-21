@@ -227,6 +227,32 @@ def _ww_row(r) -> dict:
     return {"game_id": r["game_id"], "worth_watching": float(r["worth_watching"]), "tags": f2.tags(r)}
 
 
+def _meta_json(name: str) -> dict:
+    """Meta dosyası yoksa/bozuksa boş sözlük (sezon listesi ucu 503 vermesin)."""
+    try:
+        p = _dir() / name
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    except Exception:                                   # noqa: BLE001
+        return {}
+
+
+@router.get("/seasons")
+def seasons():
+    """Türetilmiş sezon listeleri (sezon seçiciler yalnız dolu sezonları göstersin): F1..F4 + arketip sezonları."""
+    f1 = _meta()
+    f2, f3, f4 = _meta_json("_f2_meta.json"), _meta_json("_f3_meta.json"), _meta_json("_f4_meta.json")
+    f1_seasons: list[str] = []
+    p = _dir() / "_all__games.parquet"
+    if p.exists():
+        d = _read(str(p), p.stat().st_mtime)
+        if "SEASON" in d.columns:
+            f1_seasons = sorted({str(x) for x in d["SEASON"].dropna() if str(x)})
+    return {"f1": f1_seasons, "f2": sorted(f2.get("seasons_built", [])), "f3": sorted(f3.get("seasons_built", [])),
+            "f3_archetypes": sorted(f3.get("archetype_seasons", [])), "f4": sorted(f4.get("seasons_built", [])),
+            "f4_archetypes": sorted(f4.get("archetype_seasons", [])),
+            "latest": (f1_seasons or [f1.get("last_season")])[-1], "first": (f1_seasons or [f1.get("first_season")])[0]}
+
+
 @router.get("/wp/model")
 def wp_model():
     """Kazanma olasılığı modeli: katsayılar + walk-forward Brier ve kalibrasyon (sezon s, s'den önceki sezonlarla eğitilmiş)."""
@@ -760,3 +786,161 @@ def milestones_alltime(stat: str = Query("PTS", pattern="^(PTS|REB|AST|STL|BLK|F
     return {"stat": stat, "players": [{"rank": i + 1, "person_id": int(r.PLAYER_ID), "player": r.player, "total": int(getattr(r, key)),
                                        "active": bool(r.active), "first_season": r.first_season, "last_season": r.last_season}
                                       for i, r in enumerate(t.itertuples(index=False))]}
+
+
+# ── Free Throw Lab ───────────────────────────────────────────────────────────
+
+from src.pbp import freethrows as ftl  # noqa: E402
+
+
+def _ft(season: str | None):
+    s = _f4_season(season)
+    return s, _season_file(s, "free_throws")
+
+
+def _ft_line(d: pd.DataFrame) -> dict:
+    fta, ftm = int(d["fta"].sum()), int(d["ftm"].sum())
+    return {"fta": fta, "ftm": ftm, "ft_pct": None if not fta else round(ftm / fta, 4)}
+
+
+@router.get("/free-throws")
+def free_throws(season: str | None = Query(None), player: str | None = Query(None, min_length=2, max_length=60),
+                person_id: int | None = Query(None, ge=1)):
+    """Oyuncunun serbest atış kırılımı: genel, atış sırasına göre (1of2, 2of2, 1of1…, technical), clutch ve lig karşılaştırması.
+    Clutch = son 5 dk (4. periyot/uzatma) ve fark ≤5."""
+    s, d = _ft(season)
+    if person_id is None and not player:
+        raise api_error(400, "history.player_required", "Provide a player name or person_id")
+    sel = d[d["person_id"] == person_id] if person_id else d[d["player"].fillna("").str.contains(player, case=False, regex=False)]
+    if sel.empty:
+        raise api_error(404, "history.player_not_found", "Player not found")
+    pid = int(sel.groupby("person_id")["fta"].sum().sort_values(ascending=False).index[0])
+    mine = sel[sel["person_id"] == pid]
+    league = d.groupby("trip")[["fta", "ftm"]].sum()
+    trips = []
+    for trip, g in mine.groupby("trip"):
+        row = {"trip": trip, **_ft_line(g)}
+        lg = league.loc[trip]
+        row["league_ft_pct"] = round(lg["ftm"] / lg["fta"], 4) if lg["fta"] else None
+        trips.append(row)
+    return {"season": s, "person_id": pid, "player": str(mine["player"].iloc[0]), "overall": _ft_line(mine),
+            "clutch": _ft_line(mine[mine["clutch"]]), "non_clutch": _ft_line(mine[~mine["clutch"]]),
+            "league_overall": _ft_line(d), "by_trip": sorted(trips, key=lambda r: r["trip"])}
+
+
+@router.get("/free-throws/league")
+def free_throws_league(season: str | None = Query(None)):
+    """Lig geneli: atış sırasına göre ve clutch/normal isabet."""
+    s, d = _ft(season)
+    by = []
+    for trip, g in d.groupby("trip"):
+        by.append({"trip": trip, **_ft_line(g)})
+    return {"season": s, "overall": _ft_line(d), "clutch": _ft_line(d[d["clutch"]]), "non_clutch": _ft_line(d[~d["clutch"]]),
+            "by_trip": sorted(by, key=lambda r: r["trip"])}
+
+
+@router.get("/free-throws/leaders")
+def free_throw_leaders(season: str | None = Query(None), min_fta: int = Query(100, ge=1), clutch: bool = False,
+                       sort: str = Query("ft_pct", pattern="^(ft_pct|fta)$"), limit: int = Query(15, ge=1, le=100)):
+    """İsabet (ya da deneme) liderleri; clutch=true yalnız clutch atışlar (min_fta o alt kümeye uygulanır)."""
+    s, d = _ft(season)
+    if clutch:
+        d = d[d["clutch"]]
+    g = d.groupby(["person_id", "player"], as_index=False, dropna=False)[["fta", "ftm"]].sum()
+    g = g[g["fta"] >= min_fta].copy()
+    g["ft_pct"] = (g["ftm"] / g["fta"]).round(4)
+    g = g.sort_values(sort, ascending=False).head(limit)
+    return {"season": s, "clutch": clutch, "players": _records(g)}
+
+
+# ── Holiday games ────────────────────────────────────────────────────────────
+
+_HOLIDAY_RE = "^(" + "|".join(hist.HOLIDAYS) + ")$"
+
+
+@router.get("/holidays")
+def holidays_index():
+    """Desteklenen özel günler ve toplam maç sayısı (normal sezon)."""
+    g = _load("games")
+    return {"holidays": [{"holiday": h, "games": int(len(hist.holiday_games(g, h)))} for h in hist.HOLIDAYS]}
+
+
+@router.get("/holidays/{holiday}")
+def holiday_games(holiday: str = Path(..., pattern=_HOLIDAY_RE), season: str | None = Query(None, pattern=r"^\d{4}-\d{2}$"),
+                  limit: int = Query(30, ge=1, le=300)):
+    """Özel günde oynanan maçlar (en yeni önce); season= tek sezon. christmas, thanksgiving, mlk, new_year, opening_night."""
+    h = hist.holiday_games(_load("games"), holiday)
+    if season:
+        h = h[h["SEASON"] == season]
+    h = h.sort_values(["GAME_DATE", "GAME_ID"], ascending=[False, True]).head(limit)
+    return {"holiday": holiday, "season": season, "games": [
+        {"game_id": r.GAME_ID, "date": r.GAME_DATE, "season": r.SEASON, "home": r.HF, "away": r.AF, "home_pts": int(r.HOME_PTS),
+         "away_pts": int(r.AWAY_PTS), "winner": r.WF} for r in h.itertuples()]}
+
+
+@router.get("/holidays/{holiday}/records")
+def holiday_records(holiday: str = Path(..., pattern=_HOLIDAY_RE), min_games: int = Query(5, ge=1), limit: int = Query(30, ge=1, le=60)):
+    """Franchise başına özel gün rekoru (tüm zamanlar), galibiyet oranına göre."""
+    return {"holiday": holiday, "records": hist.holiday_records(_load("games"), holiday, min_games)[:limit]}
+
+
+# ── Time Machine: gerçek kadrolar + dönem-arası Elo karşılaştırması ─────────────
+
+import re as _re  # noqa: E402
+
+_TM_RE = _re.compile(r"^([A-Za-z]{2,4}):(\d{4}-\d{2})$")
+TM_NOTE = ("Elo her dönemin KENDİ içinde göreli: dönemler arası karşılaştırma yaklaşıktır (lig kalitesi/tempo/kurallar değişti); "
+           "olasılığı eğlence amaçlı bir tahmin olarak oku.")
+
+
+def _tm_spec(spec: str) -> tuple[str, str]:
+    m = _TM_RE.match(spec)
+    if not m:
+        raise api_error(400, "history.invalid_team_season", "Use FRANCHISE:SEASON, e.g. CHI:1995-96")
+    return hist.franchise(m.group(1).upper()), m.group(2)
+
+
+def _tm_elo(fr: str, season: str) -> pd.Series:
+    e = _load("elo_seasons")
+    start = int(season[:4])
+    row = e[(e["FRANCHISE"] == fr) & (e["SEASON_START"] == start)]
+    if row.empty:
+        raise api_error(404, "history.team_not_found", "Franchise not found")
+    return row.iloc[0]
+
+
+@router.get("/time-machine/team")
+def time_machine_team(spec: str = Query(..., alias="team", description="FRANCHISE:SEASON, e.g. CHI:1995-96"),
+                      limit: int = Query(15, ge=1, le=30)):
+    """Bir takım-sezonu profili: normal sezon rekoru, sezon sonu/zirve Elo, GERÇEK kadro (dakikaya göre) + arketip rozeti (varsa)."""
+    fr, season = _tm_spec(spec)
+    elo = _tm_elo(fr, season)
+    games = hist._fr_games(_load("games"))
+    sg = games[(games["SEASON"] == season) & (games["SEASON_TYPE"] == "Regular Season")]
+    w = int((sg["WF"] == fr).sum())
+    n = int(((sg["HF"] == fr) | (sg["AF"] == fr)).sum())
+    ros = _load("rosters")
+    ros = ros[(ros["SEASON"] == season) & (ros["TEAM_FR"] == fr)].sort_values("min", ascending=False).head(limit).copy()
+    amap = common.load_archetype_map(season)
+    ros["archetype"] = ros["PLAYER_ID"].map(amap)
+    ros["mpg"] = (ros["min"] / ros["gp"]).round(1)
+    for c in ("pts", "reb", "ast"):
+        ros[c + "_pg"] = (ros[c] / ros["gp"]).round(1)
+    return {"franchise": fr, "season": season, "record": {"wins": w, "losses": n - w},
+            "end_elo": float(elo["END_ELO"]), "peak_elo": float(elo["PEAK_ELO"]), "archetypes_available": bool(amap),
+            "roster": _records(ros[["PLAYER_ID", "player", "archetype", "gp", "mpg", "pts_pg", "reb_pg", "ast_pg"]])}
+
+
+@router.get("/time-machine/matchup")
+def time_machine_matchup(a: str = Query(..., description="FRANCHISE:SEASON"), b: str = Query(..., description="FRANCHISE:SEASON"),
+                         rating: str = Query("peak", pattern="^(peak|end)$"), best_of: int = Query(7, ge=1, le=7)):
+    """İki takım-sezonu arasında tarafsız saha tek maç ve seri kazanma olasılığı (Elo; peak = sezon içi zirve, end = sezon sonu).
+    Aynı dönemde anlamlı, dönemler arasında yaklaşık (bkz. note)."""
+    fa, sa = _tm_spec(a)
+    fb, sb = _tm_spec(b)
+    ea, eb = _tm_elo(fa, sa), _tm_elo(fb, sb)
+    col = "PEAK_ELO" if rating == "peak" else "END_ELO"
+    p = hist.win_prob(float(ea[col]), float(eb[col]))
+    return {"a": {"franchise": fa, "season": sa, "elo": float(ea[col])}, "b": {"franchise": fb, "season": sb, "elo": float(eb[col])},
+            "rating": rating, "p_a_game": round(p, 4), "p_a_series": round(hist.series_win_prob(p, best_of), 4), "best_of": best_of,
+            "cross_era": sa != sb, "note": TM_NOTE}

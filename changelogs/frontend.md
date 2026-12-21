@@ -11,6 +11,22 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.13.0 — 2026-12-21 (main'e çıktı)
+
+### Değişti
+- **Sezon seçicileri yalnız türetilmiş sezonları listeler**: History/Lab sayfaları `/api/history/seasons`'ı kullanır (F2 sayfaları→f2, Lab F3→f3, Archetype Fit→f3_archetypes, F4→f4, asist arketip görünümü→f4_archetypes, F1 tabanlı→f1). Liste boşsa ya da uç yoksa tüm NBA sezonlarına düşer.
+- `history.invalid_team_season` hata çevirisi eklendi (TR/EN); json'a düşene kadar parite testinde bekleyen kod olarak tanımlı.
+
+### Eklendi
+- **History F5**: Holidays (Noel, Şükran Günü, MLK, Yılbaşı, sezon açılışı maçları, sezon süzgeci + franchise rekorları) ve Time Machine (iki takım-sezonu: gerçek kadro, Elo, tek maç ve seri olasılığı; her zaman "eğlence tahmini" uyarısı, dönemler arası eşleşmede cross_era notu).
+- **Lab F5**: Free Throws (oyuncu: genel/clutch/clutch dışı, atış sırasına göre isabet ve lige göre fark; liderler: clutch süzgeci, lig özeti).
+- Hata sözlüğüne `history.player_required`, `history.player_not_found`, `history.move_not_found` TR/EN eklendi (api/error_codes.json ile eşleşir).
+- **History F4 sekmeleri**: Rivalries (en iyi rekabetler + herhangi iki takım için kafa kafaya, playoff serileri, son maçlar), Milestones (bir sonraki kariyer rakamına kaç maç kaldığı + tüm zamanların liderleri) ve Revenge (eski takımına karşı maçlar, gün/sezon, yalnız ilk karşılaşma süzgeci).
+- **Lab F4 sayfaları**: Assist Network (oyuncu kenarları + arketip ısı matrisi), Signature Moves (oyuncuya ve hamleye göre, lige göre isabet), Shot Map (altıgen şut haritası, boyut = sıklık, renk = lige göre isabet farkı, dokunma/hover okuma) ve Nemesis (oyuncunun en çok zorlandığı / en çok bulduğu rakipler; takıma göre en çok yakanlar). TR/EN, `TRANSLATED_ROUTES`'ta. Testler: `tests/history.test.mjs`.
+- **History F2 sekmeleri**: Worth Watching (sonucu açıklamayan 1–10 puan + etiketler, gün/sezon süzgeci, model açıklaması), Craziest, Heartbreak (spoiler uyarılı), Biggest Shots, Closers (oyuncu + arketip toplamı, arketip süzgeci) ve Champions Elo (`/api/history/*`). Sezon seçici; veri türetilmediyse boş durum, sezon yoksa "bu sezon için veri yok".
+- **Lab (PBP F3)**: Analyze altında yeni bölüm, `/basketball/lab/{lineups,duos-trios,on-off,closing-lineups,archetype-fit}`. Beşli (clutch ve dakika/net sıralı), ikili/üçlü, on-off (arketip süzgeci), kapanış beşlileri ve ölçülmüş arketip uyumu (elle yazılmış matrisle sıra korelasyonu, ayrı gösterilir). Her tabloda doğrulanmış maç kapsamı notu.
+- TR/EN (`history.*.js`, `lab.*.js`), `TRANSLATED_ROUTES`, 6/4px köşe dili. Çok sekmeli başlıklarda sekme şeridi kaydırılır ve etkin sekme görünür kalır. Testler: `tests/history.test.mjs`.
+
 ## v2.11.0 — 2026-12-20 (main'e çıktı)
 
 ### Düzeltildi
