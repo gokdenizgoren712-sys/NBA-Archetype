@@ -34,8 +34,8 @@ function Matrix({ pairs }) {
 
 export default function AssistNetworkPage() {
   const { t, fmtNumber } = useLang();
-  const seasons = useSeasons();
   const [view, setView] = useState("players"), [season, setSeason] = useState("");
+  const seasons = useSeasons(view === "archetypes" ? "f4_archetypes" : "f4");
   const [team, setTeam] = useState(""), [player, setPlayer] = useState(""), [minAst, setMinAst] = useState(20);
   const tm = useDebounced(team, 2), pq = useDebounced(player, 2);
   const pl = useHistory(() => (view === "players" ? history.assistNetwork({ season, team: tm, player: pq, min_ast: minAst || 1, limit: 30 }) : Promise.resolve(null)), [view, season, tm, pq, minAst]);

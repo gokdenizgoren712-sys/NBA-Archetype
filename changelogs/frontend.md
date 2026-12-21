@@ -11,6 +11,10 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Değişti
+- **Sezon seçicileri yalnız türetilmiş sezonları listeler**: History/Lab sayfaları `/api/history/seasons`'ı kullanır (F2 sayfaları→f2, Lab F3→f3, Archetype Fit→f3_archetypes, F4→f4, asist arketip görünümü→f4_archetypes, F1 tabanlı→f1). Liste boşsa ya da uç yoksa tüm NBA sezonlarına düşer.
+- `history.invalid_team_season` hata çevirisi eklendi (TR/EN); json'a düşene kadar parite testinde bekleyen kod olarak tanımlı.
+
 ### Eklendi
 - **History F5**: Holidays (Noel, Şükran Günü, MLK, Yılbaşı, sezon açılışı maçları, sezon süzgeci + franchise rekorları) ve Time Machine (iki takım-sezonu: gerçek kadro, Elo, tek maç ve seri olasılığı; her zaman "eğlence tahmini" uyarısı, dönemler arası eşleşmede cross_era notu).
 - **Lab F5**: Free Throws (oyuncu: genel/clutch/clutch dışı, atış sırasına göre isabet ve lige göre fark; liderler: clutch süzgeci, lig özeti).

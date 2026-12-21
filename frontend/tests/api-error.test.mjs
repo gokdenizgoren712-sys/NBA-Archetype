@@ -12,6 +12,8 @@ import { errorText, GENERIC_CODES } from "../src/i18n/apiError.js";
 const CODES = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../api/error_codes.json"), "utf8"));
 const ph = (s) => [...String(s).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");
 // error_codes.json'da Türkçe/ham dosya adı kalan detail'ler: EN değeri okunur İngilizce yazıldı (bilerek farklı).
+// Backend dalında eklenip henüz bu dalda birleşmemiş kodlar: sözlükte olabilir, json'a düşünce normal paritiye girer.
+const PENDING_IN_JSON = new Set(["history.invalid_team_season"]);
 const EN_DIFFERS = new Set(["blog.not_authorized", "lineups.need_two_players", "players.explore_data_missing", "players.historical_data_missing", "validation.invalid_input"]);
 
 test("her hata kodunun EN ve TR anahtarı var (genel kodlar hariç), yer tutucular eşleşir", () => {
@@ -25,7 +27,7 @@ test("her hata kodunun EN ve TR anahtarı var (genel kodlar hariç), yer tutucul
     if (!EN_DIFFERS.has(code)) assert.equal(ph(errorsEn[k]), ph(meta.detail));
   }
   // sözlükte olup json'da olmayan (eski) anahtar kalmasın
-  for (const k of Object.keys(errorsEn)) assert.ok(CODES[k.slice(4)], `json'da yok: ${k}`);
+  for (const k of Object.keys(errorsEn)) assert.ok(CODES[k.slice(4)] || PENDING_IN_JSON.has(k.slice(4)), `json'da yok: ${k}`);
 });
 
 const tIn = (lang) => (key, vars) => translate(DICTS, lang, key, vars);

@@ -9,7 +9,7 @@ const HOLIDAYS = ["christmas", "thanksgiving", "mlk", "new_year", "opening_night
 
 export default function HolidaysPage() {
   const { t, fmtNumber, fmtPct, fmtDate } = useLang();
-  const seasons = useSeasons();
+  const seasons = useSeasons("f1");
   const [holiday, setHoliday] = useState("christmas"), [season, setSeason] = useState(""), [minG, setMinG] = useState(5);
   const idx = useHistory(() => history.holidays(), []);
   const games = useHistory(() => history.holidayGames(holiday, { season, limit: 30 }), [holiday, season]);

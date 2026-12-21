@@ -31,6 +31,7 @@ export const history = {
   scorigamiLookup: (winner, loser) => get("/scorigami/lookup", { winner, loser }),
   margins: (p) => get("/margins", p),
   oneOfOne: (p) => get("/one-of-one", p),
+  seasons: () => get("/seasons"),   // türetilmiş sezon listeleri (f1..f4 + arketip)
   // F2: kazanma olasılığı tabanlı sayfalar
   wpModel: () => get("/wp/model"),
   worthWatching: (p) => get("/worth-watching", p),
@@ -231,4 +232,10 @@ export function tripParts(trip) {
 /** İsabet farkı (kesir) → yüzde puanı (1 ondalık); iki taraf da sayı değilse null. */
 export function pctDiff(a, b) {
   return typeof a === "number" && typeof b === "number" ? Math.round((a - b) * 1000) / 10 : null;
+}
+
+/** /seasons yanıtından bir kaynağın listesi, yeniden eskiye; kaynak boş/yoksa null (çağıran varsayılana düşer). */
+export function pickSeasons(data, source) {
+  const list = data && Array.isArray(data[source]) ? data[source].filter((x) => typeof x === "string" && x) : [];
+  return list.length ? [...list].sort().reverse() : null;
 }

@@ -7,7 +7,7 @@ import { SeasonSelect } from "./parts";
 
 export default function RevengePage() {
   const { t, fmtNumber, fmtDate } = useLang();
-  const seasons = useSeasons();
+  const seasons = useSeasons("f1");
   const [season, setSeason] = useState(""), [date, setDate] = useState(""), [first, setFirst] = useState(true);
   const r = useHistory(() => history.revenge({ season: date ? "" : season, date, first_only: first, limit: 30 }), [season, date, first]);
   const rows = r.data?.games || [];

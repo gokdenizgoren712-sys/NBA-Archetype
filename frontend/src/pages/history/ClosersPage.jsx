@@ -7,7 +7,7 @@ import { Net, SeasonSelect, Segmented } from "./parts";
 
 export default function ClosersPage() {
   const { t, fmtNumber } = useLang();
-  const seasons = useSeasons();
+  const seasons = useSeasons("f2");
   const [season, setSeason] = useState(""), [arch, setArch] = useState(""), [sort, setSort] = useState("wpa");
   const [minPts, setMinPts] = useState(10);
   const pl = useHistory(() => history.closers({ season, archetype: arch, sort, min_clutch_pts: minPts, limit: 25 }), [season, arch, sort, minPts]);

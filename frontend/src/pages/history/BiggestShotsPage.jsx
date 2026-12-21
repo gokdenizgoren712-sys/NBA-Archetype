@@ -7,7 +7,7 @@ import { Net, SeasonSelect } from "./parts";
 
 export default function BiggestShotsPage() {
   const { t, fmtNumber } = useLang();
-  const seasons = useSeasons();
+  const seasons = useSeasons("f2");
   const [season, setSeason] = useState("");
   const r = useHistory(() => history.biggestShots({ season, limit: 25 }), [season]);
   const shots = r.data?.shots || [];

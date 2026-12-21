@@ -93,7 +93,7 @@ function ByMove({ season }) {
 
 export default function SignatureMovesPage() {
   const { t } = useLang();
-  const seasons = useSeasons();
+  const seasons = useSeasons("f4");
   const [mode, setMode] = useState("player"), [season, setSeason] = useState("");
   return (
     <>

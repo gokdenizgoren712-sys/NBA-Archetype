@@ -26,7 +26,7 @@ function Model() {
 
 export default function WorthWatchingPage() {
   const { t, fmtNumber, fmtDate } = useLang();
-  const seasons = useSeasons();
+  const seasons = useSeasons("f2");
   const [season, setSeason] = useState(""), [date, setDate] = useState("");
   const r = useHistory(() => history.worthWatching({ season, date, limit: 30 }), [season, date]);
   const rows = r.data?.games || [];

@@ -37,7 +37,7 @@ function Court({ d }) {
 
 export default function ShotMapPage() {
   const { t, fmtNumber, fmtPct } = useLang();
-  const seasons = useSeasons();
+  const seasons = useSeasons("f4");
   const [season, setSeason] = useState(""), [q, setQ] = useState(""), [pid, setPid] = useState(null);
   const pq = useDebounced(q, 2);
   const r = useHistory(() => (pq || pid ? history.shotMap({ season, player: pid ? undefined : pq, person_id: pid || undefined }) : Promise.resolve(null)), [season, pq, pid]);

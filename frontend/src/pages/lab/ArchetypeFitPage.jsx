@@ -8,7 +8,7 @@ import { MinutesInput } from "./labParts";
 
 export default function ArchetypeFitPage() {
   const { t, fmtNumber } = useLang();
-  const seasons = useSeasons();
+  const seasons = useSeasons("f3_archetypes");
   const [kind, setKind] = useState("duo");
   const [from, setFrom] = useState(""), [to, setTo] = useState(""), [minPoss, setMinPoss] = useState(2000);
   const r = useHistory(() => history.archetypeFit({ kind, from_season: from, to_season: to, min_poss: minPoss }), [kind, from, to, minPoss]);

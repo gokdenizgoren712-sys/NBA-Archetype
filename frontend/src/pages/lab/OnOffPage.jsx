@@ -11,7 +11,7 @@ const ARCHS = Object.keys(ARCHETYPE_COLOR);
 
 export default function OnOffPage() {
   const { t, fmtNumber } = useLang();
-  const seasons = useSeasons();
+  const seasons = useSeasons("f3");
   const [season, setSeason] = useState(""), [team, setTeam] = useState(""), [arch, setArch] = useState("");
   const [minMin, setMinMin] = useState(300), [sort, setSort] = useState("on_off");
   const tm = useDebounced(team, 2);

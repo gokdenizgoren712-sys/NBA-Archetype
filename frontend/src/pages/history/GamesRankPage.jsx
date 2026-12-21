@@ -8,7 +8,7 @@ import { SeasonSelect, Tags } from "./parts";
 // Craziest ve Heartbreak aynı şekli paylaşır; yalnız metrik sütunu değişir. Sonuç AÇIKLANIR → spoiler uyarısı.
 function GamesRank({ kind }) {
   const { t, fmtNumber, fmtDate } = useLang();
-  const seasons = useSeasons();
+  const seasons = useSeasons("f2");
   const [season, setSeason] = useState("");
   const call = kind === "excitement" ? history.craziest : history.heartbreak;
   const r = useHistory(() => call({ season, limit: 20 }), [season, kind]);

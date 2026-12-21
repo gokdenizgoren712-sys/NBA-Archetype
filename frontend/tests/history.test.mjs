@@ -130,3 +130,12 @@ test("tripParts / pctDiff", () => {
   assert.equal(pctDiff(0.85, 0.78), 7);
   assert.equal(pctDiff(null, 0.7), null);
 });
+
+import { pickSeasons } from "../src/lib/history.js";
+test("pickSeasons: kaynak listesi yeniden eskiye; boş/yoksa null", () => {
+  const d = { f2: ["2023-24", "2025-26", "2024-25"], f3: [], f4: undefined };
+  assert.deepEqual(pickSeasons(d, "f2"), ["2025-26", "2024-25", "2023-24"]);
+  assert.equal(pickSeasons(d, "f3"), null);
+  assert.equal(pickSeasons(d, "f4"), null);
+  assert.equal(pickSeasons(null, "f2"), null);
+});

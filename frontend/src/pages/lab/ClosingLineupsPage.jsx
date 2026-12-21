@@ -8,7 +8,7 @@ import { Names, TeamInput } from "./labParts";
 
 export default function ClosingLineupsPage() {
   const { t, fmtNumber } = useLang();
-  const seasons = useSeasons();
+  const seasons = useSeasons("f3");
   const [season, setSeason] = useState(""), [team, setTeam] = useState("");
   const tm = useDebounced(team, 2);
   const r = useHistory(() => history.closingLineups({ season, team: tm, limit: 25 }), [season, tm]);

@@ -8,7 +8,7 @@ import { MinutesInput, Names, TeamInput } from "./labParts";
 
 export default function DuosTriosPage() {
   const { t, fmtNumber } = useLang();
-  const seasons = useSeasons();
+  const seasons = useSeasons("f3");
   const [kind, setKind] = useState("duos");
   const [season, setSeason] = useState(""), [team, setTeam] = useState(""), [player, setPlayer] = useState("");
   const [minMin, setMinMin] = useState(200), [sort, setSort] = useState("net");

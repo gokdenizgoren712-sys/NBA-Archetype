@@ -8,7 +8,7 @@ import { MinutesInput, Names, TeamInput } from "./labParts";
 
 export default function LineupsPage() {
   const { t, fmtNumber } = useLang();
-  const seasons = useSeasons();
+  const seasons = useSeasons("f3");
   const [season, setSeason] = useState(""), [team, setTeam] = useState(""), [minMin, setMinMin] = useState(50);
   const [clutch, setClutch] = useState(false), [sort, setSort] = useState("net");
   const tm = useDebounced(team, 2);

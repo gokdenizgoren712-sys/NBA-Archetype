@@ -58,7 +58,7 @@ function Bar({ label, p }) {
 
 export default function TimeMachinePage() {
   const { t } = useLang();
-  const seasons = useSeasons();
+  const seasons = useSeasons("f1");
   const [a, setA] = useState(EXAMPLE.a), [b, setB] = useState(EXAMPLE.b);
   const [go, setGo] = useState({ a: teamSeasonSpec(...EXAMPLE.a), b: teamSeasonSpec(...EXAMPLE.b) });
   const [rating, setRating] = useState("peak"), [bestOf, setBestOf] = useState(7);

@@ -50,7 +50,7 @@ function GameRows({ rows }) {
 export default function MarginsPage() {
   const { t, fmtNumber } = useLang();
   const [season, setSeason] = useState("");
-  const seasons = useSeasons();
+  const seasons = useSeasons("f1");
   const m = useHistory(() => history.margins({ limit: 15, season }), [season]);
   const d = m.data;
   return (
