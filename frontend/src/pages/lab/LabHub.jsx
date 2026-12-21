@@ -11,6 +11,7 @@ import AssistNetworkPage from "./AssistNetworkPage";
 import SignatureMovesPage from "./SignatureMovesPage";
 import ShotMapPage from "./ShotMapPage";
 import NemesisPage from "./NemesisPage";
+import FreeThrowsPage from "./FreeThrowsPage";
 import "../history/history.css";
 
 export const LAB_TABS = [
@@ -23,10 +24,11 @@ export const LAB_TABS = [
   { key: "signature-moves", path: "/basketball/lab/signature-moves", label: "Signature Moves" },
   { key: "shot-map", path: "/basketball/lab/shot-map", label: "Shot Map" },
   { key: "nemesis", path: "/basketball/lab/nemesis", label: "Nemesis" },
+  { key: "free-throws", path: "/basketball/lab/free-throws", label: "Free Throws" },
 ];
 const LAB_TITLE = "Lab";
 const PAGES = { lineups: LineupsPage, "duos-trios": DuosTriosPage, "on-off": OnOffPage, "closing-lineups": ClosingLineupsPage, "archetype-fit": ArchetypeFitPage,
-  "assist-network": AssistNetworkPage, "signature-moves": SignatureMovesPage, "shot-map": ShotMapPage, nemesis: NemesisPage };
+  "assist-network": AssistNetworkPage, "signature-moves": SignatureMovesPage, "shot-map": ShotMapPage, nemesis: NemesisPage, "free-throws": FreeThrowsPage };
 
 /* Lab: oyun-içi (play-by-play) türetilmiş ölçümler. Her sekme kendi URL'sini korur. */
 export default function LabHub() {

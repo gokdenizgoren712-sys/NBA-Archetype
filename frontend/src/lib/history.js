@@ -61,6 +61,15 @@ export const history = {
   shotMap: (p) => get("/shot-map", p),
   nemesis: (p) => get("/nemesis", p),
   nemesisTeam: (team, p) => get(`/nemesis/team/${encodeURIComponent(team)}`, p),
+  // F5: özel günler, Time Machine, Free Throw Lab
+  holidays: () => get("/holidays"),
+  holidayGames: (h, p) => get(`/holidays/${encodeURIComponent(h)}`, p),
+  holidayRecords: (h, p) => get(`/holidays/${encodeURIComponent(h)}/records`, p),
+  tmTeam: (spec, p) => get("/time-machine/team", { team: spec, ...p }),
+  tmMatchup: (a, b, p) => get("/time-machine/matchup", { a, b, ...p }),
+  freeThrows: (p) => get("/free-throws", p),
+  freeThrowsLeague: (p) => get("/free-throws/league", p),
+  freeThrowLeaders: (p) => get("/free-throws/leaders", p),
 };
 
 /** İki scorigami yanıtını (tümü + yalnız-bir-kez) (kazanan,kaybeden) anahtarında birleştirir. */
@@ -203,3 +212,23 @@ export const COURT_PATHS = [
   "M-30,-40H30",                                       // tahta
   "M-220,-47.5V87.5A237.5,237.5 0 0 0 220,87.5V-47.5", // üç sayı çizgisi
 ];
+
+// ── F5 yardımcıları ──────────────────────────────────────────────────────────
+
+/** Takım + sezon → "CHI:1995-96"; geçersizse null. */
+export function teamSeasonSpec(team, season) {
+  const t = String(team || "").trim().toUpperCase(), s = String(season || "").trim();
+  return /^[A-Z]{2,4}$/.test(t) && /^\d{4}-\d{2}$/.test(s) ? `${t}:${s}` : null;
+}
+
+/** Serbest atış sırası: "2of3" → {kind:"seq", n:2, of:3}; "technical"/"other" → {kind}. */
+export function tripParts(trip) {
+  const m = /^(\d)of(\d)$/.exec(String(trip));
+  if (m) return { kind: "seq", n: Number(m[1]), of: Number(m[2]) };
+  return { kind: trip === "technical" ? "technical" : "other" };
+}
+
+/** İsabet farkı (kesir) → yüzde puanı (1 ondalık); iki taraf da sayı değilse null. */
+export function pctDiff(a, b) {
+  return typeof a === "number" && typeof b === "number" ? Math.round((a - b) * 1000) / 10 : null;
+}

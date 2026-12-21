@@ -43,7 +43,7 @@ test("bucketMargins: cap üstü tek kovaya toplanır", () => {
 test("splitLine: 41-7-3", () => assert.deepEqual(splitLine("41-7-3"), ["41", "7", "3"]));
 
 test("History rotaları çevrildi; menü etiketleri iki dilde", () => {
-  for (const p of ["/basketball/history", "/basketball/history/elo", "/basketball/history/scorigami", "/basketball/history/margins", "/basketball/history/one-of-one", "/basketball/history/worth-watching", "/basketball/history/craziest", "/basketball/history/heartbreak", "/basketball/history/biggest-shots", "/basketball/history/closers", "/basketball/history/champions", "/basketball/lab", "/basketball/lab/lineups", "/basketball/lab/duos-trios", "/basketball/lab/on-off", "/basketball/lab/closing-lineups", "/basketball/lab/archetype-fit", "/basketball/history/rivalries", "/basketball/history/milestones", "/basketball/history/revenge", "/basketball/lab/assist-network", "/basketball/lab/signature-moves", "/basketball/lab/shot-map", "/basketball/lab/nemesis"]) assert.equal(contentLang(p, "tr"), "tr");
+  for (const p of ["/basketball/history", "/basketball/history/elo", "/basketball/history/scorigami", "/basketball/history/margins", "/basketball/history/one-of-one", "/basketball/history/worth-watching", "/basketball/history/craziest", "/basketball/history/heartbreak", "/basketball/history/biggest-shots", "/basketball/history/closers", "/basketball/history/champions", "/basketball/lab", "/basketball/lab/lineups", "/basketball/lab/duos-trios", "/basketball/lab/on-off", "/basketball/lab/closing-lineups", "/basketball/lab/archetype-fit", "/basketball/history/rivalries", "/basketball/history/milestones", "/basketball/history/revenge", "/basketball/lab/assist-network", "/basketball/lab/signature-moves", "/basketball/lab/shot-map", "/basketball/lab/nemesis", "/basketball/history/holidays", "/basketball/history/time-machine", "/basketball/lab/free-throws"]) assert.equal(contentLang(p, "tr"), "tr");
   for (const k of ["nav.history", "nav.one_of_one", "ex.t.history", "ex.t.margins"]) assert.ok(DICTS.en[k] && DICTS.tr[k], k);
 });
 
@@ -111,4 +111,22 @@ test("HistoryError.notFound: oyuncu/hamle yok", () => {
   assert.equal(new HistoryError(404, "history.player_not_found", "x").notFound, true);
   assert.equal(new HistoryError(404, "history.move_not_found", "x").notFound, true);
   assert.equal(new HistoryError(404, "history.team_not_found", "x").notFound, false);
+});
+
+// ── F5 yardımcıları ──
+import { teamSeasonSpec, tripParts, pctDiff } from "../src/lib/history.js";
+
+test("teamSeasonSpec: geçerli takım+sezon", () => {
+  assert.equal(teamSeasonSpec("chi ", "1995-96"), "CHI:1995-96");
+  assert.equal(teamSeasonSpec("C", "1995-96"), null);
+  assert.equal(teamSeasonSpec("CHI", "95-96"), null);
+  assert.equal(teamSeasonSpec("", ""), null);
+});
+
+test("tripParts / pctDiff", () => {
+  assert.deepEqual(tripParts("2of3"), { kind: "seq", n: 2, of: 3 });
+  assert.deepEqual(tripParts("technical"), { kind: "technical" });
+  assert.deepEqual(tripParts("weird"), { kind: "other" });
+  assert.equal(pctDiff(0.85, 0.78), 7);
+  assert.equal(pctDiff(null, 0.7), null);
 });

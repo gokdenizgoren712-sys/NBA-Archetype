@@ -15,6 +15,8 @@ import ChampionsPage from "./ChampionsPage";
 import RivalriesPage from "./RivalriesPage";
 import MilestonesPage from "./MilestonesPage";
 import RevengePage from "./RevengePage";
+import HolidaysPage from "./HolidaysPage";
+import TimeMachinePage from "./TimeMachinePage";
 import "./history.css";
 
 export const HISTORY_TABS = [
@@ -31,6 +33,8 @@ export const HISTORY_TABS = [
   { key: "rivalries", path: "/basketball/history/rivalries", label: "Rivalries" },
   { key: "milestones", path: "/basketball/history/milestones", label: "Milestones" },
   { key: "revenge", path: "/basketball/history/revenge", label: "Revenge" },
+  { key: "holidays", path: "/basketball/history/holidays", label: "Holidays" },
+  { key: "time-machine", path: "/basketball/history/time-machine", label: "Time Machine" },
 ];
 // ExploreHeader başlığı İngilizce etiketten çevrilir (ex.t.history).
 const HISTORY_TITLE = "History";
@@ -39,6 +43,7 @@ const PAGES = {
   "worth-watching": WorthWatchingPage, craziest: CraziestPage, heartbreak: HeartbreakPage,
   "biggest-shots": BiggestShotsPage, closers: ClosersPage, champions: ChampionsPage,
   rivalries: RivalriesPage, milestones: MilestonesPage, revenge: RevengePage,
+  holidays: HolidaysPage, "time-machine": TimeMachinePage,
 };
 
 /** Yükleniyor / veri yok (türetme koşmadı) / hata durumlarının ortak sunumu. */

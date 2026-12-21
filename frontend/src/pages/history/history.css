@@ -115,3 +115,20 @@
 .hi-legend i.neg { background: rgba(248,113,113,.9); } .hi-legend i.pos { background: rgba(74,222,128,.9); }
 @media (max-width: 900px) { .hi-grid2.even { grid-template-columns: minmax(0, 1fr); } .lab-search input { width: 100%; } .lab-search { flex: 1 1 160px; } }
 .lab-cap { caption-side: top; padding: 0 10px 8px; text-align: left; font-size: 12px; color: var(--text-muted); }
+
+/* F5: özel gün düğmeleri, Time Machine seçici ve olasılık çubukları */
+.hi-pills { gap: 8px; } .hi-pills .hi-chip { height: 36px; padding: 0 14px; font-size: 13px; }
+.hi-fun, .hi-era { padding: 10px 14px; border: 1px solid var(--accent-border, var(--frame)); border-radius: var(--radius-frame); background: var(--accent-dim); color: var(--text-primary); }
+.hi-pick { display: flex; gap: 8px; margin: 0; padding: 8px 10px 10px; border: 1px solid var(--frame); border-radius: var(--radius-frame); min-width: 0; }
+.hi-pick legend { padding: 0 6px; font: 600 11px var(--font-mono, monospace); letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.hi-pick label { display: grid; gap: 4px; font-size: 12px; color: var(--text-muted); } .hi-pick input { width: 100px; height: 38px; padding: 0 10px; border: 1px solid var(--frame); border-radius: var(--radius); background: var(--fill-1); color: var(--text-primary); font: inherit; font-size: 14px; }
+.hi-tm { align-items: flex-end; }
+.hi-prob { display: grid; grid-template-columns: minmax(120px, 240px) 1fr 56px; align-items: center; gap: 12px; margin: 10px 0; font-size: 14px; }
+.hi-prob .bar { height: 10px; border-radius: var(--radius); background: var(--fill-1); overflow: hidden; } .hi-prob .bar b { display: block; height: 100%; background: var(--accent, #FFB11B); }
+.hi-prob .vl { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+@media (max-width: 900px) { .hi-prob { grid-template-columns: 1fr 56px; } .hi-prob .bar { grid-column: 1 / -1; grid-row: 2; } .hi-pick input { width: 88px; } }
+@media (min-width: 901px) { .hi .ex-tabs { flex-wrap: wrap; overflow: visible; } }
+@media (max-width: 900px) {
+  .hi-pick { width: 100%; } .hi-pick label { flex: 1 1 0; min-width: 0; } .hi-pick input { width: 100%; }
+  .hi-filters label .hi-seg { width: 100%; } .hi-filters label .hi-seg button { flex: 1 1 0; padding: 0 6px; }
+}
