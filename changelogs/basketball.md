@@ -12,6 +12,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## [Yayınlanmamış]
 
 ### Eklendi
+- **F5 — Free Throw Lab.** `src/pbp/freethrows.py`: serbest atış atış sırasına ("1of2", "2of2", "technical"…) ve clutch'a (son 5 dk, fark ≤5) göre; `F4_STEPS`'e "free_throws" adımı.
+  `/api/history/free-throws` (oyuncu: genel, sıra, clutch, lig karşılaştırması), `/free-throws/league`, `/free-throws/leaders` (`clutch=true`).
 - **F4 — Rivalries, Nemesis/Revenge, Milestone Watch (maç kaydından, pbp gerekmez).** `src/pbp/players.py` + `history.head_to_head/top_rivalries`; `build_f1` artık `_all__vs_team|revenge|career` da üretir.
   `/api/history/rivalries` (+`/{a}/{b}` kafa kafaya: galibiyet, seri, playoff serileri, son maçlar), `/nemesis` (oyuncu: rakip başına sayı farkı) ve `/nemesis/team/{team}`, `/revenge` (eski takıma karşı ilk maç; `date`/`season`),
   `/milestones/watch` (aktif oyuncular, son sezon ortalamasıyla dönüm noktasına kaç maç) ve `/milestones/alltime`. Franchise zinciri `history.FRANCHISE` ile; normal sezon toplamları (playoff hariç); eski sezonlarda eksik STL/BLK/3PM 0 sayılır.

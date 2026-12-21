@@ -412,7 +412,14 @@ def _f4_shots(pbp, ctx):
     return {"moves": moves, "shot_hex": hexes}
 
 
-F4_STEPS = {"assists": _f4_assists, "shots": _f4_shots}
+def _f4_free_throws(pbp, ctx):
+    from . import freethrows
+    ft = freethrows.summarize(freethrows.free_throw_rows(pbp))
+    ft["player"] = ft["person_id"].map(ctx["pn"])
+    return {"free_throws": ft}
+
+
+F4_STEPS = {"assists": _f4_assists, "shots": _f4_shots, "free_throws": _f4_free_throws}
 
 
 def build_f4_season(pbp_dir: Path | str, season: str, out_dir: Path | str | None = None, arch: dict | None = None,

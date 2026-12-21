@@ -760,3 +760,68 @@ def milestones_alltime(stat: str = Query("PTS", pattern="^(PTS|REB|AST|STL|BLK|F
     return {"stat": stat, "players": [{"rank": i + 1, "person_id": int(r.PLAYER_ID), "player": r.player, "total": int(getattr(r, key)),
                                        "active": bool(r.active), "first_season": r.first_season, "last_season": r.last_season}
                                       for i, r in enumerate(t.itertuples(index=False))]}
+
+
+# ── Free Throw Lab ───────────────────────────────────────────────────────────
+
+from src.pbp import freethrows as ftl  # noqa: E402
+
+
+def _ft(season: str | None):
+    s = _f4_season(season)
+    return s, _season_file(s, "free_throws")
+
+
+def _ft_line(d: pd.DataFrame) -> dict:
+    fta, ftm = int(d["fta"].sum()), int(d["ftm"].sum())
+    return {"fta": fta, "ftm": ftm, "ft_pct": None if not fta else round(ftm / fta, 4)}
+
+
+@router.get("/free-throws")
+def free_throws(season: str | None = Query(None), player: str | None = Query(None, min_length=2, max_length=60),
+                person_id: int | None = Query(None, ge=1)):
+    """Oyuncunun serbest atış kırılımı: genel, atış sırasına göre (1of2, 2of2, 1of1…, technical), clutch ve lig karşılaştırması.
+    Clutch = son 5 dk (4. periyot/uzatma) ve fark ≤5."""
+    s, d = _ft(season)
+    if person_id is None and not player:
+        raise api_error(400, "history.player_required", "Provide a player name or person_id")
+    sel = d[d["person_id"] == person_id] if person_id else d[d["player"].fillna("").str.contains(player, case=False, regex=False)]
+    if sel.empty:
+        raise api_error(404, "history.player_not_found", "Player not found")
+    pid = int(sel.groupby("person_id")["fta"].sum().sort_values(ascending=False).index[0])
+    mine = sel[sel["person_id"] == pid]
+    league = d.groupby("trip")[["fta", "ftm"]].sum()
+    trips = []
+    for trip, g in mine.groupby("trip"):
+        row = {"trip": trip, **_ft_line(g)}
+        lg = league.loc[trip]
+        row["league_ft_pct"] = round(lg["ftm"] / lg["fta"], 4) if lg["fta"] else None
+        trips.append(row)
+    return {"season": s, "person_id": pid, "player": str(mine["player"].iloc[0]), "overall": _ft_line(mine),
+            "clutch": _ft_line(mine[mine["clutch"]]), "non_clutch": _ft_line(mine[~mine["clutch"]]),
+            "league_overall": _ft_line(d), "by_trip": sorted(trips, key=lambda r: r["trip"])}
+
+
+@router.get("/free-throws/league")
+def free_throws_league(season: str | None = Query(None)):
+    """Lig geneli: atış sırasına göre ve clutch/normal isabet."""
+    s, d = _ft(season)
+    by = []
+    for trip, g in d.groupby("trip"):
+        by.append({"trip": trip, **_ft_line(g)})
+    return {"season": s, "overall": _ft_line(d), "clutch": _ft_line(d[d["clutch"]]), "non_clutch": _ft_line(d[~d["clutch"]]),
+            "by_trip": sorted(by, key=lambda r: r["trip"])}
+
+
+@router.get("/free-throws/leaders")
+def free_throw_leaders(season: str | None = Query(None), min_fta: int = Query(100, ge=1), clutch: bool = False,
+                       sort: str = Query("ft_pct", pattern="^(ft_pct|fta)$"), limit: int = Query(15, ge=1, le=100)):
+    """İsabet (ya da deneme) liderleri; clutch=true yalnız clutch atışlar (min_fta o alt kümeye uygulanır)."""
+    s, d = _ft(season)
+    if clutch:
+        d = d[d["clutch"]]
+    g = d.groupby(["person_id", "player"], as_index=False, dropna=False)[["fta", "ftm"]].sum()
+    g = g[g["fta"] >= min_fta].copy()
+    g["ft_pct"] = (g["ftm"] / g["fta"]).round(4)
+    g = g.sort_values(sort, ascending=False).head(limit)
+    return {"season": s, "clutch": clutch, "players": _records(g)}
