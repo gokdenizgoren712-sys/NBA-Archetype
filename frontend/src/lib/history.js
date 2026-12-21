@@ -6,6 +6,8 @@ import { errorTextNow } from "../i18n/apiError.js";
 export class HistoryError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
   get noData() { return this.status === 503 && this.code === "history.no_data"; }
+  /** Bu sezon için türetilmiş veri yok (F3: 404 history.season_not_found). */
+  get noSeason() { return this.code === "history.season_not_found"; }
 }
 
 async function get(path, params = {}) {
@@ -27,6 +29,22 @@ export const history = {
   scorigamiLookup: (winner, loser) => get("/scorigami/lookup", { winner, loser }),
   margins: (p) => get("/margins", p),
   oneOfOne: (p) => get("/one-of-one", p),
+  // F2: kazanma olasılığı tabanlı sayfalar
+  wpModel: () => get("/wp/model"),
+  worthWatching: (p) => get("/worth-watching", p),
+  craziest: (p) => get("/craziest", p),
+  heartbreak: (p) => get("/heartbreak", p),
+  biggestShots: (p) => get("/biggest-shots", p),
+  closers: (p) => get("/closers", p),
+  closersArchetypes: (p) => get("/closers/archetypes", p),
+  eloChampions: () => get("/elo/champions"),
+  // F3: Lab (beşli / ikili / üçlü / on-off / arketip uyumu)
+  lineups: (p) => get("/lineups", p),
+  duos: (p) => get("/duos", p),
+  trios: (p) => get("/trios", p),
+  onOff: (p) => get("/on-off", p),
+  closingLineups: (p) => get("/closing-lineups", p),
+  archetypeFit: (p) => get("/archetype-fit", p),
 };
 
 /** İki scorigami yanıtını (tümü + yalnız-bir-kez) (kazanan,kaybeden) anahtarında birleştirir. */
@@ -82,3 +100,46 @@ export function bucketMargins(hist, cap = 40) {
 
 /** Çizgi "41-7-3" → ["41","7","3"] (PTS-REB-AST). */
 export const splitLine = (line) => String(line || "").split("-");
+
+// ── F2/F3 yardımcıları ───────────────────────────────────────────────────────
+
+/** Periyotta kalan saniye → "3:42" (10 sn altında "0:07"). Geçersizse "—". */
+export function clockLabel(secs) {
+  if (typeof secs !== "number" || !Number.isFinite(secs) || secs < 0) return "—";
+  const s = Math.floor(secs);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** Periyot etiketi: 1-4 → "Q1".., 5 → "OT", 6+ → "2OT".. */
+export function periodLabel(p) {
+  const n = Number(p);
+  if (!Number.isInteger(n) || n < 1) return "—";
+  return n <= 4 ? `Q${n}` : n === 5 ? "OT" : `${n - 4}OT`;
+}
+
+/** Kazanma olasılığı farkı (0-1 kesir) → yüzde puanı, 1 ondalık; geçersizse null. */
+export function wpPts(frac) {
+  return typeof frac === "number" && Number.isFinite(frac) ? Math.round(frac * 1000) / 10 : null;
+}
+
+/** İşaretli sayı metni: +3.2 / −1.0 / 0.0 (gerçek eksi işareti). Sayı değilse "—". */
+export function signed(n, digits = 1) {
+  if (typeof n !== "number" || !Number.isFinite(n)) return "—";
+  const v = n.toFixed(digits);
+  return n > 0 ? `+${v}` : n < 0 ? `\u2212${v.replace("-", "")}` : v;
+}
+
+/** "A | B | C" (beşli/ikili adı) → ["A","B","C"]; boş değerde []. */
+export function splitNames(s) {
+  return typeof s === "string" && s.trim() ? s.split("|").map((x) => x.trim()).filter(Boolean) : [];
+}
+
+/** Arketip anahtarı "A|B|C" → "A + B + C". */
+export function archKey(k) {
+  return typeof k === "string" ? k.split("|").map((x) => x.trim()).filter(Boolean).join(" + ") : "";
+}
+
+/** coverage {used, games} → 0-1 oranı (yoksa/0 oyunsa null). */
+export function coverageShare(c) {
+  return c && c.games > 0 ? Math.min(1, c.used / c.games) : null;
+}

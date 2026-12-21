@@ -24,6 +24,7 @@ const Players        = lazy(() => import("./pages/Players"));
 const Lineups        = lazy(() => import("./pages/Lineups"));
 const ExploreHub      = lazy(() => import("./pages/ExploreHub"));
 const HistoryHub      = lazy(() => import("./pages/history/HistoryHub"));
+const LabHub          = lazy(() => import("./pages/lab/LabHub"));
 const FundamentalsHub = lazy(() => import("./pages/FundamentalsHub"));
 const LineupGame     = lazy(() => import("./pages/LineupGame"));
 const GameModeSelect = lazy(() => import("./pages/GameModeSelect"));
@@ -237,6 +238,8 @@ function AppInner() {
               <Route path="/basketball/affinity"            element={<ExploreHub />} />
               <Route path="/basketball/history"             element={<Navigate to="/basketball/history/elo" replace />} />
               <Route path="/basketball/history/:tab"        element={<HistoryHub />} />
+              <Route path="/basketball/lab"                 element={<Navigate to="/basketball/lab/lineups" replace />} />
+              <Route path="/basketball/lab/:tab"            element={<LabHub />} />
               <Route path="/basketball/glossary"            element={<FundamentalsHub />} />
               <Route path="/basketball/about"               element={<FundamentalsHub />} />
               <Route path="/basketball/gleague"             element={<GLeague />} />

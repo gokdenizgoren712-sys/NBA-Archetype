@@ -43,6 +43,41 @@ test("bucketMargins: cap üstü tek kovaya toplanır", () => {
 test("splitLine: 41-7-3", () => assert.deepEqual(splitLine("41-7-3"), ["41", "7", "3"]));
 
 test("History rotaları çevrildi; menü etiketleri iki dilde", () => {
-  for (const p of ["/basketball/history", "/basketball/history/elo", "/basketball/history/scorigami", "/basketball/history/margins", "/basketball/history/one-of-one"]) assert.equal(contentLang(p, "tr"), "tr");
+  for (const p of ["/basketball/history", "/basketball/history/elo", "/basketball/history/scorigami", "/basketball/history/margins", "/basketball/history/one-of-one", "/basketball/history/worth-watching", "/basketball/history/craziest", "/basketball/history/heartbreak", "/basketball/history/biggest-shots", "/basketball/history/closers", "/basketball/history/champions", "/basketball/lab", "/basketball/lab/lineups", "/basketball/lab/duos-trios", "/basketball/lab/on-off", "/basketball/lab/closing-lineups", "/basketball/lab/archetype-fit"]) assert.equal(contentLang(p, "tr"), "tr");
   for (const k of ["nav.history", "nav.one_of_one", "ex.t.history", "ex.t.margins"]) assert.ok(DICTS.en[k] && DICTS.tr[k], k);
+});
+
+// ── F2/F3 yardımcıları ──
+import { clockLabel, periodLabel, wpPts, signed, splitNames, archKey, coverageShare, HistoryError } from "../src/lib/history.js";
+
+test("clockLabel / periodLabel", () => {
+  assert.equal(clockLabel(222.4), "3:42");
+  assert.equal(clockLabel(7), "0:07");
+  assert.equal(clockLabel(-1), "—");
+  assert.equal(clockLabel(NaN), "—");
+  assert.deepEqual([1, 4, 5, 6, 0, "x"].map(periodLabel), ["Q1", "Q4", "OT", "2OT", "—", "—"]);
+});
+
+test("wpPts / signed", () => {
+  assert.equal(wpPts(0.3812), 38.1);
+  assert.equal(wpPts(null), null);
+  assert.equal(signed(3.24), "+3.2");
+  assert.equal(signed(-1), "\u22121.0");
+  assert.equal(signed(0), "0.0");
+  assert.equal(signed(undefined), "—");
+});
+
+test("splitNames / archKey / coverageShare", () => {
+  assert.deepEqual(splitNames("A B | C | D"), ["A B", "C", "D"]);
+  assert.deepEqual(splitNames(""), []);
+  assert.equal(archKey("Initiator|Rim Runner"), "Initiator + Rim Runner");
+  assert.equal(coverageShare({ used: 50, games: 200 }), 0.25);
+  assert.equal(coverageShare({ used: 5, games: 0 }), null);
+  assert.equal(coverageShare(null), null);
+});
+
+test("HistoryError: noData ve noSeason ayrı durumlar", () => {
+  assert.equal(new HistoryError(503, "history.no_data", "x").noData, true);
+  assert.equal(new HistoryError(404, "history.season_not_found", "x").noSeason, true);
+  assert.equal(new HistoryError(404, "history.season_not_found", "x").noData, false);
 });

@@ -1,0 +1,39 @@
+import { useLocation } from "react-router-dom";
+import { SEO } from "../../hooks/useSEO";
+import { useLang } from "../../contexts/LanguageContext";
+import ExploreHeader from "../../components/explore/ExploreHeader";
+import LineupsPage from "./LineupsPage";
+import DuosTriosPage from "./DuosTriosPage";
+import OnOffPage from "./OnOffPage";
+import ClosingLineupsPage from "./ClosingLineupsPage";
+import ArchetypeFitPage from "./ArchetypeFitPage";
+import "../history/history.css";
+
+export const LAB_TABS = [
+  { key: "lineups", path: "/basketball/lab/lineups", label: "Lineups" },
+  { key: "duos-trios", path: "/basketball/lab/duos-trios", label: "Duos & Trios" },
+  { key: "on-off", path: "/basketball/lab/on-off", label: "On-Off" },
+  { key: "closing-lineups", path: "/basketball/lab/closing-lineups", label: "Closing Lineups" },
+  { key: "archetype-fit", path: "/basketball/lab/archetype-fit", label: "Archetype Fit" },
+];
+const LAB_TITLE = "Lab";
+const PAGES = { lineups: LineupsPage, "duos-trios": DuosTriosPage, "on-off": OnOffPage, "closing-lineups": ClosingLineupsPage, "archetype-fit": ArchetypeFitPage };
+
+/* Lab: oyun-içi (play-by-play) türetilmiş ölçümler. Her sekme kendi URL'sini korur. */
+export default function LabHub() {
+  const { t, lang } = useLang();
+  const { pathname } = useLocation();
+  const key = pathname.replace(/\/+$/, "").split("/").pop();
+  const active = LAB_TABS.find((x) => x.key === key) || LAB_TABS[0];
+  const Page = PAGES[active.key];
+  return (
+    <div className="ex-page" lang={lang}>
+      <SEO title={t(`lab.${active.key}.seo_title`)} description={t(`lab.${active.key}.seo_desc`)} path={active.path} />
+      <div className="ex-inner hi">
+        <ExploreHeader title={LAB_TITLE} tabs={LAB_TABS} active={active.key} />
+        <p className="ex-muted hi-lede">{t(`lab.${active.key}.lede`)}</p>
+        <Page />
+      </div>
+    </div>
+  );
+}

@@ -11,6 +11,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **History F2 sekmeleri**: Worth Watching (sonucu açıklamayan 1–10 puan + etiketler, gün/sezon süzgeci, model açıklaması), Craziest, Heartbreak (spoiler uyarılı), Biggest Shots, Closers (oyuncu + arketip toplamı, arketip süzgeci) ve Champions Elo (`/api/history/*`). Sezon seçici; veri türetilmediyse boş durum, sezon yoksa "bu sezon için veri yok".
+- **Lab (PBP F3)**: Analyze altında yeni bölüm, `/basketball/lab/{lineups,duos-trios,on-off,closing-lineups,archetype-fit}`. Beşli (clutch ve dakika/net sıralı), ikili/üçlü, on-off (arketip süzgeci), kapanış beşlileri ve ölçülmüş arketip uyumu (elle yazılmış matrisle sıra korelasyonu, ayrı gösterilir). Her tabloda doğrulanmış maç kapsamı notu.
+- TR/EN (`history.*.js`, `lab.*.js`), `TRANSLATED_ROUTES`, 6/4px köşe dili. Çok sekmeli başlıklarda sekme şeridi kaydırılır ve etkin sekme görünür kalır. Testler: `tests/history.test.mjs`.
+
 ## v2.11.0 — 2026-12-20 (main'e çıktı)
 
 ### Düzeltildi
