@@ -147,6 +147,8 @@ def needs_rebuild(pbp_dir: Path | str) -> str | None:
         return "no derived meta"
     if meta.get("version") != DERIVE_VERSION:
         return f"version {meta.get('version')} != {DERIVE_VERSION}"
+    if raw_seasons(pbp_dir) and not (out / "_all__rosters.parquet").exists():
+        return "rosters missing"                         # F5 Time Machine (gamelog_player'dan; F1 meta sürümü aynı kalsa da)
     if pbp_seasons(pbp_dir):
         if _model_version(out / MODEL_FILE) != F2_VERSION or not (out / WW_FILE).exists():
             return "f2 model missing or stale"

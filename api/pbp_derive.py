@@ -24,6 +24,9 @@ _lock = nba_season_sync._lock
 _last: dict | None = None
 
 
+_PROC_START = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")   # SQLite datetime() ile aynı biçim (UTC)
+
+
 def pbp_dir() -> Path:
     from .pbp_sync import pbp_dir as _d
     return _d()
@@ -46,7 +49,10 @@ def claim(force: bool = False, now: datetime | None = None, missing: bool = Fals
     if force:
         rule, args = "last_attempt IS NULL OR last_attempt < datetime('now','-1 minutes')", ()
     elif missing:
-        rule, args = f"last_attempt IS NULL OR last_attempt < datetime('now','-{RETRY_HOURS} hours')", ()
+        # Eksik/eski çıktı: normalde RETRY_HOURS bekler (hata döngüsüne karşı); ama deneme BU süreç başlamadan önceyse
+        # (yeni deploy = yeni kod) bekletme — aksi halde bir önceki deploy'un denemesi yeni sürümü saatlerce geciktirir.
+        rule = f"last_attempt IS NULL OR last_attempt < datetime('now','-{RETRY_HOURS} hours') OR last_attempt < ?"
+        args = (_PROC_START,)
     else:
         rule = f"""(last_success IS NULL OR last_success < ?)
                    AND (last_attempt IS NULL OR last_attempt < datetime('now','-{RETRY_HOURS} hours'))"""
@@ -79,11 +85,6 @@ def run_once() -> dict:
             summary["f2"] = derived.build_f2(pbp_dir(), seasons=seasons[-1:] or None) if seasons else {"skipped": "no pbp"}
         except Exception as exc:                          # noqa: BLE001
             summary["f2"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
-        try:                                              # F4 (asist ağı, hamle/şut haritası…): aynı kural
-            seasons = derived.pbp_seasons(pbp_dir())
-            summary["f4"] = derived.build_f4(pbp_dir(), seasons=seasons[-1:] or None)
-        except Exception as exc:                          # noqa: BLE001
-            summary["f4"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
         try:                                              # F4 (asist ağı, hamleler, şut haritası…): aynı kural
             seasons = derived.pbp_seasons(pbp_dir())
             summary["f4"] = derived.build_f4(pbp_dir(), seasons=seasons[-1:] or None)

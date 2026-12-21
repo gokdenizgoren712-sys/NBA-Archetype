@@ -192,3 +192,27 @@ def test_api_seasons(hol_client):
     r = c.get("/api/history/seasons").json()
     assert r["f1"] == ["2024-25", "2025-26"] and r["first"] == "2024-25" and r["latest"] == "2025-26"
     assert r["f2"] == [] and r["f3"] == [] and r["f4"] == [] and r["f3_archetypes"] == []
+
+
+def test_rosters_eksikse_yeniden_turet_ve_yeni_surec_bekletmez(tmp_path, monkeypatch):
+    from api import pbp_derive
+    from api.db import get_conn
+    raw = tmp_path / "pbp"
+    raw.mkdir()
+    holiday_team_log().to_parquet(raw / "2024-25__gamelog_team.parquet", index=False)
+    derived.build_f1(raw)
+    (derived.derived_dir(raw) / "_all__rosters.parquet").unlink(missing_ok=True)
+    assert derived.needs_rebuild(raw) == "rosters missing"
+    # önceki deploy'un denemesi (1 saatten yeni ama süreç başlamadan ÖNCE) yeni süreci bekletmemeli
+    with get_conn() as conn:
+        proc = conn.execute("SELECT datetime('now','-1 minutes')").fetchone()[0]          # süreç 1 dk önce başladı
+    monkeypatch.setattr(pbp_derive, "_PROC_START", proc)
+    with get_conn() as conn:
+        conn.execute("INSERT OR REPLACE INTO rankit_sync_state(job_name,last_attempt,last_error) VALUES(?,datetime('now','-10 minutes'),'')",
+                     (pbp_derive.JOB_NAME,))
+    assert pbp_derive.claim(missing=True) is True
+    assert pbp_derive.claim(missing=True) is False                 # sonra 1 saat kuralı
+    monkeypatch.setattr(pbp_derive, "_PROC_START", "2000-01-01 00:00:00")
+    with get_conn() as conn:
+        conn.execute("UPDATE rankit_sync_state SET last_attempt=datetime('now','-10 minutes') WHERE job_name=?", (pbp_derive.JOB_NAME,))
+    assert pbp_derive.claim(missing=True) is False                 # aynı süreçte hata döngüsü korunur
