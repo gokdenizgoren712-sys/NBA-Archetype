@@ -825,3 +825,34 @@ def free_throw_leaders(season: str | None = Query(None), min_fta: int = Query(10
     g["ft_pct"] = (g["ftm"] / g["fta"]).round(4)
     g = g.sort_values(sort, ascending=False).head(limit)
     return {"season": s, "clutch": clutch, "players": _records(g)}
+
+
+# ── Holiday games ────────────────────────────────────────────────────────────
+
+_HOLIDAY_RE = "^(" + "|".join(hist.HOLIDAYS) + ")$"
+
+
+@router.get("/holidays")
+def holidays_index():
+    """Desteklenen özel günler ve toplam maç sayısı (normal sezon)."""
+    g = _load("games")
+    return {"holidays": [{"holiday": h, "games": int(len(hist.holiday_games(g, h)))} for h in hist.HOLIDAYS]}
+
+
+@router.get("/holidays/{holiday}")
+def holiday_games(holiday: str = Path(..., pattern=_HOLIDAY_RE), season: str | None = Query(None, pattern=r"^\d{4}-\d{2}$"),
+                  limit: int = Query(30, ge=1, le=300)):
+    """Özel günde oynanan maçlar (en yeni önce); season= tek sezon. christmas, thanksgiving, mlk, new_year, opening_night."""
+    h = hist.holiday_games(_load("games"), holiday)
+    if season:
+        h = h[h["SEASON"] == season]
+    h = h.sort_values(["GAME_DATE", "GAME_ID"], ascending=[False, True]).head(limit)
+    return {"holiday": holiday, "season": season, "games": [
+        {"game_id": r.GAME_ID, "date": r.GAME_DATE, "season": r.SEASON, "home": r.HF, "away": r.AF, "home_pts": int(r.HOME_PTS),
+         "away_pts": int(r.AWAY_PTS), "winner": r.WF} for r in h.itertuples()]}
+
+
+@router.get("/holidays/{holiday}/records")
+def holiday_records(holiday: str = Path(..., pattern=_HOLIDAY_RE), min_games: int = Query(5, ge=1), limit: int = Query(30, ge=1, le=60)):
+    """Franchise başına özel gün rekoru (tüm zamanlar), galibiyet oranına göre."""
+    return {"holiday": holiday, "records": hist.holiday_records(_load("games"), holiday, min_games)[:limit]}

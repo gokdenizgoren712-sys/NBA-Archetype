@@ -12,6 +12,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## [Yayınlanmamış]
 
 ### Eklendi
+- **F5 — Holiday games.** `history.holiday_games/holiday_records` (Noel, Şükran Günü = Kasım 4. Perşembe, MLK = Ocak 3. Pazartesi, Yılbaşı, sezon açılışı; yalnız normal sezon). `/api/history/holidays`, `/holidays/{holiday}` (maçlar, `season=`) ve `/holidays/{holiday}/records` (franchise W-L).
 - **F5 — Free Throw Lab.** `src/pbp/freethrows.py`: serbest atış atış sırasına ("1of2", "2of2", "technical"…) ve clutch'a (son 5 dk, fark ≤5) göre; `F4_STEPS`'e "free_throws" adımı.
   `/api/history/free-throws` (oyuncu: genel, sıra, clutch, lig karşılaştırması), `/free-throws/league`, `/free-throws/leaders` (`clutch=true`).
 - **F4 — Rivalries, Nemesis/Revenge, Milestone Watch (maç kaydından, pbp gerekmez).** `src/pbp/players.py` + `history.head_to_head/top_rivalries`; `build_f1` artık `_all__vs_team|revenge|career` da üretir.

@@ -322,3 +322,51 @@ def top_rivalries(games: pd.DataFrame, min_games: int = 100, limit: int = 20) ->
         out.append({"a": a, "b": b, "games": int(len(m)), "wins": {a: wa, b: int(len(m)) - wa}, "playoff_series": int(series),
                     "score": round(math.log(len(m)) * balance + 0.5 * series, 3)})
     return sorted(out, key=lambda r: -r["score"])[:limit]
+
+
+# ── Holiday games ────────────────────────────────────────────────────────────
+
+HOLIDAYS = ("christmas", "thanksgiving", "mlk", "new_year", "opening_night")
+
+
+def _nth_weekday(year: int, month: int, weekday: int, n: int) -> str:
+    """Ayın n'inci haftanın günü (0=Pzt) → 'YYYY-MM-DD'."""
+    import datetime as dt
+    d = dt.date(year, month, 1)
+    d += dt.timedelta(days=(weekday - d.weekday()) % 7 + 7 * (n - 1))
+    return d.isoformat()
+
+
+def holiday_dates(year: int) -> dict[str, str]:
+    """Takvim bayramları (opening_night maça bağlı, burada yok). Thanksgiving: Kasım 4. Perşembe; MLK: Ocak 3. Pazartesi."""
+    return {"christmas": f"{year}-12-25", "thanksgiving": _nth_weekday(year, 11, 3, 4),
+            "mlk": _nth_weekday(year, 1, 0, 3), "new_year": f"{year}-01-01"}
+
+
+def holiday_games(games: pd.DataFrame, holiday: str) -> pd.DataFrame:
+    """Normal sezonda o bayram günü oynanan maçlar (franchise etiketli). opening_night: her sezonun ilk maç günü."""
+    g = _fr_games(games)
+    g = g[g["SEASON_TYPE"].fillna("Regular Season") == "Regular Season"]
+    if g.empty:
+        return g
+    if holiday == "opening_night":
+        first = g.groupby("SEASON")["GAME_DATE"].transform("min")
+        return g[g["GAME_DATE"] == first]
+    years = sorted({int(str(d)[:4]) for d in g["GAME_DATE"]})
+    days = {holiday_dates(y)[holiday] for y in years}
+    return g[g["GAME_DATE"].isin(days)]
+
+
+def holiday_records(games: pd.DataFrame, holiday: str, min_games: int = 5) -> list[dict]:
+    """Franchise başına bayram günü galibiyet-mağlubiyet (tüm zamanlar)."""
+    h = holiday_games(games, holiday)
+    if h.empty:
+        return []
+    rows = {}
+    for r in h.itertuples():
+        for f in (r.HF, r.AF):
+            w = rows.setdefault(f, [0, 0])
+            w[0 if r.WF == f else 1] += 1
+    out = [{"franchise": f, "wins": w, "losses": l, "games": w + l, "win_pct": round(w / (w + l), 3)}
+           for f, (w, l) in rows.items() if w + l >= min_games]
+    return sorted(out, key=lambda x: (-x["win_pct"], -x["games"]))

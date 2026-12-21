@@ -76,3 +76,65 @@ def test_api_free_throws(ft_client):
     ld = c.get("/api/history/free-throws/leaders?min_fta=1").json()["players"]
     assert ld[0]["player"] == "Ann Shooter" and ld[0]["ft_pct"] == 0.8
     assert c.get("/api/history/free-throws/leaders?min_fta=4&clutch=true").json()["players"] == []
+
+
+# ── Holiday games ────────────────────────────────────────────────────────────
+
+from src.pbp import history  # noqa: E402
+
+
+def test_bayram_tarihleri():
+    d = history.holiday_dates(2024)
+    assert d["christmas"] == "2024-12-25" and d["thanksgiving"] == "2024-11-28" and d["mlk"] == "2024-01-15"
+    assert history.holiday_dates(2026)["thanksgiving"] == "2026-11-26" and history.holiday_dates(2026)["mlk"] == "2026-01-19"
+
+
+def holiday_team_log():
+    rows = [("1", "2024-10-22", "2024-25", "Regular Season", "BOS", "NYK", 100, 90),       # opening night
+            ("2", "2024-10-23", "2024-25", "Regular Season", "LAL", "BOS", 100, 90),
+            ("3", "2024-11-28", "2024-25", "Regular Season", "BOS", "LAL", 100, 99),      # thanksgiving
+            ("4", "2024-12-25", "2024-25", "Regular Season", "NYK", "BOS", 90, 100),      # christmas
+            ("5", "2025-12-25", "2025-26", "Regular Season", "LAL", "NYK", 110, 100),     # christmas
+            ("6", "2025-12-25", "2025-26", "Playoffs", "LAL", "NYK", 99, 100)]            # playoff sayılmaz
+    out = []
+    for gid, date, season, typ, h, a, hp, ap in rows:
+        base = dict(GAME_ID=gid, GAME_DATE=date, SEASON=season, SEASON_TYPE=typ, MIN=240)
+        out.append({**base, "TEAM_ID": 1, "TEAM_ABBREVIATION": h, "TEAM_NAME": h, "MATCHUP": f"{h} vs. {a}", "PTS": hp})
+        out.append({**base, "TEAM_ID": 2, "TEAM_ABBREVIATION": a, "TEAM_NAME": a, "MATCHUP": f"{a} @ {h}", "PTS": ap})
+    return pd.DataFrame(out)
+
+
+def test_holiday_games_ve_rekor():
+    g = history.games_from_team_log(holiday_team_log())
+    xmas = history.holiday_games(g, "christmas")
+    assert sorted(xmas["GAME_ID"]) == ["4", "5"]
+    assert sorted(history.holiday_games(g, "opening_night")["GAME_ID"]) == ["1", "5"]      # her sezonun ilk günü
+    assert list(history.holiday_games(g, "thanksgiving")["GAME_ID"]) == ["3"]
+    rec = {r["franchise"]: r for r in history.holiday_records(g, "christmas", min_games=1)}
+    assert rec["BOS"]["wins"] == 1 and rec["NYK"]["losses"] == 2 and rec["LAL"]["win_pct"] == 1.0
+    assert history.holiday_records(g, "christmas", min_games=5) == []
+
+
+@pytest.fixture
+def hol_client(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from api import main, pbp_derive, pbp_history
+    raw = tmp_path / "pbp"
+    raw.mkdir()
+    holiday_team_log().to_parquet(raw / "2024-25__gamelog_team.parquet", index=False)
+    monkeypatch.setattr(pbp_derive, "pbp_dir", lambda: raw)
+    derived.build_f1(raw)
+    pbp_history.invalidate()
+    return TestClient(main.app)
+
+
+def test_api_holidays(hol_client):
+    c = hol_client
+    idx = {h["holiday"]: h["games"] for h in c.get("/api/history/holidays").json()["holidays"]}
+    assert idx["christmas"] == 2 and idx["opening_night"] == 2
+    g = c.get("/api/history/holidays/christmas").json()["games"]
+    assert [x["game_id"] for x in g] == ["5", "4"] and g[0]["winner"] == "LAL"
+    assert len(c.get("/api/history/holidays/christmas?season=2024-25").json()["games"]) == 1
+    assert c.get("/api/history/holidays/christmas/records?min_games=1").json()["records"][0]["win_pct"] == 1.0
+    assert c.get("/api/history/holidays/halloween").status_code == 422
