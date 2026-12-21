@@ -76,6 +76,7 @@ def build_f1(pbp_dir: Path | str, out_dir: Path | str | None = None) -> dict:
     player = _read_raw(pbp_dir, seasons, "gamelog_player", PLAYER_COLS)
     oo = history.one_of_one(player, limit=10 ** 9) if not player.empty else {"lines": [], "total_lines": 0,
                                                                               "unique": 0, "games": 0}
+    _build_player_tables(pbp_dir, seasons, out)
     _write(games, out / "_all__games.parquet")
     _write(elo["games"], out / "_all__elo_games.parquet")
     _write(elo["seasons"], out / "_all__elo_seasons.parquet")
@@ -95,6 +96,19 @@ def _write_json(obj: dict, path: Path) -> None:
     tmp = path.with_name(f".{path.name}.tmp")
     tmp.write_text(json.dumps(obj), encoding="utf-8")
     os.replace(tmp, path)
+
+
+def _build_player_tables(pbp_dir: Path, seasons: list[str], out: Path) -> None:
+    """Oyuncu maç kaydından Nemesis (oyuncu × rakip), Revenge ve kariyer toplamları (Milestone Watch)."""
+    from . import players
+    raw = _read_raw(pbp_dir, seasons, "gamelog_player", None)
+    if raw.empty:
+        return
+    keep = [c for c in players.RAW_COLS if c in raw.columns]
+    d = players.prepare(raw[keep])
+    _write(players.vs_team(d), out / "_all__vs_team.parquet")
+    _write(players.revenge_games(d), out / "_all__revenge.parquet")
+    _write(players.career_totals(d), out / "_all__career.parquet")
 
 
 def read_meta(out_dir: Path | str) -> dict | None:

@@ -10,7 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import pandas as pd
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Path, Query
 
 from src.pbp import derived as drv
 from src.pbp import history as hist
@@ -637,3 +637,126 @@ def shot_map(season: str | None = Query(None), player: str | None = Query(None, 
     return {"season": s, "person_id": pid, "player": str(sel[sel["person_id"] == pid]["player"].iloc[0]), "hex_size": sh.HEX_SIZE,
             "units": "1/10 ft, hoop at (0,0)", "total_fga": int(mine["fga"].sum()), "total_fgm": int(mine["fgm"].sum()),
             "hexes": _records(mine[["hx", "hy", "fga", "fgm", "fg_pct", "league_pct", "diff"]])}
+
+
+# ── F4: Rivalries · Nemesis/Revenge · Milestone Watch (maç kaydı tabloları, _all__*) ─────────
+
+from src.pbp import players as pl  # noqa: E402
+
+
+@router.get("/rivalries")
+def rivalries(min_games: int = Query(100, ge=1), limit: int = Query(20, ge=1, le=100)):
+    """En iyi rekabetler: çok oynanmış ve dengeli franchise çiftleri (+playoff serisi sayısı)."""
+    return {"rivalries": hist.top_rivalries(_load("games"), min_games, limit)}
+
+
+@router.get("/rivalries/{team_a}/{team_b}")
+def rivalry(team_a: str = Path(..., max_length=4), team_b: str = Path(..., max_length=4), recent: int = Query(10, ge=0, le=50)):
+    """İki franchise arası kafa kafaya (kısaltmalar: LAL BOS GSW …; eski kodlar güncel franchise'a çevrilir)."""
+    r = hist.head_to_head(_load("games"), team_a.upper(), team_b.upper(), recent)
+    if not r["games"]:
+        raise api_error(404, "history.team_not_found", "Franchise not found")
+    return r
+
+
+def _find_player(df: pd.DataFrame, player: str | None, person_id: int | None, col: str = "player"):
+    if person_id is None and not player:
+        raise api_error(400, "history.player_required", "Provide a player name or person_id")
+    sel = df[df["PLAYER_ID"] == person_id] if person_id else df[df[col].fillna("").str.contains(player, case=False, regex=False)]
+    if sel.empty:
+        raise api_error(404, "history.player_not_found", "Player not found")
+    return sel
+
+
+@router.get("/nemesis")
+def nemesis(player: str | None = Query(None, min_length=2, max_length=60), person_id: int | None = Query(None, ge=1),
+            min_games: int = Query(5, ge=1), limit: int = Query(5, ge=1, le=30)):
+    """Oyuncunun rakip franchise başına sayı ortalaması, kariyer ortalamasından farkıyla: en kötü (nemesis) ve en iyi (kurban) rakipler.
+    Yalnız normal sezon. Birden çok oyuncu eşleşirse en çok maç oynayan seçilir."""
+    d = _load("vs_team")
+    sel = _find_player(d, player, person_id)
+    tot = sel.groupby("PLAYER_ID")["games"].sum().sort_values(ascending=False)
+    pid = int(tot.index[0])
+    mine = sel[sel["PLAYER_ID"] == pid]
+    career = float(mine["pts"].sum() / mine["games"].sum())
+    mine = mine[mine["games"] >= min_games].copy()
+    mine["avg_pts"] = (mine["pts"] / mine["games"]).round(2)
+    mine["diff"] = (mine["avg_pts"] - career).round(2)
+    cols = ["OPP_FR", "games", "avg_pts", "diff"]
+    rec = lambda f: [{"opponent": r["OPP_FR"], "games": int(r["games"]), "avg_pts": r["avg_pts"], "diff": r["diff"]}  # noqa: E731
+                     for r in f[cols].to_dict("records")]
+    return {"person_id": pid, "player": str(mine["player"].iloc[0]) if len(mine) else str(sel["player"].iloc[0]),
+            "career_avg_pts": round(career, 2), "nemesis": rec(mine.sort_values("diff").head(limit)),
+            "favorite_victims": rec(mine.sort_values("diff", ascending=False).head(limit))}
+
+
+@router.get("/nemesis/team/{team}")
+def nemesis_team(team: str = Path(..., max_length=4), min_games: int = Query(5, ge=1), min_career_games: int = Query(300, ge=1),
+                 limit: int = Query(10, ge=1, le=50)):
+    """Bir franchise'a karşı kariyer ortalamasının en çok üstüne çıkan (en çok yakan) oyuncular."""
+    d = _load("vs_team")
+    fr = hist.franchise(team.upper())
+    career = d.groupby("PLAYER_ID").agg(pts=("pts", "sum"), games=("games", "sum"))
+    career["avg"] = career["pts"] / career["games"]
+    t = d[(d["OPP_FR"] == fr) & (d["games"] >= min_games)].merge(career[["avg", "games"]], left_on="PLAYER_ID", right_index=True,
+                                                                  suffixes=("", "_career"))
+    t = t[t["games_career"] >= min_career_games]
+    if t.empty:
+        raise api_error(404, "history.team_not_found", "Franchise not found")
+    t["avg_pts"] = (t["pts"] / t["games"]).round(2)
+    t["diff"] = (t["avg_pts"] - t["avg"]).round(2)
+    t = t.sort_values("diff", ascending=False).head(limit)
+    return {"team": fr, "players": _records(t[["PLAYER_ID", "player", "games", "avg_pts", "diff"]])}
+
+
+@router.get("/revenge")
+def revenge(date: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"), season: str | None = Query(None, pattern=r"^\d{4}-\d{2}$"),
+            first_only: bool = True, limit: int = Query(30, ge=1, le=200)):
+    """Revenge games: oyuncunun ESKİ takımına karşı maçı (first_only: o takıma karşı ilk maç). date= o günün maçları; season= sezonun en iyileri (sayıya göre)."""
+    d = _load("revenge")
+    if first_only:
+        d = d[d["first"]]
+    if date:
+        d = d[d["GAME_DATE"] == date]
+    elif season:
+        d = d[d["SEASON"] == season]
+    else:
+        d = d[d["GAME_DATE"] == d["GAME_DATE"].max()]
+    d = d.sort_values("PTS", ascending=False).head(limit)
+    return {"date": date, "season": season, "games": _records(d.rename(columns={
+        "PLAYER_ID": "person_id", "PLAYER_NAME": "player", "GAME_ID": "game_id", "GAME_DATE": "date", "SEASON": "season",
+        "SEASON_TYPE": "season_type", "TEAM_FR": "team", "OPP_FR": "former_team", "PTS": "pts", "REB": "reb", "AST": "ast",
+        "MIN": "min"}))}
+
+
+@router.get("/milestones/watch")
+def milestones_watch(stat: str = Query("PTS", pattern="^(PTS|REB|AST|STL|BLK|FG3M|GP)$"), within_games: int = Query(40, ge=1, le=300),
+                     limit: int = Query(25, ge=1, le=200)):
+    """Aktif oyuncular (en son sezonda oynayan) için bir sonraki kariyer dönüm noktasına (örn. 30.000 sayı) kaç maç kaldı —
+    son sezon maç başı ortalamasıyla. Normal sezon toplamları; eski sezonlarda eksik istatistikler 0 sayılır (STL/BLK/3PM 1973-74 öncesi)."""
+    c = _load("career")
+    key = stat.lower()
+    rows = []
+    for r in c[c["active"]].itertuples(index=False):
+        total = float(getattr(r, key))
+        nxt = pl.next_milestone(total, stat)
+        per = 1.0 if key == "gp" else getattr(r, f"recent_{key}", None)
+        if nxt is None or per is None or pd.isna(per):
+            continue
+        need = pl.games_needed(nxt - total, per)
+        if need is not None and need <= within_games:
+            rows.append({"person_id": int(r.PLAYER_ID), "player": r.player, "team": r.team, "total": int(total), "next_milestone": nxt,
+                         "remaining": int(nxt - total), "per_game": float(per), "games_needed": need})
+    rows.sort(key=lambda x: x["games_needed"])
+    return {"stat": stat, "within_games": within_games, "players": rows[:limit], "note": "regular season totals; per_game = latest-season average"}
+
+
+@router.get("/milestones/alltime")
+def milestones_alltime(stat: str = Query("PTS", pattern="^(PTS|REB|AST|STL|BLK|FG3M|GP)$"), limit: int = Query(25, ge=1, le=200)):
+    """Kariyer toplamı liderleri (normal sezon) + aktif mi."""
+    c = _load("career")
+    key = stat.lower()
+    t = c.sort_values(key, ascending=False).head(limit)
+    return {"stat": stat, "players": [{"rank": i + 1, "person_id": int(r.PLAYER_ID), "player": r.player, "total": int(getattr(r, key)),
+                                       "active": bool(r.active), "first_season": r.first_season, "last_season": r.last_season}
+                                      for i, r in enumerate(t.itertuples(index=False))]}
