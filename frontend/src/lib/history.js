@@ -8,6 +8,8 @@ export class HistoryError extends Error {
   get noData() { return this.status === 503 && this.code === "history.no_data"; }
   /** Bu sezon için türetilmiş veri yok (F3: 404 history.season_not_found). */
   get noSeason() { return this.code === "history.season_not_found"; }
+  /** Aranan oyuncu / hamle bulunamadı (F4 arama kutuları kendi mesajını gösterir). */
+  get notFound() { return this.code === "history.player_not_found" || this.code === "history.move_not_found"; }
 }
 
 async function get(path, params = {}) {
@@ -45,6 +47,20 @@ export const history = {
   onOff: (p) => get("/on-off", p),
   closingLineups: (p) => get("/closing-lineups", p),
   archetypeFit: (p) => get("/archetype-fit", p),
+  // F4: keşif (rekabet, dönüm noktası, intikam; asist ağı, imza hamleler, şut haritası, nemesis)
+  rivalries: (p) => get("/rivalries", p),
+  rivalry: (a, b, p) => get(`/rivalries/${encodeURIComponent(a)}/${encodeURIComponent(b)}`, p),
+  milestonesWatch: (p) => get("/milestones/watch", p),
+  milestonesAllTime: (p) => get("/milestones/alltime", p),
+  revenge: (p) => get("/revenge", p),
+  assistNetwork: (p) => get("/assist-network", p),
+  assistArchetypes: (p) => get("/assist-network/archetypes", p),
+  signatureMoves: (p) => get("/signature-moves", p),
+  signatureLeaders: (p) => get("/signature-moves/leaders", p),
+  signatureList: (p) => get("/signature-moves/list", p),
+  shotMap: (p) => get("/shot-map", p),
+  nemesis: (p) => get("/nemesis", p),
+  nemesisTeam: (team, p) => get(`/nemesis/team/${encodeURIComponent(team)}`, p),
 };
 
 /** İki scorigami yanıtını (tümü + yalnız-bir-kez) (kazanan,kaybeden) anahtarında birleştirir. */
@@ -143,3 +159,47 @@ export function archKey(k) {
 export function coverageShare(c) {
   return c && c.games > 0 ? Math.min(1, c.used / c.games) : null;
 }
+
+// ── F4 yardımcıları: şut haritası geometrisi ve renkler ──────────────────────
+
+/** Sivri uçlu altıgenin köşe noktaları ("x,y x,y …"). size = merkezden köşeye mesafe. */
+export function hexPoints(cx, cy, size) {
+  const pts = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI / 180) * (60 * i - 30);
+    pts.push(`${(cx + size * Math.cos(a)).toFixed(1)},${(cy + size * Math.sin(a)).toFixed(1)}`);
+  }
+  return pts.join(" ");
+}
+
+/** İsabet farkı (oyuncu − lig, kesir) → renk: negatif kırmızı, pozitif yeşil, ±0.15'te tam doygun. Bilinmeyen: nötr gri. */
+export function diffColor(diff) {
+  if (typeof diff !== "number" || !Number.isFinite(diff)) return "rgba(150,150,150,.55)";
+  const a = (0.3 + 0.7 * Math.min(1, Math.abs(diff) / 0.15)).toFixed(2);
+  return diff < 0 ? `rgba(248,113,113,${a})` : `rgba(74,222,128,${a})`;
+}
+
+/** Atış sayısı → altıgen yarıçap çarpanı (0.45..1; sqrt ölçek). */
+export function hexScale(fga, max) {
+  if (!(fga > 0) || !(max > 0)) return 0.45;
+  return 0.45 + 0.55 * Math.sqrt(Math.min(1, fga / max));
+}
+
+/** Paylaşım (0-1) → ısı haritası hücre rengi (vurgu rengi, 0..1 doygunluk). */
+export function shareColor(share) {
+  if (typeof share !== "number" || !(share > 0)) return "transparent";
+  return `rgba(255,177,27,${(0.12 + 0.78 * Math.min(1, share / 0.5)).toFixed(2)})`;
+}
+
+/** Şut haritası görünüm kutusu (1/10 ft): pota (0,0), y yukarı doğru; x ∈ [-250,250], y ∈ [-60,420]. */
+export const COURT_VIEW = { x: -250, y: -420, w: 500, h: 480 };
+
+/** Yarı saha çizgileri (y ekseni çevrilmiş grup içinde çizilir): boya, serbest atış, kısıtlı alan, üç sayı çizgisi. */
+export const COURT_PATHS = [
+  "M-250,-47.5H250",                                   // taban çizgisi
+  "M-80,-47.5V142.5H80V-47.5",                         // boya
+  "M-60,142.5A60,60 0 0 0 60,142.5",                   // serbest atış çemberi (alt yarı)
+  "M-40,0A40,40 0 0 1 40,0",                           // kısıtlı alan
+  "M-30,-40H30",                                       // tahta
+  "M-220,-47.5V87.5A237.5,237.5 0 0 0 220,87.5V-47.5", // üç sayı çizgisi
+];

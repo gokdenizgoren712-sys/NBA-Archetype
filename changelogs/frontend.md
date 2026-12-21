@@ -12,6 +12,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## [Yayınlanmamış]
 
 ### Eklendi
+- **History F4 sekmeleri**: Rivalries (en iyi rekabetler + herhangi iki takım için kafa kafaya, playoff serileri, son maçlar), Milestones (bir sonraki kariyer rakamına kaç maç kaldığı + tüm zamanların liderleri) ve Revenge (eski takımına karşı maçlar, gün/sezon, yalnız ilk karşılaşma süzgeci).
+- **Lab F4 sayfaları**: Assist Network (oyuncu kenarları + arketip ısı matrisi), Signature Moves (oyuncuya ve hamleye göre, lige göre isabet), Shot Map (altıgen şut haritası, boyut = sıklık, renk = lige göre isabet farkı, dokunma/hover okuma) ve Nemesis (oyuncunun en çok zorlandığı / en çok bulduğu rakipler; takıma göre en çok yakanlar). TR/EN, `TRANSLATED_ROUTES`'ta. Testler: `tests/history.test.mjs`.
 - **History F2 sekmeleri**: Worth Watching (sonucu açıklamayan 1–10 puan + etiketler, gün/sezon süzgeci, model açıklaması), Craziest, Heartbreak (spoiler uyarılı), Biggest Shots, Closers (oyuncu + arketip toplamı, arketip süzgeci) ve Champions Elo (`/api/history/*`). Sezon seçici; veri türetilmediyse boş durum, sezon yoksa "bu sezon için veri yok".
 - **Lab (PBP F3)**: Analyze altında yeni bölüm, `/basketball/lab/{lineups,duos-trios,on-off,closing-lineups,archetype-fit}`. Beşli (clutch ve dakika/net sıralı), ikili/üçlü, on-off (arketip süzgeci), kapanış beşlileri ve ölçülmüş arketip uyumu (elle yazılmış matrisle sıra korelasyonu, ayrı gösterilir). Her tabloda doğrulanmış maç kapsamı notu.
 - TR/EN (`history.*.js`, `lab.*.js`), `TRANSLATED_ROUTES`, 6/4px köşe dili. Çok sekmeli başlıklarda sekme şeridi kaydırılır ve etkin sekme görünür kalır. Testler: `tests/history.test.mjs`.

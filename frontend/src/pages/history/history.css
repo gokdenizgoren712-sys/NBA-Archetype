@@ -99,3 +99,19 @@
   .hi-rank li { grid-template-columns: 24px 56px minmax(0, 1fr); } .hi-rank .hi-tags { grid-column: 2 / -1; justify-content: flex-start; }
   .hi-seg { max-width: 100%; overflow-x: auto; }
 }
+
+/* F4: rekabet listesi, alt başlık, Lab ağ/ısı hücreleri, şut haritası */
+.hi-sub { margin: 14px 0 6px; font: 600 12px var(--font-mono, monospace); letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.hi-grid2.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.hi-rivals button { grid-template-columns: 24px 1fr auto auto; } .hi-rivals { max-height: 360px; }
+.hi-go { height: 38px; align-self: flex-end; }
+.hi-chip.on { background: var(--accent); color: var(--bg, #000); }
+.lab-search input { width: 220px; } .lab-matches { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lab-bar { display: inline-block; width: 96px; height: 6px; border-radius: var(--radius); background: var(--fill-1); vertical-align: middle; overflow: hidden; }
+.lab-bar i { display: block; height: 100%; background: var(--accent, #FFB11B); } .lab-pct { margin-left: 6px; font-size: 12px; color: var(--text-muted); }
+.lab-matrix th, .lab-matrix td { padding: 8px 10px; } .lab-cell { min-width: 64px; font-variant-numeric: tabular-nums; }
+.lab-court svg { display: block; width: 100%; max-width: 560px; margin: 0 auto; height: auto; touch-action: manipulation; background: rgba(255,255,255,.02); border-radius: var(--radius); }
+.lab-court polygon { cursor: crosshair; }
+.hi-legend i.neg { background: rgba(248,113,113,.9); } .hi-legend i.pos { background: rgba(74,222,128,.9); }
+@media (max-width: 900px) { .hi-grid2.even { grid-template-columns: minmax(0, 1fr); } .lab-search input { width: 100%; } .lab-search { flex: 1 1 160px; } }
+.lab-cap { caption-side: top; padding: 0 10px 8px; text-align: left; font-size: 12px; color: var(--text-muted); }

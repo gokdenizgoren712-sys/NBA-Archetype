@@ -43,7 +43,7 @@ test("bucketMargins: cap üstü tek kovaya toplanır", () => {
 test("splitLine: 41-7-3", () => assert.deepEqual(splitLine("41-7-3"), ["41", "7", "3"]));
 
 test("History rotaları çevrildi; menü etiketleri iki dilde", () => {
-  for (const p of ["/basketball/history", "/basketball/history/elo", "/basketball/history/scorigami", "/basketball/history/margins", "/basketball/history/one-of-one", "/basketball/history/worth-watching", "/basketball/history/craziest", "/basketball/history/heartbreak", "/basketball/history/biggest-shots", "/basketball/history/closers", "/basketball/history/champions", "/basketball/lab", "/basketball/lab/lineups", "/basketball/lab/duos-trios", "/basketball/lab/on-off", "/basketball/lab/closing-lineups", "/basketball/lab/archetype-fit"]) assert.equal(contentLang(p, "tr"), "tr");
+  for (const p of ["/basketball/history", "/basketball/history/elo", "/basketball/history/scorigami", "/basketball/history/margins", "/basketball/history/one-of-one", "/basketball/history/worth-watching", "/basketball/history/craziest", "/basketball/history/heartbreak", "/basketball/history/biggest-shots", "/basketball/history/closers", "/basketball/history/champions", "/basketball/lab", "/basketball/lab/lineups", "/basketball/lab/duos-trios", "/basketball/lab/on-off", "/basketball/lab/closing-lineups", "/basketball/lab/archetype-fit", "/basketball/history/rivalries", "/basketball/history/milestones", "/basketball/history/revenge", "/basketball/lab/assist-network", "/basketball/lab/signature-moves", "/basketball/lab/shot-map", "/basketball/lab/nemesis"]) assert.equal(contentLang(p, "tr"), "tr");
   for (const k of ["nav.history", "nav.one_of_one", "ex.t.history", "ex.t.margins"]) assert.ok(DICTS.en[k] && DICTS.tr[k], k);
 });
 
@@ -80,4 +80,35 @@ test("HistoryError: noData ve noSeason ayrı durumlar", () => {
   assert.equal(new HistoryError(503, "history.no_data", "x").noData, true);
   assert.equal(new HistoryError(404, "history.season_not_found", "x").noSeason, true);
   assert.equal(new HistoryError(404, "history.season_not_found", "x").noData, false);
+});
+
+// ── F4 yardımcıları ──
+import { hexPoints, diffColor, hexScale, shareColor, COURT_VIEW } from "../src/lib/history.js";
+
+test("hexPoints: 6 köşe, merkeze eşit uzaklıkta", () => {
+  const pts = hexPoints(100, 50, 24).split(" ").map((p) => p.split(",").map(Number));
+  assert.equal(pts.length, 6);
+  for (const [x, y] of pts) assert.ok(Math.abs(Math.hypot(x - 100, y - 50) - 24) < 0.2);
+});
+
+test("diffColor / hexScale / shareColor", () => {
+  assert.match(diffColor(-0.2), /^rgba\(248,113,113,1\.00\)$/);
+  assert.match(diffColor(0.15), /^rgba\(74,222,128,1\.00\)$/);
+  assert.match(diffColor(null), /150,150,150/);
+  assert.ok(hexScale(1, 100) < hexScale(100, 100));
+  assert.equal(hexScale(100, 100), 1);
+  assert.equal(hexScale(0, 100), 0.45);
+  assert.equal(shareColor(0), "transparent");
+  assert.notEqual(shareColor(0.3), "transparent");
+});
+
+test("COURT_VIEW pota merkezli kutuyu kapsar", () => {
+  assert.ok(COURT_VIEW.x <= -250 && COURT_VIEW.x + COURT_VIEW.w >= 250);
+  assert.ok(COURT_VIEW.y <= -420 && COURT_VIEW.y + COURT_VIEW.h >= 60);
+});
+
+test("HistoryError.notFound: oyuncu/hamle yok", () => {
+  assert.equal(new HistoryError(404, "history.player_not_found", "x").notFound, true);
+  assert.equal(new HistoryError(404, "history.move_not_found", "x").notFound, true);
+  assert.equal(new HistoryError(404, "history.team_not_found", "x").notFound, false);
 });

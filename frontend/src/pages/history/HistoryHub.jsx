@@ -12,6 +12,9 @@ import { CraziestPage, HeartbreakPage } from "./GamesRankPage";
 import BiggestShotsPage from "./BiggestShotsPage";
 import ClosersPage from "./ClosersPage";
 import ChampionsPage from "./ChampionsPage";
+import RivalriesPage from "./RivalriesPage";
+import MilestonesPage from "./MilestonesPage";
+import RevengePage from "./RevengePage";
 import "./history.css";
 
 export const HISTORY_TABS = [
@@ -25,6 +28,9 @@ export const HISTORY_TABS = [
   { key: "biggest-shots", path: "/basketball/history/biggest-shots", label: "Biggest Shots" },
   { key: "closers", path: "/basketball/history/closers", label: "Closers" },
   { key: "champions", path: "/basketball/history/champions", label: "Champions Elo" },
+  { key: "rivalries", path: "/basketball/history/rivalries", label: "Rivalries" },
+  { key: "milestones", path: "/basketball/history/milestones", label: "Milestones" },
+  { key: "revenge", path: "/basketball/history/revenge", label: "Revenge" },
 ];
 // ExploreHeader başlığı İngilizce etiketten çevrilir (ex.t.history).
 const HISTORY_TITLE = "History";
@@ -32,6 +38,7 @@ const PAGES = {
   elo: EloPage, scorigami: ScorigamiPage, margins: MarginsPage, "one-of-one": OneOfOnePage,
   "worth-watching": WorthWatchingPage, craziest: CraziestPage, heartbreak: HeartbreakPage,
   "biggest-shots": BiggestShotsPage, closers: ClosersPage, champions: ChampionsPage,
+  rivalries: RivalriesPage, milestones: MilestonesPage, revenge: RevengePage,
 };
 
 /** Yükleniyor / veri yok (türetme koşmadı) / hata durumlarının ortak sunumu. */

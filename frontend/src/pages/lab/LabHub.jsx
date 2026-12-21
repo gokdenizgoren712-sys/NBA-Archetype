@@ -7,6 +7,10 @@ import DuosTriosPage from "./DuosTriosPage";
 import OnOffPage from "./OnOffPage";
 import ClosingLineupsPage from "./ClosingLineupsPage";
 import ArchetypeFitPage from "./ArchetypeFitPage";
+import AssistNetworkPage from "./AssistNetworkPage";
+import SignatureMovesPage from "./SignatureMovesPage";
+import ShotMapPage from "./ShotMapPage";
+import NemesisPage from "./NemesisPage";
 import "../history/history.css";
 
 export const LAB_TABS = [
@@ -15,9 +19,14 @@ export const LAB_TABS = [
   { key: "on-off", path: "/basketball/lab/on-off", label: "On-Off" },
   { key: "closing-lineups", path: "/basketball/lab/closing-lineups", label: "Closing Lineups" },
   { key: "archetype-fit", path: "/basketball/lab/archetype-fit", label: "Archetype Fit" },
+  { key: "assist-network", path: "/basketball/lab/assist-network", label: "Assist Network" },
+  { key: "signature-moves", path: "/basketball/lab/signature-moves", label: "Signature Moves" },
+  { key: "shot-map", path: "/basketball/lab/shot-map", label: "Shot Map" },
+  { key: "nemesis", path: "/basketball/lab/nemesis", label: "Nemesis" },
 ];
 const LAB_TITLE = "Lab";
-const PAGES = { lineups: LineupsPage, "duos-trios": DuosTriosPage, "on-off": OnOffPage, "closing-lineups": ClosingLineupsPage, "archetype-fit": ArchetypeFitPage };
+const PAGES = { lineups: LineupsPage, "duos-trios": DuosTriosPage, "on-off": OnOffPage, "closing-lineups": ClosingLineupsPage, "archetype-fit": ArchetypeFitPage,
+  "assist-network": AssistNetworkPage, "signature-moves": SignatureMovesPage, "shot-map": ShotMapPage, nemesis: NemesisPage };
 
 /* Lab: oyun-içi (play-by-play) türetilmiş ölçümler. Her sekme kendi URL'sini korur. */
 export default function LabHub() {
