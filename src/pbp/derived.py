@@ -387,7 +387,18 @@ def _f4_assists(pbp, ctx):
     return res
 
 
-F4_STEPS = {"assists": _f4_assists}
+def _f4_shots(pbp, ctx):
+    from . import shots
+    sh = shots.shot_rows(pbp)
+    pn = ctx["pn"]
+    moves = shots.signature_moves(sh)
+    moves["player"] = moves["person_id"].map(pn)
+    hexes = shots.shot_hex(sh)
+    hexes["player"] = hexes["person_id"].map(pn)
+    return {"moves": moves, "shot_hex": hexes}
+
+
+F4_STEPS = {"assists": _f4_assists, "shots": _f4_shots}
 
 
 def build_f4_season(pbp_dir: Path | str, season: str, out_dir: Path | str | None = None, arch: dict | None = None,

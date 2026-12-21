@@ -12,6 +12,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## [Yayınlanmamış]
 
 ### Eklendi
+- **F4 — Signature Moves + şut haritası.** `src/pbp/shots.py`: şut alt türü (subType) oyuncu bazında; şut haritası sivri uçlu altıgen kutular (`HEX_SIZE` 24 = 2,4 ft, koordinat 1/10 ft, pota (0,0), saha dışı atışlar atılır).
+  `/api/history/signature-moves` (oyuncu: pay/isabet/lig isabeti), `/signature-moves/leaders?move=`, `/signature-moves/list`, `/shot-map` (kutu başına atış/isabet/lig ortalaması/fark). Yeni hata kodları `history.player_required|player_not_found|move_not_found` (frontend sözlükleri dahil).
 - **F4 — asist ağı + arketip ağı.** `src/pbp/network.py`: asist `description` içindeki "(Soyadı N AST)"tan okunur, pasör AYNI maç+takımın kutu skoru kaydından (gamelog_player) soyadıyla eşlenir; aynı soyadlı iki oyuncu varsa kenar atlanır.
   `derived.build_f4` (sezon başına tek pbp geçişi, adım kayıt defteri `F4_STEPS`; gece yalnız güncel sezon). `/api/history/assist-network` (team/player/min_ast) ve `/assist-network/archetypes` (pasör arketipi → bitirici arketipi, pasör payı).
 ### Düzeltildi

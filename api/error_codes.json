@@ -1731,11 +1731,32 @@
    "400"
   ]
  },
+ "history.move_not_found": {
+  "detail": "Move not found",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
  "history.no_data": {
   "detail": "History data is not built yet — try again later",
   "params": [],
   "status": [
    "503"
+  ]
+ },
+ "history.player_not_found": {
+  "detail": "Player not found",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "history.player_required": {
+  "detail": "Provide a player name or person_id",
+  "params": [],
+  "status": [
+   "400"
   ]
  },
  "history.season_not_found": {

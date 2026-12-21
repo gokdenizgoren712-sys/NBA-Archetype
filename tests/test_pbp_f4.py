@@ -113,3 +113,85 @@ def test_api_asist_agi(client):
     a = client.get("/api/history/assist-network/archetypes?min_ast=1").json()
     assert a["archetypes_available"] and a["pairs"]
     assert client.get("/api/history/assist-network?season=1999-00").json()["code"] == "history.season_not_found"
+
+
+# ── Signature Moves + şut haritası ───────────────────────────────────────────
+
+from src.pbp import shots  # noqa: E402
+
+
+def shot_pbp():
+    rows = []
+    n = 0
+    plan = [(11, "Made Shot", "Step Back Jump Shot", 3, 0, 230), (11, "Made Shot", "Step Back Jump Shot", 3, 5, 232),
+            (11, "Missed Shot", "Step Back Jump Shot", 3, 3, 231), (11, "Made Shot", "Driving Layup", 2, 0, 10),
+            (13, "Missed Shot", "Driving Layup", 2, 4, 12), (13, "Made Shot", "Pullup Jump Shot", 2, -150, 80),
+            (11, "Missed Shot", "", 2, 0, 600)]                   # alt tür boş + saha dışı koordinat
+    for pid, at, sub, val, x, y in plan:
+        n += 1
+        d = ("MISS " if at == "Missed Shot" else "") + f"X {val}PT"
+        rows.append(dict(gameId=GID, actionNumber=n, clock="PT10M00.00S", period=1, teamId=HOME, personId=pid, actionType=at,
+                         subType=sub, isFieldGoal=1, shotValue=val, shotResult="Made" if at == "Made Shot" else "Missed",
+                         scoreHome=None, scoreAway=None, description=d, xLegacy=x, yLegacy=y))
+    return pd.DataFrame(rows)
+
+
+def test_atis_satirlari_ve_hamleler():
+    s = shots.shot_rows(shot_pbp())
+    assert len(s) == 7 and s["made"].sum() == 4 and s["pts"].sum() == 3 + 3 + 2 + 2
+    m = shots.signature_moves(s).set_index(["person_id", "subtype"])
+    assert m.loc[(11, "Step Back Jump Shot")].to_dict() == {"fga": 3, "fgm": 2, "pts": 6}
+    assert (11, "") not in m.index and len(m) == 4
+
+
+def test_altigen_merkez_dusme_ve_komsu():
+    q, r = shots.hex_of([0.0], [0.0])
+    cx, cy = shots.hex_center(q, r)
+    assert abs(cx[0]) < 1e-9 and abs(cy[0]) < 1e-9                         # pota merkezli kutu
+    # kutunun merkezine yakın her nokta aynı kutuya düşer
+    for dx, dy in ((5, 5), (-8, 3), (0, -10)):
+        q2, r2 = shots.hex_of([cx[0] + dx], [cy[0] + dy])
+        assert (q2[0], r2[0]) == (q[0], r[0])
+    q3, r3 = shots.hex_of([100.0], [0.0])
+    assert (q3[0], r3[0]) != (q[0], r[0])
+    ux, uy = shots.hex_center(q3, r3)
+    assert abs(ux[0] - 100) <= shots.HEX_SIZE and abs(uy[0]) <= shots.HEX_SIZE
+
+
+def test_sut_hex_saha_disini_atar():
+    h = shots.shot_hex(shots.shot_rows(shot_pbp()))
+    assert h["fga"].sum() == 6                                              # y=600 atıldı
+    sb = h[h["person_id"] == 11]
+    assert sb["fga"].max() == 3 and sb["fgm"].max() == 2                    # üç step-back aynı/komşu kutu: yakın x,y
+    assert shots.shot_hex(pd.DataFrame(columns=["person_id", "subtype", "made", "pts", "x", "y"])).empty
+
+
+@pytest.fixture
+def shot_client(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from api import main, pbp_derive, pbp_history
+    from src.pbp.store import Store
+    raw = tmp_path / "pbp"
+    Store(raw).write_table("2024-25", "pbp", shot_pbp())
+    players().assign(SEASON="2024-25").to_parquet(raw / "2024-25__gamelog_player.parquet", index=False)
+    monkeypatch.setattr(pbp_derive, "pbp_dir", lambda: raw)
+    derived.build_f4(raw, arch_loader=lambda s: {})
+    pbp_history.invalidate()
+    return TestClient(main.app)
+
+
+def test_api_hamleler_ve_sut_haritasi(shot_client):
+    c = shot_client
+    r = c.get("/api/history/signature-moves?player=curry&min_fga=1").json()
+    assert r["person_id"] == 11 and r["moves"][0]["move"] == "Step Back Jump Shot" and r["moves"][0]["share"] == 0.75
+    assert r["moves"][0]["league_fg_pct"] == round(2 / 3, 4)
+    assert c.get("/api/history/signature-moves?player=nobody").json()["code"] == "history.player_not_found"
+    assert c.get("/api/history/signature-moves").json()["code"] == "history.player_required"
+    ld = c.get("/api/history/signature-moves/leaders?move=step back jump shot&min_fga=1").json()
+    assert ld["players"][0]["person_id"] == 11 and ld["players"][0]["fg_pct"] == round(2 / 3, 4)
+    assert c.get("/api/history/signature-moves/leaders?move=nope").json()["code"] == "history.move_not_found"
+    assert {m["move"] for m in c.get("/api/history/signature-moves/list?min_fga=1").json()["moves"]} >= {"Driving Layup"}
+    sm = c.get("/api/history/shot-map?person_id=11").json()
+    assert sm["total_fga"] == 4 and sm["hex_size"] == shots.HEX_SIZE and sm["hexes"][0]["league_pct"] is not None
+    assert c.get("/api/history/shot-map?player=zzz").json()["code"] == "history.player_not_found"
