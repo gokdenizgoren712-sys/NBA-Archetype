@@ -8,9 +8,6 @@ import pandas as pd
 
 from . import common, winprob
 
-EXCITEMENT_CAP = 8.0
-
-
 def with_wp(states: pd.DataFrame, model: dict) -> pd.DataFrame:
     """Durumlara wp (olay SONRASI ev kazanma olasılığı), wp_before ve wpa (olayı yapan takım açısından) ekler."""
     if states.empty:
@@ -53,13 +50,30 @@ def game_metrics(d: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def composite(m: pd.DataFrame) -> pd.Series:
-    """Ham 'izlemeye değer' bileşiği (0-1). Sonucu (kim kazandı) KULLANMAZ; yalnız oyunun seyri."""
-    ex = np.minimum(m["excitement"], EXCITEMENT_CAP) / EXCITEMENT_CAP
-    close = 1 - np.minimum(m["final_margin"], 25) / 25
-    lc = np.minimum(m["lead_changes"], 12) / 12
-    comeback = np.clip((0.5 - m["min_wp_winner"]) / 0.5, 0, 1)
-    return 0.40 * ex + 0.20 * close + 0.15 * lc + 0.15 * comeback + 0.10 * m["ot"]
+# Bileşik: her özellik TARİHSEL dağılımdaki yüzdeliğine çevrilir (üst uçta doymayı önler: sabit tavan yok), ağırlıklı toplanır.
+# işaret: +1 büyük = iyi, -1 küçük = iyi (kapanış farkı, kazananın en düşük WP'si).
+FEATURE_SIGN = {"excitement": 1, "final_margin": -1, "lead_changes": 1, "min_wp_winner": -1, "clutch_swing": 1}
+FEATURE_WEIGHT = {"excitement": 0.35, "final_margin": 0.20, "lead_changes": 0.10, "min_wp_winner": 0.15, "clutch_swing": 0.10}
+OT_WEIGHT = 0.10
+
+
+def feature_quantiles(m: pd.DataFrame, n: int = 201) -> dict[str, list[float]]:
+    """Özellik başına (n) nicelik — tüm tarihsel maçlardan; artımlı sezon turlarında aynen yeniden kullanılır."""
+    return {f: [float(x) for x in np.quantile(m[f].dropna(), np.linspace(0, 1, n))] for f in FEATURE_SIGN if len(m[f].dropna())}
+
+
+def _pct(values, q: list[float], sign: int) -> np.ndarray:
+    p = np.interp(np.asarray(values, dtype=float), q, np.linspace(0, 1, len(q)))
+    return p if sign > 0 else 1 - p
+
+
+def composite(m: pd.DataFrame, fq: dict[str, list[float]]) -> pd.Series:
+    """Ham 'izlemeye değer' bileşiği (~0-1). Sonucu (kim kazandı) KULLANMAZ; yalnız oyunun seyri."""
+    out = np.zeros(len(m))
+    for f, sign in FEATURE_SIGN.items():
+        if f in fq:
+            out += FEATURE_WEIGHT[f] * _pct(m[f].to_numpy(), fq[f], sign)
+    return pd.Series(out + OT_WEIGHT * m["ot"].to_numpy(), index=m.index)
 
 
 def quantiles_of(comp: pd.Series, n: int = 101) -> list[float]:

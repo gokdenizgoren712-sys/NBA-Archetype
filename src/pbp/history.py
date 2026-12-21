@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
+
 import pandas as pd
 
 # ── Franchise eşlemesi (kısaltma → franchise kimliği) ─────────────────────────
@@ -265,3 +267,58 @@ def one_of_one(player_log: pd.DataFrame, stats=("PTS", "REB", "AST"), limit: int
            for r in uniq.head(limit).itertuples(index=False)] if not uniq.empty else []
     return {"lines": out, "total_lines": int(d["LINE_KEY"].nunique()), "unique": int((sizes == 1).sum()),
             "games": int(len(d))}
+
+
+# ── Rivalries (franchise çiftleri) ───────────────────────────────────────────
+
+def _fr_games(games: pd.DataFrame) -> pd.DataFrame:
+    """Maçlar + franchise etiketleri + kazanan franchise."""
+    g = games[games["HOME_PTS"] != games["AWAY_PTS"]].copy()
+    g["HF"] = g["HOME"].map(franchise)
+    g["AF"] = g["AWAY"].map(franchise)
+    g["WF"] = np.where(g["HOME_PTS"] > g["AWAY_PTS"], g["HF"], g["AF"])
+    g["MARGIN"] = (g["HOME_PTS"] - g["AWAY_PTS"]).abs()
+    return g
+
+
+def head_to_head(games: pd.DataFrame, a: str, b: str, recent: int = 10) -> dict:
+    """İki franchise arası: maç, galibiyetler, ort. fark, en uzun seri, playoff maçları ve serileri, son maçlar."""
+    a, b = franchise(a), franchise(b)
+    g = _fr_games(games)
+    m = g[((g["HF"] == a) & (g["AF"] == b)) | ((g["HF"] == b) & (g["AF"] == a))].sort_values(["GAME_DATE", "GAME_ID"])
+    if m.empty:
+        return {"a": a, "b": b, "games": 0}
+    wins = {a: int((m["WF"] == a).sum()), b: int((m["WF"] == b).sum())}
+    streak, best, cur_w, cur_n = {a: 0, b: 0}, {a: 0, b: 0}, None, 0
+    for w in m["WF"]:
+        cur_n = cur_n + 1 if w == cur_w else 1
+        cur_w = w
+        best[w] = max(best[w], cur_n)
+    po = m[m["SEASON_TYPE"] == "Playoffs"]
+    series = []
+    for season, p in po.groupby("SEASON"):
+        wa, wb = int((p["WF"] == a).sum()), int((p["WF"] == b).sum())
+        series.append({"season": season, a: wa, b: wb, "winner": a if wa > wb else b if wb > wa else None})
+    last = m.tail(recent)
+    return {"a": a, "b": b, "games": int(len(m)), "wins": wins, "avg_margin": round(float(m["MARGIN"].mean()), 2),
+            "longest_streak": best, "playoff_games": int(len(po)), "playoff_series": series,
+            "first_meeting": str(m["GAME_DATE"].iloc[0]), "last_meeting": str(m["GAME_DATE"].iloc[-1]),
+            "recent": [{"game_id": r.GAME_ID, "date": r.GAME_DATE, "home": r.HF, "away": r.AF, "home_pts": int(r.HOME_PTS),
+                        "away_pts": int(r.AWAY_PTS)} for r in last.itertuples()]}
+
+
+def top_rivalries(games: pd.DataFrame, min_games: int = 100, limit: int = 20) -> list[dict]:
+    """Çok oynayan VE dengeli çiftler: skor = ln(maç) × denge (1 = tam eşit) + 0.5 × playoff serisi sayısı."""
+    g = _fr_games(games)
+    g["P"] = ["|".join(sorted(x)) for x in zip(g["HF"], g["AF"])]
+    out = []
+    for pair, m in g.groupby("P"):
+        if len(m) < min_games:
+            continue
+        a, b = pair.split("|")
+        wa = int((m["WF"] == a).sum())
+        balance = 1 - abs(wa / len(m) - 0.5) * 2
+        series = m[m["SEASON_TYPE"] == "Playoffs"]["SEASON"].nunique()
+        out.append({"a": a, "b": b, "games": int(len(m)), "wins": {a: wa, b: int(len(m)) - wa}, "playoff_series": int(series),
+                    "score": round(math.log(len(m)) * balance + 0.5 * series, 3)})
+    return sorted(out, key=lambda r: -r["score"])[:limit]

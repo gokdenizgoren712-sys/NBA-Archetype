@@ -263,3 +263,12 @@ Canlıda doğrulanacak: walk-forward Brier (<0.25 referansından belirgin düş�
 Dilimleme: iki takımın giriş/çıkışları ∪ periyot sınırları ∪ Q4'ün son 5 dk başlangıcı; olaylar (a,b] aralığına atanır (aynı saniyedeki sayı önceki dilime). Clutch: dilim başlangıcında fark ±5.
 Canlıda doğrulanacak: net rating'in kutu skoru +/- ile uyumu (tek maç kontrolü), arketip eşlemesi olan sezon sayısı (1996-2012 için player_scores yoksa `archetype-fit` yalnız 2013+ kullanır),
 OREB subType'ının gerçek değeri.
+
+### §12 Devir notu (2026-12-21) — F0-F4 bitti, sırada bekleme
+**Durum:** F0 (export/derive/sync-health) + F1 (Elo, Scorigami, Margins, One of One) + F2 (WP modeli, WPA, Heartbreak, Worth Watching, closers, champion Elo) + F3 (beşli/ikili/üçlü, on-off, kapatan beşli, arketip uyumu)
++ F4 (asist ağı, Signature Moves, şut haritası, Rivalries, Nemesis/Revenge, Milestone Watch) kodda. Hepsi `/api/history/*`; türetme `api/pbp_derive.py` + `src/pbp/derived.py` (`DERIVE_VERSION`=3, eksik/eski → otomatik yeniden türetme).
+**Kod haritası:** common.py (saat/clutch/arketip) · history.py (Elo, scorigami, margins, one-of-one, rivalries) · winprob.py + f2.py · lineups.py · network.py · shots.py · players.py · derived.py (build_f1/f2/f3/f4, `F4_STEPS` adım kayıt defteri) · api/pbp_history.py · testler tests/test_pbp_{history,f2,f3,f4,f4_gamelog}.py.
+**Yeni uç/hata kodu eklerken:** api/error_codes.json + frontend errors.en/tr.js (parite testi) + changelogs/basketball.md.
+**Canlıda doğrulanacaklar:** asist `description` biçimi ("(Soyadı N AST)") ve edge sayısı; OREB subType gerçek değeri; Worth Watching üst uç dağılımı; arketip eşlemesi olan sezon sayısı (archetype-fit `seasons`); net rating'in kutu skoru +/- ile tek maçta uyumu;
+ilk tam türetme süresi (F2/F3/F4 tüm sezonlar). Disk pbp'sinde playerName YOK → adlar gamelog_player'dan.
+**Açık / beklemede:** Time Machine, Free Throw Lab, Holiday games — Gökdeniz'in harcama limiti kararı gelene kadar BAŞLAMA. Açık PBP işleri: 5 rotasyon mismatch + 0022600265 PTS (durduruldu).
