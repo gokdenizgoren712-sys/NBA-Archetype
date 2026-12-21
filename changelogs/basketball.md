@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.12.0 — 2026-12-21 (main'e çıktı)
+
 ### Eklendi
 - **F5 — Time Machine (veri katmanı).** Gerçek kadrolar (`_all__rosters`: sezon × franchise × oyuncu) + Elo tabanlı dönem-arası karşılaştırma. `/api/history/time-machine/team?team=CHI:1995-96` (rekor, sezon sonu/zirve Elo, dakikaya göre kadro + arketip rozeti),
   `/time-machine/matchup?a=&b=&rating=peak|end&best_of=` (tek maç ve seri olasılığı). Elo her dönemin kendi içinde göreli → yanıtta `cross_era` ve açıklayıcı `note` var; Big Games motoru bu dalda olmadığı için oyun mantığına BAĞLANMADI (arayüz bu uçlardan kurulur). Yeni hata kodu `history.invalid_team_season`.
