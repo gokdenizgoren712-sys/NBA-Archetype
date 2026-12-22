@@ -1,0 +1,2198 @@
+{
+ "version": "1",
+ "main": {
+  "n_test": 1452,
+  "test_seasons": [
+   "2019-20",
+   "2020-21",
+   "2021-22",
+   "2022-23",
+   "2023-24",
+   "2024-25",
+   "2025-26"
+  ],
+  "r2": {
+   "A": {
+    "D": 0.3269,
+    "RAPM": 0.0979
+   },
+   "B": {
+    "D": 0.2648,
+    "RAPM": 0.0947
+   },
+   "AB": {
+    "D": 0.315,
+    "RAPM": 0.1032
+   },
+   "OV": {
+    "D": 0.0403,
+    "RAPM": 0.2583
+   },
+   "C": {
+    "D": 0.4697,
+    "RAPM": 0.1844
+   },
+   "ABpos": {
+    "D": 0.2645
+   }
+  },
+  "spearman": {
+   "A": 0.5864,
+   "B": 0.5283,
+   "AB": 0.5773,
+   "OV": 0.1886,
+   "C": 0.7217,
+   "ABpos": 0.5279
+  },
+  "per_season": {
+   "2019-20": {
+    "n": 195,
+    "A": 0.379,
+    "B": 0.372,
+    "AB": 0.391
+   },
+   "2020-21": {
+    "n": 194,
+    "A": 0.3,
+    "B": 0.243,
+    "AB": 0.29
+   },
+   "2021-22": {
+    "n": 210,
+    "A": 0.306,
+    "B": 0.234,
+    "AB": 0.291
+   },
+   "2022-23": {
+    "n": 218,
+    "A": 0.247,
+    "B": 0.102,
+    "AB": 0.187
+   },
+   "2023-24": {
+    "n": 214,
+    "A": 0.382,
+    "B": 0.314,
+    "AB": 0.369
+   },
+   "2024-25": {
+    "n": 212,
+    "A": 0.371,
+    "B": 0.326,
+    "AB": 0.369
+   },
+   "2025-26": {
+    "n": 209,
+    "A": 0.313,
+    "B": 0.257,
+    "AB": 0.306
+   }
+  },
+  "gain_ci": {
+   "AB-B": {
+    "mean": 0.0497,
+    "lo": 0.0367,
+    "hi": 0.0633
+   },
+   "A-B": {
+    "mean": 0.0618,
+    "lo": 0.035,
+    "hi": 0.0898
+   },
+   "AB-A": {
+    "mean": -0.0116,
+    "lo": -0.0263,
+    "hi": 0.0033
+   }
+  },
+  "by_position": {
+   "C": {
+    "n": 262,
+    "mean_D_actual": 0.842,
+    "mean_score_all": 74.5,
+    "mean_score_pos": 56.7,
+    "bias_all": -0.145,
+    "bias_pos": 0.396,
+    "spearman_within": 0.492
+   },
+   "PF": {
+    "n": 277,
+    "mean_D_actual": 0.47,
+    "mean_score_all": 56.5,
+    "mean_score_pos": 52.8,
+    "bias_all": -0.001,
+    "bias_pos": 0.13,
+    "spearman_within": 0.613
+   },
+   "PG": {
+    "n": 275,
+    "mean_D_actual": 0.199,
+    "mean_score_all": 48.3,
+    "mean_score_pos": 53.6,
+    "bias_all": -0.042,
+    "bias_pos": -0.168,
+    "spearman_within": 0.464
+   },
+   "SF": {
+    "n": 278,
+    "mean_D_actual": 0.199,
+    "mean_score_all": 49.8,
+    "mean_score_pos": 53.5,
+    "bias_all": -0.085,
+    "bias_pos": -0.159,
+    "spearman_within": 0.59
+   },
+   "SG": {
+    "n": 360,
+    "mean_D_actual": -0.029,
+    "mean_score_all": 39.4,
+    "mean_score_pos": 53.2,
+    "bias_all": -0.014,
+    "bias_pos": -0.381,
+    "spearman_within": 0.539
+   }
+  },
+  "minute_buckets": {
+   "700-1400": {
+    "n": 389,
+    "spearman_AB": 0.599,
+    "spearman_B": 0.558,
+    "r2_AB": 0.336
+   },
+   "1400-+": {
+    "n": 1063,
+    "spearman_AB": 0.569,
+    "spearman_B": 0.518,
+    "r2_AB": 0.308
+   }
+  }
+ },
+ "proxy": {
+  "n_test": 1452,
+  "test_seasons": [
+   "2019-20",
+   "2020-21",
+   "2021-22",
+   "2022-23",
+   "2023-24",
+   "2024-25",
+   "2025-26"
+  ],
+  "r2": {
+   "A": {
+    "D": 0.3269,
+    "RAPM": 0.0979
+   },
+   "B": {
+    "D": 0.3536,
+    "RAPM": 0.0796
+   },
+   "AB": {
+    "D": 0.3656,
+    "RAPM": 0.0963
+   },
+   "OV": {
+    "D": 0.0403,
+    "RAPM": 0.2583
+   },
+   "C": {
+    "D": 0.4697,
+    "RAPM": 0.1844
+   },
+   "ABpos": {
+    "D": 0.3187
+   }
+  },
+  "spearman": {
+   "A": 0.5864,
+   "B": 0.6074,
+   "AB": 0.6205,
+   "OV": 0.1886,
+   "C": 0.7217,
+   "ABpos": 0.5771
+  },
+  "per_season": {
+   "2019-20": {
+    "n": 195,
+    "A": 0.379,
+    "B": 0.427,
+    "AB": 0.425
+   },
+   "2020-21": {
+    "n": 194,
+    "A": 0.3,
+    "B": 0.334,
+    "AB": 0.33
+   },
+   "2021-22": {
+    "n": 210,
+    "A": 0.306,
+    "B": 0.286,
+    "AB": 0.328
+   },
+   "2022-23": {
+    "n": 218,
+    "A": 0.247,
+    "B": 0.31,
+    "AB": 0.3
+   },
+   "2023-24": {
+    "n": 214,
+    "A": 0.382,
+    "B": 0.399,
+    "AB": 0.429
+   },
+   "2024-25": {
+    "n": 212,
+    "A": 0.371,
+    "B": 0.398,
+    "AB": 0.412
+   },
+   "2025-26": {
+    "n": 209,
+    "A": 0.313,
+    "B": 0.358,
+    "AB": 0.359
+   }
+  },
+  "gain_ci": {
+   "AB-B": {
+    "mean": 0.0121,
+    "lo": -0.0023,
+    "hi": 0.0265
+   },
+   "A-B": {
+    "mean": -0.0271,
+    "lo": -0.0524,
+    "hi": -0.0031
+   },
+   "AB-A": {
+    "mean": 0.0388,
+    "lo": 0.0245,
+    "hi": 0.0505
+   }
+  },
+  "by_position": {
+   "C": {
+    "n": 262,
+    "mean_D_actual": 0.842,
+    "mean_score_all": 73.4,
+    "mean_score_pos": 55.6,
+    "bias_all": -0.151,
+    "bias_pos": 0.413,
+    "spearman_within": 0.564
+   },
+   "PF": {
+    "n": 277,
+    "mean_D_actual": 0.47,
+    "mean_score_all": 55.6,
+    "mean_score_pos": 52.9,
+    "bias_all": 0.011,
+    "bias_pos": 0.118,
+    "spearman_within": 0.637
+   },
+   "PG": {
+    "n": 275,
+    "mean_D_actual": 0.199,
+    "mean_score_all": 48.2,
+    "mean_score_pos": 52.6,
+    "bias_all": -0.044,
+    "bias_pos": -0.149,
+    "spearman_within": 0.511
+   },
+   "SF": {
+    "n": 278,
+    "mean_D_actual": 0.199,
+    "mean_score_all": 49.4,
+    "mean_score_pos": 53.3,
+    "bias_all": -0.081,
+    "bias_pos": -0.163,
+    "spearman_within": 0.644
+   },
+   "SG": {
+    "n": 360,
+    "mean_D_actual": -0.029,
+    "mean_score_all": 39.7,
+    "mean_score_pos": 52.9,
+    "bias_all": -0.016,
+    "bias_pos": -0.383,
+    "spearman_within": 0.584
+   }
+  },
+  "minute_buckets": {
+   "700-1400": {
+    "n": 389,
+    "spearman_AB": 0.637,
+    "spearman_B": 0.625,
+    "r2_AB": 0.373
+   },
+   "1400-+": {
+    "n": 1063,
+    "spearman_AB": 0.614,
+    "spearman_B": 0.604,
+    "r2_AB": 0.363
+   }
+  }
+ },
+ "floor": {
+  "n_test": 1452,
+  "test_seasons": [
+   "2019-20",
+   "2020-21",
+   "2021-22",
+   "2022-23",
+   "2023-24",
+   "2024-25",
+   "2025-26"
+  ],
+  "r2": {
+   "A": {
+    "D": 0.3269,
+    "RAPM": 0.0979
+   },
+   "B": {
+    "D": 0.2648,
+    "RAPM": 0.0947
+   },
+   "AB": {
+    "D": 0.315,
+    "RAPM": 0.1032
+   },
+   "OV": {
+    "D": 0.0403,
+    "RAPM": 0.2583
+   },
+   "C": {
+    "D": 0.4697,
+    "RAPM": 0.1844
+   },
+   "ABpos": {
+    "D": 0.2645
+   }
+  },
+  "spearman": {
+   "A": 0.5864,
+   "B": 0.5283,
+   "AB": 0.5773,
+   "OV": 0.1886,
+   "C": 0.7217,
+   "ABpos": 0.5279
+  },
+  "per_season": {
+   "2019-20": {
+    "n": 195,
+    "A": 0.379,
+    "B": 0.372,
+    "AB": 0.391
+   },
+   "2020-21": {
+    "n": 194,
+    "A": 0.3,
+    "B": 0.243,
+    "AB": 0.29
+   },
+   "2021-22": {
+    "n": 210,
+    "A": 0.306,
+    "B": 0.234,
+    "AB": 0.291
+   },
+   "2022-23": {
+    "n": 218,
+    "A": 0.247,
+    "B": 0.102,
+    "AB": 0.187
+   },
+   "2023-24": {
+    "n": 214,
+    "A": 0.382,
+    "B": 0.314,
+    "AB": 0.369
+   },
+   "2024-25": {
+    "n": 212,
+    "A": 0.371,
+    "B": 0.326,
+    "AB": 0.369
+   },
+   "2025-26": {
+    "n": 209,
+    "A": 0.313,
+    "B": 0.257,
+    "AB": 0.306
+   }
+  },
+  "gain_ci": {
+   "AB-B": {
+    "mean": 0.0497,
+    "lo": 0.0367,
+    "hi": 0.0633
+   },
+   "A-B": {
+    "mean": 0.0618,
+    "lo": 0.035,
+    "hi": 0.0898
+   },
+   "AB-A": {
+    "mean": -0.0116,
+    "lo": -0.0263,
+    "hi": 0.0033
+   }
+  },
+  "by_position": {
+   "C": {
+    "n": 262,
+    "mean_D_actual": 0.842,
+    "mean_score_all": 74.5,
+    "mean_score_pos": 56.7,
+    "bias_all": -0.145,
+    "bias_pos": 0.396,
+    "spearman_within": 0.492
+   },
+   "PF": {
+    "n": 277,
+    "mean_D_actual": 0.47,
+    "mean_score_all": 56.5,
+    "mean_score_pos": 52.8,
+    "bias_all": -0.001,
+    "bias_pos": 0.13,
+    "spearman_within": 0.613
+   },
+   "PG": {
+    "n": 275,
+    "mean_D_actual": 0.199,
+    "mean_score_all": 48.3,
+    "mean_score_pos": 53.6,
+    "bias_all": -0.042,
+    "bias_pos": -0.168,
+    "spearman_within": 0.464
+   },
+   "SF": {
+    "n": 278,
+    "mean_D_actual": 0.199,
+    "mean_score_all": 49.8,
+    "mean_score_pos": 53.5,
+    "bias_all": -0.085,
+    "bias_pos": -0.159,
+    "spearman_within": 0.59
+   },
+   "SG": {
+    "n": 360,
+    "mean_D_actual": -0.029,
+    "mean_score_all": 39.4,
+    "mean_score_pos": 53.2,
+    "bias_all": -0.014,
+    "bias_pos": -0.381,
+    "spearman_within": 0.539
+   }
+  },
+  "minute_buckets": {
+   "700-1400": {
+    "n": 389,
+    "spearman_AB": 0.599,
+    "spearman_B": 0.558,
+    "r2_AB": 0.336
+   },
+   "1400-+": {
+    "n": 1063,
+    "spearman_AB": 0.569,
+    "spearman_B": 0.518,
+    "r2_AB": 0.308
+   }
+  }
+ },
+ "final": {
+  "season": "2025-26",
+  "n_scored": 343,
+  "n_total": 582,
+  "notes": {
+   "low_minutes": 239
+  },
+  "top30": [
+   {
+    "rank": 1,
+    "PLAYER_NAME": "Victor Wembanyama",
+    "TEAM_ABBREVIATION": "SAS",
+    "pos5": "C",
+    "defense_score": 100.0,
+    "defense_score_pos": 100.0,
+    "DBPM": 4.2,
+    "zA": 2.41,
+    "zB": 3.1,
+    "tot_min": 1869.0,
+    "D_rapm_same": 5.97,
+    "rapm_rank": 1.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 2,
+    "PLAYER_NAME": "Isaiah Hartenstein",
+    "TEAM_ABBREVIATION": "OKC",
+    "pos5": "C",
+    "defense_score": 100.0,
+    "defense_score_pos": 98.0,
+    "DBPM": 3.2,
+    "zA": 2.45,
+    "zB": 2.37,
+    "tot_min": 1137.0,
+    "D_rapm_same": 1.47,
+    "rapm_rank": 57.0,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 3,
+    "PLAYER_NAME": "Ausar Thompson",
+    "TEAM_ABBREVIATION": "DET",
+    "pos5": "SF",
+    "defense_score": 99.0,
+    "defense_score_pos": 100.0,
+    "DBPM": 3.6,
+    "zA": 1.62,
+    "zB": 2.66,
+    "tot_min": 1898.0,
+    "D_rapm_same": 3.58,
+    "rapm_rank": 6.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 4,
+    "PLAYER_NAME": "Paul Reed",
+    "TEAM_ABBREVIATION": "DET",
+    "pos5": "C",
+    "defense_score": 99.0,
+    "defense_score_pos": 97.0,
+    "DBPM": 2.9,
+    "zA": 2.07,
+    "zB": 2.14,
+    "tot_min": 904.0,
+    "D_rapm_same": null,
+    "rapm_rank": null,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 5,
+    "PLAYER_NAME": "Cason Wallace",
+    "TEAM_ABBREVIATION": "OKC",
+    "pos5": "SG",
+    "defense_score": 99.0,
+    "defense_score_pos": 100.0,
+    "DBPM": 3.3,
+    "zA": 1.76,
+    "zB": 2.44,
+    "tot_min": 2048.0,
+    "D_rapm_same": 2.71,
+    "rapm_rank": 12.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 6,
+    "PLAYER_NAME": "Alex Caruso",
+    "TEAM_ABBREVIATION": "OKC",
+    "pos5": "SG",
+    "defense_score": 99.0,
+    "defense_score_pos": 99.0,
+    "DBPM": 3.3,
+    "zA": 1.66,
+    "zB": 2.44,
+    "tot_min": 1019.0,
+    "D_rapm_same": 5.09,
+    "rapm_rank": 3.0,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 7,
+    "PLAYER_NAME": "Nikola Jokić",
+    "TEAM_ABBREVIATION": "DEN",
+    "pos5": "C",
+    "defense_score": 98.0,
+    "defense_score_pos": 95.0,
+    "DBPM": 4.1,
+    "zA": 0.97,
+    "zB": 3.03,
+    "tot_min": 2262.0,
+    "D_rapm_same": -0.35,
+    "rapm_rank": 189.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 8,
+    "PLAYER_NAME": "Dru Smith",
+    "TEAM_ABBREVIATION": "MIA",
+    "pos5": "SG",
+    "defense_score": 98.0,
+    "defense_score_pos": 98.0,
+    "DBPM": 3.6,
+    "zA": 1.18,
+    "zB": 2.66,
+    "tot_min": 1141.0,
+    "D_rapm_same": 1.6,
+    "rapm_rank": 47.0,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 9,
+    "PLAYER_NAME": "Oso Ighodaro",
+    "TEAM_ABBREVIATION": "PHX",
+    "pos5": "PF",
+    "defense_score": 98.0,
+    "defense_score_pos": 100.0,
+    "DBPM": 2.3,
+    "zA": 2.12,
+    "zB": 1.7,
+    "tot_min": 1812.0,
+    "D_rapm_same": 1.41,
+    "rapm_rank": 60.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 10,
+    "PLAYER_NAME": "Neemias Queta",
+    "TEAM_ABBREVIATION": "BOS",
+    "pos5": "C",
+    "defense_score": 97.0,
+    "defense_score_pos": 94.0,
+    "DBPM": 2.0,
+    "zA": 2.28,
+    "zB": 1.48,
+    "tot_min": 1923.0,
+    "D_rapm_same": 2.5,
+    "rapm_rank": 15.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 11,
+    "PLAYER_NAME": "Scottie Barnes",
+    "TEAM_ABBREVIATION": "TOR",
+    "pos5": "PF",
+    "defense_score": 97.0,
+    "defense_score_pos": 98.0,
+    "DBPM": 2.3,
+    "zA": 1.86,
+    "zB": 1.7,
+    "tot_min": 2680.0,
+    "D_rapm_same": 2.22,
+    "rapm_rank": 25.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 12,
+    "PLAYER_NAME": "Robert Williams III",
+    "TEAM_ABBREVIATION": "POR",
+    "pos5": "C",
+    "defense_score": 97.0,
+    "defense_score_pos": 92.0,
+    "DBPM": 2.4,
+    "zA": 1.68,
+    "zB": 1.78,
+    "tot_min": 1009.0,
+    "D_rapm_same": 3.33,
+    "rapm_rank": 8.0,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 13,
+    "PLAYER_NAME": "Mitchell Robinson",
+    "TEAM_ABBREVIATION": "NYK",
+    "pos5": "C",
+    "defense_score": 97.0,
+    "defense_score_pos": 91.0,
+    "DBPM": 1.5,
+    "zA": 2.33,
+    "zB": 1.11,
+    "tot_min": 1176.0,
+    "D_rapm_same": 1.44,
+    "rapm_rank": 59.0,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 14,
+    "PLAYER_NAME": "Jaylin Williams",
+    "TEAM_ABBREVIATION": "OKC",
+    "pos5": "PF",
+    "defense_score": 96.0,
+    "defense_score_pos": 97.0,
+    "DBPM": 2.8,
+    "zA": 1.22,
+    "zB": 2.07,
+    "tot_min": 1280.0,
+    "D_rapm_same": 1.51,
+    "rapm_rank": 52.0,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 15,
+    "PLAYER_NAME": "Javonte Green",
+    "TEAM_ABBREVIATION": "DET",
+    "pos5": "SG",
+    "defense_score": 96.0,
+    "defense_score_pos": 97.0,
+    "DBPM": 2.4,
+    "zA": 1.42,
+    "zB": 1.78,
+    "tot_min": 1443.0,
+    "D_rapm_same": 2.41,
+    "rapm_rank": 17.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 16,
+    "PLAYER_NAME": "Collin Murray-Boyles",
+    "TEAM_ABBREVIATION": "TOR",
+    "pos5": "PF",
+    "defense_score": 96.0,
+    "defense_score_pos": 95.0,
+    "DBPM": 1.5,
+    "zA": 2.0,
+    "zB": 1.11,
+    "tot_min": 1248.0,
+    "D_rapm_same": 1.15,
+    "rapm_rank": 76.0,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 17,
+    "PLAYER_NAME": "Shai Gilgeous-Alexander",
+    "TEAM_ABBREVIATION": "OKC",
+    "pos5": "PG",
+    "defense_score": 95.0,
+    "defense_score_pos": 100.0,
+    "DBPM": 3.0,
+    "zA": 0.85,
+    "zB": 2.22,
+    "tot_min": 2258.0,
+    "D_rapm_same": 2.39,
+    "rapm_rank": 19.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 18,
+    "PLAYER_NAME": "Lonzo Ball",
+    "TEAM_ABBREVIATION": "CLE",
+    "pos5": "PG",
+    "defense_score": 95.0,
+    "defense_score_pos": 98.0,
+    "DBPM": 1.8,
+    "zA": 1.68,
+    "zB": 1.34,
+    "tot_min": 728.0,
+    "D_rapm_same": null,
+    "rapm_rank": null,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 19,
+    "PLAYER_NAME": "Jaren Jackson Jr.",
+    "TEAM_ABBREVIATION": "UTA",
+    "pos5": "C",
+    "defense_score": 95.0,
+    "defense_score_pos": 89.0,
+    "DBPM": 2.2,
+    "zA": 1.37,
+    "zB": 1.63,
+    "tot_min": 1454.0,
+    "D_rapm_same": 3.34,
+    "rapm_rank": 7.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 20,
+    "PLAYER_NAME": "Goga Bitadze",
+    "TEAM_ABBREVIATION": "ORL",
+    "pos5": "C",
+    "defense_score": 94.0,
+    "defense_score_pos": 88.0,
+    "DBPM": 2.0,
+    "zA": 1.5,
+    "zB": 1.48,
+    "tot_min": 973.0,
+    "D_rapm_same": null,
+    "rapm_rank": null,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 21,
+    "PLAYER_NAME": "OG Anunoby",
+    "TEAM_ABBREVIATION": "NYK",
+    "pos5": "PF",
+    "defense_score": 94.0,
+    "defense_score_pos": 94.0,
+    "DBPM": 1.1,
+    "zA": 2.06,
+    "zB": 0.82,
+    "tot_min": 2224.0,
+    "D_rapm_same": 3.28,
+    "rapm_rank": 9.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 22,
+    "PLAYER_NAME": "Luke Kornet",
+    "TEAM_ABBREVIATION": "SAS",
+    "pos5": "C",
+    "defense_score": 94.0,
+    "defense_score_pos": 86.0,
+    "DBPM": 2.1,
+    "zA": 1.27,
+    "zB": 1.56,
+    "tot_min": 1428.0,
+    "D_rapm_same": 1.44,
+    "rapm_rank": 58.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 23,
+    "PLAYER_NAME": "Rudy Gobert",
+    "TEAM_ABBREVIATION": "MIN",
+    "pos5": "C",
+    "defense_score": 94.0,
+    "defense_score_pos": 84.0,
+    "DBPM": 0.9,
+    "zA": 2.15,
+    "zB": 0.67,
+    "tot_min": 2379.0,
+    "D_rapm_same": 5.94,
+    "rapm_rank": 2.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 24,
+    "PLAYER_NAME": "Jakob Poeltl",
+    "TEAM_ABBREVIATION": "TOR",
+    "pos5": "C",
+    "defense_score": 93.0,
+    "defense_score_pos": 83.0,
+    "DBPM": 1.4,
+    "zA": 1.69,
+    "zB": 1.04,
+    "tot_min": 1150.0,
+    "D_rapm_same": 0.55,
+    "rapm_rank": 121.0,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 25,
+    "PLAYER_NAME": "Kyle Anderson",
+    "TEAM_ABBREVIATION": "MIN",
+    "pos5": "SF",
+    "defense_score": 93.0,
+    "defense_score_pos": 98.0,
+    "DBPM": 2.8,
+    "zA": 0.65,
+    "zB": 2.07,
+    "tot_min": 851.0,
+    "D_rapm_same": null,
+    "rapm_rank": null,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 26,
+    "PLAYER_NAME": "Mouhamed Gueye",
+    "TEAM_ABBREVIATION": "ATL",
+    "pos5": "PF",
+    "defense_score": 93.0,
+    "defense_score_pos": 92.0,
+    "DBPM": 1.3,
+    "zA": 1.65,
+    "zB": 0.97,
+    "tot_min": 1178.0,
+    "D_rapm_same": 0.68,
+    "rapm_rank": 109.0,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 27,
+    "PLAYER_NAME": "Chet Holmgren",
+    "TEAM_ABBREVIATION": "OKC",
+    "pos5": "PF",
+    "defense_score": 92.0,
+    "defense_score_pos": 91.0,
+    "DBPM": 1.9,
+    "zA": 1.17,
+    "zB": 1.41,
+    "tot_min": 1994.0,
+    "D_rapm_same": 3.73,
+    "rapm_rank": 5.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 28,
+    "PLAYER_NAME": "Isaiah Jackson",
+    "TEAM_ABBREVIATION": "LAC",
+    "pos5": "C",
+    "defense_score": 92.0,
+    "defense_score_pos": 81.0,
+    "DBPM": 1.8,
+    "zA": 1.19,
+    "zB": 1.34,
+    "tot_min": 908.0,
+    "D_rapm_same": null,
+    "rapm_rank": null,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 29,
+    "PLAYER_NAME": "Dyson Daniels",
+    "TEAM_ABBREVIATION": "ATL",
+    "pos5": "SG",
+    "defense_score": 92.0,
+    "defense_score_pos": 96.0,
+    "DBPM": 1.8,
+    "zA": 1.12,
+    "zB": 1.34,
+    "tot_min": 2523.0,
+    "D_rapm_same": 2.12,
+    "rapm_rank": 29.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 30,
+    "PLAYER_NAME": "Jusuf Nurkić",
+    "TEAM_ABBREVIATION": "UTA",
+    "pos5": "C",
+    "defense_score": 92.0,
+    "defense_score_pos": 80.0,
+    "DBPM": 1.6,
+    "zA": 1.24,
+    "zB": 1.19,
+    "tot_min": 1082.0,
+    "D_rapm_same": 1.33,
+    "rapm_rank": 63.0,
+    "defense_confidence": "med"
+   }
+  ],
+  "bottom15": [
+   {
+    "rank": 329,
+    "PLAYER_NAME": "Jordan Poole",
+    "TEAM_ABBREVIATION": "NOP",
+    "pos5": "PG",
+    "defense_score": 4.0,
+    "defense_score_pos": 7.0,
+    "DBPM": -2.6,
+    "zA": -1.19,
+    "zB": -1.9,
+    "tot_min": 932.0,
+    "D_rapm_same": null,
+    "rapm_rank": null,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 330,
+    "PLAYER_NAME": "Gary Trent Jr.",
+    "TEAM_ABBREVIATION": "MIL",
+    "pos5": "SG",
+    "defense_score": 4.0,
+    "defense_score_pos": 8.0,
+    "DBPM": -2.2,
+    "zA": -1.61,
+    "zB": -1.61,
+    "tot_min": 1378.0,
+    "D_rapm_same": -3.34,
+    "rapm_rank": 272.0,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 331,
+    "PLAYER_NAME": "Will Riley",
+    "TEAM_ABBREVIATION": "WAS",
+    "pos5": "SF",
+    "defense_score": 4.0,
+    "defense_score_pos": 5.0,
+    "DBPM": -2.6,
+    "zA": -1.36,
+    "zB": -1.9,
+    "tot_min": 1635.0,
+    "D_rapm_same": -1.79,
+    "rapm_rank": 259.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 332,
+    "PLAYER_NAME": "Malik Monk",
+    "TEAM_ABBREVIATION": "SAC",
+    "pos5": "SG",
+    "defense_score": 3.0,
+    "defense_score_pos": 7.0,
+    "DBPM": -2.1,
+    "zA": -1.8,
+    "zB": -1.53,
+    "tot_min": 1364.0,
+    "D_rapm_same": -0.64,
+    "rapm_rank": 207.0,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 333,
+    "PLAYER_NAME": "Zach LaVine",
+    "TEAM_ABBREVIATION": "SAC",
+    "pos5": "SG",
+    "defense_score": 3.0,
+    "defense_score_pos": 5.0,
+    "DBPM": -2.2,
+    "zA": -1.89,
+    "zB": -1.61,
+    "tot_min": 1225.0,
+    "D_rapm_same": -0.77,
+    "rapm_rank": 217.0,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 334,
+    "PLAYER_NAME": "Jalen Wilson",
+    "TEAM_ABBREVIATION": "BKN",
+    "pos5": "PF",
+    "defense_score": 3.0,
+    "defense_score_pos": 2.0,
+    "DBPM": -2.1,
+    "zA": -1.97,
+    "zB": -1.53,
+    "tot_min": 859.0,
+    "D_rapm_same": null,
+    "rapm_rank": null,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 335,
+    "PLAYER_NAME": "Walter Clayton Jr.",
+    "TEAM_ABBREVIATION": "MEM",
+    "pos5": "PG",
+    "defense_score": 3.0,
+    "defense_score_pos": 5.0,
+    "DBPM": -3.1,
+    "zA": -1.26,
+    "zB": -2.27,
+    "tot_min": 1408.0,
+    "D_rapm_same": -1.99,
+    "rapm_rank": 264.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 336,
+    "PLAYER_NAME": "Brice Sensabaugh",
+    "TEAM_ABBREVIATION": "UTA",
+    "pos5": "SF",
+    "defense_score": 2.0,
+    "defense_score_pos": 3.0,
+    "DBPM": -3.0,
+    "zA": -1.59,
+    "zB": -2.2,
+    "tot_min": 1762.0,
+    "D_rapm_same": -1.97,
+    "rapm_rank": 262.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 337,
+    "PLAYER_NAME": "Tre Johnson",
+    "TEAM_ABBREVIATION": "WAS",
+    "pos5": "SG",
+    "defense_score": 2.0,
+    "defense_score_pos": 4.0,
+    "DBPM": -2.9,
+    "zA": -1.7,
+    "zB": -2.12,
+    "tot_min": 1440.0,
+    "D_rapm_same": 0.23,
+    "rapm_rank": 143.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 338,
+    "PLAYER_NAME": "Bub Carrington",
+    "TEAM_ABBREVIATION": "WAS",
+    "pos5": "PG",
+    "defense_score": 2.0,
+    "defense_score_pos": 3.0,
+    "DBPM": -2.5,
+    "zA": -2.07,
+    "zB": -1.83,
+    "tot_min": 2271.0,
+    "D_rapm_same": -1.93,
+    "rapm_rank": 261.0,
+    "defense_confidence": "high"
+   },
+   {
+    "rank": 339,
+    "PLAYER_NAME": "Anfernee Simons",
+    "TEAM_ABBREVIATION": "CHI",
+    "pos5": "SG",
+    "defense_score": 1.0,
+    "defense_score_pos": 3.0,
+    "DBPM": -3.7,
+    "zA": -1.81,
+    "zB": -2.71,
+    "tot_min": 1370.0,
+    "D_rapm_same": -1.62,
+    "rapm_rank": 254.0,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 340,
+    "PLAYER_NAME": "Sharife Cooper",
+    "TEAM_ABBREVIATION": "WAS",
+    "pos5": "PG",
+    "defense_score": 1.0,
+    "defense_score_pos": 2.0,
+    "DBPM": -2.9,
+    "zA": -2.51,
+    "zB": -2.12,
+    "tot_min": 701.0,
+    "D_rapm_same": null,
+    "rapm_rank": null,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 341,
+    "PLAYER_NAME": "De'Andre Hunter",
+    "TEAM_ABBREVIATION": "SAC",
+    "pos5": "SF",
+    "defense_score": 1.0,
+    "defense_score_pos": 2.0,
+    "DBPM": -5.5,
+    "zA": -0.97,
+    "zB": -4.04,
+    "tot_min": 1174.0,
+    "D_rapm_same": -1.44,
+    "rapm_rank": 242.0,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 342,
+    "PLAYER_NAME": "Cam Thomas",
+    "TEAM_ABBREVIATION": "MIL",
+    "pos5": "SG",
+    "defense_score": 1.0,
+    "defense_score_pos": 2.0,
+    "DBPM": -3.4,
+    "zA": -2.72,
+    "zB": -2.49,
+    "tot_min": 882.0,
+    "D_rapm_same": null,
+    "rapm_rank": null,
+    "defense_confidence": "med"
+   },
+   {
+    "rank": 343,
+    "PLAYER_NAME": "Jaden Hardy",
+    "TEAM_ABBREVIATION": "WAS",
+    "pos5": "SG",
+    "defense_score": 0.0,
+    "defense_score_pos": 1.0,
+    "DBPM": -4.5,
+    "zA": -2.4,
+    "zB": -3.3,
+    "tot_min": 901.0,
+    "D_rapm_same": null,
+    "rapm_rank": null,
+    "defense_confidence": "med"
+   }
+  ],
+  "per_position_all": {
+   "C": [
+    {
+     "rank": 1,
+     "PLAYER_NAME": "Victor Wembanyama",
+     "TEAM_ABBREVIATION": "SAS",
+     "pos5": "C",
+     "defense_score": 100.0,
+     "defense_score_pos": 100.0,
+     "DBPM": 4.2,
+     "zA": 2.41,
+     "zB": 3.1,
+     "tot_min": 1869.0,
+     "D_rapm_same": 5.97,
+     "rapm_rank": 1.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 2,
+     "PLAYER_NAME": "Isaiah Hartenstein",
+     "TEAM_ABBREVIATION": "OKC",
+     "pos5": "C",
+     "defense_score": 100.0,
+     "defense_score_pos": 98.0,
+     "DBPM": 3.2,
+     "zA": 2.45,
+     "zB": 2.37,
+     "tot_min": 1137.0,
+     "D_rapm_same": 1.47,
+     "rapm_rank": 57.0,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 4,
+     "PLAYER_NAME": "Paul Reed",
+     "TEAM_ABBREVIATION": "DET",
+     "pos5": "C",
+     "defense_score": 99.0,
+     "defense_score_pos": 97.0,
+     "DBPM": 2.9,
+     "zA": 2.07,
+     "zB": 2.14,
+     "tot_min": 904.0,
+     "D_rapm_same": null,
+     "rapm_rank": null,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 7,
+     "PLAYER_NAME": "Nikola Jokić",
+     "TEAM_ABBREVIATION": "DEN",
+     "pos5": "C",
+     "defense_score": 98.0,
+     "defense_score_pos": 95.0,
+     "DBPM": 4.1,
+     "zA": 0.97,
+     "zB": 3.03,
+     "tot_min": 2262.0,
+     "D_rapm_same": -0.35,
+     "rapm_rank": 189.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 10,
+     "PLAYER_NAME": "Neemias Queta",
+     "TEAM_ABBREVIATION": "BOS",
+     "pos5": "C",
+     "defense_score": 97.0,
+     "defense_score_pos": 94.0,
+     "DBPM": 2.0,
+     "zA": 2.28,
+     "zB": 1.48,
+     "tot_min": 1923.0,
+     "D_rapm_same": 2.5,
+     "rapm_rank": 15.0,
+     "defense_confidence": "high"
+    }
+   ],
+   "PF": [
+    {
+     "rank": 9,
+     "PLAYER_NAME": "Oso Ighodaro",
+     "TEAM_ABBREVIATION": "PHX",
+     "pos5": "PF",
+     "defense_score": 98.0,
+     "defense_score_pos": 100.0,
+     "DBPM": 2.3,
+     "zA": 2.12,
+     "zB": 1.7,
+     "tot_min": 1812.0,
+     "D_rapm_same": 1.41,
+     "rapm_rank": 60.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 11,
+     "PLAYER_NAME": "Scottie Barnes",
+     "TEAM_ABBREVIATION": "TOR",
+     "pos5": "PF",
+     "defense_score": 97.0,
+     "defense_score_pos": 98.0,
+     "DBPM": 2.3,
+     "zA": 1.86,
+     "zB": 1.7,
+     "tot_min": 2680.0,
+     "D_rapm_same": 2.22,
+     "rapm_rank": 25.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 14,
+     "PLAYER_NAME": "Jaylin Williams",
+     "TEAM_ABBREVIATION": "OKC",
+     "pos5": "PF",
+     "defense_score": 96.0,
+     "defense_score_pos": 97.0,
+     "DBPM": 2.8,
+     "zA": 1.22,
+     "zB": 2.07,
+     "tot_min": 1280.0,
+     "D_rapm_same": 1.51,
+     "rapm_rank": 52.0,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 16,
+     "PLAYER_NAME": "Collin Murray-Boyles",
+     "TEAM_ABBREVIATION": "TOR",
+     "pos5": "PF",
+     "defense_score": 96.0,
+     "defense_score_pos": 95.0,
+     "DBPM": 1.5,
+     "zA": 2.0,
+     "zB": 1.11,
+     "tot_min": 1248.0,
+     "D_rapm_same": 1.15,
+     "rapm_rank": 76.0,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 21,
+     "PLAYER_NAME": "OG Anunoby",
+     "TEAM_ABBREVIATION": "NYK",
+     "pos5": "PF",
+     "defense_score": 94.0,
+     "defense_score_pos": 94.0,
+     "DBPM": 1.1,
+     "zA": 2.06,
+     "zB": 0.82,
+     "tot_min": 2224.0,
+     "D_rapm_same": 3.28,
+     "rapm_rank": 9.0,
+     "defense_confidence": "high"
+    }
+   ],
+   "PG": [
+    {
+     "rank": 17,
+     "PLAYER_NAME": "Shai Gilgeous-Alexander",
+     "TEAM_ABBREVIATION": "OKC",
+     "pos5": "PG",
+     "defense_score": 95.0,
+     "defense_score_pos": 100.0,
+     "DBPM": 3.0,
+     "zA": 0.85,
+     "zB": 2.22,
+     "tot_min": 2258.0,
+     "D_rapm_same": 2.39,
+     "rapm_rank": 19.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 18,
+     "PLAYER_NAME": "Lonzo Ball",
+     "TEAM_ABBREVIATION": "CLE",
+     "pos5": "PG",
+     "defense_score": 95.0,
+     "defense_score_pos": 98.0,
+     "DBPM": 1.8,
+     "zA": 1.68,
+     "zB": 1.34,
+     "tot_min": 728.0,
+     "D_rapm_same": null,
+     "rapm_rank": null,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 33,
+     "PLAYER_NAME": "Jalen Suggs",
+     "TEAM_ABBREVIATION": "ORL",
+     "pos5": "PG",
+     "defense_score": 91.0,
+     "defense_score_pos": 97.0,
+     "DBPM": 1.8,
+     "zA": 1.03,
+     "zB": 1.34,
+     "tot_min": 1573.0,
+     "D_rapm_same": 2.76,
+     "rapm_rank": 11.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 40,
+     "PLAYER_NAME": "Craig Porter Jr.",
+     "TEAM_ABBREVIATION": "CLE",
+     "pos5": "PG",
+     "defense_score": 89.0,
+     "defense_score_pos": 95.0,
+     "DBPM": 1.9,
+     "zA": 0.79,
+     "zB": 1.41,
+     "tot_min": 1146.0,
+     "D_rapm_same": -1.21,
+     "rapm_rank": 236.0,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 48,
+     "PLAYER_NAME": "Cade Cunningham",
+     "TEAM_ABBREVIATION": "DET",
+     "pos5": "PG",
+     "defense_score": 86.0,
+     "defense_score_pos": 93.0,
+     "DBPM": 1.5,
+     "zA": 0.89,
+     "zB": 1.11,
+     "tot_min": 2170.0,
+     "D_rapm_same": 1.09,
+     "rapm_rank": 82.0,
+     "defense_confidence": "high"
+    }
+   ],
+   "SF": [
+    {
+     "rank": 3,
+     "PLAYER_NAME": "Ausar Thompson",
+     "TEAM_ABBREVIATION": "DET",
+     "pos5": "SF",
+     "defense_score": 99.0,
+     "defense_score_pos": 100.0,
+     "DBPM": 3.6,
+     "zA": 1.62,
+     "zB": 2.66,
+     "tot_min": 1898.0,
+     "D_rapm_same": 3.58,
+     "rapm_rank": 6.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 25,
+     "PLAYER_NAME": "Kyle Anderson",
+     "TEAM_ABBREVIATION": "MIN",
+     "pos5": "SF",
+     "defense_score": 93.0,
+     "defense_score_pos": 98.0,
+     "DBPM": 2.8,
+     "zA": 0.65,
+     "zB": 2.07,
+     "tot_min": 851.0,
+     "D_rapm_same": null,
+     "rapm_rank": null,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 31,
+     "PLAYER_NAME": "Josh Hart",
+     "TEAM_ABBREVIATION": "NYK",
+     "pos5": "SF",
+     "defense_score": 91.0,
+     "defense_score_pos": 97.0,
+     "DBPM": 2.0,
+     "zA": 0.92,
+     "zB": 1.48,
+     "tot_min": 1993.0,
+     "D_rapm_same": 0.72,
+     "rapm_rank": 106.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 38,
+     "PLAYER_NAME": "Ronald Holland II",
+     "TEAM_ABBREVIATION": "DET",
+     "pos5": "SF",
+     "defense_score": 89.0,
+     "defense_score_pos": 95.0,
+     "DBPM": 1.4,
+     "zA": 1.2,
+     "zB": 1.04,
+     "tot_min": 1552.0,
+     "D_rapm_same": 1.9,
+     "rapm_rank": 35.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 52,
+     "PLAYER_NAME": "Ryan Dunn",
+     "TEAM_ABBREVIATION": "PHX",
+     "pos5": "SF",
+     "defense_score": 85.0,
+     "defense_score_pos": 94.0,
+     "DBPM": 1.2,
+     "zA": 1.08,
+     "zB": 0.89,
+     "tot_min": 1358.0,
+     "D_rapm_same": 2.03,
+     "rapm_rank": 32.0,
+     "defense_confidence": "med"
+    }
+   ],
+   "SG": [
+    {
+     "rank": 5,
+     "PLAYER_NAME": "Cason Wallace",
+     "TEAM_ABBREVIATION": "OKC",
+     "pos5": "SG",
+     "defense_score": 99.0,
+     "defense_score_pos": 100.0,
+     "DBPM": 3.3,
+     "zA": 1.76,
+     "zB": 2.44,
+     "tot_min": 2048.0,
+     "D_rapm_same": 2.71,
+     "rapm_rank": 12.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 6,
+     "PLAYER_NAME": "Alex Caruso",
+     "TEAM_ABBREVIATION": "OKC",
+     "pos5": "SG",
+     "defense_score": 99.0,
+     "defense_score_pos": 99.0,
+     "DBPM": 3.3,
+     "zA": 1.66,
+     "zB": 2.44,
+     "tot_min": 1019.0,
+     "D_rapm_same": 5.09,
+     "rapm_rank": 3.0,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 8,
+     "PLAYER_NAME": "Dru Smith",
+     "TEAM_ABBREVIATION": "MIA",
+     "pos5": "SG",
+     "defense_score": 98.0,
+     "defense_score_pos": 98.0,
+     "DBPM": 3.6,
+     "zA": 1.18,
+     "zB": 2.66,
+     "tot_min": 1141.0,
+     "D_rapm_same": 1.6,
+     "rapm_rank": 47.0,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 15,
+     "PLAYER_NAME": "Javonte Green",
+     "TEAM_ABBREVIATION": "DET",
+     "pos5": "SG",
+     "defense_score": 96.0,
+     "defense_score_pos": 97.0,
+     "DBPM": 2.4,
+     "zA": 1.42,
+     "zB": 1.78,
+     "tot_min": 1443.0,
+     "D_rapm_same": 2.41,
+     "rapm_rank": 17.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 29,
+     "PLAYER_NAME": "Dyson Daniels",
+     "TEAM_ABBREVIATION": "ATL",
+     "pos5": "SG",
+     "defense_score": 92.0,
+     "defense_score_pos": 96.0,
+     "DBPM": 1.8,
+     "zA": 1.12,
+     "zB": 1.34,
+     "tot_min": 2523.0,
+     "D_rapm_same": 2.12,
+     "rapm_rank": 29.0,
+     "defense_confidence": "high"
+    }
+   ]
+  },
+  "per_position_within": {
+   "C": [
+    {
+     "rank": 1,
+     "PLAYER_NAME": "Victor Wembanyama",
+     "TEAM_ABBREVIATION": "SAS",
+     "pos5": "C",
+     "defense_score": 100.0,
+     "defense_score_pos": 100.0,
+     "DBPM": 4.2,
+     "zA": 2.41,
+     "zB": 3.1,
+     "tot_min": 1869.0,
+     "D_rapm_same": 5.97,
+     "rapm_rank": 1.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 2,
+     "PLAYER_NAME": "Isaiah Hartenstein",
+     "TEAM_ABBREVIATION": "OKC",
+     "pos5": "C",
+     "defense_score": 100.0,
+     "defense_score_pos": 98.0,
+     "DBPM": 3.2,
+     "zA": 2.45,
+     "zB": 2.37,
+     "tot_min": 1137.0,
+     "D_rapm_same": 1.47,
+     "rapm_rank": 57.0,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 4,
+     "PLAYER_NAME": "Paul Reed",
+     "TEAM_ABBREVIATION": "DET",
+     "pos5": "C",
+     "defense_score": 99.0,
+     "defense_score_pos": 97.0,
+     "DBPM": 2.9,
+     "zA": 2.07,
+     "zB": 2.14,
+     "tot_min": 904.0,
+     "D_rapm_same": null,
+     "rapm_rank": null,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 7,
+     "PLAYER_NAME": "Nikola Jokić",
+     "TEAM_ABBREVIATION": "DEN",
+     "pos5": "C",
+     "defense_score": 98.0,
+     "defense_score_pos": 95.0,
+     "DBPM": 4.1,
+     "zA": 0.97,
+     "zB": 3.03,
+     "tot_min": 2262.0,
+     "D_rapm_same": -0.35,
+     "rapm_rank": 189.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 10,
+     "PLAYER_NAME": "Neemias Queta",
+     "TEAM_ABBREVIATION": "BOS",
+     "pos5": "C",
+     "defense_score": 97.0,
+     "defense_score_pos": 94.0,
+     "DBPM": 2.0,
+     "zA": 2.28,
+     "zB": 1.48,
+     "tot_min": 1923.0,
+     "D_rapm_same": 2.5,
+     "rapm_rank": 15.0,
+     "defense_confidence": "high"
+    }
+   ],
+   "PF": [
+    {
+     "rank": 9,
+     "PLAYER_NAME": "Oso Ighodaro",
+     "TEAM_ABBREVIATION": "PHX",
+     "pos5": "PF",
+     "defense_score": 98.0,
+     "defense_score_pos": 100.0,
+     "DBPM": 2.3,
+     "zA": 2.12,
+     "zB": 1.7,
+     "tot_min": 1812.0,
+     "D_rapm_same": 1.41,
+     "rapm_rank": 60.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 11,
+     "PLAYER_NAME": "Scottie Barnes",
+     "TEAM_ABBREVIATION": "TOR",
+     "pos5": "PF",
+     "defense_score": 97.0,
+     "defense_score_pos": 98.0,
+     "DBPM": 2.3,
+     "zA": 1.86,
+     "zB": 1.7,
+     "tot_min": 2680.0,
+     "D_rapm_same": 2.22,
+     "rapm_rank": 25.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 14,
+     "PLAYER_NAME": "Jaylin Williams",
+     "TEAM_ABBREVIATION": "OKC",
+     "pos5": "PF",
+     "defense_score": 96.0,
+     "defense_score_pos": 97.0,
+     "DBPM": 2.8,
+     "zA": 1.22,
+     "zB": 2.07,
+     "tot_min": 1280.0,
+     "D_rapm_same": 1.51,
+     "rapm_rank": 52.0,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 16,
+     "PLAYER_NAME": "Collin Murray-Boyles",
+     "TEAM_ABBREVIATION": "TOR",
+     "pos5": "PF",
+     "defense_score": 96.0,
+     "defense_score_pos": 95.0,
+     "DBPM": 1.5,
+     "zA": 2.0,
+     "zB": 1.11,
+     "tot_min": 1248.0,
+     "D_rapm_same": 1.15,
+     "rapm_rank": 76.0,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 21,
+     "PLAYER_NAME": "OG Anunoby",
+     "TEAM_ABBREVIATION": "NYK",
+     "pos5": "PF",
+     "defense_score": 94.0,
+     "defense_score_pos": 94.0,
+     "DBPM": 1.1,
+     "zA": 2.06,
+     "zB": 0.82,
+     "tot_min": 2224.0,
+     "D_rapm_same": 3.28,
+     "rapm_rank": 9.0,
+     "defense_confidence": "high"
+    }
+   ],
+   "PG": [
+    {
+     "rank": 17,
+     "PLAYER_NAME": "Shai Gilgeous-Alexander",
+     "TEAM_ABBREVIATION": "OKC",
+     "pos5": "PG",
+     "defense_score": 95.0,
+     "defense_score_pos": 100.0,
+     "DBPM": 3.0,
+     "zA": 0.85,
+     "zB": 2.22,
+     "tot_min": 2258.0,
+     "D_rapm_same": 2.39,
+     "rapm_rank": 19.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 18,
+     "PLAYER_NAME": "Lonzo Ball",
+     "TEAM_ABBREVIATION": "CLE",
+     "pos5": "PG",
+     "defense_score": 95.0,
+     "defense_score_pos": 98.0,
+     "DBPM": 1.8,
+     "zA": 1.68,
+     "zB": 1.34,
+     "tot_min": 728.0,
+     "D_rapm_same": null,
+     "rapm_rank": null,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 33,
+     "PLAYER_NAME": "Jalen Suggs",
+     "TEAM_ABBREVIATION": "ORL",
+     "pos5": "PG",
+     "defense_score": 91.0,
+     "defense_score_pos": 97.0,
+     "DBPM": 1.8,
+     "zA": 1.03,
+     "zB": 1.34,
+     "tot_min": 1573.0,
+     "D_rapm_same": 2.76,
+     "rapm_rank": 11.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 40,
+     "PLAYER_NAME": "Craig Porter Jr.",
+     "TEAM_ABBREVIATION": "CLE",
+     "pos5": "PG",
+     "defense_score": 89.0,
+     "defense_score_pos": 95.0,
+     "DBPM": 1.9,
+     "zA": 0.79,
+     "zB": 1.41,
+     "tot_min": 1146.0,
+     "D_rapm_same": -1.21,
+     "rapm_rank": 236.0,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 48,
+     "PLAYER_NAME": "Cade Cunningham",
+     "TEAM_ABBREVIATION": "DET",
+     "pos5": "PG",
+     "defense_score": 86.0,
+     "defense_score_pos": 93.0,
+     "DBPM": 1.5,
+     "zA": 0.89,
+     "zB": 1.11,
+     "tot_min": 2170.0,
+     "D_rapm_same": 1.09,
+     "rapm_rank": 82.0,
+     "defense_confidence": "high"
+    }
+   ],
+   "SF": [
+    {
+     "rank": 3,
+     "PLAYER_NAME": "Ausar Thompson",
+     "TEAM_ABBREVIATION": "DET",
+     "pos5": "SF",
+     "defense_score": 99.0,
+     "defense_score_pos": 100.0,
+     "DBPM": 3.6,
+     "zA": 1.62,
+     "zB": 2.66,
+     "tot_min": 1898.0,
+     "D_rapm_same": 3.58,
+     "rapm_rank": 6.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 25,
+     "PLAYER_NAME": "Kyle Anderson",
+     "TEAM_ABBREVIATION": "MIN",
+     "pos5": "SF",
+     "defense_score": 93.0,
+     "defense_score_pos": 98.0,
+     "DBPM": 2.8,
+     "zA": 0.65,
+     "zB": 2.07,
+     "tot_min": 851.0,
+     "D_rapm_same": null,
+     "rapm_rank": null,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 31,
+     "PLAYER_NAME": "Josh Hart",
+     "TEAM_ABBREVIATION": "NYK",
+     "pos5": "SF",
+     "defense_score": 91.0,
+     "defense_score_pos": 97.0,
+     "DBPM": 2.0,
+     "zA": 0.92,
+     "zB": 1.48,
+     "tot_min": 1993.0,
+     "D_rapm_same": 0.72,
+     "rapm_rank": 106.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 38,
+     "PLAYER_NAME": "Ronald Holland II",
+     "TEAM_ABBREVIATION": "DET",
+     "pos5": "SF",
+     "defense_score": 89.0,
+     "defense_score_pos": 95.0,
+     "DBPM": 1.4,
+     "zA": 1.2,
+     "zB": 1.04,
+     "tot_min": 1552.0,
+     "D_rapm_same": 1.9,
+     "rapm_rank": 35.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 52,
+     "PLAYER_NAME": "Ryan Dunn",
+     "TEAM_ABBREVIATION": "PHX",
+     "pos5": "SF",
+     "defense_score": 85.0,
+     "defense_score_pos": 94.0,
+     "DBPM": 1.2,
+     "zA": 1.08,
+     "zB": 0.89,
+     "tot_min": 1358.0,
+     "D_rapm_same": 2.03,
+     "rapm_rank": 32.0,
+     "defense_confidence": "med"
+    }
+   ],
+   "SG": [
+    {
+     "rank": 5,
+     "PLAYER_NAME": "Cason Wallace",
+     "TEAM_ABBREVIATION": "OKC",
+     "pos5": "SG",
+     "defense_score": 99.0,
+     "defense_score_pos": 100.0,
+     "DBPM": 3.3,
+     "zA": 1.76,
+     "zB": 2.44,
+     "tot_min": 2048.0,
+     "D_rapm_same": 2.71,
+     "rapm_rank": 12.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 6,
+     "PLAYER_NAME": "Alex Caruso",
+     "TEAM_ABBREVIATION": "OKC",
+     "pos5": "SG",
+     "defense_score": 99.0,
+     "defense_score_pos": 99.0,
+     "DBPM": 3.3,
+     "zA": 1.66,
+     "zB": 2.44,
+     "tot_min": 1019.0,
+     "D_rapm_same": 5.09,
+     "rapm_rank": 3.0,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 8,
+     "PLAYER_NAME": "Dru Smith",
+     "TEAM_ABBREVIATION": "MIA",
+     "pos5": "SG",
+     "defense_score": 98.0,
+     "defense_score_pos": 98.0,
+     "DBPM": 3.6,
+     "zA": 1.18,
+     "zB": 2.66,
+     "tot_min": 1141.0,
+     "D_rapm_same": 1.6,
+     "rapm_rank": 47.0,
+     "defense_confidence": "med"
+    },
+    {
+     "rank": 15,
+     "PLAYER_NAME": "Javonte Green",
+     "TEAM_ABBREVIATION": "DET",
+     "pos5": "SG",
+     "defense_score": 96.0,
+     "defense_score_pos": 97.0,
+     "DBPM": 2.4,
+     "zA": 1.42,
+     "zB": 1.78,
+     "tot_min": 1443.0,
+     "D_rapm_same": 2.41,
+     "rapm_rank": 17.0,
+     "defense_confidence": "high"
+    },
+    {
+     "rank": 29,
+     "PLAYER_NAME": "Dyson Daniels",
+     "TEAM_ABBREVIATION": "ATL",
+     "pos5": "SG",
+     "defense_score": 92.0,
+     "defense_score_pos": 96.0,
+     "DBPM": 1.8,
+     "zA": 1.12,
+     "zB": 1.34,
+     "tot_min": 2523.0,
+     "D_rapm_same": 2.12,
+     "rapm_rank": 29.0,
+     "defense_confidence": "high"
+    }
+   ]
+  },
+  "odd": [
+   {
+    "name": "De'Andre Hunter",
+    "pos": "SF",
+    "defense_score": 1.0,
+    "DBPM": -5.5,
+    "zA": -0.97,
+    "zB": -4.04,
+    "D_rapm_same_season": -1.44,
+    "rapm_rank_of": 273,
+    "rapm_rank": 242,
+    "tot_min": 1174,
+    "up": [
+     "Hub",
+     "Connector"
+    ],
+    "down": [
+     "Stopper",
+     "Anchor"
+    ]
+   },
+   {
+    "name": "Nikola Jokić",
+    "pos": "C",
+    "defense_score": 98.0,
+    "DBPM": 4.1,
+    "zA": 0.97,
+    "zB": 3.03,
+    "D_rapm_same_season": -0.35,
+    "rapm_rank_of": 273,
+    "rapm_rank": 189,
+    "tot_min": 2262,
+    "up": [
+     "Anchor",
+     "Stopper"
+    ],
+    "down": [
+     "Hub",
+     "Connector"
+    ]
+   },
+   {
+    "name": "Steven Adams",
+    "pos": "C",
+    "defense_score": 71.0,
+    "DBPM": -0.3,
+    "zA": 1.37,
+    "zB": -0.21,
+    "D_rapm_same_season": null,
+    "rapm_rank_of": 273,
+    "rapm_rank": null,
+    "tot_min": 730,
+    "up": [
+     "Anchor",
+     "3-and-D"
+    ],
+    "down": [
+     "Spacer",
+     "Ecosystem"
+    ]
+   },
+   {
+    "name": "Tari Eason",
+    "pos": "PF",
+    "defense_score": 83.0,
+    "DBPM": 0.2,
+    "zA": 1.7,
+    "zB": 0.16,
+    "D_rapm_same_season": 1.23,
+    "rapm_rank_of": 273,
+    "rapm_rank": 72,
+    "tot_min": 1548,
+    "up": [
+     "Stopper",
+     "Anchor"
+    ],
+    "down": [
+     "Spacer",
+     "3-and-D"
+    ]
+   },
+   {
+    "name": "Craig Porter Jr.",
+    "pos": "PG",
+    "defense_score": 89.0,
+    "DBPM": 1.9,
+    "zA": 0.79,
+    "zB": 1.41,
+    "D_rapm_same_season": -1.21,
+    "rapm_rank_of": 273,
+    "rapm_rank": 236,
+    "tot_min": 1146,
+    "up": [
+     "Stopper",
+     "Heliocentric"
+    ],
+    "down": [
+     "Anchor",
+     "Stretch"
+    ]
+   },
+   {
+    "name": "Derik Queen",
+    "pos": "C",
+    "defense_score": 72.0,
+    "DBPM": 0.7,
+    "zA": 0.73,
+    "zB": 0.53,
+    "D_rapm_same_season": -1.75,
+    "rapm_rank_of": 273,
+    "rapm_rank": 257,
+    "tot_min": 2025,
+    "up": [
+     "Anchor",
+     "3-and-D"
+    ],
+    "down": [
+     "Hub",
+     "Spacer"
+    ]
+   },
+   {
+    "name": "Dillon Brooks",
+    "pos": "SF",
+    "defense_score": 16.0,
+    "DBPM": -1.3,
+    "zA": -1.02,
+    "zB": -0.95,
+    "D_rapm_same_season": 1.53,
+    "rapm_rank_of": 273,
+    "rapm_rank": 49,
+    "tot_min": 1702,
+    "up": [
+     "Spacer",
+     "Hub"
+    ],
+    "down": [
+     "Anchor",
+     "Heliocentric"
+    ]
+   }
+  ],
+  "pos_dist_top30": {
+   "C": 14,
+   "PF": 7,
+   "SG": 5,
+   "SF": 2,
+   "PG": 2
+  },
+  "mean_score_by_pos": {
+   "C": 67.0,
+   "PF": 53.0,
+   "PG": 44.6,
+   "SF": 46.9,
+   "SG": 42.1
+  },
+  "dbpm_real": true
+ },
+ "coefs": {
+  "version": "1",
+  "created": "2026-12-22",
+  "league": "NBA",
+  "description": "Savunma puanı A sinyali: 25 arketip skoru → sonraki sezon D-RAPM (ridge). RAPM özellik olarak KULLANILMAZ.",
+  "features": [
+   "score_Engine",
+   "score_Ecosystem",
+   "score_Hub",
+   "score_Connector",
+   "score_Creator",
+   "score_Anchor",
+   "score_Spacer",
+   "score_Finisher",
+   "score_Force",
+   "score_Initiator",
+   "score_Stopper",
+   "score_Rim Runner",
+   "score_Heliocentric",
+   "score_Pressure",
+   "score_Shotmaker",
+   "score_Three-Level",
+   "score_Scoring",
+   "score_Speed",
+   "score_All-Around",
+   "score_Gravity",
+   "score_Stretch",
+   "score_Slashing",
+   "score_Pick-and-Roll",
+   "score_3-and-D",
+   "score_Playmaking"
+  ],
+  "intercept": 0.3180887949260046,
+  "alpha": 10.0,
+  "signal_weights": {
+   "A": 0.5,
+   "B": 0.5
+  },
+  "train_feature_seasons": [
+   "2013-14",
+   "2014-15",
+   "2015-16",
+   "2016-17",
+   "2017-18",
+   "2018-19",
+   "2019-20",
+   "2020-21",
+   "2021-22",
+   "2022-23",
+   "2023-24",
+   "2024-25"
+  ],
+  "train_target_seasons": [
+   "2014-15",
+   "2015-16",
+   "2016-17",
+   "2017-18",
+   "2018-19",
+   "2019-20",
+   "2020-21",
+   "2021-22",
+   "2022-23",
+   "2023-24",
+   "2024-25",
+   "2025-26"
+  ],
+  "n_rows": 2838,
+  "command": "python -m src.defense_score --train",
+  "valid_for": "NBA, player_scores olan sezonlar (2013-14 → güncel) ve DBPM'i gerçek B-Ref olan sezonlar; proxy DBPM'de puan üretilmez",
+  "rules": {
+   "evidence_low_no_score": true,
+   "dbpm_real_decimal_share": 0.9,
+   "min_players_for_percentile": 30,
+   "min_players_per_position": 8
+  }
+ }
+}

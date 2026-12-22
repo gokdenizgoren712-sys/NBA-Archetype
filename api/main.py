@@ -674,7 +674,17 @@ def _load_scores_cached(season: str, path: str, _mtime: float) -> pd.DataFrame:
                 return "Role Player"
             df["overall_tier"] = df["overall_pct"].apply(_tier)
 
-    return _with_gravity_estimates(df, season)
+    return _with_defense_score(_with_gravity_estimates(df, season), season)
+
+
+def _with_defense_score(df: pd.DataFrame, season: str) -> pd.DataFrame:
+    """Savunma puanı alanları (defense_score, defense_score_pos, defense_confidence, defense_note). DEFENSE_SCORE_ENABLED kapalıyken df AYNEN döner
+    (yeni sütun yok, yanıtlar değişmez). overall/tier/primary_arch'a dokunmaz. Bkz. src/defense_score.py."""
+    try:
+        from defense_score import apply_fields
+        return apply_fields(df, season)
+    except Exception:                                     # noqa: BLE001
+        return df
 
 
 def _with_gravity_estimates(df: pd.DataFrame, season: str) -> pd.DataFrame:
@@ -716,7 +726,7 @@ def _load_scores_for_season(season: str) -> pd.DataFrame | None:
                 if pct >= 0.50: return "Starter"
                 return "Role Player"
             df["overall_tier"] = df["overall_pct"].apply(_tier)
-    return _with_gravity_estimates(df, season)
+    return _with_defense_score(_with_gravity_estimates(df, season), season)
 
 
 # Eski çağıranlar (_auto_invalidate, apply-corrections, bakım modu) cache_clear() kullanıyor.
@@ -1444,6 +1454,8 @@ def get_player_scores(player_name: str):
         "modifier_scores": mod_scores,
         "active_modifiers": active_modifiers,
         "estimated_modifiers": list(row.get("estimated_modifiers") or []) if "estimated_modifiers" in row.index else [],
+        **({k: (None if pd.isna(row.get(k)) else (int(row[k]) if k.startswith("defense_score") else row[k])) for k in
+            ("defense_score", "defense_score_pos", "defense_confidence", "defense_note") if k in row.index}),   # bayrak kapalıyken sütun yok → anahtar yok
         "role_scores":   role_scores,
         "confidence_margin": _confidence_margin(int(row.get("GP", 70)) if pd.notna(row.get("GP")) else 70),
         # UI v3 (B7/B13/B14): sıra, yaş, beşli sayısı, açıklama girdileri, son üç sezon — hepsi eklemeli alanlar
@@ -2062,6 +2074,7 @@ def get_historical(
     keep = [c for c in base_cols + extra if c in df.columns] + score_cols
     if "estimated_modifiers" in df.columns:               # tahmini özellik işareti (yalnız 2025-26'da dolu)
         keep += ["estimated_modifiers", "gravity_estimated"]
+    keep += [c for c in ("defense_score", "defense_score_pos", "defense_confidence", "defense_note") if c in df.columns]
 
     total = len(df)
 
@@ -2775,6 +2788,9 @@ def get_historical_player_scores(season: str, player_name: str):
         result["modifier_scores"] = _ms
         result["active_modifiers"] = [m for m, v in _ms.items() if v >= _CS2.get(m, {}).get("percentile_threshold", 0.75)]
         result["estimated_modifiers"] = list(row.get("estimated_modifiers") or []) if "estimated_modifiers" in row.index else []
+        for _k in ("defense_score", "defense_score_pos", "defense_confidence", "defense_note"):     # bayrak kapalıyken sütun yok → alan yok
+            if _k in row.index:
+                result[_k] = None if pd.isna(row.get(_k)) else (int(row[_k]) if _k.startswith("defense_score") else row[_k])
     return result
 
 
