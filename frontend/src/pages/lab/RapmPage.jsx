@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLang } from "../../contexts/LanguageContext";
 import { ARCHETYPE_COLOR } from "../../constants/archetypeColors";
-import { history } from "../../lib/history";
+import { gamesNoteArgs, history } from "../../lib/history";
 import { useDebounced, useHistory, useSeasons } from "../history/useHistory";
 import { HistoryState } from "../history/HistoryHub";
 import { Net, SeasonSelect, Segmented } from "../history/parts";
@@ -10,11 +10,18 @@ import { MinutesInput, PlayerSearch, SearchHint, TeamInput } from "./labParts";
 const ARCHS = Object.keys(ARCHETYPE_COLOR);
 const SORTS = ["rapm", "o", "d"];
 
+// Eksik kapsamlı sezonlarda (kullanılan maç < %90) not; alanlar yoksa gösterilmez.
+function GamesNote({ fit }) {
+  const { t, fmtNumber } = useLang();
+  const a = gamesNoteArgs(fit);
+  return a ? <p className="hi-note">{t("lab.rapm.games", { used: fmtNumber(a.used), total: fmtNumber(a.total) })}</p> : null;
+}
+
 // Model uyumu (CV R²): düşükse sezon gürültülü; yüzde olarak, kesinlik iddiası olmadan gösterilir.
 function Fit({ fit }) {
   const { t, fmtPct } = useLang();
   if (!fit || typeof fit.r2 !== "number") return <p className="hi-note">{t("lab.rapm.fit_none")}</p>;
-  return <p className="hi-note">{t("lab.rapm.fit", { r2: fmtPct(fit.r2, 2) })}</p>;
+  return <><p className="hi-note">{t("lab.rapm.fit", { r2: fmtPct(fit.r2, 2) })}</p><GamesNote fit={fit} /></>;
 }
 
 function Leaders({ season }) {
@@ -48,7 +55,7 @@ function Leaders({ season }) {
                 <table className="hi-table">
                   <thead><tr><th>#</th><th>{t("hi.col.player")}</th>{ordered.map((c, i) => <th key={c.key} className={`num${i ? " hi-m-hide" : ""}`}>{c.label}</th>)}<th className="hi-m-hide">{t("hi.col.team")}</th><th className="hi-m-hide">{t("hi.col.archetype")}</th><th className="num hi-m-hide">{t("lab.rapm.poss")}</th></tr></thead>
                   <tbody>{rows.map((x, i) => (
-                    <tr key={x.person_id}><td>{x.rank ?? i + 1}</td><td><b>{x.name}</b></td>
+                    <tr key={x.person_id}><td>{i + 1}</td><td><b>{x.name}</b></td>
                       {ordered.map((c, j) => <td key={c.key} className={`num${j ? " hi-m-hide" : ""}`}><Net value={x[c.field]} /></td>)}
                       <td className="hi-m-hide">{x.team}</td><td className="hi-m-hide">{x.archetype || "—"}</td>
                       <td className="num hi-m-hide">{fmtNumber(x.poss_off, { maximumFractionDigits: 0 })}</td></tr>

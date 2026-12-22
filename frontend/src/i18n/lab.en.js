@@ -209,4 +209,5 @@ export const labEn = {
   "lab.rapm.sort_d": "Defense",
   "lab.rapm.fit": "Model fit this season: {r2} of lineup variance explained out of sample. A low value means a noisy season.",
   "lab.rapm.fit_none": "Model fit is not available for this season.",
+  "lab.rapm.games": "Based on {used} of {total} games.",
 };

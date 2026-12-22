@@ -166,3 +166,11 @@ test("evidenceLevel: alan yoksa/bilinmiyorsa rozet yok", () => {
   assert.equal(evidenceLevel("low"), "low"); assert.equal(evidenceLevel("med"), "med"); assert.equal(evidenceLevel("high"), "high");
   assert.equal(evidenceLevel(undefined), null); assert.equal(evidenceLevel(null), null); assert.equal(evidenceLevel("x"), null); assert.equal(evidenceLevel(""), null);
 });
+
+import { gamesNoteArgs } from "../src/lib/history.js";
+test("gamesNoteArgs: yalnız used_pct<90 ve alanlar varken not", () => {
+  assert.deepEqual(gamesNoteArgs({ schedule_games: 1271, used_pct: 50.1 }), { used: 637, total: 1271 });
+  assert.equal(gamesNoteArgs({ schedule_games: 1271, used_pct: 95 }), null);
+  assert.equal(gamesNoteArgs({ r2: 0.1 }), null);
+  assert.equal(gamesNoteArgs(undefined), null);
+});
