@@ -155,3 +155,24 @@ def test_rapor_markdown_ve_gecis_listesi():
     from src import archetype_v2_report as rp
     tl = rp.transition_list()
     assert tl and all(f.endswith((".py", ".js", ".jsx")) and "archetype_v2" not in f for f, _ in tl)
+
+
+def test_persantil_tabani_ve_veri_yok():
+    n = 60
+    rng = np.random.default_rng(1)
+    W = np.zeros((n, 1)); W[:, 0] = 1.0
+    comp = pd.DataFrame({"Slashing": rng.normal(0.45, 0.04, n), "Gravity": rng.normal(0.4, 0.04, n)})
+    comp.loc[0, "Slashing"] = 0.70                                  # grup içi z büyük ama lig persantili 0.70 < taban 0.75
+    comp.loc[1, "Slashing"] = 0.90
+    comp.loc[2, "Gravity"] = np.nan                                 # NBA.com niteliği yok → veri yok
+    lab = av.make_labels(W, comp, {1: "Engine"})
+    assert lab[0]["adjectives"] == [] and lab[1]["adjectives"] == ["Slashing"]
+    assert lab[0]["adjectives"] == av.make_labels(W, comp, {1: "Engine"}, min_pct=0.75)[0]["adjectives"]
+    assert av.make_labels(W, comp, {1: "Engine"}, min_pct=0.0)[0]["adjectives"] == ["Slashing"]
+    assert lab[2]["missing"] == ["Gravity"] and lab[3]["missing"] == []
+
+
+def test_pnr_ikiye_ayrildi_ve_savunma_sifatlari_var():
+    assert "Screener" in av.ADJECTIVES and "Pick-and-Roll" in av.ADJECTIVES
+    assert av.ADJECTIVES["Screener"]["feat"] == ["screen_pm"] and av.ADJECTIVES["Pick-and-Roll"]["opt"] == ["PNR_BH_POSS_PCT"]
+    assert set(av.DEFENSIVE_ADJ) <= set(av.ADJECTIVES) and len(av.DEFENSIVE_ADJ) >= 2

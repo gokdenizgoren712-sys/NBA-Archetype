@@ -455,20 +455,28 @@ def nearest_nouns(W: np.ndarray, score_df: pd.DataFrame, nouns: list[str], min_c
 
 # sıfat = (özellik, işaret) bileşenleri + opsiyonel ham sütunlar (eksik olabilir; mevcutların ortalaması)
 ADJECTIVES = {
-    "Gravity":       {"feat": [], "opt": ["AVGGRAVITYSCORE", "AVGOFFBALLPERIMETERGRAVITYSCORE"]},
-    "Pressure":      {"feat": ["fta_rate", "drive_share", "ft_pts"], "opt": []},
-    "Heliocentric":  {"feat": ["usg", "top_pm", "sec_touch"], "opt": []},
-    "Three-Level":   {"feat": ["_balance"], "opt": []},
-    "Pick-and-Roll": {"feat": ["screen_pm"], "opt": ["PNR_BH_POSS_PCT"]},
-    "Slashing":      {"feat": ["drive_share", "paint_pts", "fb_pts"], "opt": []},
-    "Stretch":       {"feat": ["p3_share", "cs_share"], "opt": []},
-    "Playmaking":    {"feat": ["ast_pct", "pot_ast_pm", "passes_pm"], "opt": []},
-    "Scoring":       {"feat": ["fga_pm", "unast"], "opt": []},
-    "Speed":         {"feat": ["speed_off", "dist_off_pm", "fb_pts"], "opt": []},
+    # hücum
+    "Gravity":         {"feat": [], "opt": ["AVGGRAVITYSCORE", "AVGOFFBALLPERIMETERGRAVITYSCORE"]},   # yalnız opsiyonel (NBA.com niteliği: GP≥~58)
+    "Pressure":        {"feat": ["fta_rate", "drive_share", "ft_pts"], "opt": []},
+    "Heliocentric":    {"feat": ["usg", "top_pm", "sec_touch"], "opt": []},
+    "Three-Level":     {"feat": ["_balance"], "opt": []},
+    "Pick-and-Roll":   {"feat": [], "opt": ["PNR_BH_POSS_PCT"]},          # top taşıyan (handler): PnR hacmi
+    "Screener":        {"feat": ["screen_pm"], "opt": []},                # perde koyan
+    "Slashing":        {"feat": ["drive_share", "paint_pts", "fb_pts"], "opt": []},
+    "Stretch":         {"feat": ["p3_share", "cs_share"], "opt": []},
+    "Playmaking":      {"feat": ["ast_pct", "pot_ast_pm", "passes_pm"], "opt": []},
+    "Scoring":         {"feat": ["fga_pm", "unast"], "opt": []},
+    "Speed":           {"feat": ["speed_off", "dist_off_pm", "fb_pts"], "opt": []},
+    # savunma (sayısal üretimden; şema/eşleşme verisi yok — kararlılığı raporda ölçülür)
+    "Point-of-Attack": {"feat": ["stl_pm", "defl_pm", "charges_pm"], "opt": []},
+    "Rim Protecting":  {"feat": ["blk_pm", "contest_rim", "contest_pm"], "opt": []},
+    "Hustle":          {"feat": ["loose_def_pm", "boxout_pm"], "opt": []},
 }
+DEFENSIVE_ADJ = ("Point-of-Attack", "Rim Protecting", "Hustle")
 ADJ_MIN_Z = 1.0              # grup içi sapma eşiği (z)
 ADJ_MAX_GROUP_MEAN = 0.70    # grubun ortalama persantili bundan yüksekse bu özellik grubun TANIMIDIR → sıfat olamaz
 HYBRID_MIN = 0.30            # 2. arketip ağırlığı
+ADJ_MIN_PCT = 0.75           # sıfat bileşiğinin LİG persantili tabanı (grup içi z tek başına yetmez; ölçüm: rapor §4)
 ADJ_MIN_FREQ = 0.60          # bootstrap/sezon kararlılığı: bu sıklığın altında sıfat verilmez
 
 
@@ -499,7 +507,7 @@ def adjective_composites(raw_full: pd.DataFrame, d: pd.DataFrame, ref_mask: np.n
     return pd.DataFrame(cols, index=d.index)
 
 
-def make_labels(W: np.ndarray, comp: pd.DataFrame, noun_of: dict[int, str], max_adj: int = 2) -> list[dict]:
+def make_labels(W: np.ndarray, comp: pd.DataFrame, noun_of: dict[int, str], max_adj: int = 2, min_pct: float | None = None) -> list[dict]:
     """Oyuncu başına tamlama: İSİM = baskın arketip, SIFAT = grup-içi belirgin sapma (lig geneline göre DEĞİL),
     grubun tanımı olan özellik sıfat olamaz, 2. arketip > %30 → melez, en fazla `max_adj` sıfat."""
     n, K = W.shape
@@ -520,27 +528,29 @@ def make_labels(W: np.ndarray, comp: pd.DataFrame, noun_of: dict[int, str], max_
             gm[k, j], gs[k, j] = m, np.sqrt(v) + 1e-6
     labels = []
     adjs = list(comp.columns)
+    floor = ADJ_MIN_PCT if min_pct is None else min_pct
     for i in range(n):
         if np.isnan(W[i]).any():
-            labels.append({"label": None, "noun": None, "adjectives": [], "detail": [], "second_w": None, "second": None})
+            labels.append({"label": None, "noun": None, "adjectives": [], "detail": [], "missing": [], "second_w": None, "second": None})
             continue
         k = int(dom[i])
         cand = []
         for j, a in enumerate(adjs):
             x = C[i, j]
-            if np.isnan(x) or np.isnan(gm[k, j]) or gm[k, j] > ADJ_MAX_GROUP_MEAN:
+            if np.isnan(x) or np.isnan(gm[k, j]) or gm[k, j] > ADJ_MAX_GROUP_MEAN or x < floor:
                 continue
             z = (x - gm[k, j]) / gs[k, j]
             if z >= ADJ_MIN_Z:
                 cand.append((z, a, float(x)))
         cand.sort(reverse=True)
         adj = [a for _, a, _ in cand[:max_adj]]
+        missing = [a for j, a in enumerate(adjs) if np.isnan(C[i, j])]            # veri yok (≠ "belirgin sapma yok")
         detail = [{"adj": a, "z": round(float(z), 2), "pct": round(x, 2)} for z, a, x in cand[:max_adj]]
         order = np.argsort(-W[i])
         second = int(order[1]) if K > 1 and W[i, order[1]] >= HYBRID_MIN else None
         noun = noun_of.get(k + 1, f"A{k+1}")
         base = noun if second is None else f"{noun}/{noun_of.get(second + 1, f'A{second+1}')}"
-        labels.append({"label": " ".join(adj + [base]), "noun": noun, "adjectives": adj, "detail": detail,
+        labels.append({"label": " ".join(adj + [base]), "noun": noun, "adjectives": adj, "detail": detail, "missing": missing,
                        "second_w": None if second is None else round(float(W[i, second]), 2),
                        "second": None if second is None else noun_of.get(second + 1, f"A{second+1}")})
     return labels

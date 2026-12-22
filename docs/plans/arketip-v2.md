@@ -27,5 +27,13 @@ Kapsam: PROTOTİP + rapor. **Canlıda hiçbir şey değişmez** (primary_arch, s
 - **Sezonlar arası tutarlılık ölçülemedi** (repoda tek sezon ham girdi). Kod hazır: `python -m src.archetype_v2_report --seasons 2013-14:2025-26` (volume).
 - 60 yerine 49 oyuncu tabloda (kalan isimler havuz dışı/sakat ya da pozisyon sınırı).
 
+## İkinci tur (2026-12-22 12:55, dispatcher) — rapor §5b
+- **Gravity eksikliği:** NBA.com GravityLeaders yalnız GP≥58 oyuncuları döndürüyor (veri olan en düşük GP 58, olmayan en yüksek 57; havuzda 0 istisna). Dakika/ID eşleşmesi değil, maç sayısı filtresi (Curry 43 maç). Doldurulamaz → tabloda "VERİ YOK: Gravity" (≠ "belirgin sapma yok").
+- **Persantil tabanı:** `ADJ_MIN_PCT=0.75` varsayılan. 0 / 0.70 / 0.75 / 0.80: sıfat alan oyuncu %85 / 80 / 76 / 69. AD "Heliocentric" 0.70'te düşüyor, Curry "Pick-and-Roll" 0.70'te düşüyor; LeBron "Slashing" 0.80'de düşüyor.
+- **Pick-and-Roll ikiye ayrıldı:** Pick-and-Roll (PNR_BH_POSS_PCT, top taşıyan) + Screener (screen_pm).
+- **Savunma sıfatları:** Point-of-Attack (stl/deflection/charge) ve Hustle (loose ball/box-out) kararlı (bootstrap ≈%96); Rim Protecting kararsız (40 adaydan 13 kaldı, %54). Caruso "Point-of-Attack Hustle Engine".
+- **Boy-kilo:** ağırlık 1.0→0.5→0 yapılınca kanat/forvetlerde Anchor payı 0.229→0.226→0.223: A2'ye kanat payı boydan değil post teması + ribaund + box-out'tan geliyor. Boy-kilo çıkarmak Durant/LeBron/MPJ/Gordon'u değiştirmiyor.
+- **Bootstrap sıklığı** tabloda sütun (isim + her sıfat).
+
 ## Devir notu
 Prototip tamam (kod+test+rapor). Açık: (1) volume'da çok sezonlu koşu (sezonlar arası tutarlılık, Gravity sezon kapsamı); (2) model seçimi (NMF K=5 vs AA) ve ad kararı Gökdeniz'de; (3) tamlama sıfatlarının kararlılığı sezonlar arasında doğrulanmadı; (4) canlıya geçiş yok — §Geçiş listesi yalnız liste.
