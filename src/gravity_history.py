@@ -17,6 +17,7 @@ from pathlib import Path
 
 FIRST_SEASON = 2013                      # optik takip dönemi (2013-14)
 SUMMARY = "_summary.json"
+MAX_ATTEMPTS = 3                         # aynı sezon için hata en çok bu kadar tur denenir (JSON olmayan yanıt = veri yok)
 
 
 def seasons_before(current: str) -> list[str]:
@@ -58,8 +59,8 @@ def run(seasons: list[str], out: Path, fetch=None, sleep: float = 4.0, stop=None
         if stop is not None and stop():
             break
         prev = summary.get(season)
-        if prev and not prev.get("error"):
-            continue
+        if prev and (not prev.get("error") or int(prev.get("attempts") or 1) >= MAX_ATTEMPTS):
+            continue                  # veri/boş kesin ya da hata deneme sınırına ulaştı (yeniden denenmez)
         started = time.time()
         try:
             df = fetch(season)
@@ -71,6 +72,7 @@ def run(seasons: list[str], out: Path, fetch=None, sleep: float = 4.0, stop=None
             entry = {"season": season, **info, "error": None}
         except Exception as exc:         # noqa: BLE001
             entry = {"season": season, "rows": None, "error": f"{type(exc).__name__}: {exc}"[:300]}
+        entry["attempts"] = (int(prev.get("attempts") or 1) + 1) if (prev and prev.get("error")) else 1
         entry["fetched_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         entry["seconds"] = round(time.time() - started, 1)
         summary[season] = entry
@@ -87,7 +89,8 @@ def digest(summary: dict) -> list[dict]:
     for season in sorted(summary):
         e = summary[season]
         out.append({"season": season, "rows": e.get("rows"), "min_gp": e.get("min_gp"), "error": e.get("error"),
-                    "status": "error" if e.get("error") else ("empty" if not e.get("rows") else "ok")})
+                    "attempts": e.get("attempts"),
+                    "status": ("error_final" if int(e.get("attempts") or 1) >= MAX_ATTEMPTS else "error") if e.get("error") else ("empty" if not e.get("rows") else "ok")})
     return out
 
 
@@ -110,7 +113,7 @@ def _season_gp(season: str, search: list[Path]):
     return None
 
 
-def measure(out: Path, search: list[Path] | None = None) -> dict:
+def measure(out: Path, search: list[Path] | None = None, current: str | None = None) -> dict:
     """Ardışık sezonlarda AYNI oyuncunun Gravity persantili: korelasyon, medyan mutlak fark, n (1 ve 2 sezon ara ayrı).
     Persantil sezon içinde listedeki oyuncular arasında alınır (ham değer taşınmaz). Hata ölçüsü = geçmiş persantille
     bugünküyü tahmin ederken, HER İKİ sezonda da listede olan oyuncularda (seçilim yanlılığı: listeye giren oyuncular
@@ -124,7 +127,32 @@ def measure(out: Path, search: list[Path] | None = None) -> dict:
         p = folder / f"{season}__gravity.parquet"
         if e.get("rows") and p.exists():
             frames[season] = pd.read_parquet(p)
-    res = {"measured_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "seasons_with_data": sorted(frames)}
+    past_with_data = sorted(frames)
+    cur_block = None
+    if current:                                               # güncel sezon: sezon dosyasındaki (merged) Gravity sütunları + GP
+        for base in [Path(out)] + list(search or []):
+            cp = Path(base) / f"{current}__merged_bref.parquet"
+            if cp.exists():
+                try:
+                    cdf = pd.read_parquet(cp)
+                except Exception:                                # noqa: BLE001
+                    continue
+                if "AVGGRAVITYSCORE" in cdf.columns and "PLAYER_ID" in cdf.columns:
+                    cdf = cdf.drop_duplicates("PLAYER_ID")
+                    listed = cdf[cdf["AVGGRAVITYSCORE"].notna()]
+                    cur_block = {"season": current, "players_total": int(len(cdf)), "listed": int(len(listed))}
+                    if "GP" in cdf.columns:
+                        gp = pd.to_numeric(cdf["GP"], errors="coerce")
+                        cur_block["gp_all_quantiles"] = {q: float(gp.quantile(q)) for q in (0.1, 0.5, 0.9)}
+                        if len(listed):
+                            lg = pd.to_numeric(listed["GP"], errors="coerce")
+                            cur_block["gp_listed_min_median_max"] = [float(lg.min()), float(lg.median()), float(lg.max())]
+                        cur_block["season_max_gp"] = float(gp.max())
+                    if len(listed) >= 10:
+                        frames[current] = listed[["PLAYER_ID", *[c for c in VALUE_COLS if c in listed.columns]]].copy()
+                    cur_df = cdf
+                break
+    res = {"measured_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "seasons_with_data": sorted(frames), "past_seasons_with_data": past_with_data}
     if not frames:
         res.update({"state": "no_data", "message": "geçmiş sezonlarda GravityLeaders verisi yok; ölçülecek şey yok",
                     "empty_seasons": sorted(s for s, e in summary.items() if not e.get("error") and not e.get("rows")),
@@ -143,6 +171,7 @@ def measure(out: Path, search: list[Path] | None = None) -> dict:
                 v = s.reindex(ids.to_numpy()).dropna()
                 if len(v):
                     mingp[season] = int(v.min())
+    years = {s_: int(s_[:4]) for s_ in frames}
     pcts = {}
     for season, df in frames.items():
         ic = idcol(df)
@@ -150,7 +179,6 @@ def measure(out: Path, search: list[Path] | None = None) -> dict:
             if ic and c in df.columns:
                 pcts[(season, c)] = pd.Series(pd.to_numeric(df[c], errors="coerce").rank(pct=True).to_numpy(), index=df[ic].astype(int).to_numpy())
     pairs = []
-    years = {s: int(s[:4]) for s in frames}
     for a in sorted(frames):
         for b in sorted(frames):
             gap = years[b] - years[a]
@@ -169,7 +197,21 @@ def measure(out: Path, search: list[Path] | None = None) -> dict:
                               "corr": round(float(np.corrcoef(xa, ya)[0, 1]), 3),
                               "median_abs_diff": round(float(np.median(np.abs(xa - ya))), 3),
                               "neutral_0.5_median_abs_err": round(float(np.median(np.abs(0.5 - ya))), 3)})
-    res.update({"state": "ok", "min_gp_by_season": mingp, "pairs": pairs,
+    if cur_block is not None:
+        prev = sorted(s_ for s_ in frames if s_ != current and years[s_] == years.get(current, 0) - 1) if current in frames else sorted(s_ for s_ in frames if years[s_] == int(current[:4]) - 1)
+        if prev:
+            pf = frames[prev[-1]]
+            pid = pf[idcol(pf)].astype(int)
+            cur_ids = set(cur_df.loc[cur_df["AVGGRAVITYSCORE"].notna(), "PLAYER_ID"].astype(int))
+            gone = pid[~pid.isin(cur_ids)]
+            cur_gp = cur_df.set_index(cur_df["PLAYER_ID"].astype(int))["GP"] if "GP" in cur_df.columns else None
+            cur_block["prev_season"] = prev[-1]
+            cur_block["listed_prev_not_now"] = int(len(gone))
+            cur_block["listed_prev_not_now_in_current_table"] = int(gone.isin(cur_df["PLAYER_ID"].astype(int)).sum())
+            if cur_gp is not None:
+                g = cur_gp.reindex(gone.to_numpy()).dropna()
+                cur_block["gp_of_those_now_median"] = None if g.empty else float(g.median())
+    res.update({"state": "ok", "min_gp_by_season": mingp, "pairs": pairs, "current": cur_block,
                 "selection_note": "Yalnız iki sezonda da listede olan oyuncular ölçülür (listeye girenler yeterli maç oynayanlar); "
                                   "listede olmayan oyuncular için geçmiş değerin hatası bu veriyle bilinemez."})
     return res

@@ -144,7 +144,7 @@ def refresh(force: bool = False, now: datetime | None = None, client=None, sleep
     season = nba_season_sync.season_for(now)
     if season is None:
         return None
-    if not _lock.acquire(blocking=False):
+    if not nba_season_sync.take("content_sync"):
         return None
     try:
         missing = content_studio.latest_season() != season
@@ -152,7 +152,7 @@ def refresh(force: bool = False, now: datetime | None = None, client=None, sleep
             return None
         return run_once(season, client=client, now=now, sleep=sleep)
     finally:
-        _lock.release()
+        nba_season_sync.drop()
 
 
 def start_now() -> bool:
@@ -166,7 +166,7 @@ def job_state() -> dict:
     with get_conn() as conn:
         row = conn.execute("SELECT last_attempt,last_success,last_error FROM rankit_sync_state WHERE job_name=?",
                            (JOB_NAME,)).fetchone()
-    base = {"running": _lock.locked(), "last_run": _last}
+    base = {"running": nba_season_sync.lock_owner() == "content_sync", "lock_owner": nba_season_sync.lock_owner(), "last_run": _last}
     if row:
         base.update({"last_attempt": row[0], "last_success": row[1], "last_error": row[2]})
     return base

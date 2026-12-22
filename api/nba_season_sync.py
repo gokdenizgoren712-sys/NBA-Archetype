@@ -45,6 +45,26 @@ POLL_SECONDS = 15 * 60
 TIMEOUT_SECONDS = 45 * 60
 
 _lock = threading.Lock()
+LOCK_OWNER: str | None = None               # kilidi hangi işin tuttuğu (sync-health: "running" yerine kimin çalıştığı)
+
+
+def take(name: str) -> bool:
+    """Ortak kilidi (nba_season/gleague/content/pbp_derive/gravity_history) beklemeden al; sahibini yaz."""
+    global LOCK_OWNER
+    ok = _lock.acquire(blocking=False)
+    if ok:
+        LOCK_OWNER = name
+    return ok
+
+
+def drop() -> None:
+    global LOCK_OWNER
+    LOCK_OWNER = None
+    _lock.release()
+
+
+def lock_owner() -> str | None:
+    return LOCK_OWNER if _lock.locked() else None
 
 
 def season_for(moment: datetime) -> str | None:
@@ -121,14 +141,14 @@ def refresh(force: bool = False, now: datetime | None = None, runner=None) -> di
     season = season_for(now or datetime.now(timezone.utc))
     if season is None:
         return None
-    if not _lock.acquire(blocking=False):
+    if not take("nba_season"):
         return None
     try:
         if not claim(force=force):
             return None
         return run_build(season, runner=runner)
     finally:
-        _lock.release()
+        drop()
 
 
 def start_now() -> bool:
