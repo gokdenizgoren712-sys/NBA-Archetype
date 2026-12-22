@@ -1,0 +1,109 @@
+"""Geçmiş sezonların GravityLeaders verisini SUNUCUDA bir kez çeker (yalnız ölçüm için veri toplama).
+
+Neden: eksik Gravity için "en yakın geçmiş sezon değeri" kararı ölçüme bağlı (docs/plans/arketip-v2.md);
+stats.nba.com bulut geliştirme ortamından kapalı, Railway'den açık. Puanlara DOKUNMAZ.
+
+* nba_season_sync ile AYNI kilit (aynı anda tek ağır iş); sezon başına tek istek, düşük hız (src/gravity_history.py).
+* Çıktı: season_data.SEASON_DIR/gravity_history/{sezon}__gravity.parquet + _summary.json (volume).
+* Özet /api/rankit/sync-health → "gravity_history" {state, seasons:[{season, rows, min_gp, error, status}]}.
+  Sıfır satır ("empty") ile hata ("error") ayrı. Veri gelmiş ya da kesin boş sezon tekrar çekilmez; hata olan
+  sezon RETRY_HOURS sonra yeniden denenir, hepsi bitince tur REFRESH_HOURS (30 gün) beklemeye geçer.
+"""
+from __future__ import annotations
+
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import nba_season_sync, season_data
+from .db import get_conn
+
+JOB_NAME = "gravity_history_build"
+PROVIDER = "gravity_history"
+REFRESH_HOURS = 24 * 30
+RETRY_HOURS = 6
+STARTUP_DELAY_SECONDS = 15 * 60
+POLL_SECONDS = 30 * 60
+
+_lock = nba_season_sync._lock
+
+
+def claim(force: bool = False) -> bool:
+    if force:
+        rule = "last_attempt IS NULL OR last_attempt < datetime('now','-10 minutes')"
+    else:
+        rule = f"""(last_success IS NULL OR last_success < datetime('now','-{REFRESH_HOURS} hours'))
+                   AND (last_attempt IS NULL OR last_attempt < datetime('now','-{RETRY_HOURS} hours'))"""
+    with get_conn() as conn:
+        cur = conn.execute(
+            f"""INSERT INTO rankit_sync_state(job_name,last_attempt,last_error)
+                VALUES(?,datetime('now'),'')
+                ON CONFLICT(job_name) DO UPDATE SET last_attempt=datetime('now')
+                WHERE {rule}""", (JOB_NAME,))
+        return cur.rowcount > 0
+
+
+def _mark(ok: bool, note: str) -> None:
+    with get_conn() as conn:
+        conn.execute("""UPDATE rankit_sync_state SET
+                 last_success=CASE WHEN ? THEN datetime('now') ELSE last_success END,
+                 last_error=? WHERE job_name=?""", (int(ok), note[:1000], JOB_NAME))
+
+
+def refresh(force: bool = False, now: datetime | None = None, fetch=None, sleep: float = 4.0) -> dict | None:
+    from src import gravity_history as gh
+    from src.rankit_sync import _record_run
+    season = nba_season_sync.season_for(now or datetime.now(timezone.utc))
+    if season is None:
+        return None
+    if not _lock.acquire(blocking=False):
+        return None
+    try:
+        if not claim(force=force):
+            return None
+        started = time.time()
+        out = Path(season_data.SEASON_DIR)
+        summary = gh.run(gh.seasons_before(season), out, fetch=fetch, sleep=sleep)
+        rows = gh.digest(summary)
+        errors = [r for r in rows if r["status"] == "error"]
+        ok = not errors
+        note = "; ".join(f"{r['season']}: {r['error']}" for r in errors)[:500]
+        _record_run(PROVIDER, season, ok, {"players": sum(r["rows"] or 0 for r in rows)}, note, int((time.time() - started) * 1000))
+        _mark(ok, note)
+        print(f"[gravity-history] {len(rows)} sezon, hata {len(errors)}", flush=True)
+        return {"ok": ok, "seasons": rows}
+    finally:
+        _lock.release()
+
+
+def health() -> dict:
+    """sync-health için: sezon başına özet (sıfır satır ≠ hata)."""
+    from src import gravity_history as gh
+    folder = Path(season_data.SEASON_DIR) / "gravity_history"
+    rows = gh.digest(gh._load_summary(folder)) if folder.exists() else []
+    return {"state": "idle" if rows else "not_run", "seasons": rows}
+
+
+def start_now() -> bool:
+    if _lock.locked():
+        return False
+    threading.Thread(target=refresh, kwargs={"force": True}, name="gravity-history-manual", daemon=True).start()
+    return True
+
+
+def _worker() -> None:
+    time.sleep(STARTUP_DELAY_SECONDS)
+    while True:
+        try:
+            refresh()
+        except Exception as exc:                  # noqa: BLE001
+            print(f"[gravity-history] failed: {exc}", flush=True)
+        time.sleep(POLL_SECONDS)
+
+
+def start_gravity_history_sync() -> None:
+    from .rankit_live_sync import background_jobs_enabled
+    if not background_jobs_enabled():
+        return
+    threading.Thread(target=_worker, name="gravity-history-sync", daemon=True).start()

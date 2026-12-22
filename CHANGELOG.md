@@ -9,6 +9,13 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.15.2 — 2026-12-22
+
+### basketball
+- Eklendi: geçmiş sezon GravityLeaders çekimi (sunucuda, sezon başına tek istek, volume'a); sync-health `gravity_history`. Yalnız ölçüm için, puanlara dokunmaz.
+- Eklendi: arketip v2 prototipi (`src/archetype_v2.py`) ve raporu (`docs/reports/e1-arketip-v2-2025-26.md`). Canlı yola bağlı değil.
+- Karar (Gökdeniz): TAGS.xlsx artık hedef değil; CLAUDE.md güncellendi. Canlı eşikler, imzalar ve etiketler değişmedi.
+
 ## v2.15.1 — 2026-12-22
 
 ### basketball

@@ -14,6 +14,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.15.2", date: "December 2026",
+    label: "Data",
+    items: ["The server now checks which past seasons have official Gravity data, a first step for players missing it"],
+  },
+  {
     version: "v2.15.1", date: "December 2026",
     label: "Fixes",
     items: ["RAPM seasons now save their progress while they are being computed"],
