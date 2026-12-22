@@ -11,10 +11,17 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.15.8 — 2026-12-22 (main'e çıktı)
+
+### Eklendi
+- **Dakika uyuşmazlığı kabul kuralı (RAPM/F3 maç seçimi):** `src/pbp/minutes_rule.py` — rotasyonu YALNIZ dakika yüzünden `mismatch` olan (notta başka kural yok) ve pbp'si `done` olan maç; sahada hep 5 kişi + takım oranı 0,99–1,01 + sahada-olmayana yazılan olay yok (olaysız maç kabul edilmez) + en büyük fark ≤ 2,5 dk ise RAPM/F3'e girer. Simülasyon (`rotation_study`) ile üretim AYNI `accept_game` fonksiyonunu kullanır. Saklanan doğrulama durumu ve `RULES_VERSION` değişmez; kabul okuma anında uygulanır, sonuç `derived/{sezon}__minutes_rule.json`'da önbelleklenir. Etkilenen sezonların F3'ü yeniden üretilir, RAPM ilk etkilenen sezondan itibaren prior zinciri boyunca yeniden fit edilir (gözlemler önbellekte; yeniden çekim yok). Kapsam: `accepted_by_minutes_rule` sezon başına ayrı, `used_games` yeni sayıyı verir; `/api/history/rapm` fit alanında ve `sync-health pbp.derived` (`minutes_rule`, `rapm_progress.coverage`) görünür. Zincir yarıda kesilirse (son etkilenen sezondan sonra bile) kalan sezonlar sonraki turda tamamlanır.
+
+### Düzeltildi
+- **gravity_history sağlık:** `predict_current` ve `e1_multi` adımlarının son çalışma zamanı ve kısa hata metni artık `sync-health gravity_history.steps` altında (dosya yolu/anahtar benzeri dizgi maskelenir); adım atlandıysa nedeni `skipped`.
+
 ## v2.15.7 — 2026-12-22 (main'e çıktı)
 
 ### Eklendi
-- **Dakika uyuşmazlığı kabul kuralı (RAPM/F3 maç seçimi):** `src/pbp/minutes_rule.py` — rotasyonu YALNIZ dakika yüzünden `mismatch` olan (notta başka kural yok) ve pbp'si `done` olan maç; sahada hep 5 kişi + takım oranı 0,99–1,01 + sahada-olmayana yazılan olay yok (olaysız maç kabul edilmez) + en büyük fark ≤ 2,5 dk ise RAPM/F3'e girer. Simülasyon (`rotation_study`) ile üretim AYNI `accept_game` fonksiyonunu kullanır. Saklanan doğrulama durumu ve `RULES_VERSION` değişmez; kabul okuma anında uygulanır, sonuç `derived/{sezon}__minutes_rule.json`'da önbelleklenir. Etkilenen sezonların F3'ü yeniden üretilir, RAPM ilk etkilenen sezondan itibaren prior zinciri boyunca yeniden fit edilir (gözlemler önbellekte; yeniden çekim yok). Kapsam: `accepted_by_minutes_rule` sezon başına ayrı, `used_games` yeni sayıyı verir; `/api/history/rapm` fit alanında ve `sync-health pbp.derived` (`minutes_rule`, `rapm_progress.coverage`) görünür.
 - **Rotasyon dakika kuralı çalışması v2 (ölçer, kural ve RULES_VERSION DEĞİŞMEDİ):** `src/pbp/rotation_study.py` — hakem için pozitif kontrol (30/60/120 sn kayma, stint takası) ve rotasyon–pbp Substitution örtüşmesi (bağımsızlık testi), not_in_rotation dökümü, kutu yuvarlaması (tüm sezonlar) ve kutu↔pbp ucu, önerilen kuralın SİMÜLASYONU (5 kişi tam + takım oranı 0,99–1,01 + sahada-değil olay yok + en büyük fark ≤2,5 dk; her sezonda kaç min-mismatch maç kabul edilirdi), kabul edilecek maçlar eklenince RAPM duyarlılığı (2003-04…2006-07). Sunucuda RAPM+audit sonrası koşar; `sync-health pbp.derived.rotation_study`.
 
 ## v2.15.6 — 2026-12-22 (main'e çıktı)
@@ -39,7 +46,6 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - **RAPM fit teşhisi ve süre denetimi:** fit artık (c,λ) kombinasyonları arasında sert süre sınırını denetler (aşılırsa temiz çıkar, ortak kilidi tutmaz), her kombinasyonda kalp atışı verir (`fit_combo/fit_combos`), süre ayrıntısını (normal/solve/predict ms, çözüm sayısı) ve UYGULANAN BLAS thread sayısını sezon adım sürelerine (`last_season.ms.fit_detail`, `.blas`) yazar; `sync-health` ayrıca `blas_now` gösterir.
 
 ### Düzeltildi
-- **gravity_history sağlık:** `predict_current` ve `e1_multi` adımlarının son çalışma zamanı ve kısa hata metni artık `sync-health gravity_history.steps` altında (dosya yolu/anahtar benzeri dizgi maskelenir); adım atlandıysa nedeni `skipped`.
 - `pbp_derive` ortak kilit doluyken 30 dk yerine 60 sn sonra yeniden dener; `gravity_history` bekleyen türetmenin önüne geçmez; sync-health kilidi hangi işin tuttuğunu yazar.
 
 ## v2.15.3 — 2026-12-22 (main'e çıktı)

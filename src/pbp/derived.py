@@ -586,11 +586,11 @@ def rapm_minutes_stale(out: Path, avail: list[str], meta: dict | None) -> list[s
     from . import minutes_rule
     ver = minutes_rule.MINUTES_RULE_VERSION
     st = (meta or {}).get("stats", {})
-    built = set((meta or {}).get("seasons_built", []))
-    aff = [s for s in minutes_rule.affected(out, avail) if (st.get(s) or {}).get("minutes_rule") != ver]
+    built = set((meta or {}).get("seasons_built", [])) - set((meta or {}).get("seasons_skipped", []))    # atlanan sezon sonsuza dek beklemesin
+    aff = minutes_rule.affected(out, avail)
     if not aff:
         return []
-    first = min(aff)
+    first = min(aff)                                      # hepsi içinden: son etkilenen sezondan sonra kesilen tur zinciri yarım bırakmasın
     return [s for s in avail if s >= first and s in built and (st.get(s) or {}).get("minutes_rule") != ver]
 
 

@@ -9,6 +9,12 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.15.8 — 2026-12-22
+
+### basketball
+- Değişti: RAPM ve kadro dilimleri, tek kusuru dakika uyuşmazlığı olan maçları sıkı şartlarla kabul eder (`src/pbp/minutes_rule.py`). Simülasyona göre 2003-04…2006-07'de 2.431 maç geri döner; bu sezonların RAPM'i ve sonraki sezonların önselleri yeniden hesaplanır. Skor motoru, imzalar ve eşikler değişmedi.
+- Eklendi: `sync-health gravity_history.steps` (son çalışma zamanı ve kısa hata).
+
 ## v2.15.7 — 2026-12-22
 
 ### basketball

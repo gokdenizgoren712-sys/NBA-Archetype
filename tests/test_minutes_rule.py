@@ -113,6 +113,17 @@ def test_pipeline_uses_rule_and_marks_stale_f3_and_rapm_chain(tmp_path):
     assert derived.needs_rebuild(raw) not in (None,)                                      # bir şey bekliyor
 
 
+def test_interrupted_chain_after_last_affected_season_stays_stale(monkeypatch, tmp_path):
+    """2006-07'den sonra kesilen tur: sonraki sezonlar hâlâ bayat; öncekiler ve atlananlar değil."""
+    av = ["2002-03", "2006-07", "2007-08", "2008-09", "2009-10"]
+    monkeypatch.setattr(mr, "affected", lambda out, seasons: {"2006-07": 342})
+    v = mr.MINUTES_RULE_VERSION
+    meta = {"seasons_built": av, "seasons_skipped": ["2009-10"], "stats": {"2006-07": {"minutes_rule": v}, "2007-08": {"minutes_rule": v}}}
+    assert derived.rapm_minutes_stale(tmp_path, av, meta) == ["2008-09"]
+    meta["stats"]["2008-09"] = {"minutes_rule": v}
+    assert derived.rapm_minutes_stale(tmp_path, av, meta) == []
+
+
 def test_health_exposes_minutes_rule_and_coverage(fresh_db, tmp_path, monkeypatch):
     from api import pbp_derive
     raw, s = _store(tmp_path / "h")

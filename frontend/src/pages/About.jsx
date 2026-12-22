@@ -14,6 +14,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.15.8", date: "December 2026",
+    label: "Data",
+    items: ["Adjusted plus-minus (RAPM) for 2003-04 to 2006-07 is being recalculated with about 2,400 more games"],
+  },
+  {
     version: "v2.15.7", date: "December 2026",
     label: "Fix",
     items: ["The games note on the RAPM page now shows the exact number of games used"],
