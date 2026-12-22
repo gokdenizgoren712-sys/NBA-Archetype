@@ -9,6 +9,20 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.15.0 — 2026-12-22
+
+### frontend
+- Eklendi: Lab → Shot Quality (liderler + oyuncu; PoE ± standart hata, hata payı içindeki farklar soluk).
+- Eklendi: Shot Map'te "vs expected points" renk seçeneği; az şutlu kutular soluk.
+- Eklendi: Lab → RAPM (liderler + oyuncu); veri dolana kadar "veri hazır değil" gösterir.
+- Eklendi: oyuncu kartında kanıt rozeti (`evidence`).
+
+### basketball
+- Düzeltildi: RAPM türetmesi sezon başına kaydediyor, yeniden başlayınca kaldığı yerden sürüyor; koşu başına 12 dk bütçe, ilerleme sync-health `pbp.derived.rapm_progress`.
+- Eklendi: `evidence` alanı `/api/players` ve `/api/players/{name}/scores` yanıtında.
+- Eklendi (yalnız araç/rapor): lig kuantiline göre eşik öğrenme, prospect backtest altyapısı, A2-2 varyant / B2 etki / C2 / D2 raporları.
+- Değişmedi: canlı eşikler (`config/learned_thresholds.json`), imzalar, overall. Yeni eşikler kullanıcı onayı bekliyor.
+
 ## v2.14.0 — 2026-12-22
 
 ### basketball (istatistiksel güçlendirme: A1–A3, B1–B3)

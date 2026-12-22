@@ -141,6 +141,7 @@
 .hi-note + .hi-filters { margin-top: 14px; }
 @media (max-width: 640px) {
   .hi-m-hide { display: none; }
+  .hi-table th, .hi-table td { padding-left: 6px; padding-right: 6px; } .hi-table th { white-space: normal; vertical-align: bottom; }
   .hi-seg { flex-wrap: wrap; height: auto; max-width: 100%; }
   .hi-seg button { min-height: 34px; }
 }

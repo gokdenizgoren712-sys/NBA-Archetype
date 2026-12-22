@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.15.0 — 2026-12-22 (main'e çıktı)
+
 ### Düzeltildi
 - **Shot Quality / RAPM tabloları (390 px)**: seçili sıralama ölçütü oyuncu adının hemen yanına alındı, diğer kolonlar mobilde gizlenir; toplam PoE, PoE/100 ile aynı ölçüte (2·SE) bağlı soluklaşır; not paragrafı ile sıralama düğmeleri arasına boşluk eklendi; sıralama düğmeleri mobilde kesilmek yerine alt satıra sarar.
 

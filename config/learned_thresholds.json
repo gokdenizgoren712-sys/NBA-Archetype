@@ -1,42 +1,46 @@
 {
   "Engine": {
-    "percentile": 0.95,
-    "F1": 0.56
+    "percentile": 0.775,
+    "F1": 0.625
   },
   "Connector": {
-    "percentile": 0.975,
-    "F1": 0.444
+    "percentile": 0.9,
+    "F1": 0.667
   },
   "Creator": {
-    "percentile": 0.875,
-    "F1": 0.143
+    "percentile": 0.575,
+    "F1": 0.105
   },
   "Anchor": {
-    "percentile": 0.975,
-    "F1": 0.667
+    "percentile": 0.9,
+    "F1": 0.857
+  },
+  "Spacer": {
+    "percentile": 0.6,
+    "F1": 0.222
   },
   "Rim Runner": {
-    "percentile": 0.875,
+    "percentile": 0.95,
     "F1": 0.8
   },
-  "Shotmaker": {
-    "percentile": 0.975,
-    "F1": 0.462
+  "Two-Way": {
+    "percentile": 0.55,
+    "F1": 0.581
   },
-  "Three-Level": {
-    "percentile": 0.95,
-    "F1": 0.235
+  "Shotmaker": {
+    "percentile": 0.775,
+    "F1": 0.5
   },
   "Scoring": {
-    "percentile": 0.95,
-    "F1": 0.333
-  },
-  "Stretch": {
-    "percentile": 0.95,
+    "percentile": 0.85,
     "F1": 0.545
   },
+  "Stretch": {
+    "percentile": 0.625,
+    "F1": 0.222
+  },
   "3-and-D": {
-    "percentile": 0.975,
-    "F1": 0.667
+    "percentile": 0.95,
+    "F1": 0.5
   }
 }

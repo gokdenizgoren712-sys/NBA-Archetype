@@ -14,6 +14,16 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.15.0", date: "December 2026",
+    label: "Shot quality",
+    items: [
+      "New in Lab: Shot Quality shows who scores more than their shots are worth, and who takes the hardest ones, with the margin of error next to every number",
+      "Shot Map can now be colored by points above or below expected",
+      "New in Lab: RAPM, player impact on offense and defense with teammates and opponents adjusted out. Seasons fill in as they finish computing",
+      "Player cards now flag ratings that are based on limited minutes",
+    ],
+  },
+  {
     version: "v2.14.0", date: "December 2026",
     label: "Impact data",
     items: [

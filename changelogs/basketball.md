@@ -11,6 +11,10 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.15.0 — 2026-12-22 (main'e çıktı)
+
+> Not: A2-2'nin yeni eşikleri bu sürümde CANLIYA ALINMADI; `config/learned_thresholds.json` eski değerlerde (kullanıcı onayı bekliyor). Aşağıdaki A2-2 maddesinin yalnız ölçüm/araç kısmı geçerli.
+
 ## v2.14.0 — 2026-12-22 (main'e çıktı)
 
 ### Eklendi
