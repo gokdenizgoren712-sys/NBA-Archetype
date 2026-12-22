@@ -1,0 +1,154 @@
+{
+ "estimates": {
+  "season": "2025-26",
+  "modifier": "Gravity",
+  "threshold": 0.86,
+  "rule": {
+   "p_min": 0.8,
+   "min_mpg": 12.0,
+   "min_gp": 10
+  },
+  "model": "ridge varyant A (hacim/tarz), eğitim: o sezon listedeki oyuncular",
+  "resid_sd": 0.1324,
+  "neutral_score": 0.5,
+  "players": [
+   {
+    "player_id": 201939,
+    "estimate": 0.982,
+    "p_pass": 0.821,
+    "mpg": 30.9,
+    "gp": 43
+   }
+  ]
+ },
+ "effect": {
+  "lineups5": [
+   {
+    "lineup": "S. Curry - J. Butler III - D. Green - M. Moody - Q. Post",
+    "team": "GSW",
+    "min": 125.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.871,
+    "after": 0.879,
+    "delta": 0.008,
+    "score_key": "lineup_score",
+    "spacing_before": 0.74,
+    "spacing_after": 0.756
+   }
+  ],
+  "duos": [
+   {
+    "duo": "S. Curry - J. Butler III",
+    "team": "GSW",
+    "min": 593.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.55,
+    "after": 0.574,
+    "delta": 0.024
+   },
+   {
+    "duo": "S. Curry - M. Moody",
+    "team": "GSW",
+    "min": 615.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.658,
+    "after": 0.68,
+    "delta": 0.022
+   },
+   {
+    "duo": "S. Curry - D. Green",
+    "team": "GSW",
+    "min": 889.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.635,
+    "after": 0.646,
+    "delta": 0.011
+   },
+   {
+    "duo": "S. Curry - B. Podziemski",
+    "team": "GSW",
+    "min": 601.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.528,
+    "after": 0.539,
+    "delta": 0.011
+   },
+   {
+    "duo": "S. Curry - G. Payton II",
+    "team": "GSW",
+    "min": 425.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.642,
+    "after": 0.653,
+    "delta": 0.011
+   },
+   {
+    "duo": "S. Curry - Q. Post",
+    "team": "GSW",
+    "min": 383.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.662,
+    "after": 0.673,
+    "delta": 0.011
+   },
+   {
+    "duo": "S. Curry - W. Richard",
+    "team": "GSW",
+    "min": 296.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.628,
+    "after": 0.64,
+    "delta": 0.011
+   },
+   {
+    "duo": "A. Horford - S. Curry",
+    "team": "GSW",
+    "min": 292.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.67,
+    "after": 0.681,
+    "delta": 0.011
+   },
+   {
+    "duo": "S. Curry - J. Kuminga",
+    "team": "GSW",
+    "min": 266.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.616,
+    "after": 0.627,
+    "delta": 0.011
+   },
+   {
+    "duo": "S. Curry - D. Melton",
+    "team": "GSW",
+    "min": 250.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.546,
+    "after": 0.558,
+    "delta": 0.011
+   }
+  ]
+ }
+}

@@ -51,6 +51,7 @@ data/*
 !data/2025-26__versatility.parquet
 !data/2025-26__team_standings.parquet
 !data/2025-26__merged_bref.parquet
+!data/2025-26__gravity_estimates.json
 !data/2025-26__labeled.parquet
 !data/position_lookup.parquet
 !data/gleague__*__player_scores.parquet

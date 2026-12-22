@@ -674,7 +674,17 @@ def _load_scores_cached(season: str, path: str, _mtime: float) -> pd.DataFrame:
                 return "Role Player"
             df["overall_tier"] = df["overall_pct"].apply(_tier)
 
-    return df
+    return _with_gravity_estimates(df, season)
+
+
+def _with_gravity_estimates(df: pd.DataFrame, season: str) -> pd.DataFrame:
+    """2025-26'da NBA.com Gravity listesinde olmayan, onaylı kuralı geçen oyuncuya TAHMİNİ Gravity özelliği kaplar (src/gravity_estimate.py).
+    Parquet'e yazılmaz; gerçek değer varsa kaplanmaz; yalnız 2025-26. Başka sezonlarda yalnız boş şema alanları eklenir."""
+    try:
+        from gravity_estimate import apply
+        return apply(df, season)
+    except Exception:                                     # noqa: BLE001
+        return df
 
 
 @lru_cache(maxsize=16)
@@ -706,7 +716,7 @@ def _load_scores_for_season(season: str) -> pd.DataFrame | None:
                 if pct >= 0.50: return "Starter"
                 return "Role Player"
             df["overall_tier"] = df["overall_pct"].apply(_tier)
-    return df
+    return _with_gravity_estimates(df, season)
 
 
 # Eski çağıranlar (_auto_invalidate, apply-corrections, bakım modu) cache_clear() kullanıyor.
@@ -1433,6 +1443,7 @@ def get_player_scores(player_name: str):
         "scores":        core_scores,
         "modifier_scores": mod_scores,
         "active_modifiers": active_modifiers,
+        "estimated_modifiers": list(row.get("estimated_modifiers") or []) if "estimated_modifiers" in row.index else [],
         "role_scores":   role_scores,
         "confidence_margin": _confidence_margin(int(row.get("GP", 70)) if pd.notna(row.get("GP")) else 70),
         # UI v3 (B7/B13/B14): sıra, yaş, beşli sayısı, açıklama girdileri, son üç sezon — hepsi eklemeli alanlar
@@ -2049,6 +2060,8 @@ def get_historical(
     extra = ["overall_score","primary_arch","TEAM_ABBREVIATION","POSITION"]
     score_cols = [c for c in df.columns if c.startswith("score_")]
     keep = [c for c in base_cols + extra if c in df.columns] + score_cols
+    if "estimated_modifiers" in df.columns:               # tahmini özellik işareti (yalnız 2025-26'da dolu)
+        keep += ["estimated_modifiers", "gravity_estimated"]
 
     total = len(df)
 
@@ -2754,6 +2767,14 @@ def get_historical_player_scores(season: str, player_name: str):
     if rich is None:
         result["modifier_scores"]  = modifier_scores
         result["active_modifiers"] = active_modifiers
+    else:
+        # Zengin sezon: aktif modifier'lar get_player_scores ile AYNI kuralla (skor >= imzanın eşiği); tahmini olanlar ayrı işaretli
+        from signatures import COMPONENT_SIGNATURES as _CS2, MODIFIER_TAGS as _MT2
+        _ms = {c.replace("score_", ""): round(float(row[c] or 0), 3) for c in df.columns
+               if c.startswith("score_") and c.replace("score_", "") in _MT2 and pd.notna(row[c])}
+        result["modifier_scores"] = _ms
+        result["active_modifiers"] = [m for m, v in _ms.items() if v >= _CS2.get(m, {}).get("percentile_threshold", 0.75)]
+        result["estimated_modifiers"] = list(row.get("estimated_modifiers") or []) if "estimated_modifiers" in row.index else []
     return result
 
 
