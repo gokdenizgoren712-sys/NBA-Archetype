@@ -17,6 +17,7 @@ buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürü
 
 ### frontend
 - Eklendi: oyuncu kartının Mods sekmesinde tahmini özelliğin yanında "est." / "tahmini" işareti ve açıklaması.
+- Güvenlik: `es-toolkit` 1.47.1 → 1.54.0 (GHSA-mc5p-3gj7-h877; recharts üzerinden gelen dolaylı bağımlılık).
 
 ## v2.15.8 — 2026-12-22
 
