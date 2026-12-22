@@ -23,7 +23,7 @@ JOB_NAME = "gravity_history_build"
 PROVIDER = "gravity_history"
 REFRESH_HOURS = 24 * 30
 RETRY_HOURS = 6
-STARTUP_DELAY_SECONDS = 15 * 60
+STARTUP_DELAY_SECONDS = 40 * 60              # pbp_derive (15 dk) ve diğer turlardan sonra
 POLL_SECONDS = 30 * 60
 
 _lock = nba_season_sync._lock
@@ -57,7 +57,13 @@ def refresh(force: bool = False, now: datetime | None = None, fetch=None, sleep:
     season = nba_season_sync.season_for(now or datetime.now(timezone.utc))
     if season is None:
         return None
-    if not _lock.acquire(blocking=False):
+    try:
+        from . import pbp_derive
+        if not force and pbp_derive.pending():          # bekleyen pbp türetmesi varken öne geçme
+            return None
+    except Exception:                                   # noqa: BLE001
+        pass
+    if not nba_season_sync.take("gravity_history"):
         return None
     try:
         if not claim(force=force):
@@ -68,11 +74,11 @@ def refresh(force: bool = False, now: datetime | None = None, fetch=None, sleep:
         rows = gh.digest(summary)
         try:                                              # ölçüm sunucuda, çekim bittikten sonra; yalnız toplu sonuç saklanır
             import json as _json
-            result = gh.measure(out, search=[season_data.DATA])
+            result = gh.measure(out, search=[season_data.DATA], current=season)
             (out / "gravity_history" / gh.MEASURE).write_text(_json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
         except Exception as exc:                          # noqa: BLE001
             print(f"[gravity-history] measure failed: {exc}", flush=True)
-        errors = [r for r in rows if r["status"] == "error"]
+        errors = [r for r in rows if r["status"] == "error"]            # yeniden denenecekler; error_final denemesi bitmiş (iş başarısız sayılmaz)
         ok = not errors
         note = "; ".join(f"{r['season']}: {r['error']}" for r in errors)[:500]
         _record_run(PROVIDER, season, ok, {"players": sum(r["rows"] or 0 for r in rows)}, note, int((time.time() - started) * 1000))
@@ -80,7 +86,7 @@ def refresh(force: bool = False, now: datetime | None = None, fetch=None, sleep:
         print(f"[gravity-history] {len(rows)} sezon, hata {len(errors)}", flush=True)
         return {"ok": ok, "seasons": rows}
     finally:
-        _lock.release()
+        nba_season_sync.drop()
 
 
 def health() -> dict:

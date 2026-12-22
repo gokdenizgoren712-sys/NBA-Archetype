@@ -251,3 +251,21 @@ def test_effective_cpus_and_blas_limit():
     with derived.blas_limit():                                  # bağlam hata vermeden girilip çıkılır
         import numpy as np
         assert float((np.ones((50, 50)) @ np.ones((50, 50))).sum()) == 125000.0
+
+
+def test_fit_reports_timing_progress_and_respects_deadline():
+    import time
+    import numpy as np
+    import pandas as pd
+    from src.pbp import rapm
+    rng = np.random.default_rng(3)
+    n, P = 4000, 30
+    pl = np.arange(100, 100 + P)
+    obs = pd.DataFrame({"game_id": rng.integers(0, 60, n).astype(str), "off_players": [tuple(r) for r in rng.choice(pl, (n, 5))],
+                        "def_players": [tuple(r) for r in rng.choice(pl, (n, 5))], "pts": rng.poisson(1.1, n).astype(float), "poss": np.ones(n)})
+    seen = []
+    res = rapm.fit(obs, progress=lambda i, tot: seen.append((i, tot)))
+    assert res["ok"] and res["timing"]["solves"] == 7 * 5 and seen[-1] == (7, 7)
+    assert {"normal_ms", "solve_ms", "predict_ms", "total_ms"} <= set(res["timing"])
+    with pytest.raises(rapm.FitBudgetExceeded):
+        rapm.fit(obs, deadline=time.time() - 1)

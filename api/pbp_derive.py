@@ -86,24 +86,30 @@ def run_once() -> dict:
     global _last
     from src.pbp import derived
     started = time.time()
+    beat = derived.make_beat(derived_dir(), started)         # F1–F4 adımlarında da kalp atışı (RAPM kendi atışını sürdürür)
     try:
+        beat(None, "f1")
         summary = derived.build_f1(pbp_dir())
+        beat(None, "f2")
         try:                                              # F2 hatası F1'i ve işin başarısını bozmasın; ayrı raporlanır
             seasons = derived.pbp_seasons(pbp_dir())
             summary["f2"] = derived.build_f2(pbp_dir(), seasons=seasons[-1:] or None) if seasons else {"skipped": "no pbp"}
         except Exception as exc:                          # noqa: BLE001
             summary["f2"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        beat(None, "f4")
         try:                                              # F4 (asist ağı, hamleler, şut haritası…): aynı kural
             seasons = derived.pbp_seasons(pbp_dir())
             summary["f4"] = derived.build_f4(pbp_dir(), seasons=seasons[-1:] or None)
         except Exception as exc:                          # noqa: BLE001
             summary["f4"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        beat(None, "f3")
         try:                                              # F3 (beşli/on-off): aynı kural, ayrı hata raporu
             seasons = derived.pbp_seasons(pbp_dir())
             summary["f3"] = derived.build_f3(pbp_dir(), seasons=seasons[-1:] or None)
         except Exception as exc:                          # noqa: BLE001
             summary["f3"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
         summary["pre_rapm_ms"] = int((time.time() - started) * 1000)      # F1–F4 toplam süresi (teşhis: RAPM'e ne kadar kaldı)
+        beat(None, "rapm_start")
         try:                                              # B3 RAPM (F3'ün yazdığı gözlemlerden): aynı kural, ayrı hata raporu
             seasons = derived.pbp_seasons(pbp_dir())
             left = max(0.0, RUN_BUDGET_SECONDS - (time.time() - started))
@@ -128,7 +134,7 @@ def run_once() -> dict:
 
 def refresh(force: bool = False, now: datetime | None = None) -> dict | None:
     from src.pbp import derived
-    if not _lock.acquire(blocking=False):
+    if not nba_season_sync.take("pbp_derive"):
         return None
     try:
         missing = derived.needs_rebuild(pbp_dir()) is not None     # eksik/eski sürüm → günlük saati beklemeden
@@ -136,7 +142,7 @@ def refresh(force: bool = False, now: datetime | None = None) -> dict | None:
             return None
         return run_once()
     finally:
-        _lock.release()
+        nba_season_sync.drop()
 
 
 def start_now() -> bool:
@@ -148,7 +154,7 @@ def start_now() -> bool:
 
 def health() -> dict:
     from src.pbp import derived
-    out: dict = {"running": _lock.locked(), "last_run": _last, "meta": derived.read_meta(derived_dir())}
+    out: dict = {"running": nba_season_sync.lock_owner() == "pbp_derive", "lock_owner": nba_season_sync.lock_owner(), "last_run": _last, "meta": derived.read_meta(derived_dir())}
     try:                                                  # RAPM "biten / toplam sezon" (kontrol noktalı geri doldurma ilerlemesi)
         prog = derived.rapm_progress(pbp_dir(), derived_dir())
         out["rapm_progress"] = {"done": prog["done"], "total": prog["total"], "next": prog["pending"][:3]}
@@ -160,11 +166,12 @@ def health() -> dict:
         import os
         out["rapm_progress"]["cpu_count"] = os.cpu_count()
         out["rapm_progress"]["effective_cpus"] = derived.effective_cpus()
+        out["rapm_progress"]["blas_now"] = derived.blas_info()           # sınırsız (süreç geneli) mevcut thread sayıları
         hb = derived._read_json(derived_dir() / derived.HEARTBEAT_FILE)
         if hb:                                             # kalp atışı: koşu bitmeden de hangi adımda olduğu görünsün
             import time as _t
             now = _t.time()
-            out["rapm_progress"]["heartbeat"] = {**{k: hb.get(k) for k in ("season", "step", "games_done", "games_total", "obs_rows")},
+            out["rapm_progress"]["heartbeat"] = {**{k: hb.get(k) for k in ("season", "step", "games_done", "games_total", "obs_rows", "fit_combo", "fit_combos")},
                 "run_started_at": datetime.fromtimestamp(hb["run_started_at"], timezone.utc).isoformat(timespec="seconds") if hb.get("run_started_at") else None,
                 "run_elapsed_s": round(now - hb["run_started_at"]) if hb.get("run_started_at") else None,
                 "step_elapsed_s": round(now - hb["step_started_at"]) if hb.get("step_started_at") else None,
@@ -179,14 +186,28 @@ def health() -> dict:
     return out
 
 
+BUSY_RETRY_SECONDS = 60                         # ortak kilit başka işte → 30 dk değil ~1 dk sonra yeniden dene
+
+
+def pending() -> bool:
+    """Üretilecek (eksik/eski/RAPM yarım) pbp türetmesi var mı — bekleyen iş varken gravity_history öne geçmesin."""
+    try:
+        from src.pbp import derived
+        return derived.needs_rebuild(pbp_dir()) is not None
+    except Exception:                                   # noqa: BLE001
+        return False
+
+
 def _worker() -> None:
     time.sleep(STARTUP_DELAY_SECONDS)
     while True:
+        wait = POLL_SECONDS
         try:
-            refresh()
+            if refresh() is None and nba_season_sync.lock_owner() not in (None, "pbp_derive") and pending():
+                wait = BUSY_RETRY_SECONDS                # kilit doluydu (iş çalışmadı) ve yapılacak iş var: kısa bekle
         except Exception as exc:                        # noqa: BLE001
             print(f"[pbp-derive] failed: {exc}", flush=True)
-        time.sleep(POLL_SECONDS)
+        time.sleep(wait)
 
 
 def start_pbp_derive() -> None:

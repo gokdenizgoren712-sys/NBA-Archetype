@@ -339,6 +339,15 @@ def effective_cpus() -> int:
     return max(1, n)
 
 
+def blas_info() -> list[dict]:
+    """Şu an UYGULANAN BLAS/OpenMP thread sayıları (threadpoolctl; kütüphane adı + thread)."""
+    try:
+        from threadpoolctl import threadpool_info
+        return [{"api": i.get("user_api"), "lib": i.get("internal_api"), "threads": i.get("num_threads")} for i in threadpool_info()]
+    except Exception:                                      # noqa: BLE001
+        return []
+
+
 def blas_limit():
     """BLAS thread sayısını min(gerçek CPU payı, MAX_BLAS_THREADS) ile sınırla (threadpoolctl varsa; yoksa etkisiz bağlam)."""
     import contextlib
@@ -613,9 +622,17 @@ def build_rapm(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: 
         prior_D = dict(zip(pv["person_id"], pv["D"])) if pv is not None and len(pv) else None
         beat(s, "fit", obs_rows=int(len(obs)))
         t = time.time()
-        with blas_limit():
-            res = rapm.fit(obs, prior_O, prior_D)
+        try:
+            with blas_limit():
+                tm["blas"] = blas_info()                      # UYGULANAN thread sayısı (sınırın gerçekten tutup tutmadığı)
+                res = rapm.fit(obs, prior_O, prior_D, deadline=(t0 + hard_s) if hard_s else None,
+                               progress=lambda i, n: beat(s, "fit", obs_rows=int(len(obs)), fit_combo=i, fit_combos=n))
+        except rapm.FitBudgetExceeded as exc:
+            stopped = True
+            log(f"rapm {s}: hard limit in fit — {exc}")
+            break
         tm["fit_ms"] = int((time.time() - t) * 1000)
+        tm["fit_detail"] = res.get("timing")                  # normal/solve/predict ms, çözüm sayısı
         pn, tn = _name_maps(pbp_dir, s)
         fr = rapm.to_frame(res, obs, s, pn, tn)
         cur = pd.concat([cur[cur["season"] != s] if len(cur) else cur, fr], ignore_index=True)

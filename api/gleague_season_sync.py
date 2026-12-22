@@ -118,14 +118,14 @@ def refresh(force: bool = False, now: datetime | None = None, runner=None) -> di
     season = season_for(now or datetime.now(timezone.utc))
     if season is None:
         return None
-    if not _lock.acquire(blocking=False):             # nba_season turu (ya da başka G-League turu) sürüyor
+    if not nba_season_sync.take("gleague_season"):             # nba_season turu (ya da başka G-League turu) sürüyor
         return None
     try:
         if not claim(force=force):
             return None
         return run_build(season, runner=runner)
     finally:
-        _lock.release()
+        nba_season_sync.drop()
 
 
 def start_now() -> bool:

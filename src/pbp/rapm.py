@@ -18,6 +18,10 @@ from scipy import sparse
 LAMBDAS = (250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0)
 PRIOR_SCALES = (0.0, 0.5, 1.0)
 K_FOLDS = 5
+class FitBudgetExceeded(Exception):
+    """fit sırasında süre sınırı aşıldı (derived.BudgetExceeded ile aynı rolde; derived çevirir)."""
+
+
 OBS_COLS = ["game_id", "off_team", "def_team", "off_players", "def_players", "poss", "pts", "secs"]
 
 
@@ -90,9 +94,12 @@ def _solve(A, b, lam: float, prior: np.ndarray):
 
 
 def fit(obs: pd.DataFrame, prior_O: dict | None = None, prior_D: dict | None = None, lambdas=LAMBDAS,
-        scales=PRIOR_SCALES, k: int = K_FOLDS) -> dict:
+        scales=PRIOR_SCALES, k: int = K_FOLDS, deadline: float | None = None, progress=None) -> dict:
     """λ ve prior ölçeği CV ile seçilir, sonra tüm veriyle son uyum. Dönen: players, O, D (önlenen), rapm, poss, lam,
     prior_scale, cv (λ×c MSE tablosu), null_mse, cv_mse, r2 (CV'de sabit-ortalama modeline göre)."""
+    import time
+    tmg = {"normal_ms": 0, "solve_ms": 0, "predict_ms": 0, "solves": 0}
+    t_fit = time.time()
     if obs.empty:
         return {"players": [], "ok": False}
     players = sorted({int(p) for t in obs["off_players"] for p in t} | {int(p) for t in obs["def_players"] for p in t})
@@ -114,21 +121,31 @@ def fit(obs: pd.DataFrame, prior_O: dict | None = None, prior_D: dict | None = N
     games = {g: i % k for i, g in enumerate(sorted(obs["game_id"].unique()))}
     fold = obs["game_id"].map(games).to_numpy()
     parts = []
+    t = time.time()
     for f in range(k):
         te = fold == f
         parts.append((te, *_normal(X[~te], w[~te], y[~te])))
+    tmg["normal_ms"] = int((time.time() - t) * 1000)
     cv, null = {}, []
     for c in (scales if (prior_O or prior_D) else (0.0,)):
         prior = c * base_prior
         prior[0] = 0.0
         for lam in lambdas:
+            if deadline is not None and time.time() > deadline:       # fit adımları arasında süre denetimi (kilidi uzun tutmasın)
+                raise FitBudgetExceeded(f"fit: {len(cv)}/{len(scales if (prior_O or prior_D) else (0.0,)) * len(lambdas)} (c,λ) combos")
             se = sw = 0.0
             for te, A, b in parts:
+                t = time.time()
                 beta = _solve(A, b, lam, prior)
+                tmg["solve_ms"] += int((time.time() - t) * 1000); tmg["solves"] += 1
                 # prior intercept'e girmediği için μ cezasız çözümde zaten tahmin edilir
+                t = time.time()
                 pred = X[te] @ beta
                 se += float((w[te] * (y[te] - pred) ** 2).sum()); sw += float(w[te].sum())
+                tmg["predict_ms"] += int((time.time() - t) * 1000)
             cv[(c, lam)] = se / sw
+            if progress:
+                progress(len(cv), len(scales if (prior_O or prior_D) else (0.0,)) * len(lambdas))
     for te, A, b in parts:                                 # null: yalnız ağırlıklı ortalama (eğitim fold'larından)
         mu = float((w[~te] * y[~te]).sum() / w[~te].sum())
         null.append((float((w[te] * (y[te] - mu) ** 2).sum()), float(w[te].sum())))
@@ -138,7 +155,10 @@ def fit(obs: pd.DataFrame, prior_O: dict | None = None, prior_D: dict | None = N
     prior = best_c * base_prior
     prior[0] = 0.0
     beta = _solve(A, b, best_lam, prior)
-    return _pack(beta, N, X, w, players, best_lam, best_c, cv, best_mse, null_mse, len(obs))
+    tmg["total_ms"] = int((time.time() - t_fit) * 1000)
+    out = _pack(beta, N, X, w, players, best_lam, best_c, cv, best_mse, null_mse, len(obs))
+    out["timing"] = tmg
+    return out
 
 
 def _pack(beta, N, X, w, players, lam, c, cv, cv_mse, null_mse, n_obs) -> dict:

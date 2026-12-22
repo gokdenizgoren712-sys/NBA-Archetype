@@ -14,6 +14,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.15.4", date: "December 2026",
+    label: "Fix",
+    items: ["Background processing of play-by-play history no longer waits half an hour when another data job is running"],
+  },
+  {
     version: "v2.15.3", date: "December 2026",
     label: "Data",
     items: ["Official Gravity values are now kept on record even if a player later drops off the league list"],

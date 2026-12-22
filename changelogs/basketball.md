@@ -11,6 +11,16 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.15.4 — 2026-12-22 (main'e çıktı)
+
+### Eklendi
+- **Gravity tahmin prototipi (canlıya bağlı DEĞİL):** `src/gravity_predict.py` (`python -m src.gravity_predict`): listede olmayan oyuncular için iki Gravity sütununu takip/şut istatistiklerinden tahmin eden ridge (A: hacim/tarz, B: +isabet, C: +sonuç), oyuncu bazlı out-of-fold doğrulama, eşik doğruluğu, üst uç yanlılığı, 3-and-D korelasyonu, örnek oyuncular ve belirsizlik. Rapor: `docs/reports/gravity-tahmin-2025-26.{md,json}`.
+- **F1–F4 kalp atışı, Gravity deneme sınırı, güncel sezon ölçümü:** `pbp_derive` F1/F2/F4/F3 adımlarında da kalp atışı (`step: f1…rapm_start`). Geçmiş Gravity çekiminde aynı sezon için hata en çok 3 tur denenir (`error_final`, JSON olmayan yanıt = veri yok). `gravity_history.measure` güncel sezonu (`merged_bref` Gravity + GP) da çiftlere katar (2025-26 ↔ 2026-27: korelasyon, medyan fark, güncel GP dağılımı, geçen sezon listede olup şimdi olmayanlar).
+- **RAPM fit teşhisi ve süre denetimi:** fit artık (c,λ) kombinasyonları arasında sert süre sınırını denetler (aşılırsa temiz çıkar, ortak kilidi tutmaz), her kombinasyonda kalp atışı verir (`fit_combo/fit_combos`), süre ayrıntısını (normal/solve/predict ms, çözüm sayısı) ve UYGULANAN BLAS thread sayısını sezon adım sürelerine (`last_season.ms.fit_detail`, `.blas`) yazar; `sync-health` ayrıca `blas_now` gösterir.
+
+### Düzeltildi
+- `pbp_derive` ortak kilit doluyken 30 dk yerine 60 sn sonra yeniden dener; `gravity_history` bekleyen türetmenin önüne geçmez; sync-health kilidi hangi işin tuttuğunu yazar.
+
 ## v2.15.3 — 2026-12-22 (main'e çıktı)
 
 ### Eklendi
@@ -52,6 +62,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## v2.13.1 — 2026-12-21 (main'e çıktı)
 
 ### Düzeltildi
+- **pbp_derive kilit beklemesi:** ortak kilit başka işteyken (ör. gravity_history) pbp_derive 30 dk uyumak yerine ~1 dk sonra yeniden dener; gravity_history başlangıç gecikmesi 40 dk ve bekleyen pbp türetmesi varken öne geçmez. `sync-health` `pbp.derived.running` artık yalnız pbp_derive tutuyorsa True; `lock_owner` kilidi hangi işin tuttuğunu yazar (content_sync için de).
 - **RAPM teşhis + toplam bütçe:** `build_rapm` her sezonun adım sürelerini (rotasyon/pbp okuma, hazırlık, dilimleme, gözlem, fit, yazma; ms + satır/parça sayıları) `stats[sezon].ms` altında tutar; sync-health `pbp.derived.rapm_progress.last_season` + `cpu_count` gösterir, `run_once` özeti `pre_rapm_ms` (F1–F4 süresi) içerir. pbp yalnız dilimlemenin okuduğu 13 sütunla okunur (sütun budama). Toplam koşu bütçesi 15 dk (F1–F4 dahil; RAPM'e kalan süre) + SEZON İÇİ sert sınır (kalan+5 dk): aşılırsa o ana kadarki maç dilimleri `rapm_segs_partial.parquet`'e yazılıp temiz çıkılır, sonraki koşu kaldığı maçtan sürer (tek yavaş sezon kilidi uzun tutamaz, ilerleme kaybolmaz).
 - **`run_validation.py` varsayılan olarak `config/learned_thresholds.json`'u EZMEZ:** yazmak için açık `--write` bayrağı gerekir (dosya canlı `_pick_arch` eşiğini etkiler).
 - **RAPM türetmesi kontrol noktalı + zaman bütçeli + hızlandırıldı:** (1) `build_rapm` her sezon bitince `_all__rapm.parquet` + meta'yı atomik yazar; yeniden başlayınca aynı RAPM_VERSION ile biten sezonlar atlanır (eskiden tek seferde 31 sezon, ara kayıt yoktu; deploy/restart hepsini sıfırlıyordu). `seasons=[son]` çağrısı eksik sezonları da tamamlar. (2) Koşu başına 12 dk bütçe (`RAPM_BUDGET_SECONDS`): dolunca temiz çıkar, kilidi bırakır; ilerleme varsa bir sonraki turda 1 saat beklemeden sürer. `needs_rebuild` → `rapm incomplete (x/y)`; sync-health `pbp.derived.rapm_progress {done,total,next}`. (3) Hız: `merge_overlaps` çakışmasız (meşru) veride vektörel yol (maç dilimleme ~44→20 ms/maç), `rapm.design` vektörel (fit ~5.5→2.9 s/sezon); sonuçlar eskisiyle aynı (eşdeğerlik testleri). Kesilip sürdürülen koşu = kesintisiz koşu testi.
