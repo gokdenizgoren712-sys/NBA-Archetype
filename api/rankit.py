@@ -907,7 +907,12 @@ def rankit_sync_health():
             gravity_history = _gh_health()
         except Exception as exc:  # noqa: BLE001
             gravity_history = {"state": "error", "error": f"{type(exc).__name__}: {exc}"[:300]}
-        return {"providers": out, "catalog": totals, "pbp": pbp, "gravity_history": gravity_history}
+        try:
+            from .raw_history_sync import health as _rh_health
+            raw_history = _rh_health()
+        except Exception as exc:  # noqa: BLE001
+            raw_history = {"state": "error", "error": f"{type(exc).__name__}: {exc}"[:300]}
+        return {"providers": out, "catalog": totals, "pbp": pbp, "gravity_history": gravity_history, "raw_history": raw_history}
 
 
 _ADMIN_SYNC_LOCK = threading.Lock()

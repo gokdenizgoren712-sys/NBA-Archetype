@@ -3348,6 +3348,12 @@ except Exception as _e:
     print(f"[startup] G-League season sync failed to start: {_e}", flush=True)
 
 try:
+    from .raw_history_sync import start_raw_history_sync as _start_raw_history_sync   # geçmiş ham tablolar (bayrak RAW_HISTORY_BACKFILL=1, varsayılan kapalı)
+    _start_raw_history_sync()
+except Exception as _e:
+    print(f"[startup] Raw history sync failed to start: {_e}", flush=True)
+
+try:
     from .gravity_history_sync import start_gravity_history_sync as _start_gravity_history_sync   # geçmiş Gravity (ölçüm için veri toplama)
     _start_gravity_history_sync()
 except Exception as _e:
@@ -4790,6 +4796,19 @@ def trigger_gravity_history(user=Depends(require_admin)):
     if not start_now():
         return {"ok": False, "reason": "already running"}
     logging.warning("ADMIN AUDIT: user %s started a Gravity history fetch", user["sub"])
+    return {"ok": True}
+
+
+@app.post("/api/admin/trigger-raw-history")
+def trigger_raw_history(user=Depends(require_admin)):
+    """Geçmiş sezon ham tablolarının bir turunu hemen çalıştır (api/raw_history_sync.py; yalnız RAW_HISTORY_BACKFILL=1 iken;
+    hata/ret sonrası bekleme süresi atlanmaz). İlerleme /api/rankit/sync-health → raw_history."""
+    from .raw_history_sync import start_now, enabled
+    if not enabled():
+        return {"ok": False, "reason": "disabled (RAW_HISTORY_BACKFILL is not 1)"}
+    if not start_now():
+        return {"ok": False, "reason": "already running"}
+    logging.warning("ADMIN AUDIT: user %s started a raw history fetch round", user["sub"])
     return {"ok": True}
 
 
