@@ -3311,6 +3311,12 @@ except Exception as _e:
     print(f"[startup] G-League season sync failed to start: {_e}", flush=True)
 
 try:
+    from .gravity_history_sync import start_gravity_history_sync as _start_gravity_history_sync   # geçmiş Gravity (ölçüm için veri toplama)
+    _start_gravity_history_sync()
+except Exception as _e:
+    print(f"[startup] Gravity history sync failed to start: {_e}", flush=True)
+
+try:
     from .content_sync import start_content_sync as _start_content_sync   # Content Studio günlük maç kaydı
     _start_content_sync()
 except Exception as _e:
@@ -4737,6 +4743,17 @@ def trigger_refresh(user=Depends(require_admin)):
         return {"ok": False, "reason": "already running"}
     logging.warning("ADMIN AUDIT: user %s started an NBA season build (%s)", user["sub"], season)
     return {"ok": True, "season": season, "started_at": _dt.now(_tz.utc).isoformat()}
+
+
+@app.post("/api/admin/trigger-gravity-history")
+def trigger_gravity_history(user=Depends(require_admin)):
+    """Geçmiş sezonların GravityLeaders verisini hemen çek (api/gravity_history_sync.py; yalnız ölçüm
+    verisi, puanlara dokunmaz). Sonuç /api/rankit/sync-health → gravity_history (~1-2 dk)."""
+    from .gravity_history_sync import start_now
+    if not start_now():
+        return {"ok": False, "reason": "already running"}
+    logging.warning("ADMIN AUDIT: user %s started a Gravity history fetch", user["sub"])
+    return {"ok": True}
 
 
 @app.post("/api/admin/trigger-gleague-refresh")
