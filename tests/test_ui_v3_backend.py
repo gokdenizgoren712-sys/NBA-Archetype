@@ -447,3 +447,33 @@ def test_defensive_rating_percentile_is_inverted():
     from api import player_profile as pp
     s = pd.Series(range(100, 140), dtype=float)
     assert pp._percentile(s, 101.0, -1) > 90 and pp._percentile(s, 101.0, 1) < 10
+
+
+# ── A3: evidence rozeti API'de ───────────────────────────────────────────────
+
+def test_evidence_scores_ve_liste_kartinda(client):
+    top = client.get("/api/players", params={"limit": 200}).json()["players"]
+    labs = {p.get("evidence") for p in top}
+    assert labs <= {"low", "med", "high", None} and "high" in labs
+    ok = [p for p in top if p.get("evidence") == "high"][0]
+    assert _scores(client, ok["PLAYER_NAME"])["evidence"] == "high"
+    # overall_score olan oyuncu low olamaz (low ⇔ overall hesaplanmadı)
+    assert all(p.get("evidence") != "low" for p in top if p.get("overall_score") is not None)
+
+
+def test_evidence_kolonu_olmayan_dosyada_turetilir_ve_gp_yoksa_null(M, monkeypatch, tmp_path):
+    import score_compat as sc
+    src = pd.read_parquet(M.season_data.season_file(M.season_data.current_season(), "player_scores"))
+    old = src.drop(columns=["evidence"], errors="ignore")
+    p = tmp_path / "old.parquet"
+    old.to_parquet(p)
+    M._load_scores_cached.cache_clear()
+    df = M._load_scores_cached("t-old", str(p), 1.0)
+    exp = sc.evidence_from_frame(old)
+    assert list(df["evidence"]) == list(exp)                       # aynı eşikler, tek yardımcı
+    nogp = old.drop(columns=["GP", "MIN"])
+    p2 = tmp_path / "nogp.parquet"
+    nogp.to_parquet(p2)
+    M._load_scores_cached.cache_clear()
+    assert "evidence" not in M._load_scores_cached("t-nogp", str(p2), 2.0).columns     # kolon yok → alan hiç/ null, hata yok
+    M._load_scores_cached.cache_clear()

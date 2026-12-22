@@ -31,6 +31,7 @@ for _p in (ROOT / "src", ROOT / "config"):
         sys.path.insert(0, str(_p))
 
 GRID = np.arange(0.50, 0.951, 0.025)          # engine.optimize_thresholds ile aynı
+GRID_LEAGUE = np.arange(0.50, 0.9751, 0.025)  # lig kuantili: ground-truth ligin en iyileri → q yüksek çıkar, üst sınır 0.975
 
 
 def _f1(pred: np.ndarray, truth: np.ndarray) -> float:
@@ -59,6 +60,62 @@ def _cut(q: float, protocol: str, train_scores: np.ndarray, league_scores: np.nd
 
 
 PROTOCOLS = ("subset", "league", "league_native")
+
+
+def learn_thresholds(league: pd.DataFrame, gt: dict, comps: list[str], grid=GRID_LEAGUE) -> dict:
+    """A2-2: eşikleri CANLI protokole göre öğrenir — q, bileşenin TÜM LİG skor dağılımının kuantili olarak uygulanır
+    (`engine.predict_components`'taki `s.quantile(thr)`). n_true<2 ya da F1=0 bileşenler atlanır (elle eşik kalır). Dönen şema
+    learned_thresholds.json ile aynı: {comp: {"percentile": q, "F1": örneklem-içi F1}}."""
+    names = [n for n in gt if n in set(league["PLAYER_NAME"])]
+    sub = league.set_index("PLAYER_NAME").loc[names]
+    out = {}
+    for c in comps:
+        truth = np.array([c in gt[n] for n in names])
+        if truth.sum() < 2:
+            continue
+        s_all = league[f"score_{c}"].to_numpy(float)
+        s40 = sub[f"score_{c}"].to_numpy(float)
+        q = learn_q(s40, truth, grid, league_scores=s_all)
+        f1 = _f1(s40 >= np.quantile(s_all, q), truth)
+        if f1 <= 0:                       # hiçbir eşik gerçek pozitifi yakalamıyor → sinyal yok, elle eşik kalır (q'yu ızgara tabanına yapıştırma)
+            continue
+        out[c] = {"percentile": round(float(q), 3), "F1": round(float(f1), 3)}
+    return out
+
+
+def load_ground_truth(overrides_path: Path | None = None) -> dict:
+    """TAGS.xlsx 'Top 41' + (varsa) data/arch_overrides.json onaylı düzeltmeleri — run_validation ile aynı kaynak."""
+    import run_validation as rv
+    tags = pd.read_excel(rv.TAGS_XLSX, sheet_name="Top 41", header=1).dropna(subset=["Oyuncu"])
+    gt = {}
+    for _, r in tags.iterrows():
+        nm = rv.normalize_name(r["Oyuncu"])
+        if nm:
+            gt[nm] = rv.parse_label(r["Etiket"])
+    p = overrides_path or ROOT / "data" / "arch_overrides.json"
+    if Path(p).exists():
+        try:
+            for player, season_map in json.loads(Path(p).read_text()).items():
+                if isinstance(season_map, dict) and season_map:
+                    arch = next(reversed(list(season_map.values())), None)
+                    if arch:
+                        gt[player] = gt.get(player, set()) | {arch}
+        except Exception:                                   # noqa: BLE001
+            pass
+    return gt
+
+
+def live_league(season: str):
+    """build_score_table (canlı skorlar). merged.parquet yalnız volume'daysa repodaki merged_bref geçici dizinde merged yerine kullanılır."""
+    import score_compat as sc
+    data = Path(sc.SEASON_INPUT_DIR)
+    if not (data / f"{season}__merged.parquet").exists() and (data / f"{season}__merged_bref.parquet").exists():
+        import shutil, tempfile
+        tmp = Path(tempfile.mkdtemp(prefix="a2_"))
+        for n in (f"{season}__merged.parquet", f"{season}__merged_bref.parquet"):
+            shutil.copy(data / f"{season}__merged_bref.parquet", tmp / n)
+        sc.SEASON_INPUT_DIR = tmp
+    return sc.build_score_table(season)
 
 
 def folds(n: int, kind: str, seed: int = 0) -> list[np.ndarray]:
@@ -90,7 +147,8 @@ def evaluate(league: pd.DataFrame, gt: dict, comps: list[str], manual_thr: dict,
             col = f"score_{c}"
             s_all = league[col].to_numpy(float)
             s40 = gt_idx[col].to_numpy(float)
-            q = learn_q(s40[train], truth[c][train], league_scores=s_all if protocol == "league_native" else None)
+            q = (learn_q(s40[train], truth[c][train], GRID_LEAGUE, league_scores=s_all) if protocol == "league_native"
+                 else learn_q(s40[train], truth[c][train]))
             if q is None:
                 q = manual_thr[c]
             cut = _cut(q, protocol, s40[train], s_all)
@@ -271,3 +329,81 @@ def main(argv=None):
 
 if __name__ == "__main__":
     main()
+
+
+CORE_NOUNS = ["Engine", "Ecosystem", "Hub", "Connector", "Creator", "Anchor", "Spacer", "Finisher", "Force", "Initiator", "Stopper", "Rim Runner"]
+
+
+def primary_match(table: pd.DataFrame, gt: dict) -> tuple[int, int]:
+    """Etiketinde çekirdek noun olan oyuncularda primary_arch ∈ etiketteki çekirdek nounlar → (eşleşen, toplam)."""
+    t = table.set_index("PLAYER_NAME")
+    hit = tot = 0
+    for n, labs in gt.items():
+        core = set(labs) & set(CORE_NOUNS)
+        if core and n in t.index:
+            tot += 1
+            hit += int(t.loc[n, "primary_arch"] in core)
+    return hit, tot
+
+
+def signature_edit_effect(season: str, gt: dict, edits: dict, learned_path: Path | None = None, seed: int = 0) -> dict:
+    """B2 önerisi etkisi: `edits` = {noun: fn(metrics_dict)->metrics_dict}. Baseline (imza aynen) ve değişiklik için üç ölçüt:
+    manual makro F1 (signatures.py eşikleri, canlı protokol), LOO F1 (lig kuantili öğrenme), kompozit Jaccard (manual) ve
+    primary_arch == etiketteki çekirdek noun sayısı. `learned_path` verilirse primary_arch ölçümü o learned_thresholds.json ile
+    yapılır (canlı dosya geçici değiştirilir, sonunda geri yüklenir). Canlı imzalara DOKUNMAZ."""
+    import copy
+    import shutil
+    import tempfile
+    import score_compat as sc
+    import engine
+    from signatures import COMPONENT_SIGNATURES
+
+    live = ROOT / "config" / "learned_thresholds.json"
+    backup = live.read_text() if live.exists() else None
+    data = Path(sc.SEASON_INPUT_DIR)
+    src = data / f"{season}__merged.parquet"
+    if not src.exists():
+        src = data / f"{season}__merged_bref.parquet"
+    tmp = Path(tempfile.mkdtemp(prefix="sig_"))
+    base = pd.read_parquet(src)
+    base.to_parquet(tmp / f"{season}__merged.parquet")
+    base.to_parquet(tmp / f"{season}__merged_bref.parquet")
+    old_dir, old_sel = sc.SEASON_INPUT_DIR, sc.select_signatures
+    thr_manual = {c: COMPONENT_SIGNATURES[c]["percentile_threshold"] for c in COMPONENT_SIGNATURES}
+    sc.SEASON_INPUT_DIR = tmp
+    try:
+        if learned_path is not None:
+            shutil.copy(learned_path, live)
+
+        def table(apply):
+            def sel(df, force_fallback=False):
+                s = copy.deepcopy(engine.select_signatures(df, force_fallback))
+                if apply:
+                    for n, fn in edits.items():
+                        if n in s and s[n].get("mode") != "min":
+                            m = fn(s[n]["metrics"])
+                            tw = sum(v["w"] for v in m.values())
+                            s[n]["metrics"] = {k: {**v, "w": v["w"] / tw} for k, v in m.items()}      # toplam ağırlık 1'e yeniden normalize
+                return s
+            sc.select_signatures = sel
+            return sc.build_score_table(season)
+        t0, t1 = table(False), table(True)
+    finally:
+        sc.SEASON_INPUT_DIR, sc.select_signatures = old_dir, old_sel
+        if learned_path is not None:
+            if backup is None:
+                live.unlink(missing_ok=True)
+            else:
+                live.write_text(backup)
+        shutil.rmtree(tmp, ignore_errors=True)
+    comps = [c for c in COMPONENT_SIGNATURES if f"score_{c}" in t0.columns]
+    thr = {c: thr_manual[c] for c in comps}
+    out = {}
+    for lab, t in (("baseline", t0), ("edited", t1)):
+        r = run(t, gt, comps, thr, seed)["summary"]
+        h, n = primary_match(t, gt)
+        out[lab] = {"manual_F1": r["manual_league"]["macro_F1"], "manual_jaccard": r["manual_league"]["jaccard"],
+                    "loo_F1": r["league_native_loo"]["macro_F1"], "loo_jaccard": r["league_native_loo"]["jaccard"],
+                    "primary_match": f"{h}/{n}",
+                    "per_noun_manual_F1": {c: run(t, gt, comps, thr, seed)["manual"]["per_comp"].get(c, {}).get("F1") for c in edits}}
+    return out

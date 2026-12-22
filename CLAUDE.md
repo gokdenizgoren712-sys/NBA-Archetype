@@ -40,6 +40,8 @@ Bu dosya GROUND TRUTH'tur. Yolu run_validation.py içinde TAGS_XLSX ile ayarla.
       NCAA+G-League oyuncularında ~0.30'a sıkışıyordu; düzeltildi).
 - Eşikler: ÖNCE ELLE (config'deki percentile_threshold), SONRA 40 oyuncudan
   F1-maksimize ederek optimize. Bkz. engine.optimize_thresholds().
+  2026-12 (A2-2): q artık LİG kuantili olarak öğreniliyor (canlıda uygulandığı gibi; eskiden 40'ın
+  kuantiliydi) — src/run_validation.py + validation_report.learn_thresholds; rapor: docs/reports/a2-2-esik-degisimi.md.
 - primary_arch seçimi İKİ AYRI EŞİK KATMANI kullanır (score_compat.py _pick_arch,
   bilinçli tasarım, 2026-07 denetiminde belgelendi): (a) signatures.py'deki
   percentile_threshold = "bu noun AKTİF mi?" (noun'a göre değişir, Creator kadar
