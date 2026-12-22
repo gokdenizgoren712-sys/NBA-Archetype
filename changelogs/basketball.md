@@ -11,6 +11,14 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.15.8 — 2026-12-22 (main'e çıktı)
+
+### Eklendi
+- **Dakika uyuşmazlığı kabul kuralı (RAPM/F3 maç seçimi):** `src/pbp/minutes_rule.py` — rotasyonu YALNIZ dakika yüzünden `mismatch` olan (notta başka kural yok) ve pbp'si `done` olan maç; sahada hep 5 kişi + takım oranı 0,99–1,01 + sahada-olmayana yazılan olay yok (olaysız maç kabul edilmez) + en büyük fark ≤ 2,5 dk ise RAPM/F3'e girer. Simülasyon (`rotation_study`) ile üretim AYNI `accept_game` fonksiyonunu kullanır. Saklanan doğrulama durumu ve `RULES_VERSION` değişmez; kabul okuma anında uygulanır, sonuç `derived/{sezon}__minutes_rule.json`'da önbelleklenir. Etkilenen sezonların F3'ü yeniden üretilir, RAPM ilk etkilenen sezondan itibaren prior zinciri boyunca yeniden fit edilir (gözlemler önbellekte; yeniden çekim yok). Kapsam: `accepted_by_minutes_rule` sezon başına ayrı, `used_games` yeni sayıyı verir; `/api/history/rapm` fit alanında ve `sync-health pbp.derived` (`minutes_rule`, `rapm_progress.coverage`) görünür. Zincir yarıda kesilirse (son etkilenen sezondan sonra bile) kalan sezonlar sonraki turda tamamlanır.
+
+### Düzeltildi
+- **gravity_history sağlık:** `predict_current` ve `e1_multi` adımlarının son çalışma zamanı ve kısa hata metni artık `sync-health gravity_history.steps` altında (dosya yolu/anahtar benzeri dizgi maskelenir); adım atlandıysa nedeni `skipped`.
+
 ## v2.15.7 — 2026-12-22 (main'e çıktı)
 
 ### Eklendi

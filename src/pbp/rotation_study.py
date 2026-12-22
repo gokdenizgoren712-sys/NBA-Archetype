@@ -178,55 +178,21 @@ def box_vs_pbp(games: list[str], pbp_by: dict, box_by: dict) -> dict:
     return {"players_with_events": tot, "box_zero_or_missing": bad, "pct": round(100.0 * bad / tot, 3) if tot else None}
 
 
-def accept_game(m: dict) -> tuple[bool, list[str]]:
-    """Önerilen kural (YALNIZ simülasyon): audit_game çıktısı m için. Döner (kabul, ret nedenleri)."""
-    why = []
-    if m["not5_share"] > 0:
-        why.append("not5")
-    ratios = list(m["ratio"].values())
-    if not ratios or any(not (ACCEPT["ratio_lo"] <= r <= ACCEPT["ratio_hi"]) for r in ratios):
-        why.append("team_ratio")
-    if m["off_court"] > 0:
-        why.append("off_court")
-    if m["events"] == 0:
-        why.append("no_events")
-    if m["devs"] and max(abs(x) for x in m["devs"]) > ACCEPT["max_diff_min"]:
-        why.append("max_diff")
-    return (not why), why
+from .minutes_rule import accept_game  # noqa: E402,F401  (üretimle AYNI fonksiyon)
 
 
 def simulate_rule(store, season: str, deadline: float | None = None) -> dict:
-    """Sezonun TÜM min-mismatch maçlarında kural simülasyonu (örnek değil)."""
-    from .rotation_audit import audit_game
+    """Sezonun TÜM min-mismatch maçlarında kural simülasyonu (örnek değil). Değerlendirme üretimle aynı fonksiyon
+    (minutes_rule.evaluate_games); üretimden tek fark: simülasyon notunda başka kural olan maçları da sayar (accept_game onları not5 vb. ile reddeder)."""
+    from . import minutes_rule as mr
     with store._conn() as c:
         bad = sorted(str(r[0]).zfill(10) for r in c.execute(
             "SELECT game_id FROM pbp_backfill WHERE season=? AND tbl='rotation' AND status='mismatch' AND (note LIKE 'min:%' OR note LIKE '%;%min:%' OR note LIKE '% min:%')", (season,)))
     out = {"season": season, "min_mismatch": len(bad), "evaluated": 0, "accepted": 0, "accepted_ids": [], "rejected_by": {}}
-    if not bad:
-        return out
-    rot = store.read_table(season, "rotation")
-    if rot.empty:
-        return out
-    rot = rot.assign(GAME_ID=rot["GAME_ID"].astype(str).str.zfill(10)); rot = rot[rot["GAME_ID"].isin(bad)]
-    box = store.read_table(season, "gamelog_player"); box = box.assign(GAME_ID=box["GAME_ID"].astype(str).str.zfill(10)) if len(box) else box
-    pb = store.read_table(season, "pbp", columns=["actionNumber", "clock", "period", "actionType", "personId"])
-    pb = pb.assign(gameId=pb["gameId"].astype(str).str.zfill(10)) if len(pb) else pb
-    if len(pb):
-        pb = pb[pb["gameId"].isin(bad)]
-    rg = {g: d for g, d in rot.groupby("GAME_ID")}; bg = {g: d for g, d in box.groupby("GAME_ID")} if len(box) else {}
-    pg = {g: d for g, d in pb.groupby("gameId")} if len(pb) else {}
-    for g in bad:
-        if g not in rg:
-            continue
-        if deadline is not None and time.time() > deadline:
-            out["state"] = "partial"; break
-        m = audit_game(rg[g], bg.get(g), pg.get(g))
-        out["evaluated"] += 1
-        ok, why = accept_game(m)
-        if ok:
-            out["accepted"] += 1; out["accepted_ids"].append(g)
-        for w in why:
-            out["rejected_by"][w] = out["rejected_by"].get(w, 0) + 1
+    r = mr.evaluate_games(store, season, bad, deadline)
+    out.update({k: r[k] for k in ("evaluated", "accepted", "accepted_ids", "rejected_by")})
+    if r.get("state"):
+        out["state"] = r["state"]
     out["accepted_pct"] = round(100.0 * out["accepted"] / max(out["evaluated"], 1), 1)
     return out
 
