@@ -160,6 +160,9 @@ def needs_rebuild(pbp_dir: Path | str) -> str | None:
         f3 = _read_json(out / F3_META)
         if not f3 or f3.get("version") != DERIVE_VERSION:
             return "f3 missing or stale"
+        rp = _read_json(out / RAPM_META)
+        if not rp or rp.get("version") != RAPM_VERSION or not (out / RAPM_FILE).exists():
+            return "rapm missing or stale"
     return None
 
 
@@ -296,20 +299,14 @@ def _name_maps(pbp_dir: Path, season: str) -> tuple[dict, dict]:
     return pn, tn
 
 
-def build_f3_season(pbp_dir: Path | str, season: str, out_dir: Path | str | None = None,
-                    arch: dict | None = None, store=None) -> dict:
-    """Bir sezonun beşli/ikili/üçlü/on-off/arketip-uyum tablolarını yazar. Yalnız pbp VE rotasyonu doğrulanmış
-    (done) maçlar kullanılır; coverage döner. Rotasyon/pbp yoksa dosya yazmaz."""
+def _season_segments(pbp_dir: Path, season: str, store):
+    """Sezonun beşli dilimleri (yalnız pbp VE rotasyonu doğrulanmış maçlar). (segs, games, rotation_total) ya da
+    (None, reason, 0): F3 ve RAPM aynı kaynağı kullanır."""
     from . import lineups as L
-    from .store import Store
-
-    pbp_dir = Path(pbp_dir)
-    out = Path(out_dir) if out_dir else derived_dir(pbp_dir)
-    store = store or Store(pbp_dir)
     rot = store.read_table(season, "rotation")
     pbp, cov = _season_pbp(store, season)
     if rot.empty or pbp.empty:
-        return {"season": season, "skipped": "no rotation/pbp"}
+        return None, "no rotation/pbp", 0
     rot = rot.copy()
     rot["GAME_ID"] = rot["GAME_ID"].astype(str).str.zfill(10)
     sm = store.status_map(season, "rotation")
@@ -323,7 +320,26 @@ def build_f3_season(pbp_dir: Path | str, season: str, out_dir: Path | str | None
     segs = [L.game_segments(rg[g], pg[g]) for g in games]
     segs = pd.concat([x for x in segs if len(x)], ignore_index=True) if segs else pd.DataFrame()
     if segs.empty:
-        return {"season": season, "skipped": "no usable games"}
+        return None, "no usable games", int(total)
+    return segs, games, int(total)
+
+
+def build_f3_season(pbp_dir: Path | str, season: str, out_dir: Path | str | None = None,
+                    arch: dict | None = None, store=None) -> dict:
+    """Bir sezonun beşli/ikili/üçlü/on-off/arketip-uyum tablolarını yazar. Yalnız pbp VE rotasyonu doğrulanmış
+    (done) maçlar kullanılır; coverage döner. Rotasyon/pbp yoksa dosya yazmaz.
+    Ayrıca RAPM gözlemlerini (`{season}__rapm_obs.parquet`) yazar: dilimler bir daha hesaplanmasın."""
+    from . import lineups as L
+    from . import rapm
+    from .store import Store
+
+    pbp_dir = Path(pbp_dir)
+    out = Path(out_dir) if out_dir else derived_dir(pbp_dir)
+    store = store or Store(pbp_dir)
+    segs, games, total = _season_segments(pbp_dir, season, store)
+    if segs is None:
+        return {"season": season, "skipped": games}
+    _write(rapm.observations(segs), out / f"{season}__rapm_obs.parquet")
     lin = L.aggregate_lineups(segs)
     pn, tn = _name_maps(pbp_dir, season)
     lo = lin.copy()
@@ -379,6 +395,84 @@ def build_f3(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: li
     return {"ok": True, "full": full, "seasons": len(done), "games": int(sum(r["games"] for r in done.values()))}
 
 
+# ── B3: RAPM (hücum/savunma ayrı, geçen sezon prior'lı ridge) ───────────────────
+
+RAPM_META = "_rapm_meta.json"
+RAPM_VERSION = "1"
+RAPM_FILE = "_all__rapm.parquet"
+
+
+def _prev_season(season: str) -> str:
+    y = int(season[:4]) - 1
+    return f"{y}-{(y + 1) % 100:02d}"
+
+
+def _season_obs(pbp_dir: Path, season: str, out: Path, store):
+    """Sezonun RAPM gözlemleri: F3'ün yazdığı dosya varsa oradan, yoksa dilimlerden yeniden (ve yazar)."""
+    from . import rapm
+    p = out / f"{season}__rapm_obs.parquet"
+    if p.exists():
+        return pd.read_parquet(p)
+    segs, _, _ = _season_segments(pbp_dir, season, store)
+    if segs is None:
+        return None
+    obs = rapm.observations(segs)
+    _write(obs, p)
+    return obs
+
+
+def build_rapm(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: list[str] | None = None,
+               log=lambda m: None) -> dict:
+    """RAPM türetmesi. seasons=None ya da sürüm değişti → tüm rotasyonlu sezonlar (eskiden yeniye, her sezon
+    bir öncekinin RAPM'ini prior alır); liste → yalnız onlar (öncekinin sonucu mevcut dosyadan okunur)."""
+    from . import rapm
+    from .store import Store
+
+    pbp_dir = Path(pbp_dir)
+    out = Path(out_dir) if out_dir else derived_dir(pbp_dir)
+    avail = sorted({p.name.split("__")[0] for p in pbp_dir.glob("*__rotation.parquet")}
+                   | ({p.name.split("__")[0] for p in (pbp_dir / "_parts").glob("*__rotation__*.parquet")}
+                      if (pbp_dir / "_parts").exists() else set()))
+    if not avail:
+        return {"ok": True, "skipped": "no raw rotation"}
+    meta = _read_json(out / RAPM_META)
+    full = seasons is None or not meta or meta.get("version") != RAPM_VERSION
+    targets = avail if full else [s for s in seasons if s in avail]
+    prev_df = pd.DataFrame()
+    if not full and (out / RAPM_FILE).exists():
+        prev_df = pd.read_parquet(out / RAPM_FILE)
+    store = Store(pbp_dir)
+    frames, stats = [], {}
+    results: dict[str, pd.DataFrame] = {}
+    for s in targets:
+        obs = _season_obs(pbp_dir, s, out, store)
+        if obs is None or obs.empty:
+            continue
+        pv = results.get(_prev_season(s))
+        if pv is None and len(prev_df):
+            pv = prev_df[prev_df["season"] == _prev_season(s)]
+        prior_O = dict(zip(pv["person_id"], pv["O"])) if pv is not None and len(pv) else None
+        prior_D = dict(zip(pv["person_id"], pv["D"])) if pv is not None and len(pv) else None
+        res = rapm.fit(obs, prior_O, prior_D)
+        pn, tn = _name_maps(pbp_dir, s)
+        fr = rapm.to_frame(res, obs, s, pn, tn)
+        frames.append(fr)
+        results[s] = fr
+        stats[s] = {"lam": res["lam"], "prior_scale": res["prior_scale"], "cv_mse": res["cv_mse"], "null_mse": res["null_mse"],
+                    "r2": res["r2"], "players": int(len(fr)), "obs": res["n_obs"], "games": int(obs["game_id"].nunique())}
+        log(f"rapm {s}: {len(fr)} players, lam={res['lam']}, r2={res['r2']}")
+    if not frames:
+        return {"ok": True, "skipped": "no usable seasons"}
+    keep = prev_df[~prev_df["season"].isin(results)] if len(prev_df) else pd.DataFrame()
+    allf = pd.concat([x for x in [keep, *frames] if len(x)], ignore_index=True).sort_values(["season", "rank"]).reset_index(drop=True)
+    _write(allf, out / RAPM_FILE)
+    prevm = {} if full else (meta or {})
+    _write_json({"version": RAPM_VERSION, "seasons_built": sorted(set(prevm.get("seasons_built", [])) | set(results)),
+                 "stats": {**prevm.get("stats", {}), **stats},
+                 "built_at": pd.Timestamp.now("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")}, out / RAPM_META)
+    return {"ok": True, "full": full, "seasons": len(results), "players": int(sum(len(f) for f in frames))}
+
+
 def _read_json(p: Path):
     try:
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
@@ -422,7 +516,15 @@ def _f4_free_throws(pbp, ctx):
     return {"free_throws": ft}
 
 
-F4_STEPS = {"assists": _f4_assists, "shots": _f4_shots, "free_throws": _f4_free_throws}
+def _f4_xpts(pbp, ctx):
+    from . import shots, xpts
+    cells = xpts.expected(xpts.prepare(shots.shot_rows(pbp)))
+    g = xpts.by_group(cells)
+    g["player"] = g["person_id"].map(ctx["pn"])
+    return {"shot_xpts": g, "shot_xpts_hex": xpts.by_hex(cells)}
+
+
+F4_STEPS = {"assists": _f4_assists, "shots": _f4_shots, "free_throws": _f4_free_throws, "xpts": _f4_xpts}
 
 
 def build_f4_season(pbp_dir: Path | str, season: str, out_dir: Path | str | None = None, arch: dict | None = None,
@@ -454,21 +556,27 @@ def build_f4(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: li
     if not avail:
         return {"ok": True, "skipped": "no raw pbp"}
     meta = _read_json(out / F4_META)
-    full = seasons is None or not meta or meta.get("version") != DERIVE_VERSION or meta.get("steps") != sorted(F4_STEPS)
-    targets = avail if full else [s for s in seasons if s in avail]
+    full = seasons is None or not meta or meta.get("version") != DERIVE_VERSION
+    # Yeni adım eklendi (sürüm aynı): TÜM sezonlarda yalnız EKSİK adımlar koşar (pahalı asist ağı yeniden kurulmaz);
+    # istenen sezonlarda (genelde en yeni) tüm adımlar yenilenir.
+    missing_steps = [] if full else sorted(set(F4_STEPS) - set(meta.get("steps", [])))
+    wanted = set(seasons or [])
+    targets = avail if (full or missing_steps) else [s for s in seasons if s in avail]
     loader = arch_loader or __import__("src.pbp.common", fromlist=["x"]).load_archetype_map
     from .store import Store
     store = Store(pbp_dir)
     done, cov = {}, {}
     for s in targets:
-        r = build_f4_season(pbp_dir, s, out, arch=loader(s), store=store)
+        steps = missing_steps if (missing_steps and s not in wanted) else None
+        r = build_f4_season(pbp_dir, s, out, arch=loader(s), store=store, steps=steps)
         if "skipped" not in r:
             done[s], cov[s] = r, r["coverage"]
             log(f"f4 {s}: {r['written']}")
     prev = {} if full else (meta or {})
     _write_json({"version": DERIVE_VERSION, "steps": sorted(F4_STEPS),
                  "seasons_built": sorted(set(prev.get("seasons_built", [])) | set(done)),
-                 "archetype_seasons": sorted(set(prev.get("archetype_seasons", [])) | {s for s, r in done.items() if r["archetypes"]}),
+                 "archetype_seasons": sorted(set(prev.get("archetype_seasons", [])) | {
+                     s for s, r in done.items() if r["archetypes"] and (full or not missing_steps or s in wanted)}),
                  "coverage": {**prev.get("coverage", {}), **cov},
                  "built_at": pd.Timestamp.now("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")}, out / F4_META)
     return {"ok": True, "full": full, "seasons": len(done)}

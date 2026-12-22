@@ -14,6 +14,14 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.14.0", date: "December 2026",
+    label: "Impact data",
+    items: [
+      "New data behind the scenes: player impact ratings split into offense and defense, and shot quality based on where and how each shot was taken",
+      "Pages for both are coming next",
+    ],
+  },
+  {
     version: "v2.13.1", date: "December 2026",
     label: "Fix",
     items: [

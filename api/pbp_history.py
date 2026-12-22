@@ -241,6 +241,7 @@ def seasons():
     """Türetilmiş sezon listeleri (sezon seçiciler yalnız dolu sezonları göstersin): F1..F4 + arketip sezonları."""
     f1 = _meta()
     f2, f3, f4 = _meta_json("_f2_meta.json"), _meta_json("_f3_meta.json"), _meta_json("_f4_meta.json")
+    rp = _meta_json("_rapm_meta.json")
     f1_seasons: list[str] = []
     p = _dir() / "_all__games.parquet"
     if p.exists():
@@ -249,7 +250,7 @@ def seasons():
             f1_seasons = sorted({str(x) for x in d["SEASON"].dropna() if str(x)})
     return {"f1": f1_seasons, "f2": sorted(f2.get("seasons_built", [])), "f3": sorted(f3.get("seasons_built", [])),
             "f3_archetypes": sorted(f3.get("archetype_seasons", [])), "f4": sorted(f4.get("seasons_built", [])),
-            "f4_archetypes": sorted(f4.get("archetype_seasons", [])),
+            "f4_archetypes": sorted(f4.get("archetype_seasons", [])), "rapm": sorted(rp.get("seasons_built", [])),
             "latest": (f1_seasons or [f1.get("last_season")])[-1], "first": (f1_seasons or [f1.get("first_season")])[0]}
 
 
@@ -660,9 +661,17 @@ def shot_map(season: str | None = Query(None), player: str | None = Query(None, 
     mine = mine[mine["fga"] >= min_fga].merge(_league_hex(str(p), p.stat().st_mtime), on=["q", "r"], how="left")
     mine = mine.assign(fg_pct=(mine["fgm"] / mine["fga"]).round(4), league_pct=mine["league_pct"].round(4))
     mine["diff"] = (mine["fg_pct"] - mine["league_pct"]).round(4)
+    cols = ["hx", "hy", "fga", "fgm", "fg_pct", "league_pct", "diff"]
+    px = _dir() / f"{s}__shot_xpts_hex.parquet"
+    if px.exists():                                         # B1: kutu başına atış başı sayı − beklenen sayı (leave-player-out)
+        xh = _read(str(px), px.stat().st_mtime)
+        xh = xh[xh["person_id"] == pid][["q", "r", "pts", "xpts"]].rename(columns={"pts": "_pts", "xpts": "_xpts"})
+        mine = mine.merge(xh, on=["q", "r"], how="left")
+        mine["xpts_diff"] = ((mine["_pts"] - mine["_xpts"]) / mine["fga"]).round(4)
+        cols.append("xpts_diff")
     return {"season": s, "person_id": pid, "player": str(sel[sel["person_id"] == pid]["player"].iloc[0]), "hex_size": sh.HEX_SIZE,
             "units": "1/10 ft, hoop at (0,0)", "total_fga": int(mine["fga"].sum()), "total_fgm": int(mine["fgm"].sum()),
-            "hexes": _records(mine[["hx", "hy", "fga", "fgm", "fg_pct", "league_pct", "diff"]])}
+            "hexes": _records(mine[cols])}
 
 
 # ── F4: Rivalries · Nemesis/Revenge · Milestone Watch (maç kaydı tabloları, _all__*) ─────────
@@ -944,3 +953,110 @@ def time_machine_matchup(a: str = Query(..., description="FRANCHISE:SEASON"), b:
     return {"a": {"franchise": fa, "season": sa, "elo": float(ea[col])}, "b": {"franchise": fb, "season": sb, "elo": float(eb[col])},
             "rating": rating, "p_a_game": round(p, 4), "p_a_series": round(hist.series_win_prob(p, best_of), 4), "best_of": best_of,
             "cross_era": sa != sb, "note": TM_NOTE}
+
+
+# ── B3: RAPM ────────────────────────────────────────────────────────────────
+
+def _rapm_meta() -> dict:
+    return _json_file("_rapm_meta.json")
+
+
+@router.get("/rapm")
+def rapm(season: str | None = Query(None, pattern=r"^\d{4}-\d{2}$"), player: str | None = Query(None, min_length=2, max_length=60),
+         team: str | None = Query(None, max_length=4), archetype: str | None = Query(None, max_length=40),
+         min_poss: float = Query(1500, ge=0, description="hücum topu eşiği (≈ yarım sezon rotasyon oyuncusu)"),
+         sort: str = Query("rapm", pattern="^(rapm|o|d)$"), limit: int = Query(25, ge=1, le=300)):
+    """RAPM (hücum O / savunma D ayrı; birim: 100 top başına lig ortalamasına göre sayı, D pozitif = iyi savunma).
+    Liste modu: sezon (varsayılan en yeni) sıralaması. `player=` verilirse o oyuncunun tüm sezonları (season= ile tek sezon).
+    Ridge + geçen sezon prior'u; `fit` alanı λ, prior ölçeği ve CV R²'yi verir (düşük R² = gürültülü sezon)."""
+    meta = _rapm_meta()
+    built = sorted(meta.get("seasons_built") or [])
+    if not built:
+        raise api_error(503, "history.no_data", "History data is not built yet — try again later")
+    d = _load("rapm")
+    col = {"rapm": "RAPM", "o": "O", "d": "D"}[sort]
+    if player:
+        q = player.strip().casefold()
+        m = d[d["name"].fillna("").str.casefold().str.contains(q, regex=False)]
+        if season:
+            m = m[m["season"] == season]
+        if m.empty:
+            raise api_error(404, "history.player_not_found", "Player not found")
+        m = m.sort_values(["person_id", "season"], ascending=[True, False]).head(limit)
+        return {"player": player, "rows": _records(m[["season", "person_id", "name", "team", "poss_off", "poss_def", "O", "D", "RAPM", "rank"]]),
+                "fit": {s: meta["stats"].get(s) for s in sorted(set(m["season"]))}}
+    s = season or built[-1]
+    if s not in built:
+        raise api_error(404, "history.season_not_found", "No RAPM data for this season")
+    d = d[(d["season"] == s) & (d["poss_off"] >= min_poss)].copy()
+    d = _team_filter(d, team)
+    amap = common.load_archetype_map(s)
+    d["archetype"] = d["person_id"].map(amap)
+    if archetype:
+        d = d[d["archetype"].fillna("").str.casefold() == archetype.casefold()]
+    d = d.sort_values(col, ascending=False).head(limit)
+    return {"season": s, "fit": meta["stats"].get(s), "players": _records(d[["rank", "person_id", "name", "team", "archetype", "poss_off", "poss_def", "O", "D", "RAPM"]])}
+
+
+# ── B1: şut kalitesi (xPts / Points over Expectation) ───────────────────────
+
+GROUP_LABELS = {"rim": "Rim finishes", "pullup": "Pull-ups / step-backs / fadeaways", "jump": "Jump shots (incl. catch-and-shoot)",
+                "other": "Hooks / floaters / other"}
+XPTS_NOTE = ("Expected points come from the season's league table (hex zone × 2/3 × shot type, shrunk to broader zones), "
+             "with the player's own shots left out. Only field-goal attempts count (no free throws / and-ones). No defender "
+             "distance or shot clock in play-by-play, so 'jump' mixes catch-and-shoot with off-the-dribble jumpers and "
+             "'pullup' is a lower bound.")
+
+
+def _xpts_file(season: str) -> pd.DataFrame:
+    return _season_file(season, "shot_xpts")
+
+
+@router.get("/shot-quality")
+def shot_quality(season: str | None = Query(None), player: str | None = Query(None, min_length=2, max_length=60),
+                 person_id: int | None = Query(None, ge=1)):
+    """Oyuncunun şut kalitesi: beklenen sayı (xPts), PoE/100 atış (+SE), atış zorluğu (lig ortalamasına göre atış başı beklenen
+    sayı farkı; negatif = zor atış diyeti) ve atış grubuna (rim/pullup/jump/other) göre kırılım. Oyuncu adı (içerir) ya da person_id."""
+    from src.pbp import xpts as xp
+    s = _f4_season(season)
+    d = _xpts_file(s)
+    if person_id is None and not player:
+        raise api_error(400, "history.player_required", "Provide a player name or person_id")
+    sel = d[d["person_id"] == person_id] if person_id else d[d["player"].fillna("").str.contains(player, case=False, regex=False)]
+    if sel.empty:
+        raise api_error(404, "history.player_not_found", "Player not found")
+    tot = sel.groupby("person_id")["fga"].sum().sort_values(ascending=False)
+    pid = int(tot.index[0])
+    summ = xp.summarize(d)
+    me = summ[summ["person_id"] == pid].iloc[0]
+    lg = float(d["xpts"].sum() / d["fga"].sum())
+    mine = d[d["person_id"] == pid].sort_values("fga", ascending=False)
+    groups = [{"group": r.grp, "label": GROUP_LABELS.get(r.grp, r.grp), "fga": int(r.fga), "pts_per_shot": round(r.pts / r.fga, 3),
+               "xpts_per_shot": round(r.xpts / r.fga, 3), "poe_per100": round((r.pts - r.xpts) / r.fga * 100, 2)}
+              for r in mine.itertuples(index=False)]
+    qual = summ[summ["fga"] >= 200]
+    pct = None if qual.empty or me["fga"] < 200 else round(float((qual["poe_per100"] < me["poe_per100"]).mean()), 3)
+    return {"season": s, "person_id": pid, "player": str(mine["player"].iloc[0]), "fga": int(me["fga"]), "pts": int(me["pts"]),
+            "xpts": round(float(me["xpts"]), 1), "poe": float(me["poe"]), "poe_per100": float(me["poe_per100"]),
+            "poe_se_per100": float(me["poe_se_per100"]), "xpts_per_shot": float(me["xpts_per_shot"]),
+            "league_xpts_per_shot": round(lg, 4), "shot_quality": float(me["shot_quality"]), "poe_percentile": pct,
+            "groups": groups, "matches": [{"person_id": int(i), "fga": int(v)} for i, v in tot.head(5).items()] if len(tot) > 1 else [],
+            "note": XPTS_NOTE}
+
+
+@router.get("/shot-quality/leaders")
+def shot_quality_leaders(season: str | None = Query(None), min_fga: int = Query(300, ge=1), limit: int = Query(20, ge=1, le=100),
+                         sort: str = Query("poe_per100", pattern="^(poe_per100|poe|xpts_per_shot|hardest)$")):
+    """Sezon liderleri: PoE/100 atış, toplam PoE, en kolay atış diyeti (xpts_per_shot) ya da en zor (hardest)."""
+    from src.pbp import xpts as xp
+    s = _f4_season(season)
+    d = _xpts_file(s)
+    summ = xp.summarize(d)
+    names = d.drop_duplicates("person_id").set_index("person_id")["player"]
+    summ["player"] = summ["person_id"].map(names)
+    summ = summ[summ["fga"] >= min_fga]
+    key, asc = ("xpts_per_shot", True) if sort == "hardest" else (sort, False)
+    summ = summ.sort_values(key, ascending=asc).head(limit)
+    return {"season": s, "min_fga": min_fga, "sort": sort, "league_xpts_per_shot": round(float(d["xpts"].sum() / d["fga"].sum()), 4),
+            "players": _records(summ[["person_id", "player", "fga", "pts", "xpts", "poe", "poe_per100", "poe_se_per100", "xpts_per_shot", "shot_quality"]]),
+            "note": XPTS_NOTE}
