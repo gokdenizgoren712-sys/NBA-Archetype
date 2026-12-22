@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.14.0 — 2026-12-22 (main'e çıktı)
+
 ### Eklendi
 - **A3 — Kanıt rozeti + büzme ölçümü** (`src/evidence_report.py`, `docs/reports/a3-shrinkage.md`): `build_score_table` çıktısına `evidence` (low/med/high; toplam dakika eşikleri 700/1400 × sezon oranı = overall'daki eşiklerle aynı) eklendi — yalnız gösterim, skoru değiştirmez. Ek büzmenin (N/(N+k) ile lig ortasına) ertesi sezon skorunu yordamayı iyileştirip iyileştirmediği 12 sezon çiftinde ölçüldü: az-kanıt grubunda r 0/12 çiftte iyileşti (Δr −0.005…−0.025), yeniden kalibrasyonsuz MSE ≤2/12 → plan kuralı gereği büzme GİRMEDİ (canlıda zaten dakika-bazlı overall büzmesi var).
 - **B2 — Çift sayım denetimi** (`src/collinearity_report.py`, `docs/reports/b2-collinearity-2025-26.md`): her noun imzasında |r|≥0.8 metrik çiftleri, metrik başına noun varyansı payı ("Thybulle testi"), şişme (pay/ağırlık) ve ters yönlü korele çiftler. İmzalar DEĞİŞMEDİ; bulgular rapor + öneri.

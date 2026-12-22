@@ -9,6 +9,16 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.14.0 — 2026-12-22
+
+### basketball (istatistiksel güçlendirme: A1–A3, B1–B3)
+- Eklendi: RAPM, hücum/savunma ayrı (`/api/history/rapm`); `/api/history/seasons` artık `rapm` listesini de verir.
+- Eklendi: beklenen şut değeri ve PoE (`/api/history/shot-quality`, `/leaders`; `/shot-map` kutularında `xpts_diff`).
+- Eklendi: skor tablosunda `evidence` (low/med/high) alanı, yalnız gösterim.
+- Eklendi: değişmezlik test paketi; sızıntı, büzme ve çift sayım raporları (`docs/reports/`).
+- Değişmedi: imza ağırlıkları, eşikler, MIN_PRIMARY, overall formülü.
+- Not: deploy sonrası RAPM ve xPts tüm sezonlar için bir kez türetilir (ilk tur uzun).
+
 ## v2.13.1 — 2026-12-21
 
 ### basketball
