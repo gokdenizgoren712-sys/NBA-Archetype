@@ -163,6 +163,12 @@ def health() -> dict:
         if st:                                             # en son biten sezonun adım süreleri (ms): okuma/dilimleme/gözlem/fit/yazma
             last = max(st)
             out["rapm_progress"]["last_season"] = {"season": last, "ms": st[last].get("ms"), "games": st[last].get("games")}
+        cv = {k: {"schedule": v["coverage"].get("schedule_games"), "used": v["coverage"].get("used_games"),
+                  "pct": v["coverage"].get("used_pct_of_schedule"), "why": dict(list((v["coverage"].get("excluded_by_reason") or {}).items())[:3]),
+                  "systematic": v["coverage"].get("systematic")}
+              for k, v in sorted(st.items()) if isinstance(v.get("coverage"), dict) and "schedule_games" in v["coverage"]}
+        if cv:
+            out["rapm_progress"]["coverage"] = cv          # sezon başına: takvim maçının kaçı RAPM'e girdi ve neden dışarıda kaldı
         import os
         out["rapm_progress"]["cpu_count"] = os.cpu_count()
         out["rapm_progress"]["effective_cpus"] = derived.effective_cpus()
