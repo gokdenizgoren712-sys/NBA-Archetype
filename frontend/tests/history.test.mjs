@@ -160,3 +160,9 @@ test("xptsColor: az atışlı kutu soluk, yön rengi doğru", () => {
   assert.ok(alpha(xptsColor(0.3, 1)) < alpha(xptsColor(0.3, 20)));
   assert.match(xptsColor(undefined, 5), /150,150,150/);
 });
+
+import { evidenceLevel } from "../src/lib/evidence.js";
+test("evidenceLevel: alan yoksa/bilinmiyorsa rozet yok", () => {
+  assert.equal(evidenceLevel("low"), "low"); assert.equal(evidenceLevel("med"), "med"); assert.equal(evidenceLevel("high"), "high");
+  assert.equal(evidenceLevel(undefined), null); assert.equal(evidenceLevel(null), null); assert.equal(evidenceLevel("x"), null); assert.equal(evidenceLevel(""), null);
+});

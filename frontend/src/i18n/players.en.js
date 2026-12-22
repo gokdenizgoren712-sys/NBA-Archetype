@@ -188,4 +188,11 @@ export const playersEn = {
   "pp.cancel": "Cancel",
   "pp.sending": "Sending…",
   "pp.send": "Send suggestion",
+  "card.ev_label": "Evidence: {level}",
+  "card.ev_low": "Low",
+  "card.ev_med": "Medium",
+  "card.ev_high": "High",
+  "card.ev_low_hint": "Limited minutes — read this score with caution.",
+  "card.ev_med_hint": "Moderate minutes — the score is fairly steady.",
+  "card.ev_high_hint": "Plenty of minutes — the score is well supported.",
 };
