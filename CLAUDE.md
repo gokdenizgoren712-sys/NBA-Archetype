@@ -46,7 +46,7 @@ Bu dosya GROUND TRUTH'tur. Yolu run_validation.py içinde TAGS_XLSX ile ayarla.
   eşiği olarak kullanır (score >= max(thr, MIN_PRIMARY)); kuantil kuralı build_score_table çıktısına girmez. Raporlar:
   docs/reports/a2-2-esik-degisimi.md (kuantil protokolü), docs/reports/a2-3-kullanici-kurali-2025-26.md (gerçek kural,
   `python -m src.live_rule_report`). Yeni learned değerleri CANLIDA DEĞİL ve olduğu gibi bağlanırsa kullanıcıya yansımaz/zarar verir.
-  config/learned_thresholds.json eski değerlerde; `run_validation.py` bu dosyanın üstüne yazar, sonucu onaysız commit'leme.
+  config/learned_thresholds.json eski değerlerde; `run_validation.py` artık VARSAYILAN olarak bu dosyayı EZMEZ (yalnız `--write` ile yazar; CANLIYI etkiler, onaysız kullanma/commit'leme).
 - primary_arch seçimi İKİ AYRI EŞİK KATMANI kullanır (score_compat.py _pick_arch,
   bilinçli tasarım, 2026-07 denetiminde belgelendi): (a) signatures.py'deki
   percentile_threshold = "bu noun AKTİF mi?" (noun'a göre değişir, Creator kadar
@@ -127,7 +127,7 @@ python src/fetch_data.py          # NBA güncel sezon
 python src/fetch_gleague.py       # G-League güncel sezon
 python src/fetch_ncaa.py          # NCAA güncel sezon (Torvik)
 python src/fetch_euroleague.py    # EuroLeague güncel sezon
-python src/run_validation.py      # gerçek F1 + Jaccard + optimize eşikler (NBA ground truth)
+python src/run_validation.py      # gerçek F1 + Jaccard + optimize eşikler (NBA ground truth; learned_thresholds.json'u yazmaz, yazmak için --write)
 uvicorn api.main:app --reload     # backend
 cd frontend && npm run dev        # frontend
 ```

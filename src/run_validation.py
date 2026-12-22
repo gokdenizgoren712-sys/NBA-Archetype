@@ -46,7 +46,7 @@ NAME_MAP = {
 def normalize_name(name: str) -> str | None:
     return NAME_MAP.get(name, name)
 
-def main(season: str = "2025-26", write: bool = True):
+def main(season: str = "2025-26", write: bool = False):
     """Lig-kuantil protokolüyle doğrulama + eşik öğrenme (2026-12, A2-2; NOT: kullanıcıya yansıyan kural değil, bkz. A2-3 live_rule_report).
 
     ESKİDEN: persantiller ve eşik kuantilleri yalnız 40 ground-truth oyuncu üzerinde hesaplanıyordu (`isin(gt)` filtresi
@@ -96,4 +96,10 @@ def main(season: str = "2025-26", write: bool = True):
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    _ap = argparse.ArgumentParser(description="NBA ground-truth doğrulaması. config/learned_thresholds.json'u VARSAYILAN olarak EZMEZ.")
+    _ap.add_argument("--season", default="2025-26")
+    _ap.add_argument("--write", action="store_true",
+                     help="öğrenilen eşikleri config/learned_thresholds.json'a yaz (CANLIYI ETKİLER: _pick_arch bunu ham skor eşiği olarak okur; onaysız kullanma)")
+    _a = _ap.parse_args()
+    main(_a.season, write=_a.write)
