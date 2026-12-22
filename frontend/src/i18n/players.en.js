@@ -195,4 +195,6 @@ export const playersEn = {
   "card.ev_low_hint": "Limited minutes — read this score with caution.",
   "card.ev_med_hint": "Moderate minutes — the score is fairly steady.",
   "card.ev_high_hint": "Plenty of minutes — the score is well supported.",
+  "card.est_mark": "est.",
+  "card.est_note": "NBA.com doesn't list a Gravity value for this player in 2025-26. This one is our estimate.",
 };

@@ -13,6 +13,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## v2.15.7 — 2026-12-22 (main'e çıktı)
 
+### Eklendi
+- **"Tahmini" özellik işareti**: API `estimated_modifiers` içindeki özellik (2025-26 Gravity, şimdilik yalnız Curry) oyuncu kartının Mods sekmesinde etiketin ve çubuğun yanında "est." / "tahmini" işaretiyle gösterilir; işaret bir düğmedir (dokunma/klavye ile açılır, aria-expanded) ve açıklama metnini ("NBA.com doesn't list a Gravity value … our estimate.") gösterir. Alan yoksa (eski yanıt) hiçbir şey değişmez. TR/EN.
+
 ### Düzeltildi
 - RAPM maç notu gerçek `fit.used_games` değerini kullanır (yüzdeden hesaplayınca 1 maç kayıyordu).
 
