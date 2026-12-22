@@ -172,5 +172,6 @@ test("gamesNoteArgs: yalnız used_pct<90 ve alanlar varken not", () => {
   assert.deepEqual(gamesNoteArgs({ schedule_games: 1271, used_pct: 50.1 }), { used: 637, total: 1271 });
   assert.equal(gamesNoteArgs({ schedule_games: 1271, used_pct: 95 }), null);
   assert.equal(gamesNoteArgs({ r2: 0.1 }), null);
+  assert.deepEqual(gamesNoteArgs({ schedule_games: 1314, used_games: 534, used_pct: 40.6 }), { used: 534, total: 1314 });
   assert.equal(gamesNoteArgs(undefined), null);
 });

@@ -11,6 +11,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.15.7 — 2026-12-22 (main'e çıktı)
+
+### Düzeltildi
+- RAPM maç notu gerçek `fit.used_games` değerini kullanır (yüzdeden hesaplayınca 1 maç kayıyordu).
+
 ## v2.15.6 — 2026-12-22 (main'e çıktı)
 
 ### Değişti
