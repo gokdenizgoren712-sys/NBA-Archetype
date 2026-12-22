@@ -1,0 +1,138 @@
+{
+ "seasons_requested": [
+  "2013-14",
+  "2014-15",
+  "2015-16",
+  "2016-17",
+  "2017-18",
+  "2018-19",
+  "2019-20",
+  "2020-21",
+  "2021-22",
+  "2022-23",
+  "2023-24",
+  "2024-25",
+  "2025-26"
+ ],
+ "availability": {
+  "2013-14": {
+   "raw": false
+  },
+  "2014-15": {
+   "raw": false
+  },
+  "2015-16": {
+   "raw": false
+  },
+  "2016-17": {
+   "raw": false
+  },
+  "2017-18": {
+   "raw": false
+  },
+  "2018-19": {
+   "raw": false
+  },
+  "2019-20": {
+   "raw": false
+  },
+  "2020-21": {
+   "raw": false
+  },
+  "2021-22": {
+   "raw": false
+  },
+  "2022-23": {
+   "raw": false
+  },
+  "2023-24": {
+   "raw": false
+  },
+  "2024-25": {
+   "raw": false
+  },
+  "2025-26": {
+   "raw": true,
+   "file": "2025-26__merged_bref.parquet",
+   "pool": 343,
+   "features_total": 42,
+   "features_ok": 42,
+   "all_ok": true,
+   "missing": {}
+  }
+ },
+ "seasons_complete": [
+  "2025-26"
+ ],
+ "per_season_K": {
+  "2025-26": 5
+ },
+ "K_equals_5_share": 1.0,
+ "per_season_K_tables": {
+  "2025-26": [
+   {
+    "model": "nmf",
+    "K": 3,
+    "heldout_rmse": 0.204,
+    "heldout_se": 0.006,
+    "arch_cos": 0.951,
+    "mix_corr": 0.947
+   },
+   {
+    "model": "nmf",
+    "K": 4,
+    "heldout_rmse": 0.1935,
+    "heldout_se": 0.0042,
+    "arch_cos": 0.716,
+    "mix_corr": 0.742
+   },
+   {
+    "model": "nmf",
+    "K": 5,
+    "heldout_rmse": 0.185,
+    "heldout_se": 0.0035,
+    "arch_cos": 0.913,
+    "mix_corr": 0.846
+   },
+   {
+    "model": "nmf",
+    "K": 6,
+    "heldout_rmse": 0.1802,
+    "heldout_se": 0.0039,
+    "arch_cos": 0.842,
+    "mix_corr": 0.724
+   },
+   {
+    "model": "nmf",
+    "K": 7,
+    "heldout_rmse": 0.1794,
+    "heldout_se": 0.0061,
+    "arch_cos": 0.758,
+    "mix_corr": 0.672
+   }
+  ]
+ },
+ "consecutive_stability": [],
+ "profile_match_to_pooled": [
+  {
+   "season": "2025-26",
+   "mean_matched_cosine": 1.0
+  }
+ ],
+ "rapm_descriptive": {
+  "2025-26": {
+   "n": 273,
+   "O": 0.308,
+   "D": 0.113,
+   "RAPM": 0.106,
+   "dominant_group_means_RAPM": {
+    "A1": 1.78,
+    "A2": 1.21,
+    "A3": 1.67,
+    "A4": 0.63,
+    "A5": 0.06
+   }
+  }
+ },
+ "rapm_note": "Betimleyici: sezon içi en küçük kareler R² (K−1 karışım ağırlığı → RAPM O/D/toplam). Tahmin ya da nedensellik iddiası değil; RAPM geçen sezon prior'u taşır."
+}
