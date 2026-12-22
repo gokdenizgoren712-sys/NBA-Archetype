@@ -68,11 +68,11 @@ def refresh(force: bool = False, now: datetime | None = None, fetch=None, sleep:
         rows = gh.digest(summary)
         try:                                              # ölçüm sunucuda, çekim bittikten sonra; yalnız toplu sonuç saklanır
             import json as _json
-            result = gh.measure(out, search=[season_data.DATA])
+            result = gh.measure(out, search=[season_data.DATA], current=season)
             (out / "gravity_history" / gh.MEASURE).write_text(_json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
         except Exception as exc:                          # noqa: BLE001
             print(f"[gravity-history] measure failed: {exc}", flush=True)
-        errors = [r for r in rows if r["status"] == "error"]
+        errors = [r for r in rows if r["status"] == "error"]            # yeniden denenecekler; error_final denemesi bitmiş (iş başarısız sayılmaz)
         ok = not errors
         note = "; ".join(f"{r['season']}: {r['error']}" for r in errors)[:500]
         _record_run(PROVIDER, season, ok, {"players": sum(r["rows"] or 0 for r in rows)}, note, int((time.time() - started) * 1000))

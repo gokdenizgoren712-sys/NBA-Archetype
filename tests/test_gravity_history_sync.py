@@ -117,3 +117,24 @@ def test_measure_pairs_and_no_data(tmp_path):
     gh.run(["2014-15"], empty, fetch=lambda s: pd.DataFrame(columns=["PLAYER_ID"]), sleep=0)
     r = gh.measure(empty)
     assert r["state"] == "no_data" and "ölçülecek" in r["message"] and r["empty_seasons"] == ["2014-15"]
+
+
+def test_error_attempts_capped_and_current_pair(tmp_path):
+    import numpy as np
+    from src import gravity_history as gh
+    calls = []
+    def bad(season):
+        calls.append(season)
+        raise ValueError("JSONDecodeError: not json")
+    for _ in range(5):
+        gh.run(["2013-14"], tmp_path, fetch=bad, sleep=0)
+    assert len(calls) == gh.MAX_ATTEMPTS                                   # deneme sınırı: sonsuz yeniden deneme yok
+    assert gh.digest(gh._load_summary(tmp_path / "gravity_history"))[0]["status"] == "error_final"
+    rng = np.random.default_rng(1); ids = np.arange(200)
+    gh.run(["2025-26"], tmp_path, sleep=0, fetch=lambda s: pd.DataFrame({"PLAYER_ID": ids[:150], "AVGGRAVITYSCORE": rng.normal(size=150),
+                                                                         "AVGOFFBALLPERIMETERGRAVITYSCORE": rng.normal(size=150), "GP": rng.integers(58, 82, 150)}))
+    pd.DataFrame({"PLAYER_ID": ids, "GP": rng.integers(10, 30, 200), "AVGGRAVITYSCORE": np.where(ids < 100, rng.normal(size=200), np.nan),
+                  "AVGOFFBALLPERIMETERGRAVITYSCORE": rng.normal(size=200)}).to_parquet(tmp_path / "2026-27__merged_bref.parquet")
+    r = gh.measure(tmp_path, current="2026-27")
+    assert r["current"]["listed"] == 100 and r["current"]["listed_prev_not_now"] == 50
+    assert any(p["from"] == "2025-26" and p["to"] == "2026-27" and p["n"] == 100 for p in r["pairs"])

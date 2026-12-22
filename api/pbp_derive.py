@@ -86,24 +86,30 @@ def run_once() -> dict:
     global _last
     from src.pbp import derived
     started = time.time()
+    beat = derived.make_beat(derived_dir(), started)         # F1–F4 adımlarında da kalp atışı (RAPM kendi atışını sürdürür)
     try:
+        beat(None, "f1")
         summary = derived.build_f1(pbp_dir())
+        beat(None, "f2")
         try:                                              # F2 hatası F1'i ve işin başarısını bozmasın; ayrı raporlanır
             seasons = derived.pbp_seasons(pbp_dir())
             summary["f2"] = derived.build_f2(pbp_dir(), seasons=seasons[-1:] or None) if seasons else {"skipped": "no pbp"}
         except Exception as exc:                          # noqa: BLE001
             summary["f2"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        beat(None, "f4")
         try:                                              # F4 (asist ağı, hamleler, şut haritası…): aynı kural
             seasons = derived.pbp_seasons(pbp_dir())
             summary["f4"] = derived.build_f4(pbp_dir(), seasons=seasons[-1:] or None)
         except Exception as exc:                          # noqa: BLE001
             summary["f4"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        beat(None, "f3")
         try:                                              # F3 (beşli/on-off): aynı kural, ayrı hata raporu
             seasons = derived.pbp_seasons(pbp_dir())
             summary["f3"] = derived.build_f3(pbp_dir(), seasons=seasons[-1:] or None)
         except Exception as exc:                          # noqa: BLE001
             summary["f3"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
         summary["pre_rapm_ms"] = int((time.time() - started) * 1000)      # F1–F4 toplam süresi (teşhis: RAPM'e ne kadar kaldı)
+        beat(None, "rapm_start")
         try:                                              # B3 RAPM (F3'ün yazdığı gözlemlerden): aynı kural, ayrı hata raporu
             seasons = derived.pbp_seasons(pbp_dir())
             left = max(0.0, RUN_BUDGET_SECONDS - (time.time() - started))
