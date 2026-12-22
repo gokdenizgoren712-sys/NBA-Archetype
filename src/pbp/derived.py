@@ -170,6 +170,9 @@ def needs_rebuild(pbp_dir: Path | str) -> str | None:
             from . import rotation_audit
             if rotation_audit.pending(pbp_dir):
                 return "rotation audit pending"            # RAPM bitti; rotasyon dakika kuralı ölçümü (kural değişmez) henüz yok
+            from . import rotation_study
+            if rotation_study.pending(pbp_dir):
+                return "rotation study pending"            # kural önerisi simülasyonu / duyarlılık (uygulanmaz)
         except Exception:                                  # noqa: BLE001
             pass
     return None
@@ -191,7 +194,7 @@ def _elo_logit(out: Path) -> dict[str, float]:
     return dict(zip(g["GAME_ID"].astype(str), (pr / (1 - pr)).map(lambda x: float(__import__("math").log(x)))))
 
 
-def _season_pbp(store, season: str, columns: list[str] | None = None) -> tuple[pd.DataFrame, dict]:
+def _season_pbp(store, season: str, columns: list[str] | None = None, extra: set | None = None) -> tuple[pd.DataFrame, dict]:
     """Sezonun pbp'si, YALNIZ doğrulanmış (done) maçlarla. coverage: kullanılan / toplam maç. columns: sütun budama (RAPM/F3 dilimleme)."""
     pbp = store.read_table(season, "pbp", columns=columns)
     if pbp.empty:
@@ -201,7 +204,7 @@ def _season_pbp(store, season: str, columns: list[str] | None = None) -> tuple[p
     total = pbp["gameId"].nunique()
     sm = store.status_map(season, "pbp")
     if sm:
-        ok = {str(g).zfill(10) for g, r in sm.items() if r["status"] == "done"}
+        ok = {str(g).zfill(10) for g, r in sm.items() if r["status"] == "done"} | {str(g).zfill(10) for g in (extra or ())}
         pbp = pbp[pbp["gameId"].isin(ok)]
     return pbp, {"games": int(total), "used": int(pbp["gameId"].nunique())}
 
@@ -386,7 +389,7 @@ def make_beat(out: Path, run_started: float):
 
 
 def _season_segments(pbp_dir: Path, season: str, store, timing: dict | None = None, deadline: float | None = None,
-                     partial: Path | None = None, beat=None):
+                     partial: Path | None = None, beat=None, extra_games: set | None = None):
     """Sezonun beşli dilimleri (yalnız pbp VE rotasyonu doğrulanmış maçlar). (segs, games, rotation_total) ya da
     (None, reason, 0): F3 ve RAPM aynı kaynağı kullanır. timing (ms) ve sayaçlar doldurulur; deadline (time.time()) aşılırsa
     BudgetExceeded (partial verilmişse biten maçların dilimleri oraya yazılır ve sonraki çağrıda atlanır)."""
@@ -399,7 +402,7 @@ def _season_segments(pbp_dir: Path, season: str, store, timing: dict | None = No
     rot = store.read_table(season, "rotation")
     tm["read_rotation_ms"] = int((time.time() - t) * 1000); t = time.time()
     beat(season, "read_pbp")
-    pbp, cov = _season_pbp(store, season, _SEG_PBP_COLS)
+    pbp, cov = _season_pbp(store, season, _SEG_PBP_COLS, extra_games)
     tm["read_pbp_ms"] = int((time.time() - t) * 1000); t = time.time()
     tm["rotation_rows"], tm["pbp_rows"] = int(len(rot)), int(len(pbp))
     tm["pbp_parts"] = len(store._parts(season, "pbp")); tm["rotation_parts"] = len(store._parts(season, "rotation"))
@@ -410,7 +413,7 @@ def _season_segments(pbp_dir: Path, season: str, store, timing: dict | None = No
     sm = store.status_map(season, "rotation")
     total = rot["GAME_ID"].nunique()
     if sm:
-        ok = {str(g).zfill(10) for g, r in sm.items() if r["status"] == "done"}
+        ok = {str(g).zfill(10) for g, r in sm.items() if r["status"] == "done"} | {str(g).zfill(10) for g in (extra_games or ())}
         rot = rot[rot["GAME_ID"].isin(ok)]
     games = sorted(set(rot["GAME_ID"]) & set(pbp["gameId"]))
     beat(season, "prep")

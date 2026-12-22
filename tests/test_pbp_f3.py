@@ -230,3 +230,17 @@ def test_build_rapm_ve_api(built, monkeypatch):
     assert c.get("/api/history/rapm?season=1999-00").json()["code"] == "history.season_not_found"
     assert c.get("/api/history/rapm?player=zzzz").json()["code"] == "history.player_not_found"
     assert "2024-25" in c.get("/api/history/seasons").json()["rapm"]
+
+
+def test_rapm_sensitivity_runs_on_real_pipeline(built):
+    """rotation_study.rapm_sensitivity (try/except ile yutulan yol) gerçek RAPM çıktısı + ek maç kümesiyle çağrılır."""
+    from src.pbp import rotation_study
+    raw, arch = built
+    derived.build_f1(raw) if list(raw.glob("*gamelog_team*")) else None
+    derived.build_f3(raw, arch_loader=lambda s: arch)
+    derived.build_rapm(raw)
+    from src.pbp.store import Store
+    gid = str(Store(raw).read_table("2024-25", "rotation")["GAME_ID"].iloc[0]).zfill(10)
+    r = rotation_study.rapm_sensitivity(raw, "2024-25", {gid})
+    assert r.get("season") == "2024-25" and "error" not in r and (r.get("state") or r.get("players") is not None)
+    assert rotation_study.rapm_sensitivity(raw, "2024-25", set())["state"] == "no_published_or_no_extra"
