@@ -863,7 +863,7 @@ def rankit_sync_health():
     with get_conn() as conn:
         # nba_season / gleague_season / content_gamelog: Primary Arch oyuncu/maç verisi (api/nba_season_sync.py,
         # api/gleague_season_sync.py, api/content_sync.py), fikstür değil. players = üretilen satır sayısı.
-        providers = ["nba", "euroleague", "eurocup", "football", "sofascore", "nba_season", "gleague_season", "content_gamelog"]
+        providers = ["nba", "euroleague", "eurocup", "football", "sofascore", "nba_season", "gleague_season", "gravity_history", "content_gamelog"]
         out = {}
         for name in providers:
             last = conn.execute("""SELECT ok,matches,players,links,pruned,stale,error,duration_ms,created_at,
@@ -897,7 +897,12 @@ def rankit_sync_health():
             pbp = _pbp_health()
         except Exception as exc:  # noqa: BLE001 — sağlık ucu hiçbir zaman 500 vermesin
             pbp = {"state": "error", "error": f"{type(exc).__name__}: {exc}"[:300]}
-        return {"providers": out, "catalog": totals, "pbp": pbp}
+        try:
+            from .gravity_history_sync import health as _gh_health
+            gravity_history = _gh_health()
+        except Exception as exc:  # noqa: BLE001
+            gravity_history = {"state": "error", "error": f"{type(exc).__name__}: {exc}"[:300]}
+        return {"providers": out, "catalog": totals, "pbp": pbp, "gravity_history": gravity_history}
 
 
 _ADMIN_SYNC_LOCK = threading.Lock()
