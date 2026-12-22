@@ -62,3 +62,20 @@ def test_folds_kapsam():
         fs = vr.folds(17, kind)
         assert len(fs) == n_folds
         assert sorted(np.concatenate(fs).tolist()) == list(range(17))     # her oyuncu tam bir kez test
+
+
+def test_candidate_effect_sifir_agirlik_ve_gurultu_kontrolu(tmp_path):
+    """weight=0 → aday = baseline (delta 0); sütun/anahtarlar tam. Sentetik lig (test_invariants.synth)."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).parent))
+    import test_invariants as ti
+    df = ti.synth(n=200)
+    df.to_parquet(tmp_path / "2025-26__merged.parquet", index=False)
+    rng = np.random.default_rng(1)
+    metric = pd.DataFrame({"PLAYER_ID": df["PLAYER_ID"], "CAND": rng.normal(size=len(df))})
+    # GT: skorları yüksek 12 oyuncuya Engine/Spacer etiketi (yalnız kablolama testi)
+    gt = {f"P{i}": ({"Engine"} if i % 2 else {"Spacer"}) for i in range(1, 13)}
+    r = vr.candidate_effect("2025-26", metric, ["Spacer"], 0.0, gt, data_dir=tmp_path)
+    assert r["metric"] == "CAND" and all(abs(v) < 1e-9 for v in r["delta"].values())
+    assert "manual_league" in r["delta"] and "league_native_loo" in r["delta"] and "Spacer" in r["per_noun_manual"]

@@ -166,11 +166,68 @@ def to_markdown(rep: dict, season: str) -> str:
     return "\n".join(L) + "\n"
 
 
+# ── Aday metrik etkisi: bir noun imzasına yeni metrik katınca F1/Jaccard ne olur? (CANLI İMZA DEĞİŞMEZ) ──────────
+
+def candidate_effect(season: str, metric: pd.DataFrame, nouns: list[str], weight: float, gt: dict,
+                     data_dir: Path | None = None, seed: int = 0) -> dict:
+    """`metric`: PLAYER_ID + tek metrik sütunu (higher=True). Aday: ilgili noun imzalarına `weight` payıyla eklenir
+    (mevcut ağırlıklar (1−weight) ile ölçeklenir). Baseline ve aday için `run` (örneklem-içi/LOO/5-fold, 3 protokol) koşar.
+    Sentezlenen tablo canlı yolla aynı: score_compat.build_score_table, yalnız imza kümesi geçici olarak değiştirilir.
+    Dönen: {"baseline": rapor, "candidate": rapor, "delta": {protokol_label: makro F1 farkı}}. Yalnız ÖLÇÜM."""
+    import copy
+    import shutil
+    import tempfile
+    import score_compat as sc
+    import engine
+    from signatures import COMPONENT_SIGNATURES
+
+    mcol = [c for c in metric.columns if c != "PLAYER_ID"][0]
+    data = Path(data_dir) if data_dir else Path(sc.SEASON_INPUT_DIR)
+    src = data / f"{season}__merged.parquet"
+    if not src.exists():
+        src = data / f"{season}__merged_bref.parquet"
+    base = pd.read_parquet(src).drop(columns=[mcol], errors="ignore").merge(metric, on="PLAYER_ID", how="left")
+    tmp = Path(tempfile.mkdtemp(prefix="cand_"))
+    base.to_parquet(tmp / f"{season}__merged.parquet")
+    base.to_parquet(tmp / f"{season}__merged_bref.parquet")
+    old_dir, old_sel = sc.SEASON_INPUT_DIR, sc.select_signatures
+    sc.SEASON_INPUT_DIR = tmp
+    try:
+        def table(sigmod):
+            def sel(df, force_fallback=False):
+                s = copy.deepcopy(engine.select_signatures(df, force_fallback))
+                if sigmod:
+                    for n in nouns:
+                        if n in s and s[n].get("mode") != "min":
+                            s[n]["metrics"] = {k: {**v, "w": v["w"] * (1 - weight)} for k, v in s[n]["metrics"].items()}
+                            s[n]["metrics"][mcol] = {"w": weight, "higher": True}
+                return s
+            sc.select_signatures = sel
+            return sc.build_score_table(season)
+        t0, t1 = table(False), table(True)
+    finally:
+        sc.SEASON_INPUT_DIR, sc.select_signatures = old_dir, old_sel
+        shutil.rmtree(tmp, ignore_errors=True)
+    comps = [c for c in COMPONENT_SIGNATURES if f"score_{c}" in t0.columns]
+    thr = {c: COMPONENT_SIGNATURES[c]["percentile_threshold"] for c in comps}
+    r0, r1 = run(t0, gt, comps, thr, seed), run(t1, gt, comps, thr, seed)
+    delta = {k: round(r1["summary"][k]["macro_F1"] - r0["summary"][k]["macro_F1"], 3) for k in r0["summary"] if k != "manual_league"}
+    delta["manual_league"] = round(r1["summary"]["manual_league"]["macro_F1"] - r0["summary"]["manual_league"]["macro_F1"], 3)
+    return {"metric": mcol, "nouns": nouns, "weight": weight, "baseline": r0["summary"], "candidate": r1["summary"], "delta": delta,
+            "per_noun_manual": {n: {"before": r0["manual"]["per_comp"].get(n, {}).get("F1"), "after": r1["manual"]["per_comp"].get(n, {}).get("F1")}
+                                for n in nouns}}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--season", default="2025-26")
     ap.add_argument("--out", default=str(ROOT / "docs" / "reports"))
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--candidate", choices=["poe_per100", "xpts_per_shot"], help="B1 aday metrik etkisi (türetilmiş shot_xpts gerekir)")
+    ap.add_argument("--derived-dir", help="--candidate için türetilmiş dizin (varsayılan: Railway volume season_data/pbp/derived)")
+    ap.add_argument("--nouns", default="Spacer,Shotmaker", help="adayın ekleneceği noun'lar (virgüllü)")
+    ap.add_argument("--weight", type=float, default=0.15)
+    ap.add_argument("--min-fga", type=int, default=200)
     a = ap.parse_args(argv)
     import run_validation as rv
     import score_compat as sc
@@ -189,6 +246,18 @@ def main(argv=None):
         shutil.copy(data / f"{a.season}__merged_bref.parquet", tmp / f"{a.season}__merged.parquet")
         shutil.copy(data / f"{a.season}__merged_bref.parquet", tmp / f"{a.season}__merged_bref.parquet")
         sc.SEASON_INPUT_DIR = tmp
+    if a.candidate:
+        from src.pbp import xpts as xp
+        dd = Path(a.derived_dir) if a.derived_dir else __import__("api.pbp_derive", fromlist=["x"]).derived_dir()
+        f = pd.read_parquet(Path(dd) / f"{a.season}__shot_xpts.parquet")
+        sm = xp.summarize(f)
+        sm = sm[sm["fga"] >= a.min_fga]
+        met = sm[["person_id", a.candidate]].rename(columns={"person_id": "PLAYER_ID"})
+        res = candidate_effect(a.season, met, [n for n in a.nouns.split(",") if n], a.weight, gt, seed=a.seed)
+        out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+        (out / f"b1-candidate-{a.candidate}-{a.season}.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(json.dumps(res, ensure_ascii=False, indent=1))
+        return
     league = sc.build_score_table(a.season)
     comps = [c for c in COMPONENT_SIGNATURES if f"score_{c}" in league.columns]
     thr = {c: COMPONENT_SIGNATURES[c]["percentile_threshold"] for c in comps}

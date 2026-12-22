@@ -516,7 +516,15 @@ def _f4_free_throws(pbp, ctx):
     return {"free_throws": ft}
 
 
-F4_STEPS = {"assists": _f4_assists, "shots": _f4_shots, "free_throws": _f4_free_throws}
+def _f4_xpts(pbp, ctx):
+    from . import shots, xpts
+    cells = xpts.expected(xpts.prepare(shots.shot_rows(pbp)))
+    g = xpts.by_group(cells)
+    g["player"] = g["person_id"].map(ctx["pn"])
+    return {"shot_xpts": g, "shot_xpts_hex": xpts.by_hex(cells)}
+
+
+F4_STEPS = {"assists": _f4_assists, "shots": _f4_shots, "free_throws": _f4_free_throws, "xpts": _f4_xpts}
 
 
 def build_f4_season(pbp_dir: Path | str, season: str, out_dir: Path | str | None = None, arch: dict | None = None,
@@ -548,21 +556,27 @@ def build_f4(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: li
     if not avail:
         return {"ok": True, "skipped": "no raw pbp"}
     meta = _read_json(out / F4_META)
-    full = seasons is None or not meta or meta.get("version") != DERIVE_VERSION or meta.get("steps") != sorted(F4_STEPS)
-    targets = avail if full else [s for s in seasons if s in avail]
+    full = seasons is None or not meta or meta.get("version") != DERIVE_VERSION
+    # Yeni adım eklendi (sürüm aynı): TÜM sezonlarda yalnız EKSİK adımlar koşar (pahalı asist ağı yeniden kurulmaz);
+    # istenen sezonlarda (genelde en yeni) tüm adımlar yenilenir.
+    missing_steps = [] if full else sorted(set(F4_STEPS) - set(meta.get("steps", [])))
+    wanted = set(seasons or [])
+    targets = avail if (full or missing_steps) else [s for s in seasons if s in avail]
     loader = arch_loader or __import__("src.pbp.common", fromlist=["x"]).load_archetype_map
     from .store import Store
     store = Store(pbp_dir)
     done, cov = {}, {}
     for s in targets:
-        r = build_f4_season(pbp_dir, s, out, arch=loader(s), store=store)
+        steps = missing_steps if (missing_steps and s not in wanted) else None
+        r = build_f4_season(pbp_dir, s, out, arch=loader(s), store=store, steps=steps)
         if "skipped" not in r:
             done[s], cov[s] = r, r["coverage"]
             log(f"f4 {s}: {r['written']}")
     prev = {} if full else (meta or {})
     _write_json({"version": DERIVE_VERSION, "steps": sorted(F4_STEPS),
                  "seasons_built": sorted(set(prev.get("seasons_built", [])) | set(done)),
-                 "archetype_seasons": sorted(set(prev.get("archetype_seasons", [])) | {s for s, r in done.items() if r["archetypes"]}),
+                 "archetype_seasons": sorted(set(prev.get("archetype_seasons", [])) | {
+                     s for s, r in done.items() if r["archetypes"] and (full or not missing_steps or s in wanted)}),
                  "coverage": {**prev.get("coverage", {}), **cov},
                  "built_at": pd.Timestamp.now("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")}, out / F4_META)
     return {"ok": True, "full": full, "seasons": len(done)}
