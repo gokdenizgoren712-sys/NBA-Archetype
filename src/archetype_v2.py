@@ -475,7 +475,7 @@ PROPOSED_ADJ = {
 ADJ_MIN_Z = 1.0              # grup içi sapma eşiği (z)
 ADJ_MAX_GROUP_MEAN = 0.70    # grubun ortalama persantili bundan yüksekse bu özellik grubun TANIMIDIR → sıfat olamaz
 HYBRID_MIN = 0.30            # 2. arketip ağırlığı
-ADJ_MIN_PCT = 0.75           # sıfat bileşiğinin LİG persantili tabanı (grup içi z tek başına yetmez; ölçüm: rapor §4)
+ADJ_MIN_PCT = 0.75           # ESKİ global taban (2. tur); varsayılan artık sıfat başına canlı eşik — yalnız karşılaştırma için
 ADJ_MIN_FREQ = 0.60          # bootstrap/sezon kararlılığı: bu sıklığın altında sıfat verilmez
 
 
@@ -518,7 +518,7 @@ def live_modifier_scores(d: pd.DataFrame, live: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def make_labels(W: np.ndarray, comp: pd.DataFrame, noun_of: dict[int, str], max_adj: int = 2, min_pct: float | None = None, active_thr: dict | None = None) -> list[dict]:
+def make_labels(W: np.ndarray, comp: pd.DataFrame, noun_of: dict[int, str], max_adj: int = 2, min_pct: float | None = None, active_thr: dict | None | str = "live") -> list[dict]:
     """Oyuncu başına tamlama: İSİM = baskın arketip, SIFAT = grup-içi belirgin sapma (lig geneline göre DEĞİL),
     grubun tanımı olan özellik sıfat olamaz, 2. arketip > %30 → melez, en fazla `max_adj` sıfat."""
     n, K = W.shape
@@ -539,7 +539,11 @@ def make_labels(W: np.ndarray, comp: pd.DataFrame, noun_of: dict[int, str], max_
             gm[k, j], gs[k, j] = m, np.sqrt(v) + 1e-6
     labels = []
     adjs = list(comp.columns)
-    floor = ADJ_MIN_PCT if min_pct is None else min_pct
+    # VARSAYILAN (3. tur kararı): global taban YOK; her sıfat KENDİ canlı percentile_threshold'unu geçmeli → sıfat ⊆ kartta görünen özellikler.
+    # min_pct verilirse (eski kural / duyarlılık) global taban uygulanır; active_thr=None → canlı eşik şartı kapalı.
+    floor = 0.0 if min_pct is None else min_pct
+    if isinstance(active_thr, str):
+        active_thr = LIVE_ACTIVE_THR if active_thr == "live" else None
     for i in range(n):
         if np.isnan(W[i]).any():
             labels.append({"label": None, "noun": None, "adjectives": [], "detail": [], "missing": [], "second_w": None, "second": None})

@@ -89,3 +89,87 @@ def digest(summary: dict) -> list[dict]:
         out.append({"season": season, "rows": e.get("rows"), "min_gp": e.get("min_gp"), "error": e.get("error"),
                     "status": "error" if e.get("error") else ("empty" if not e.get("rows") else "ok")})
     return out
+
+
+MEASURE = "_measure.json"
+VALUE_COLS = ("AVGGRAVITYSCORE", "AVGOFFBALLPERIMETERGRAVITYSCORE")
+
+
+def _season_gp(season: str, search: list[Path]):
+    """GravityLeaders'ta GP yoksa sezonun merged_bref/player_scores dosyasından (PLAYER_ID → GP)."""
+    import pandas as pd
+    for base in search:
+        for kind in ("merged_bref", "player_scores"):
+            p = Path(base) / f"{season}__{kind}.parquet"
+            if p.exists():
+                try:
+                    t = pd.read_parquet(p, columns=["PLAYER_ID", "GP"])
+                    return t.drop_duplicates("PLAYER_ID").set_index("PLAYER_ID")["GP"]
+                except Exception:                # noqa: BLE001
+                    continue
+    return None
+
+
+def measure(out: Path, search: list[Path] | None = None) -> dict:
+    """Ardışık sezonlarda AYNI oyuncunun Gravity persantili: korelasyon, medyan mutlak fark, n (1 ve 2 sezon ara ayrı).
+    Persantil sezon içinde listedeki oyuncular arasında alınır (ham değer taşınmaz). Hata ölçüsü = geçmiş persantille
+    bugünküyü tahmin ederken, HER İKİ sezonda da listede olan oyuncularda (seçilim yanlılığı: listeye giren oyuncular
+    zaten yeterli maç oynayanlar; listede olmayanlar için bu hata bilinemez). Veri yoksa 'no_data' yazar."""
+    import numpy as np
+    import pandas as pd
+    folder = Path(out) / "gravity_history"
+    summary = _load_summary(folder)
+    frames = {}
+    for season, e in summary.items():
+        p = folder / f"{season}__gravity.parquet"
+        if e.get("rows") and p.exists():
+            frames[season] = pd.read_parquet(p)
+    res = {"measured_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "seasons_with_data": sorted(frames)}
+    if not frames:
+        res.update({"state": "no_data", "message": "geçmiş sezonlarda GravityLeaders verisi yok; ölçülecek şey yok",
+                    "empty_seasons": sorted(s for s, e in summary.items() if not e.get("error") and not e.get("rows")),
+                    "error_seasons": sorted(s for s, e in summary.items() if e.get("error"))})
+        return res
+    idcol = lambda df: next((c for c in df.columns if c.upper() in ("PLAYER_ID", "PLAYERID")), None)    # noqa: E731
+    mingp = {}
+    for season, df in frames.items():
+        gp = next((c for c in df.columns if c.upper() in ("GP", "G", "GAMES_PLAYED")), None)
+        if gp is not None:
+            mingp[season] = int(df[gp].min())
+        else:
+            s = _season_gp(season, [Path(out)] + list(search or []))
+            if s is not None:
+                ids = df[idcol(df)].astype(int)
+                v = s.reindex(ids.to_numpy()).dropna()
+                if len(v):
+                    mingp[season] = int(v.min())
+    pcts = {}
+    for season, df in frames.items():
+        ic = idcol(df)
+        for c in VALUE_COLS:
+            if ic and c in df.columns:
+                pcts[(season, c)] = pd.Series(pd.to_numeric(df[c], errors="coerce").rank(pct=True).to_numpy(), index=df[ic].astype(int).to_numpy())
+    pairs = []
+    years = {s: int(s[:4]) for s in frames}
+    for a in sorted(frames):
+        for b in sorted(frames):
+            gap = years[b] - years[a]
+            if gap not in (1, 2):
+                continue
+            for c in VALUE_COLS:
+                if (a, c) not in pcts or (b, c) not in pcts:
+                    continue
+                x, y = pcts[(a, c)], pcts[(b, c)]
+                common = x.index.intersection(y.index)
+                if len(common) < 10:
+                    pairs.append({"from": a, "to": b, "gap": gap, "column": c, "n": int(len(common)), "note": "n<10"})
+                    continue
+                xa, ya = x.loc[common].to_numpy(), y.loc[common].to_numpy()
+                pairs.append({"from": a, "to": b, "gap": gap, "column": c, "n": int(len(common)),
+                              "corr": round(float(np.corrcoef(xa, ya)[0, 1]), 3),
+                              "median_abs_diff": round(float(np.median(np.abs(xa - ya))), 3),
+                              "neutral_0.5_median_abs_err": round(float(np.median(np.abs(0.5 - ya))), 3)})
+    res.update({"state": "ok", "min_gp_by_season": mingp, "pairs": pairs,
+                "selection_note": "Yalnız iki sezonda da listede olan oyuncular ölçülür (listeye girenler yeterli maç oynayanlar); "
+                                  "listede olmayan oyuncular için geçmiş değerin hatası bu veriyle bilinemez."})
+    return res

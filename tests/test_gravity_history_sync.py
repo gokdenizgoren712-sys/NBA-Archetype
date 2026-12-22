@@ -74,3 +74,46 @@ def test_scores_untouched_and_health_exposed(fresh_db):
 def test_off_season_does_nothing(fresh_db):
     from api import gravity_history_sync as job
     assert job.refresh(now=datetime(2026, 8, 1), fetch=_fetcher([]), sleep=0) is None
+
+
+def test_last_seen_accumulates_and_keeps_dropped_players(tmp_path):
+    from datetime import date
+    from src import gravity_last_seen as gl
+    day1 = pd.DataFrame({"PLAYER_ID": [1, 2, 3], "PLAYER_NAME": list("abc"), "GP": [40, 50, 60],
+                         "AVGGRAVITYSCORE": [3.0, 2.0, None], "AVGOFFBALLPERIMETERGRAVITYSCORE": [1.0, 2.0, None]})
+    r1 = gl.accumulate(day1, "2026-27", tmp_path, today=date(2026, 12, 1))
+    assert r1["listed"] == 2 and r1["stored"] == 2
+    day2 = pd.DataFrame({"PLAYER_ID": [2, 3], "PLAYER_NAME": list("bc"), "GP": [55, 61],
+                         "AVGGRAVITYSCORE": [2.5, 1.0], "AVGOFFBALLPERIMETERGRAVITYSCORE": [2.0, 1.0]})     # oyuncu 1 listeden düştü
+    r2 = gl.accumulate(day2, "2026-27", tmp_path, today=date(2026, 12, 2))
+    out = pd.read_parquet(tmp_path / gl.FILE).set_index("PLAYER_ID")
+    assert r2["stored"] == 3 and r2["dropped_but_kept"] == 1
+    assert out.loc[1, "AVGGRAVITYSCORE"] == 3.0 and out.loc[1, "SEEN_ON"] == "2026-12-01" and out.loc[1, "GP"] == 40   # kaybolmadı
+    assert out.loc[2, "AVGGRAVITYSCORE"] == 2.5 and out.loc[2, "SEEN_ON"] == "2026-12-02"
+    old = pd.DataFrame({"PLAYER_ID": [1], "PLAYER_NAME": ["a"], "GP": [70], "AVGGRAVITYSCORE": [9.0], "AVGOFFBALLPERIMETERGRAVITYSCORE": [9.0]})
+    gl.accumulate(old, "2025-26", tmp_path, today=date(2026, 12, 3))                       # eski sezon yeniyi ezmez
+    assert pd.read_parquet(tmp_path / gl.FILE).set_index("PLAYER_ID").loc[1, "AVGGRAVITYSCORE"] == 3.0
+
+
+def test_measure_pairs_and_no_data(tmp_path):
+    import numpy as np
+    from src import gravity_history as gh
+    rng = np.random.default_rng(0)
+    ids = np.arange(100)
+    def fetch(season):
+        base = rng.normal(size=100)
+        if season == "2014-15":
+            return pd.DataFrame(columns=["PLAYER_ID", "AVGGRAVITYSCORE"])
+        return pd.DataFrame({"PLAYER_ID": ids, "AVGGRAVITYSCORE": base + (0 if season == "2013-14" else np.arange(100) * 0),
+                             "AVGOFFBALLPERIMETERGRAVITYSCORE": base})
+    gh.run(["2013-14", "2014-15"], tmp_path, fetch=fetch, sleep=0)
+    r = gh.measure(tmp_path)
+    assert r["state"] == "ok" and r["seasons_with_data"] == ["2013-14"] and r["pairs"] == []        # tek sezon: çift yok
+    gh.run(["2015-16"], tmp_path, fetch=lambda s: pd.DataFrame({"PLAYER_ID": ids, "AVGGRAVITYSCORE": np.arange(100), "AVGOFFBALLPERIMETERGRAVITYSCORE": np.arange(100)}), sleep=0)
+    r = gh.measure(tmp_path)
+    p = [x for x in r["pairs"] if x["gap"] == 2 and x["column"] == "AVGGRAVITYSCORE"][0]
+    assert p["n"] == 100 and -1 <= p["corr"] <= 1 and 0 <= p["median_abs_diff"] <= 1
+    empty = tmp_path / "e"
+    gh.run(["2014-15"], empty, fetch=lambda s: pd.DataFrame(columns=["PLAYER_ID"]), sleep=0)
+    r = gh.measure(empty)
+    assert r["state"] == "no_data" and "ölçülecek" in r["message"] and r["empty_seasons"] == ["2014-15"]

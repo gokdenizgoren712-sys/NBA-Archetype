@@ -165,10 +165,9 @@ def test_persantil_tabani_ve_veri_yok():
     comp.loc[0, "Slashing"] = 0.70                                  # grup içi z büyük ama lig persantili 0.70 < taban 0.75
     comp.loc[1, "Slashing"] = 0.90
     comp.loc[2, "Gravity"] = np.nan                                 # NBA.com niteliği yok → veri yok
-    lab = av.make_labels(W, comp, {1: "Engine"})
+    lab = av.make_labels(W, comp, {1: "Engine"}, min_pct=0.75, active_thr=None)
     assert lab[0]["adjectives"] == [] and lab[1]["adjectives"] == ["Slashing"]
-    assert lab[0]["adjectives"] == av.make_labels(W, comp, {1: "Engine"}, min_pct=0.75)[0]["adjectives"]
-    assert av.make_labels(W, comp, {1: "Engine"}, min_pct=0.0)[0]["adjectives"] == ["Slashing"]
+    assert av.make_labels(W, comp, {1: "Engine"}, min_pct=0.0, active_thr=None)[0]["adjectives"] == ["Slashing"]
     assert lab[2]["missing"] == ["Gravity"] and lab[3]["missing"] == []
 
 
@@ -189,6 +188,7 @@ def test_aktif_esik_varyanti():
     W = np.ones((n, 1))
     comp = pd.DataFrame({"Gravity": rng.normal(0.4, 0.03, n)})
     comp.loc[0, "Gravity"] = 0.80                                    # z büyük, taban 0.75 geçer, canlı eşik 0.86'yı geçmez
-    base = av.make_labels(W, comp, {1: "Engine"})
+    base = av.make_labels(W, comp, {1: "Engine"}, min_pct=0.75, active_thr=None)      # eski kural: global taban
     act = av.make_labels(W, comp, {1: "Engine"}, active_thr={"Gravity": 0.86})
-    assert base[0]["adjectives"] == ["Gravity"] and act[0]["adjectives"] == []
+    dflt = av.make_labels(W, comp, {1: "Engine"})                                      # varsayılan = sıfat başına canlı eşik
+    assert base[0]["adjectives"] == ["Gravity"] and act[0]["adjectives"] == [] and dflt[0]["adjectives"] == []

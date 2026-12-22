@@ -1323,6 +1323,68 @@
  "round2": {
   "adjective_stability": {
    "main": {
+    "All-Around": {
+     "candidates": 62,
+     "kept": 52,
+     "mean_freq": 0.85
+    },
+    "Speed": {
+     "candidates": 42,
+     "kept": 40,
+     "mean_freq": 0.93
+    },
+    "Three-Level": {
+     "candidates": 37,
+     "kept": 32,
+     "mean_freq": 0.84
+    },
+    "Slashing": {
+     "candidates": 30,
+     "kept": 30,
+     "mean_freq": 0.99
+    },
+    "3-and-D": {
+     "candidates": 29,
+     "kept": 26,
+     "mean_freq": 0.91
+    },
+    "Pick-and-Roll": {
+     "candidates": 28,
+     "kept": 27,
+     "mean_freq": 0.93
+    },
+    "Pressure": {
+     "candidates": 25,
+     "kept": 25,
+     "mean_freq": 0.97
+    },
+    "Shotmaker": {
+     "candidates": 19,
+     "kept": 18,
+     "mean_freq": 0.92
+    },
+    "Playmaking": {
+     "candidates": 15,
+     "kept": 10,
+     "mean_freq": 0.73
+    },
+    "Gravity": {
+     "candidates": 12,
+     "kept": 12,
+     "mean_freq": 0.9
+    },
+    "Scoring": {
+     "candidates": 12,
+     "kept": 12,
+     "mean_freq": 0.95
+    },
+    "Stretch": {
+     "candidates": 10,
+     "kept": 10,
+     "mean_freq": 0.99
+    }
+   },
+   "active": {
     "Speed": {
      "candidates": 46,
      "kept": 43,
@@ -1377,68 +1439,6 @@
      "candidates": 12,
      "kept": 5,
      "mean_freq": 0.47
-    },
-    "All-Around": {
-     "candidates": 12,
-     "kept": 12,
-     "mean_freq": 0.97
-    },
-    "Stretch": {
-     "candidates": 10,
-     "kept": 10,
-     "mean_freq": 0.99
-    }
-   },
-   "active": {
-    "Speed": {
-     "candidates": 42,
-     "kept": 40,
-     "mean_freq": 0.95
-    },
-    "Three-Level": {
-     "candidates": 34,
-     "kept": 29,
-     "mean_freq": 0.85
-    },
-    "Slashing": {
-     "candidates": 30,
-     "kept": 30,
-     "mean_freq": 1.0
-    },
-    "Pick-and-Roll": {
-     "candidates": 29,
-     "kept": 27,
-     "mean_freq": 0.91
-    },
-    "Pressure": {
-     "candidates": 26,
-     "kept": 26,
-     "mean_freq": 0.97
-    },
-    "3-and-D": {
-     "candidates": 24,
-     "kept": 23,
-     "mean_freq": 0.95
-    },
-    "Shotmaker": {
-     "candidates": 20,
-     "kept": 19,
-     "mean_freq": 0.92
-    },
-    "Playmaking": {
-     "candidates": 18,
-     "kept": 13,
-     "mean_freq": 0.7
-    },
-    "Gravity": {
-     "candidates": 13,
-     "kept": 13,
-     "mean_freq": 0.92
-    },
-    "Scoring": {
-     "candidates": 13,
-     "kept": 13,
-     "mean_freq": 0.97
     },
     "All-Around": {
      "candidates": 12,
@@ -1750,7 +1750,7 @@
      "dropped": []
     },
     "Dyson Daniels": {
-     "label": "Speed Playmaking Engine/Finisher",
+     "label": "All-Around Speed Engine/Finisher",
      "label_active": "Speed Playmaking Engine/Finisher",
      "score_3and_D": 0.46,
      "3and_D_active": false,
@@ -1767,7 +1767,7 @@
      "dropped": []
     },
     "OG Anunoby": {
-     "label": "Stretch 3-and-D Spacer",
+     "label": "Stretch All-Around Spacer",
      "label_active": "Stretch 3-and-D Spacer",
      "score_3and_D": 0.8,
      "3and_D_active": true,
@@ -1781,8 +1781,8 @@
      "dropped": []
     },
     "Jaden McDaniels": {
-     "label": "Shotmaker Finisher/Ecosystem",
-     "label_active": "Finisher/Ecosystem",
+     "label": "All-Around Finisher/Ecosystem",
+     "label_active": "Shotmaker Finisher/Ecosystem",
      "score_3and_D": 0.72,
      "3and_D_active": false,
      "proposal_composites": {
@@ -1999,18 +1999,18 @@
  },
  "adjective_stability": {
   "bootstraps": 20,
-  "adjective_slots_kept": 273,
-  "dropped_unstable": 26,
+  "adjective_slots_kept": 294,
+  "dropped_unstable": 27,
   "mean_noun_freq": 0.693,
-  "share_with_adjective": 0.426,
+  "share_with_adjective": 0.449,
   "share_hybrid": 0.475
  },
  "table60": [
   {
    "player": "Stephen Curry",
    "team": "GSW",
-   "suspect": "baskın arketip bootstrap'ta %40 tutarlı",
-   "boot": "isim %40, Scoring %100, Shotmaker %95",
+   "suspect": "baskın arketip bootstrap'ta %40 tutarlı; kararsız sıfat düşürüldü: 3-and-D",
+   "boot": "isim %40, 3-and-D %40, Scoring %75",
    "pos": "PG",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -2033,8 +2033,8 @@
      0.16
     ]
    ],
-   "proposed": "Scoring Shotmaker Ecosystem/Engine",
-   "reason": "Scoring: bileşik %75 persantil, grup içi z=+1.2; Shotmaker: bileşik %86 persantil, grup içi z=+1.2 — VERİ YOK: Gravity",
+   "proposed": "Scoring Ecosystem/Engine",
+   "reason": "Scoring: bileşik %75 persantil, grup içi z=+1.2 — VERİ YOK: Gravity",
    "proposed_active": "Scoring Shotmaker Ecosystem/Engine",
    "in_card": true,
    "proposal_adj": [],
@@ -2347,7 +2347,7 @@
    "player": "Derrick White",
    "team": "BOS",
    "suspect": "baskın arketip bootstrap'ta %30 tutarlı",
-   "boot": "isim %30",
+   "boot": "isim %30, All-Around %100",
    "pos": "SG",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -2369,8 +2369,8 @@
      0.12
     ]
    ],
-   "proposed": "Ecosystem/Engine",
-   "reason": "grup içinde belirgin sapma yok (yalın isim)",
+   "proposed": "All-Around Ecosystem/Engine",
+   "reason": "All-Around: bileşik %71 persantil, grup içi z=+1.4",
    "proposed_active": "Ecosystem/Engine",
    "in_card": true,
    "proposal_adj": [],
@@ -2421,7 +2421,7 @@
    "player": "Dyson Daniels",
    "team": "ATL",
    "suspect": "ilk iki arketip arası <10 puan",
-   "boot": "isim %70, Speed %100, Playmaking %85",
+   "boot": "isim %70, All-Around %95, Speed %80",
    "pos": "SG",
    "old_primary": "Connector",
    "old_modifiers": [
@@ -2443,8 +2443,8 @@
      0.23
     ]
    ],
-   "proposed": "Speed Playmaking Engine/Finisher",
-   "reason": "Speed: bileşik %84 persantil, grup içi z=+1.5; Playmaking: bileşik %92 persantil, grup içi z=+1.3",
+   "proposed": "All-Around Speed Engine/Finisher",
+   "reason": "All-Around: bileşik %64 persantil, grup içi z=+1.7; Speed: bileşik %84 persantil, grup içi z=+1.5",
    "proposed_active": "Speed Playmaking Engine/Finisher",
    "in_card": true,
    "proposal_adj": [
@@ -2722,7 +2722,7 @@
    "player": "Mikal Bridges",
    "team": "NYK",
    "suspect": null,
-   "boot": "isim %75, Speed %95, Three-Level %100",
+   "boot": "isim %75, Speed %80, Three-Level %80",
    "pos": "SF",
    "old_primary": "Stopper",
    "old_modifiers": [
@@ -2759,7 +2759,7 @@
    "player": "OG Anunoby",
    "team": "NYK",
    "suspect": "baskın arketip bootstrap'ta %55 tutarlı; ilk iki arketip arası <10 puan",
-   "boot": "isim %55, Stretch %100, 3-and-D %100",
+   "boot": "isim %55, Stretch %100, All-Around %80",
    "pos": "PF",
    "old_primary": "Stopper",
    "old_modifiers": [
@@ -2780,8 +2780,8 @@
      0.21
     ]
    ],
-   "proposed": "Stretch 3-and-D Spacer",
-   "reason": "Stretch: bileşik %79 persantil, grup içi z=+2.7; 3-and-D: bileşik %80 persantil, grup içi z=+1.7",
+   "proposed": "Stretch All-Around Spacer",
+   "reason": "Stretch: bileşik %79 persantil, grup içi z=+2.7; All-Around: bileşik %63 persantil, grup içi z=+2.0",
    "proposed_active": "Stretch 3-and-D Spacer",
    "in_card": true,
    "proposal_adj": [],
@@ -2868,7 +2868,7 @@
    "player": "Brandon Ingram",
    "team": "TOR",
    "suspect": null,
-   "boot": "isim %100, Shotmaker %100, Three-Level %80",
+   "boot": "isim %100, Shotmaker %100, Three-Level %70",
    "pos": "SF",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -2942,7 +2942,7 @@
    "player": "Jaden McDaniels",
    "team": "MIN",
    "suspect": "ilk iki arketip arası <10 puan",
-   "boot": "isim %80, Shotmaker %90",
+   "boot": "isim %80, All-Around %100",
    "pos": "PF",
    "old_primary": "Stopper",
    "old_modifiers": [
@@ -2963,10 +2963,10 @@
      0.25
     ]
    ],
-   "proposed": "Shotmaker Finisher/Ecosystem",
-   "reason": "Shotmaker: bileşik %76 persantil, grup içi z=+2.1",
-   "proposed_active": "Finisher/Ecosystem",
-   "in_card": false,
+   "proposed": "All-Around Finisher/Ecosystem",
+   "reason": "All-Around: bileşik %69 persantil, grup içi z=+1.9",
+   "proposed_active": "Shotmaker Finisher/Ecosystem",
+   "in_card": true,
    "proposal_adj": [],
    "proposal_adj_freq": {},
    "r2": "Three-Level Finisher/Ecosystem",
@@ -3086,7 +3086,7 @@
    "player": "Michael Porter Jr.",
    "team": "BKN",
    "suspect": "baskın arketip bootstrap'ta %35 tutarlı; ilk iki arketip arası <10 puan",
-   "boot": "isim %35, Three-Level %100, Scoring %80",
+   "boot": "isim %35, Three-Level %100, Scoring %100",
    "pos": "SF",
    "old_primary": "Force",
    "old_modifiers": [
@@ -3192,8 +3192,8 @@
   {
    "player": "Pascal Siakam",
    "team": "IND",
-   "suspect": null,
-   "boot": "isim %70",
+   "suspect": "kararsız sıfat düşürüldü: All-Around",
+   "boot": "isim %70, All-Around %35",
    "pos": "PF",
    "old_primary": "Force",
    "old_modifiers": [
@@ -3267,7 +3267,7 @@
    "player": "Giannis Antetokounmpo",
    "team": "MIL",
    "suspect": "ilk iki arketip arası <10 puan",
-   "boot": "isim %90, Pressure %95",
+   "boot": "isim %90, Pressure %95, All-Around %90",
    "pos": "PF",
    "old_primary": "Force",
    "old_modifiers": [
@@ -3290,8 +3290,8 @@
      0.07
     ]
    ],
-   "proposed": "Pressure Ecosystem/Anchor",
-   "reason": "Pressure: bileşik %89 persantil, grup içi z=+1.4 — VERİ YOK: Gravity",
+   "proposed": "Pressure All-Around Ecosystem/Anchor",
+   "reason": "Pressure: bileşik %89 persantil, grup içi z=+1.4; All-Around: bileşik %72 persantil, grup içi z=+1.4 — VERİ YOK: Gravity",
    "proposed_active": "Pressure Ecosystem/Anchor",
    "in_card": true,
    "proposal_adj": [
@@ -3344,8 +3344,8 @@
   {
    "player": "Joel Embiid",
    "team": "PHI",
-   "suspect": null,
-   "boot": "isim %65, Shotmaker %100, Heliocentric %70",
+   "suspect": "kararsız sıfat düşürüldü: Playmaking",
+   "boot": "isim %65, Shotmaker %100, Playmaking %45",
    "pos": "C",
    "old_primary": "Force",
    "old_modifiers": [
@@ -3368,10 +3368,10 @@
      0.0
     ]
    ],
-   "proposed": "Shotmaker Heliocentric Anchor/Ecosystem",
-   "reason": "Shotmaker: bileşik %85 persantil, grup içi z=+2.1; Heliocentric: bileşik %90 persantil, grup içi z=+1.7 — VERİ YOK: Gravity",
-   "proposed_active": "Shotmaker Anchor/Ecosystem",
-   "in_card": false,
+   "proposed": "Shotmaker Anchor/Ecosystem",
+   "reason": "Shotmaker: bileşik %85 persantil, grup içi z=+2.1 — VERİ YOK: Gravity",
+   "proposed_active": "Shotmaker Heliocentric Anchor/Ecosystem",
+   "in_card": true,
    "proposal_adj": [],
    "proposal_adj_freq": {},
    "r2": "Three-Level Scoring Anchor/Ecosystem",
@@ -3382,7 +3382,7 @@
    "player": "Anthony Davis",
    "team": "WAS",
    "suspect": "az dakika (<1000)",
-   "boot": "isim %70, Shotmaker %80, Heliocentric %80",
+   "boot": "isim %70, All-Around %100",
    "pos": "PF",
    "old_primary": "Force",
    "old_modifiers": [
@@ -3402,10 +3402,10 @@
      0.06
     ]
    ],
-   "proposed": "Shotmaker Heliocentric Anchor",
-   "reason": "Shotmaker: bileşik %77 persantil, grup içi z=+1.6; Heliocentric: bileşik %89 persantil, grup içi z=+1.6 — VERİ YOK: Gravity",
-   "proposed_active": "Anchor",
-   "in_card": false,
+   "proposed": "All-Around Anchor",
+   "reason": "All-Around: bileşik %74 persantil, grup içi z=+1.7 — VERİ YOK: Gravity",
+   "proposed_active": "Shotmaker Heliocentric Anchor",
+   "in_card": true,
    "proposal_adj": [],
    "proposal_adj_freq": {},
    "r2": "Scoring Anchor",
@@ -3453,7 +3453,7 @@
    "player": "Domantas Sabonis",
    "team": "SAC",
    "suspect": "az dakika (<1000)",
-   "boot": "isim %75, Playmaking %100, Heliocentric %90",
+   "boot": "isim %75, Playmaking %100",
    "pos": "C",
    "old_primary": "Hub",
    "old_modifiers": [
@@ -3473,10 +3473,10 @@
      0.17
     ]
    ],
-   "proposed": "Playmaking Heliocentric Anchor",
-   "reason": "Playmaking: bileşik %80 persantil, grup içi z=+1.3; Heliocentric: bileşik %77 persantil, grup içi z=+1.1 — VERİ YOK: Gravity",
-   "proposed_active": "Playmaking Anchor",
-   "in_card": false,
+   "proposed": "Playmaking Anchor",
+   "reason": "Playmaking: bileşik %80 persantil, grup içi z=+1.3 — VERİ YOK: Gravity",
+   "proposed_active": "Playmaking Heliocentric Anchor",
+   "in_card": true,
    "proposal_adj": [
     "Hustle"
    ],
@@ -3527,7 +3527,7 @@
    "player": "Evan Mobley",
    "team": "CLE",
    "suspect": null,
-   "boot": "isim %80, Pressure %65, Playmaking %65",
+   "boot": "isim %80, Pressure %95, Playmaking %90",
    "pos": "PF",
    "old_primary": "Anchor",
    "old_modifiers": [
@@ -3601,8 +3601,8 @@
   {
    "player": "Alperen Sengun",
    "team": "HOU",
-   "suspect": "baskın arketip bootstrap'ta %45 tutarlı; kararsız sıfat düşürüldü: Playmaking",
-   "boot": "isim %45, All-Around %100, Playmaking %50",
+   "suspect": "baskın arketip bootstrap'ta %45 tutarlı",
+   "boot": "isim %45, All-Around %100, Playmaking %60",
    "pos": "C",
    "old_primary": "Force",
    "old_modifiers": [
@@ -3624,9 +3624,9 @@
      0.08
     ]
    ],
-   "proposed": "All-Around Anchor/Ecosystem",
-   "reason": "All-Around: bileşik %88 persantil, grup içi z=+2.4",
-   "proposed_active": "All-Around Playmaking Anchor/Ecosystem",
+   "proposed": "All-Around Playmaking Anchor/Ecosystem",
+   "reason": "All-Around: bileşik %88 persantil, grup içi z=+2.4; Playmaking: bileşik %90 persantil, grup içi z=+1.8",
+   "proposed_active": "All-Around Anchor/Ecosystem",
    "in_card": true,
    "proposal_adj": [],
    "proposal_adj_freq": {},
@@ -3638,7 +3638,7 @@
    "player": "Karl-Anthony Towns",
    "team": "NYK",
    "suspect": null,
-   "boot": "isim %65, Pressure %85, Scoring %90",
+   "boot": "isim %65, All-Around %100, Three-Level %85",
    "pos": "C",
    "old_primary": "Force",
    "old_modifiers": [
@@ -3661,8 +3661,8 @@
      0.2
     ]
    ],
-   "proposed": "Pressure Scoring Anchor",
-   "reason": "Pressure: bileşik %81 persantil, grup içi z=+1.5; Scoring: bileşik %75 persantil, grup içi z=+1.4",
+   "proposed": "All-Around Three-Level Anchor",
+   "reason": "All-Around: bileşik %72 persantil, grup içi z=+1.6; Three-Level: bileşik %73 persantil, grup içi z=+1.6",
    "proposed_active": "Pressure Scoring Anchor",
    "in_card": true,
    "proposal_adj": [
@@ -3794,7 +3794,7 @@
    "player": "Ivica Zubac",
    "team": "IND",
    "suspect": null,
-   "boot": "isim %65, Slashing %80",
+   "boot": "isim %65",
    "pos": "C",
    "old_primary": "Force",
    "old_modifiers": [],
@@ -3812,10 +3812,10 @@
      0.08
     ]
    ],
-   "proposed": "Slashing Anchor",
-   "reason": "Slashing: bileşik %75 persantil, grup içi z=+1.1 — VERİ YOK: Gravity",
-   "proposed_active": "Anchor",
-   "in_card": false,
+   "proposed": "Anchor",
+   "reason": "grup içinde belirgin sapma yok (yalın isim); VERİ YOK: Gravity",
+   "proposed_active": "Slashing Anchor",
+   "in_card": true,
    "proposal_adj": [],
    "proposal_adj_freq": {},
    "r2": "Anchor",
@@ -4050,7 +4050,7 @@
    "player": "LaMelo Ball",
    "team": "CHA",
    "suspect": "baskın arketip bootstrap'ta %0 tutarlı; ilk iki arketip arası <10 puan; kararsız sıfat düşürüldü: Pick-and-Roll",
-   "boot": "isim %0, Pick-and-Roll %15",
+   "boot": "isim %0, Pick-and-Roll %0",
    "pos": "PG",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -4087,7 +4087,7 @@
    "player": "Zion Williamson",
    "team": "NOP",
    "suspect": null,
-   "boot": "isim %90, Slashing %90, Pressure %100",
+   "boot": "isim %90, Slashing %90, Pressure %95",
    "pos": "PF",
    "old_primary": "Force",
    "old_modifiers": [
@@ -4123,7 +4123,7 @@
    "player": "Desmond Bane",
    "team": "ORL",
    "suspect": null,
-   "boot": "isim %95, Three-Level %100, Gravity %100",
+   "boot": "isim %95, Three-Level %100, All-Around %85",
    "pos": "SG",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -4146,8 +4146,8 @@
      0.18
     ]
    ],
-   "proposed": "Three-Level Gravity Ecosystem",
-   "reason": "Three-Level: bileşik %87 persantil, grup içi z=+1.3; Gravity: bileşik %93 persantil, grup içi z=+1.0",
+   "proposed": "Three-Level All-Around Ecosystem",
+   "reason": "Three-Level: bileşik %87 persantil, grup içi z=+1.3; All-Around: bileşik %68 persantil, grup içi z=+1.2",
    "proposed_active": "Three-Level Gravity Ecosystem",
    "in_card": true,
    "proposal_adj": [],
