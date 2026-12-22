@@ -147,4 +147,83 @@ def test_butceyle_kesilen_kosu_bir_sonraki_turda_beklemeden_surer(tmp_path, monk
     monkeypatch.setattr(pbp_derive, "pbp_dir", lambda: raw)
     derived.build_rapm(raw, budget_s=0)
     h = pbp_derive.health()
-    assert h["rapm_progress"] == {"done": 1, "total": 4, "next": SEASONS[1:4]}
+    rp = h["rapm_progress"]
+    assert (rp["done"], rp["total"], rp["next"]) == (1, 4, SEASONS[1:4])
+    assert rp["last_season"]["season"] == SEASONS[0] and rp["last_season"]["ms"]["fit_ms"] >= 0 and rp["cpu_count"]
+
+
+# ── adım süreleri, sütun budama, sezon içi sert sınır + kısmi devam, run_validation yazmaz ──
+
+def _one_game(tmp_path, n_games=3):
+    from src.pbp.store import Store
+    from tests.test_pbp_f3 import pbp, rotation
+    raw = tmp_path / "pbp"
+    st = Store(raw)
+    pb, ro = [], []
+    for k in range(n_games):
+        gid = f"00224{k:05d}"
+        a, b = pbp().copy(), rotation().copy()
+        a["gameId"], b["GAME_ID"] = gid, gid
+        pb.append(a); ro.append(b)
+    st.write_table("2024-25", "pbp", pd.concat(pb, ignore_index=True))
+    st.write_table("2024-25", "rotation", pd.concat(ro, ignore_index=True))
+    return raw
+
+
+def test_adim_sureleri_stats_icinde(tmp_path):
+    raw = _one_game(tmp_path)
+    r = derived.build_rapm(raw)
+    assert r["ok"] and r["complete"]
+    ms = derived._read_json(derived.derived_dir(raw) / "_rapm_meta.json")["stats"]["2024-25"]["ms"]
+    assert {"read_rotation_ms", "read_pbp_ms", "prep_ms", "segments_ms", "observations_ms", "fit_ms", "write_ms", "total_ms"} <= set(ms)
+    assert ms["pbp_rows"] > 0 and ms["games"] == 3 and ms["pbp_parts"] == 0
+
+
+def test_sutun_budama_ayni_sonuc(tmp_path):
+    from src.pbp.store import Store
+    raw = _one_game(tmp_path)
+    st = Store(raw)
+    full = st.read_table("2024-25", "pbp")
+    cut = st.read_table("2024-25", "pbp", columns=["clock", "period", "yokboyle"])       # olmayan sütun sessizce atlanır
+    assert set(cut.columns) == {"gameId", "clock", "period"} and len(cut) == len(full)
+    a, _, _ = derived._season_segments(raw, "2024-25", st)
+    assert len(a) > 0
+
+
+def test_sezon_ici_sert_sinir_kismi_yazar_ve_devam_eder(tmp_path):
+    raw = _one_game(tmp_path, n_games=4)
+    full_raw = _one_game(tmp_path / "x", n_games=4)
+    out = derived.derived_dir(raw)
+    out.mkdir(parents=True, exist_ok=True)
+    r1 = derived.build_rapm(raw, hard_s=-1)                      # ilk maçtan önce dolmuş
+    assert r1["ok"] and r1["stopped_by_budget"] and r1["complete"] is False and r1.get("partial")
+    # hiç maç bitmeden kesildi → kısmi dosya yok; hata da yok. Şimdi 2 maç bitsin diye zamanı oyla
+    import time as _t
+    calls = {"n": 0}
+    real = _t.time
+
+    def fake():
+        calls["n"] += 1
+        return real() + (1e6 if calls["n"] > 40 else 0)          # kısa süre sonra "süre doldu"
+    import src.pbp.derived as D
+    mp = pytest.MonkeyPatch()
+    mp.setattr("time.time", fake)
+    try:
+        r2 = derived.build_rapm(raw, hard_s=5)
+    finally:
+        mp.undo()
+    r3 = derived.build_rapm(raw)                                  # sınırsız: kaldığı yerden bitirir
+    base = derived.build_rapm(full_raw)                           # kesintisiz referans
+    assert r3["complete"] and base["complete"]
+    a = pd.read_parquet(out / "_all__rapm.parquet")
+    b = pd.read_parquet(derived.derived_dir(full_raw) / "_all__rapm.parquet")
+    pd.testing.assert_frame_equal(a.reset_index(drop=True), b.reset_index(drop=True))
+    assert not (out / "2024-25__rapm_segs_partial.parquet").exists()
+
+
+def test_run_validation_varsayilan_learned_dosyasini_ezmez():
+    import inspect
+    import src.run_validation as rv
+    assert inspect.signature(rv.main).parameters["write"].default is False
+    src = inspect.getsource(rv)
+    assert "--write" in src and 'action="store_true"' in src

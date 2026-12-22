@@ -19,7 +19,8 @@ DAILY_AFTER_UTC_HOUR = 11
 RETRY_HOURS = 1
 STARTUP_DELAY_SECONDS = 15 * 60
 POLL_SECONDS = 30 * 60
-RAPM_BUDGET_SECONDS = 12 * 60     # koşu başına RAPM zaman bütçesi: dolunca temiz çık, kilidi bırak, sonraki turda kaldığı yerden sür
+RUN_BUDGET_SECONDS = 15 * 60      # TOPLAM koşu bütçesi (F1–F4 dahil): RAPM'e kalan = bütçe − önceki adımların süresi (en az 1 sezon/kısmi ilerleme garantili)
+RAPM_HARD_EXTRA_SECONDS = 5 * 60  # sezon İÇİ sert sınır = kalan bütçe + bu; aşılırsa kısmi dilimler yazılıp çıkılır (kilit uzun tutulmaz)
 
 _lock = nba_season_sync._lock
 _last: dict | None = None
@@ -102,9 +103,12 @@ def run_once() -> dict:
             summary["f3"] = derived.build_f3(pbp_dir(), seasons=seasons[-1:] or None)
         except Exception as exc:                          # noqa: BLE001
             summary["f3"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        summary["pre_rapm_ms"] = int((time.time() - started) * 1000)      # F1–F4 toplam süresi (teşhis: RAPM'e ne kadar kaldı)
         try:                                              # B3 RAPM (F3'ün yazdığı gözlemlerden): aynı kural, ayrı hata raporu
             seasons = derived.pbp_seasons(pbp_dir())
-            summary["rapm"] = derived.build_rapm(pbp_dir(), seasons=seasons[-1:] or None, budget_s=RAPM_BUDGET_SECONDS)
+            left = max(0.0, RUN_BUDGET_SECONDS - (time.time() - started))
+            summary["rapm"] = derived.build_rapm(pbp_dir(), seasons=seasons[-1:] or None, budget_s=left,
+                                                 hard_s=left + RAPM_HARD_EXTRA_SECONDS)
         except Exception as exc:                          # noqa: BLE001
             summary["rapm"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
         from . import pbp_history as history
@@ -114,7 +118,7 @@ def run_once() -> dict:
     ok = bool(summary.get("ok"))
     _mark(ok, "" if ok else str(summary.get("error")))
     rp = summary.get("rapm") or {}
-    if rp.get("ok") and rp.get("complete") is False and rp.get("seasons"):
+    if rp.get("ok") and rp.get("complete") is False and (rp.get("seasons") or rp.get("partial")):
         _allow_continue()                                  # RAPM bütçeyle kesildi ama ilerledi → bir sonraki turda RETRY_HOURS beklemeden sür
     _last = {**summary, "ms": int((time.time() - started) * 1000),
              "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
@@ -148,6 +152,13 @@ def health() -> dict:
     try:                                                  # RAPM "biten / toplam sezon" (kontrol noktalı geri doldurma ilerlemesi)
         prog = derived.rapm_progress(pbp_dir(), derived_dir())
         out["rapm_progress"] = {"done": prog["done"], "total": prog["total"], "next": prog["pending"][:3]}
+        rm = derived._read_json(derived_dir() / derived.RAPM_META) or {}
+        st = rm.get("stats") or {}
+        if st:                                             # en son biten sezonun adım süreleri (ms): okuma/dilimleme/gözlem/fit/yazma
+            last = max(st)
+            out["rapm_progress"]["last_season"] = {"season": last, "ms": st[last].get("ms"), "games": st[last].get("games")}
+        import os
+        out["rapm_progress"]["cpu_count"] = os.cpu_count()
     except Exception:                                      # noqa: BLE001
         pass
     with get_conn() as conn:

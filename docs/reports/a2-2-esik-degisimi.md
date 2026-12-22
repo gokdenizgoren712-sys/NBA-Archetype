@@ -1,5 +1,7 @@
 # A2-2 — Eşiklerin lig kuantiline göre öğrenilmesi: değişim tablosu
 
+> ⚠ DÜZELTME (A2-3, docs/reports/a2-3-kullanici-kurali-2025-26.md): bu raporda "canlı protokol" = `engine.predict_components` kuantil kuralı (`s >= s.quantile(q)`). Kullanıcının gördüğü kural DEĞİL: API/versatility ham skor ≥ signatures.py ELLE eşiği, `_pick_arch` ham skor ≥ max(learned, 0.88) kullanır. Aşağıdaki F1/Jaccard değerleri kuantil kuralına aittir; kullanıcıya yansıyan sayılar A2-3 raporunda.
+
 **Sorun:** `optimize_thresholds` q'yu 40 elit oyuncunun kuantili olarak öğreniyordu, canlıda `build_score_table` aynı q'yu TÜM LİG kuantili olarak uyguluyordu; `run_validation` da persantili `isin(gt)` filtresinden sonra (yalnız 40 oyuncuda) hesaplıyordu. Raporlanan F1 canlıda tutmuyordu.
 **Şimdi:** skorlar canlı `build_score_table`'dan (tüm lig, pozisyon cezalı), q ızgarası 0.50–0.975, n_true<2 ya da F1=0 olan noun atlanır (elle eşik kalır). İmza ağırlıkları, MIN_PRIMARY=0.88 ve overall DEĞİŞMEDİ.
 
@@ -26,12 +28,12 @@ Notlar: `Two-Way` eski dosyada vardı, imza kümesinde yok (ölü anahtar) → d
 
 | Protokol | F1 | Jaccard |
 |---|---|---|
-| Elle eşikler, canlı protokol | 0.232 | 0.075 |
+| Elle eşikler, lig-kuantil protokolü | 0.232 | 0.075 |
 | Yeni öğrenme, örneklem-içi | 0.441 | 0.086 |
 | Yeni öğrenme, LOO | 0.444 | 0.084 |
 | Yeni öğrenme, 5-fold | 0.347 | 0.081 |
 
-Eski rapor (eşik 40'a göre, 0.478 in-sample) canlı protokolde 0.227 idi; örneklem-dışı kazanç ≈ +0.12–0.21 F1 (LOO/5-fold vs elle). Jaccard (kompozit) neredeyse aynı (0.075→0.08): bileşik etiket eşleşmesini asıl sınırlayan eşik değil, pozisyon + çoklu noun bileşimi.
+Eski rapor (eşik 40'a göre, 0.478 in-sample) lig-kuantil protokolünde 0.227 idi; örneklem-dışı kazanç ≈ +0.12–0.21 F1 (LOO/5-fold vs elle). Jaccard (kompozit) neredeyse aynı (0.075→0.08): bileşik etiket eşleşmesini asıl sınırlayan eşik değil, pozisyon + çoklu noun bileşimi.
 
 ## primary_arch etkisi — NBA 2025-26 (582 oyuncu)
 

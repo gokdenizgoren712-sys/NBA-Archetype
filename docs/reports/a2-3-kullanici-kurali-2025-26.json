@@ -1,0 +1,883 @@
+{
+ "n_players": 39,
+ "validatable": [
+  "Engine",
+  "Connector",
+  "Creator",
+  "Anchor",
+  "Spacer",
+  "Rim Runner",
+  "Shotmaker",
+  "Three-Level",
+  "Scoring",
+  "Stretch",
+  "3-and-D"
+ ],
+ "live": {
+  "per_comp": [
+   {
+    "component": "Engine",
+    "type": "core",
+    "n_true": 7,
+    "thr_manual": 0.775,
+    "league_active": 73,
+    "F1_active_manual": 0.467,
+    "league_primary": 100,
+    "F1_primary": 0.462
+   },
+   {
+    "component": "Ecosystem",
+    "type": "core",
+    "n_true": 1,
+    "thr_manual": 0.975,
+    "league_active": 3,
+    "F1_active_manual": 0.5,
+    "league_primary": 6,
+    "F1_primary": 0.333
+   },
+   {
+    "component": "Hub",
+    "type": "core",
+    "n_true": 1,
+    "thr_manual": 0.74,
+    "league_active": 18,
+    "F1_active_manual": 0.0,
+    "league_primary": 6,
+    "F1_primary": 0.0
+   },
+   {
+    "component": "Connector",
+    "type": "core",
+    "n_true": 2,
+    "thr_manual": 0.9,
+    "league_active": 4,
+    "F1_active_manual": 0.5,
+    "league_primary": 20,
+    "F1_primary": 0.0
+   },
+   {
+    "component": "Creator",
+    "type": "core",
+    "n_true": 2,
+    "thr_manual": 0.785,
+    "league_active": 32,
+    "F1_active_manual": 0.0,
+    "league_primary": 48,
+    "F1_primary": 0.0
+   },
+   {
+    "component": "Anchor",
+    "type": "core",
+    "n_true": 3,
+    "thr_manual": 0.9,
+    "league_active": 6,
+    "F1_active_manual": 0.667,
+    "league_primary": 59,
+    "F1_primary": 0.857
+   },
+   {
+    "component": "Spacer",
+    "type": "core",
+    "n_true": 2,
+    "thr_manual": 0.76,
+    "league_active": 36,
+    "F1_active_manual": 0.0,
+    "league_primary": 111,
+    "F1_primary": 0.0
+   },
+   {
+    "component": "Finisher",
+    "type": "core",
+    "n_true": 0,
+    "thr_manual": 0.74,
+    "league_active": 31,
+    "F1_active_manual": 0.0,
+    "league_primary": 33,
+    "F1_primary": 0.0
+   },
+   {
+    "component": "Force",
+    "type": "core",
+    "n_true": 1,
+    "thr_manual": 0.76,
+    "league_active": 62,
+    "F1_active_manual": 0.069,
+    "league_primary": 45,
+    "F1_primary": 0.2
+   },
+   {
+    "component": "Initiator",
+    "type": "core",
+    "n_true": 1,
+    "thr_manual": 0.74,
+    "league_active": 8,
+    "F1_active_manual": 0.0,
+    "league_primary": 16,
+    "F1_primary": 0.0
+   },
+   {
+    "component": "Stopper",
+    "type": "core",
+    "n_true": 1,
+    "thr_manual": 0.8,
+    "league_active": 23,
+    "F1_active_manual": 0.222,
+    "league_primary": 53,
+    "F1_primary": 0.0
+   },
+   {
+    "component": "Rim Runner",
+    "type": "core",
+    "n_true": 3,
+    "thr_manual": 0.76,
+    "league_active": 38,
+    "F1_active_manual": 0.0,
+    "league_primary": 85,
+    "F1_primary": 0.0
+   },
+   {
+    "component": "Heliocentric",
+    "type": "modifier",
+    "n_true": 1,
+    "thr_manual": 0.93,
+    "league_active": 28,
+    "F1_active_manual": 0.1
+   },
+   {
+    "component": "Pressure",
+    "type": "modifier",
+    "n_true": 1,
+    "thr_manual": 0.76,
+    "league_active": 60,
+    "F1_active_manual": 0.065
+   },
+   {
+    "component": "Shotmaker",
+    "type": "modifier",
+    "n_true": 3,
+    "thr_manual": 0.775,
+    "league_active": 55,
+    "F1_active_manual": 0.231
+   },
+   {
+    "component": "Three-Level",
+    "type": "modifier",
+    "n_true": 2,
+    "thr_manual": 0.72,
+    "league_active": 59,
+    "F1_active_manual": 0.154
+   },
+   {
+    "component": "Scoring",
+    "type": "modifier",
+    "n_true": 5,
+    "thr_manual": 0.75,
+    "league_active": 18,
+    "F1_active_manual": 0.143
+   },
+   {
+    "component": "Speed",
+    "type": "modifier",
+    "n_true": 1,
+    "thr_manual": 0.76,
+    "league_active": 46,
+    "F1_active_manual": 0.0
+   },
+   {
+    "component": "All-Around",
+    "type": "modifier",
+    "n_true": 1,
+    "thr_manual": 0.45,
+    "league_active": 146,
+    "F1_active_manual": 0.054
+   },
+   {
+    "component": "Gravity",
+    "type": "modifier",
+    "n_true": 1,
+    "thr_manual": 0.86,
+    "league_active": 33,
+    "F1_active_manual": 0.0
+   },
+   {
+    "component": "Stretch",
+    "type": "modifier",
+    "n_true": 3,
+    "thr_manual": 0.76,
+    "league_active": 13,
+    "F1_active_manual": 0.286
+   },
+   {
+    "component": "Slashing",
+    "type": "modifier",
+    "n_true": 1,
+    "thr_manual": 0.76,
+    "league_active": 35,
+    "F1_active_manual": 0.0
+   },
+   {
+    "component": "Pick-and-Roll",
+    "type": "modifier",
+    "n_true": 1,
+    "thr_manual": 0.74,
+    "league_active": 44,
+    "F1_active_manual": 0.125
+   },
+   {
+    "component": "3-and-D",
+    "type": "modifier",
+    "n_true": 2,
+    "thr_manual": 0.74,
+    "league_active": 39,
+    "F1_active_manual": 0.25
+   },
+   {
+    "component": "Playmaking",
+    "type": "modifier",
+    "n_true": 0,
+    "thr_manual": 0.76,
+    "league_active": 116,
+    "F1_active_manual": 0.0
+   }
+  ],
+  "macro_F1_active_manual": 0.245,
+  "jaccard_active_manual": 0.078,
+  "jaccard_core_primary_modifier_manual": 0.087,
+  "macro_F1_user_rule": 0.217
+ },
+ "learned": {
+  "in_sample": {
+   "macro_F1": 0.499,
+   "jaccard": 0.112,
+   "per_comp_F1": {
+    "Engine": 0.625,
+    "Ecosystem": 0.5,
+    "Hub": 0.0,
+    "Connector": 0.8,
+    "Creator": 0.143,
+    "Anchor": 0.571,
+    "Spacer": 0.0,
+    "Finisher": 0.0,
+    "Force": 0.069,
+    "Initiator": 0.0,
+    "Stopper": 0.222,
+    "Rim Runner": 0.8,
+    "Heliocentric": 0.1,
+    "Pressure": 0.065,
+    "Shotmaker": 0.667,
+    "Three-Level": 0.25,
+    "Scoring": 0.37,
+    "Speed": 0.0,
+    "All-Around": 0.054,
+    "Gravity": 0.0,
+    "Stretch": 0.6,
+    "Slashing": 0.0,
+    "Pick-and-Roll": 0.125,
+    "3-and-D": 0.667,
+    "Playmaking": 0.0
+   }
+  },
+  "loo": {
+   "macro_F1": 0.397,
+   "jaccard": 0.083,
+   "per_comp_F1": {
+    "Engine": 0.533,
+    "Ecosystem": 0.5,
+    "Hub": 0.0,
+    "Connector": 0.5,
+    "Creator": 0.0,
+    "Anchor": 0.5,
+    "Spacer": 0.0,
+    "Finisher": 0.0,
+    "Force": 0.069,
+    "Initiator": 0.0,
+    "Stopper": 0.222,
+    "Rim Runner": 0.8,
+    "Heliocentric": 0.1,
+    "Pressure": 0.065,
+    "Shotmaker": 0.667,
+    "Three-Level": 0.235,
+    "Scoring": 0.24,
+    "Speed": 0.0,
+    "All-Around": 0.054,
+    "Gravity": 0.0,
+    "Stretch": 0.222,
+    "Slashing": 0.0,
+    "Pick-and-Roll": 0.125,
+    "3-and-D": 0.667,
+    "Playmaking": 0.0
+   }
+  },
+  "k5": {
+   "macro_F1": 0.375,
+   "jaccard": 0.09,
+   "per_comp_F1": {
+    "Engine": 0.444,
+    "Ecosystem": 0.5,
+    "Hub": 0.0,
+    "Connector": 0.5,
+    "Creator": 0.0,
+    "Anchor": 0.5,
+    "Spacer": 0.0,
+    "Finisher": 0.0,
+    "Force": 0.069,
+    "Initiator": 0.0,
+    "Stopper": 0.222,
+    "Rim Runner": 0.8,
+    "Heliocentric": 0.1,
+    "Pressure": 0.065,
+    "Shotmaker": 0.667,
+    "Three-Level": 0.211,
+    "Scoring": 0.24,
+    "Speed": 0.0,
+    "All-Around": 0.054,
+    "Gravity": 0.0,
+    "Stretch": 0.364,
+    "Slashing": 0.0,
+    "Pick-and-Roll": 0.125,
+    "3-and-D": 0.4,
+    "Playmaking": 0.0
+   }
+  }
+ },
+ "table": [
+  {
+   "component": "Engine",
+   "type": "core",
+   "n_true": 7,
+   "thr_old": 0.775,
+   "thr_new": 0.93,
+   "learned": true,
+   "league_active_old": 73,
+   "league_active_new": 11,
+   "league_active_new_outside40": 2,
+   "F1_old": 0.467,
+   "F1_new_in": 0.625,
+   "F1_new_loo": 0.533,
+   "F1_new_k5": 0.444,
+   "thr_new_primary_floor": 0.93
+  },
+  {
+   "component": "Ecosystem",
+   "type": "core",
+   "n_true": 1,
+   "thr_old": 0.975,
+   "thr_new": 0.975,
+   "learned": false,
+   "league_active_old": 3,
+   "league_active_new": 3,
+   "league_active_new_outside40": 0,
+   "F1_old": 0.5,
+   "F1_new_in": 0.5,
+   "F1_new_loo": 0.5,
+   "F1_new_k5": 0.5,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Hub",
+   "type": "core",
+   "n_true": 1,
+   "thr_old": 0.74,
+   "thr_new": 0.74,
+   "learned": false,
+   "league_active_old": 18,
+   "league_active_new": 18,
+   "league_active_new_outside40": 9,
+   "F1_old": 0.0,
+   "F1_new_in": 0.0,
+   "F1_new_loo": 0.0,
+   "F1_new_k5": 0.0,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Connector",
+   "type": "core",
+   "n_true": 2,
+   "thr_old": 0.9,
+   "thr_new": 0.885,
+   "learned": true,
+   "league_active_old": 4,
+   "league_active_new": 7,
+   "league_active_new_outside40": 4,
+   "F1_old": 0.5,
+   "F1_new_in": 0.8,
+   "F1_new_loo": 0.5,
+   "F1_new_k5": 0.5,
+   "thr_new_primary_floor": 0.885
+  },
+  {
+   "component": "Creator",
+   "type": "core",
+   "n_true": 2,
+   "thr_old": 0.785,
+   "thr_new": 0.72,
+   "learned": true,
+   "league_active_old": 32,
+   "league_active_new": 77,
+   "league_active_new_outside40": 51,
+   "F1_old": 0.0,
+   "F1_new_in": 0.143,
+   "F1_new_loo": 0.0,
+   "F1_new_k5": 0.0,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Anchor",
+   "type": "core",
+   "n_true": 3,
+   "thr_old": 0.9,
+   "thr_new": 0.87,
+   "learned": true,
+   "league_active_old": 6,
+   "league_active_new": 9,
+   "league_active_new_outside40": 5,
+   "F1_old": 0.667,
+   "F1_new_in": 0.571,
+   "F1_new_loo": 0.5,
+   "F1_new_k5": 0.5,
+   "thr_new_primary_floor": 0.89
+  },
+  {
+   "component": "Spacer",
+   "type": "core",
+   "n_true": 2,
+   "thr_old": 0.76,
+   "thr_new": 0.76,
+   "learned": false,
+   "league_active_old": 36,
+   "league_active_new": 36,
+   "league_active_new_outside40": 36,
+   "F1_old": 0.0,
+   "F1_new_in": 0.0,
+   "F1_new_loo": 0.0,
+   "F1_new_k5": 0.0,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Finisher",
+   "type": "core",
+   "n_true": 0,
+   "thr_old": 0.74,
+   "thr_new": 0.74,
+   "learned": false,
+   "league_active_old": 31,
+   "league_active_new": 31,
+   "league_active_new_outside40": 30,
+   "F1_old": 0.0,
+   "F1_new_in": 0.0,
+   "F1_new_loo": 0.0,
+   "F1_new_k5": 0.0,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Force",
+   "type": "core",
+   "n_true": 1,
+   "thr_old": 0.76,
+   "thr_new": 0.76,
+   "learned": false,
+   "league_active_old": 62,
+   "league_active_new": 62,
+   "league_active_new_outside40": 34,
+   "F1_old": 0.069,
+   "F1_new_in": 0.069,
+   "F1_new_loo": 0.069,
+   "F1_new_k5": 0.069,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Initiator",
+   "type": "core",
+   "n_true": 1,
+   "thr_old": 0.74,
+   "thr_new": 0.74,
+   "learned": false,
+   "league_active_old": 8,
+   "league_active_new": 8,
+   "league_active_new_outside40": 7,
+   "F1_old": 0.0,
+   "F1_new_in": 0.0,
+   "F1_new_loo": 0.0,
+   "F1_new_k5": 0.0,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Stopper",
+   "type": "core",
+   "n_true": 1,
+   "thr_old": 0.8,
+   "thr_new": 0.8,
+   "learned": false,
+   "league_active_old": 23,
+   "league_active_new": 23,
+   "league_active_new_outside40": 15,
+   "F1_old": 0.222,
+   "F1_new_in": 0.222,
+   "F1_new_loo": 0.222,
+   "F1_new_k5": 0.222,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Rim Runner",
+   "type": "core",
+   "n_true": 3,
+   "thr_old": 0.76,
+   "thr_new": 0.72,
+   "learned": true,
+   "league_active_old": 38,
+   "league_active_new": 62,
+   "league_active_new_outside40": 60,
+   "F1_old": 0.0,
+   "F1_new_in": 0.8,
+   "F1_new_loo": 0.8,
+   "F1_new_k5": 0.8,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Heliocentric",
+   "type": "modifier",
+   "n_true": 1,
+   "thr_old": 0.93,
+   "thr_new": 0.93,
+   "learned": false,
+   "league_active_old": 28,
+   "league_active_new": 28,
+   "league_active_new_outside40": 9,
+   "F1_old": 0.1,
+   "F1_new_in": 0.1,
+   "F1_new_loo": 0.1,
+   "F1_new_k5": 0.1,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Pressure",
+   "type": "modifier",
+   "n_true": 1,
+   "thr_old": 0.76,
+   "thr_new": 0.76,
+   "learned": false,
+   "league_active_old": 60,
+   "league_active_new": 60,
+   "league_active_new_outside40": 30,
+   "F1_old": 0.065,
+   "F1_new_in": 0.065,
+   "F1_new_loo": 0.065,
+   "F1_new_k5": 0.065,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Shotmaker",
+   "type": "modifier",
+   "n_true": 3,
+   "thr_old": 0.775,
+   "thr_new": 0.925,
+   "learned": true,
+   "league_active_old": 55,
+   "league_active_new": 3,
+   "league_active_new_outside40": 0,
+   "F1_old": 0.231,
+   "F1_new_in": 0.667,
+   "F1_new_loo": 0.667,
+   "F1_new_k5": 0.667,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Three-Level",
+   "type": "modifier",
+   "n_true": 2,
+   "thr_old": 0.72,
+   "thr_new": 0.83,
+   "learned": true,
+   "league_active_old": 59,
+   "league_active_new": 22,
+   "league_active_new_outside40": 8,
+   "F1_old": 0.154,
+   "F1_new_in": 0.25,
+   "F1_new_loo": 0.235,
+   "F1_new_k5": 0.211,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Scoring",
+   "type": "modifier",
+   "n_true": 5,
+   "thr_old": 0.75,
+   "thr_new": 0.7,
+   "learned": true,
+   "league_active_old": 18,
+   "league_active_new": 65,
+   "league_active_new_outside40": 43,
+   "F1_old": 0.143,
+   "F1_new_in": 0.37,
+   "F1_new_loo": 0.24,
+   "F1_new_k5": 0.24,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Speed",
+   "type": "modifier",
+   "n_true": 1,
+   "thr_old": 0.76,
+   "thr_new": 0.76,
+   "learned": false,
+   "league_active_old": 46,
+   "league_active_new": 46,
+   "league_active_new_outside40": 45,
+   "F1_old": 0.0,
+   "F1_new_in": 0.0,
+   "F1_new_loo": 0.0,
+   "F1_new_k5": 0.0,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "All-Around",
+   "type": "modifier",
+   "n_true": 1,
+   "thr_old": 0.45,
+   "thr_new": 0.45,
+   "learned": false,
+   "league_active_old": 146,
+   "league_active_new": 146,
+   "league_active_new_outside40": 110,
+   "F1_old": 0.054,
+   "F1_new_in": 0.054,
+   "F1_new_loo": 0.054,
+   "F1_new_k5": 0.054,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Gravity",
+   "type": "modifier",
+   "n_true": 1,
+   "thr_old": 0.86,
+   "thr_new": 0.86,
+   "learned": false,
+   "league_active_old": 33,
+   "league_active_new": 33,
+   "league_active_new_outside40": 18,
+   "F1_old": 0.0,
+   "F1_new_in": 0.0,
+   "F1_new_loo": 0.0,
+   "F1_new_k5": 0.0,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Stretch",
+   "type": "modifier",
+   "n_true": 3,
+   "thr_old": 0.76,
+   "thr_new": 0.71,
+   "learned": true,
+   "league_active_old": 13,
+   "league_active_new": 29,
+   "league_active_new_outside40": 22,
+   "F1_old": 0.286,
+   "F1_new_in": 0.6,
+   "F1_new_loo": 0.222,
+   "F1_new_k5": 0.364,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Slashing",
+   "type": "modifier",
+   "n_true": 1,
+   "thr_old": 0.76,
+   "thr_new": 0.76,
+   "learned": false,
+   "league_active_old": 35,
+   "league_active_new": 35,
+   "league_active_new_outside40": 32,
+   "F1_old": 0.0,
+   "F1_new_in": 0.0,
+   "F1_new_loo": 0.0,
+   "F1_new_k5": 0.0,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Pick-and-Roll",
+   "type": "modifier",
+   "n_true": 1,
+   "thr_old": 0.74,
+   "thr_new": 0.74,
+   "learned": false,
+   "league_active_old": 44,
+   "league_active_new": 44,
+   "league_active_new_outside40": 29,
+   "F1_old": 0.125,
+   "F1_new_in": 0.125,
+   "F1_new_loo": 0.125,
+   "F1_new_k5": 0.125,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "3-and-D",
+   "type": "modifier",
+   "n_true": 2,
+   "thr_old": 0.74,
+   "thr_new": 0.785,
+   "learned": true,
+   "league_active_old": 39,
+   "league_active_new": 14,
+   "league_active_new_outside40": 13,
+   "F1_old": 0.25,
+   "F1_new_in": 0.667,
+   "F1_new_loo": 0.667,
+   "F1_new_k5": 0.4,
+   "thr_new_primary_floor": null
+  },
+  {
+   "component": "Playmaking",
+   "type": "modifier",
+   "n_true": 0,
+   "thr_old": 0.76,
+   "thr_new": 0.76,
+   "learned": false,
+   "league_active_old": 116,
+   "league_active_new": 116,
+   "league_active_new_outside40": 86,
+   "F1_old": 0.0,
+   "F1_new_in": 0.0,
+   "F1_new_loo": 0.0,
+   "F1_new_k5": 0.0,
+   "thr_new_primary_floor": null
+  }
+ ],
+ "top10_changed": [
+  {
+   "name": "Austin Reaves",
+   "gained": [
+    "Creator",
+    "Scoring"
+   ],
+   "lost": [
+    "Engine",
+    "Shotmaker",
+    "Three-Level"
+   ],
+   "n_old": 9,
+   "n_new": 8
+  },
+  {
+   "name": "Ryan Rollins",
+   "gained": [
+    "Creator"
+   ],
+   "lost": [
+    "Engine",
+    "Shotmaker",
+    "Three-Level"
+   ],
+   "n_old": 7,
+   "n_new": 5
+  },
+  {
+   "name": "Brandon Ingram",
+   "gained": [
+    "Scoring"
+   ],
+   "lost": [
+    "Engine",
+    "Shotmaker",
+    "Three-Level"
+   ],
+   "n_old": 6,
+   "n_new": 4
+  },
+  {
+   "name": "Scottie Barnes",
+   "gained": [
+    "Connector",
+    "Creator",
+    "Anchor"
+   ],
+   "lost": [
+    "Shotmaker"
+   ],
+   "n_old": 6,
+   "n_new": 8
+  },
+  {
+   "name": "CJ McCollum",
+   "gained": [
+    "Creator"
+   ],
+   "lost": [
+    "Engine",
+    "Shotmaker",
+    "Three-Level"
+   ],
+   "n_old": 8,
+   "n_new": 6
+  },
+  {
+   "name": "Walker Kessler",
+   "gained": [
+    "Connector",
+    "Rim Runner",
+    "Stretch"
+   ],
+   "lost": [
+    "3-and-D"
+   ],
+   "n_old": 5,
+   "n_new": 7
+  },
+  {
+   "name": "Franz Wagner",
+   "gained": [
+    "Creator",
+    "Scoring"
+   ],
+   "lost": [
+    "Engine",
+    "Shotmaker"
+   ],
+   "n_old": 8,
+   "n_new": 8
+  },
+  {
+   "name": "Nikola Jokić",
+   "gained": [
+    "Creator",
+    "Scoring"
+   ],
+   "lost": [
+    "Shotmaker",
+    "Three-Level"
+   ],
+   "n_old": 11,
+   "n_new": 11
+  },
+  {
+   "name": "Keyonte George",
+   "gained": [
+    "Creator",
+    "Scoring"
+   ],
+   "lost": [
+    "Engine",
+    "Shotmaker"
+   ],
+   "n_old": 8,
+   "n_new": 8
+  },
+  {
+   "name": "Pascal Siakam",
+   "gained": [
+    "Creator",
+    "Scoring"
+   ],
+   "lost": [
+    "Shotmaker",
+    "Three-Level"
+   ],
+   "n_old": 7,
+   "n_new": 7
+  }
+ ],
+ "avg_active_per_player_league": {
+  "old": 1.76,
+  "new": 1.7
+ },
+ "seed": 0
+}

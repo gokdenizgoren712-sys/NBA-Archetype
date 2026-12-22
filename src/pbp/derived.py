@@ -185,9 +185,9 @@ def _elo_logit(out: Path) -> dict[str, float]:
     return dict(zip(g["GAME_ID"].astype(str), (pr / (1 - pr)).map(lambda x: float(__import__("math").log(x)))))
 
 
-def _season_pbp(store, season: str) -> tuple[pd.DataFrame, dict]:
-    """Sezonun pbp'si, YALNIZ doğrulanmış (done) maçlarla. coverage: kullanılan / toplam maç."""
-    pbp = store.read_table(season, "pbp")
+def _season_pbp(store, season: str, columns: list[str] | None = None) -> tuple[pd.DataFrame, dict]:
+    """Sezonun pbp'si, YALNIZ doğrulanmış (done) maçlarla. coverage: kullanılan / toplam maç. columns: sütun budama (RAPM/F3 dilimleme)."""
+    pbp = store.read_table(season, "pbp", columns=columns)
     if pbp.empty:
         return pbp, {"games": 0, "used": 0}
     pbp = pbp.copy()
@@ -302,12 +302,30 @@ def _name_maps(pbp_dir: Path, season: str) -> tuple[dict, dict]:
     return pn, tn
 
 
-def _season_segments(pbp_dir: Path, season: str, store):
+# prepare_events + event_points'in okuduğu pbp sütunları (dilimleme yalnız bunlara bakar; geri kalanı okumak boşa G/Ç + bellek)
+_SEG_PBP_COLS = ["gameId", "actionNumber", "clock", "period", "actionType", "subType", "description", "shotResult", "isFieldGoal",
+                 "shotValue", "scoreHome", "scoreAway", "teamId"]
+
+
+class BudgetExceeded(Exception):
+    """Sezon içi (maç döngüsünde) zaman sınırı: o ana kadarki dilimler kısmi dosyaya yazılır, sonraki koşu oradan sürer."""
+
+
+def _season_segments(pbp_dir: Path, season: str, store, timing: dict | None = None, deadline: float | None = None,
+                     partial: Path | None = None):
     """Sezonun beşli dilimleri (yalnız pbp VE rotasyonu doğrulanmış maçlar). (segs, games, rotation_total) ya da
-    (None, reason, 0): F3 ve RAPM aynı kaynağı kullanır."""
+    (None, reason, 0): F3 ve RAPM aynı kaynağı kullanır. timing (ms) ve sayaçlar doldurulur; deadline (time.time()) aşılırsa
+    BudgetExceeded (partial verilmişse biten maçların dilimleri oraya yazılır ve sonraki çağrıda atlanır)."""
+    import time
     from . import lineups as L
+    tm = timing if timing is not None else {}
+    t = time.time()
     rot = store.read_table(season, "rotation")
-    pbp, cov = _season_pbp(store, season)
+    tm["read_rotation_ms"] = int((time.time() - t) * 1000); t = time.time()
+    pbp, cov = _season_pbp(store, season, _SEG_PBP_COLS)
+    tm["read_pbp_ms"] = int((time.time() - t) * 1000); t = time.time()
+    tm["rotation_rows"], tm["pbp_rows"] = int(len(rot)), int(len(pbp))
+    tm["pbp_parts"] = len(store._parts(season, "pbp")); tm["rotation_parts"] = len(store._parts(season, "rotation"))
     if rot.empty or pbp.empty:
         return None, "no rotation/pbp", 0
     rot = rot.copy()
@@ -320,11 +338,29 @@ def _season_segments(pbp_dir: Path, season: str, store):
     games = sorted(set(rot["GAME_ID"]) & set(pbp["gameId"]))
     rg = {g: d for g, d in rot.groupby("GAME_ID")}
     pg = {g: d for g, d in pbp.groupby("gameId")}
-    segs = [L.game_segments(rg[g], pg[g]) for g in games]
-    segs = pd.concat([x for x in segs if len(x)], ignore_index=True) if segs else pd.DataFrame()
-    if segs.empty:
+    tm["prep_ms"] = int((time.time() - t) * 1000); t = time.time()
+    done_frames, done_ids = [], set()
+    if partial is not None and partial.exists():                         # önceki (bütçeyle kesilen) koşunun biten maçları
+        pf = pd.read_parquet(partial)
+        done_frames, done_ids = [pf], set(pf["game_id"].astype(str))
+        tm["resumed_games"] = len(done_ids)
+    segs = []
+    for k, g in enumerate(games):
+        if str(g) in done_ids:
+            continue
+        if deadline is not None and time.time() > deadline:
+            if partial is not None:
+                part = pd.concat(done_frames + [x for x in segs if len(x)], ignore_index=True) if (done_frames or segs) else pd.DataFrame()
+                if len(part):
+                    _write(part, partial)
+            raise BudgetExceeded(f"{season}: {k}/{len(games)} games sliced")
+        segs.append(L.game_segments(rg[g], pg[g]))
+    tm["segments_ms"] = int((time.time() - t) * 1000); tm["games"] = len(games)
+    allseg = done_frames + [x for x in segs if len(x)]
+    out_segs = pd.concat(allseg, ignore_index=True) if allseg else pd.DataFrame()
+    if out_segs.empty:
         return None, "no usable games", int(total)
-    return segs, games, int(total)
+    return out_segs, games, int(total)
 
 
 def build_f3_season(pbp_dir: Path | str, season: str, out_dir: Path | str | None = None,
@@ -410,17 +446,27 @@ def _prev_season(season: str) -> str:
     return f"{y}-{(y + 1) % 100:02d}"
 
 
-def _season_obs(pbp_dir: Path, season: str, out: Path, store):
-    """Sezonun RAPM gözlemleri: F3'ün yazdığı dosya varsa oradan, yoksa dilimlerden yeniden (ve yazar)."""
+def _season_obs(pbp_dir: Path, season: str, out: Path, store, timing: dict | None = None, deadline: float | None = None):
+    """Sezonun RAPM gözlemleri: F3'ün yazdığı dosya varsa oradan, yoksa dilimlerden yeniden (ve yazar).
+    Kesilen (deadline) koşu kısmi dilimleri `{season}__rapm_segs_partial.parquet`'e yazar; sonraki koşu kaldığı maçtan sürer."""
+    import time
     from . import rapm
+    tm = timing if timing is not None else {}
     p = out / f"{season}__rapm_obs.parquet"
     if p.exists():
-        return pd.read_parquet(p)
-    segs, _, _ = _season_segments(pbp_dir, season, store)
+        t = time.time()
+        o = pd.read_parquet(p)
+        tm["obs_cached_ms"] = int((time.time() - t) * 1000)
+        return o
+    partial = out / f"{season}__rapm_segs_partial.parquet"
+    segs, _, _ = _season_segments(pbp_dir, season, store, tm, deadline, partial)
     if segs is None:
         return None
+    t = time.time()
     obs = rapm.observations(segs)
     _write(obs, p)
+    partial.unlink(missing_ok=True)
+    tm["observations_ms"] = int((time.time() - t) * 1000)
     return obs
 
 
@@ -444,11 +490,13 @@ def _rotation_seasons(pbp_dir: Path) -> list[str]:
 
 
 def build_rapm(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: list[str] | None = None,
-               log=lambda m: None, budget_s: float | None = None) -> dict:
+               log=lambda m: None, budget_s: float | None = None, hard_s: float | None = None) -> dict:
     """RAPM türetmesi — SEZON BAŞINA KONTROL NOKTASI: her sezon bitince `_all__rapm.parquet` + meta atomik yazılır; yeniden
     başlayınca aynı RAPM_VERSION ile biten sezonlar atlanır, kalan yerden sürer (eskiden yeniye; her sezon öncekinin RAPM'ini
     prior alır). Hedef = `seasons` (ör. son sezon, her seferinde yeniden) ∪ henüz bitmemiş tüm sezonlar. `seasons=None` →
-    yalnız bitmemişler. Sürüm değiştiyse baştan. `budget_s`: dolunca (yeni sezona başlamadan) temiz çıkar; `complete` False döner."""
+    yalnız bitmemişler. Sürüm değiştiyse baştan. `budget_s`: dolunca (yeni sezona başlamadan) temiz çıkar; `complete` False döner.
+    `hard_s`: SEZON İÇİ sınır (maç döngüsü): aşılırsa kısmi dilimler yazılıp temiz çıkılır, sonraki koşu kaldığı maçtan sürer (tek sezon
+    bütçeyi aşıp kilidi uzun tutmasın). Her sezonun adım süreleri (ms) stats[sezon]['ms'] altında."""
     import time
     from . import rapm
     from .store import Store
@@ -471,9 +519,10 @@ def build_rapm(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: 
     store = Store(pbp_dir)
     n_new, stopped = 0, False
 
-    def checkpoint():
-        allf = cur.sort_values(["season", "rank"]).reset_index(drop=True) if len(cur) else cur
-        _write(allf, out / RAPM_FILE)
+    def checkpoint(parquet=True):
+        if parquet:
+            allf = cur.sort_values(["season", "rank"]).reset_index(drop=True) if len(cur) else cur
+            _write(allf, out / RAPM_FILE)
         _write_json({"version": RAPM_VERSION, "seasons_built": sorted(built), "seasons_skipped": sorted(skipped), "stats": stats,
                      "built_at": pd.Timestamp.now("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")}, out / RAPM_META)
 
@@ -481,25 +530,41 @@ def build_rapm(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: 
         if budget_s is not None and n_new > 0 and time.time() - t0 > budget_s:
             stopped = True
             break
-        obs = _season_obs(pbp_dir, s, out, store)
+        tm: dict = {}
+        ts = time.time()
+        try:
+            obs = _season_obs(pbp_dir, s, out, store, tm, deadline=(t0 + hard_s) if hard_s else None)
+        except BudgetExceeded as exc:
+            stopped = True
+            log(f"rapm {s}: hard limit — {exc}")
+            break
         if obs is None or obs.empty:
             skipped.add(s)
             continue
         pv = cur[cur["season"] == _prev_season(s)] if len(cur) else None
         prior_O = dict(zip(pv["person_id"], pv["O"])) if pv is not None and len(pv) else None
         prior_D = dict(zip(pv["person_id"], pv["D"])) if pv is not None and len(pv) else None
+        t = time.time()
         res = rapm.fit(obs, prior_O, prior_D)
+        tm["fit_ms"] = int((time.time() - t) * 1000)
         pn, tn = _name_maps(pbp_dir, s)
         fr = rapm.to_frame(res, obs, s, pn, tn)
         cur = pd.concat([cur[cur["season"] != s] if len(cur) else cur, fr], ignore_index=True)
         built.add(s)
         skipped.discard(s)
+        tm["total_ms"] = int((time.time() - ts) * 1000)
         stats[s] = {"lam": res["lam"], "prior_scale": res["prior_scale"], "cv_mse": res["cv_mse"], "null_mse": res["null_mse"],
-                    "r2": res["r2"], "players": int(len(fr)), "obs": res["n_obs"], "games": int(obs["game_id"].nunique())}
+                    "r2": res["r2"], "players": int(len(fr)), "obs": res["n_obs"], "games": int(obs["game_id"].nunique()), "ms": tm}
+        t = time.time()
         checkpoint()                                        # sezon biter bitmez diske (atomik); yeniden başlama buradan sürer
+        stats[s]["ms"]["write_ms"] = int((time.time() - t) * 1000)
+        checkpoint(parquet=False)                           # write_ms'i meta'ya da yaz (küçük json)
         n_new += 1
-        log(f"rapm {s}: {len(fr)} players, lam={res['lam']}, r2={res['r2']}")
+        log(f"rapm {s}: {len(fr)} players, lam={res['lam']}, r2={res['r2']}, ms={tm}")
     if n_new == 0 and not skipped - set(prevm.get("seasons_skipped", [])):
+        if stopped:
+            return {"ok": True, "seasons": 0, "complete": False, "stopped_by_budget": True, "partial": True,
+                    **{k: v for k, v in rapm_progress(pbp_dir, out).items() if k != "pending"}}
         if fresh:
             return {"ok": True, "skipped": "no usable seasons"}
         return {"ok": True, "seasons": 0, "complete": not stopped, **{k: v for k, v in rapm_progress(pbp_dir, out).items() if k != "pending"}}
