@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.15.1 — 2026-12-22 (main'e çıktı)
+
 ## v2.15.0 — 2026-12-22 (main'e çıktı)
 
 > Not: A2-2'nin yeni eşikleri bu sürümde CANLIYA ALINMADI; `config/learned_thresholds.json` eski değerlerde (kullanıcı onayı bekliyor). Aşağıdaki A2-2 maddesinin yalnız ölçüm/araç kısmı geçerli.
@@ -18,6 +20,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## v2.14.0 — 2026-12-22 (main'e çıktı)
 
 ### Eklendi
+- **A2-3 ölçüm raporu (kullanıcının gördüğü eşik kuralı):** `python -m src.live_rule_report` → `docs/reports/a2-3-kullanici-kurali-2025-26.{md,json}`. Canlı eşik/formül DEĞİŞMEDİ. A2-2'deki "canlı protokol" ifadesi düzeltildi (kuantil kuralı kullanıcıya yansımıyor; API/versatility ham skor ≥ elle eşik, primary_arch ham skor ≥ max(learned, 0.88)); rapor/CLAUDE.md/docstring'lere düzeltme notu.
 - **`evidence` (low/med/high) API'de**: `GET /api/players` liste kartında ve `GET /api/players/{name}/scores` yanıtında. Sezon dosyasında kolon yoksa (A3 öncesi/yeniden üretilmemiş) GP×MIN'den aynı eşiklerle türetilir (`score_compat.evidence_labels` tek tanım; build_score_table da bunu kullanır); GP/MIN de yoksa alan null. Skor/eşik değişmedi.
 - **C2 — Sezonlar arası yumuşatma ölçümü** (`src/cross_season_report.py`, `docs/reports/c2-cross-season.md`): t-1 ile dakika-ağırlıklı harman ve genç oyuncuda trend ekstrapolasyonunun t+1 sezonunu yordamadaki örneklem-dışı kazancı (11 sezon üçlüsü × 12 noun). Harman (önceki sezon ağırlığı 0.25): Δρ +0.005 (10/11 üçlü), ΔMSE −0.0006 (11/11) — tutarlı ama çok küçük (ham ρ≈0.86); trend ekstrapolasyonu her üçlüde zarar. Yalnız ölçüm; canlı skor değişmedi.
 - **A2-2 varyant ölçümü, B2 öneri etkisi, D2 gerçeklik kontrolleri** (`docs/reports/a2-2-varyant-ve-b2-etki.md`, `d2-reality-2025-26.md`; `src/reality_checks.py`, `validation_report.signature_edit_effect`, `threshold_diff.label_match`): yalnız ölçüm/rapor, canlı davranış değişmedi. Etiketinde çekirdek noun olan 22 oyuncuda primary eşleşmesi: eski 11, yeni eşikler 6, varyant (primary eski + aktif-mi yeni) 11; B2 önerilerinin hiçbiri ölçülebilir kazanç vermiyor; D2: 17 kontrolden 16 OK.
@@ -33,6 +36,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## v2.13.1 — 2026-12-21 (main'e çıktı)
 
 ### Düzeltildi
+- **RAPM teşhis + toplam bütçe:** `build_rapm` her sezonun adım sürelerini (rotasyon/pbp okuma, hazırlık, dilimleme, gözlem, fit, yazma; ms + satır/parça sayıları) `stats[sezon].ms` altında tutar; sync-health `pbp.derived.rapm_progress.last_season` + `cpu_count` gösterir, `run_once` özeti `pre_rapm_ms` (F1–F4 süresi) içerir. pbp yalnız dilimlemenin okuduğu 13 sütunla okunur (sütun budama). Toplam koşu bütçesi 15 dk (F1–F4 dahil; RAPM'e kalan süre) + SEZON İÇİ sert sınır (kalan+5 dk): aşılırsa o ana kadarki maç dilimleri `rapm_segs_partial.parquet`'e yazılıp temiz çıkılır, sonraki koşu kaldığı maçtan sürer (tek yavaş sezon kilidi uzun tutamaz, ilerleme kaybolmaz).
+- **`run_validation.py` varsayılan olarak `config/learned_thresholds.json`'u EZMEZ:** yazmak için açık `--write` bayrağı gerekir (dosya canlı `_pick_arch` eşiğini etkiler).
 - **RAPM türetmesi kontrol noktalı + zaman bütçeli + hızlandırıldı:** (1) `build_rapm` her sezon bitince `_all__rapm.parquet` + meta'yı atomik yazar; yeniden başlayınca aynı RAPM_VERSION ile biten sezonlar atlanır (eskiden tek seferde 31 sezon, ara kayıt yoktu; deploy/restart hepsini sıfırlıyordu). `seasons=[son]` çağrısı eksik sezonları da tamamlar. (2) Koşu başına 12 dk bütçe (`RAPM_BUDGET_SECONDS`): dolunca temiz çıkar, kilidi bırakır; ilerleme varsa bir sonraki turda 1 saat beklemeden sürer. `needs_rebuild` → `rapm incomplete (x/y)`; sync-health `pbp.derived.rapm_progress {done,total,next}`. (3) Hız: `merge_overlaps` çakışmasız (meşru) veride vektörel yol (maç dilimleme ~44→20 ms/maç), `rapm.design` vektörel (fit ~5.5→2.9 s/sezon); sonuçlar eskisiyle aynı (eşdeğerlik testleri). Kesilip sürdürülen koşu = kesintisiz koşu testi.
 - **A2-2 — Eşikler lig kuantiline göre öğreniliyor** (`learned_thresholds.json` yeniden üretildi, `run_validation.py` canlı protokole hizalandı): eskiden q 40 elit oyuncunun kuantili olarak öğrenilip canlıda tüm lig kuantili olarak uygulanıyordu (raporlanan F1 0.48, canlıda 0.23). Şimdi canlı skor tablosu üzerinden, lig kuantiliyle öğrenilir; LOO/5-fold F1 + Jaccard raporlanır. NBA 2025-26'da 27 oyuncunun (%4.6) primary_arch'ı değişir (Engine 100→74, Ecosystem 6→26). Tablo: `docs/reports/a2-2-esik-degisimi.md`. İmza ağırlıkları, MIN_PRIMARY ve overall değişmedi.
 - **PBP yeniden türetme yeni deploy'dan sonra tetiklenmiyordu.** "Eksik/eski çıktı" yolu son denemeden 1 saat bekliyordu; bir önceki deploy'un denemesi (21:33) yeni sürümü (22:00) 22:45'e kadar engelliyordu. Artık deneme BU süreç başlamadan önceyse (yeni deploy = yeni kod) bekletmiyor; aynı süreçte hata döngüsü koruması (1 saat) duruyor.

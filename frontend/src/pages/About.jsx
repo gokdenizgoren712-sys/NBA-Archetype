@@ -14,6 +14,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.15.1", date: "December 2026",
+    label: "Fixes",
+    items: ["RAPM seasons now save their progress while they are being computed"],
+  },
+  {
     version: "v2.15.0", date: "December 2026",
     label: "Shot quality",
     items: [

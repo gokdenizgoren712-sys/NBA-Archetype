@@ -9,6 +9,14 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.15.1 — 2026-12-22
+
+### basketball
+- Düzeltildi: RAPM türetmesi sezon ortasında da kaydedip çıkabiliyor; koşu başına toplam bütçe 15 dk (sezon içinde en çok +5 dk), ortak kilit uzun süre tutulmuyor.
+- Eklendi: RAPM adım süreleri sync-health `pbp.derived.rapm_progress.last_season` içinde (yavaşlık teşhisi).
+- Değişti: `run_validation.py` öğrenilen eşik dosyasını yalnız `--write` ile yazar.
+- Rapor: A2-3, kullanıcının gördüğü eşik kuralının ölçümü. Canlı eşikler ve imzalar değişmedi.
+
 ## v2.15.0 — 2026-12-22
 
 ### frontend

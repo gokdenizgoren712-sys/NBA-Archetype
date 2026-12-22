@@ -6,7 +6,7 @@ Neden: `engine.optimize_thresholds` eşikleri 40 oyuncudan F1-maksimize ederek �
 
   • "subset"  — optimizer'ın kendi protokolü: persantil eşiği YALNIZ 40 oyuncunun skorlarının kuantili
                 (`np.quantile(score_vec_40, q)`), yani run_validation'ın bildirdiği F1 budur.
-  • "league"  — CANLI protokol: aynı q lig-geneli kuantil olarak uygulanır (`score_compat`/`engine.predict_components`:
+  • "league"  — LİG-KUANTİL protokolü (engine.predict_components `positives`; NOT: kullanıcıya yansıyan kural DEĞİL, bkz. A2-3 src/live_rule_report.py): aynı q lig-geneli kuantil olarak uygulanır (`score_compat`/`engine.predict_components`:
                 `s.quantile(thr)` tüm lig üzerinde). 40 oyuncu liganın en iyileri olduğundan iki protokol aynı q için
                 farklı kesim üretir.
 
@@ -63,7 +63,7 @@ PROTOCOLS = ("subset", "league", "league_native")
 
 
 def learn_thresholds(league: pd.DataFrame, gt: dict, comps: list[str], grid=GRID_LEAGUE) -> dict:
-    """A2-2: eşikleri CANLI protokole göre öğrenir — q, bileşenin TÜM LİG skor dağılımının kuantili olarak uygulanır
+    """A2-2: eşikleri lig-kuantil protokolüne göre öğrenir (kullanıcıya yansıyan kural değil — A2-3) — q, bileşenin TÜM LİG skor dağılımının kuantili olarak uygulanır
     (`engine.predict_components`'taki `s.quantile(thr)`). n_true<2 ya da F1=0 bileşenler atlanır (elle eşik kalır). Dönen şema
     learned_thresholds.json ile aynı: {comp: {"percentile": q, "F1": örneklem-içi F1}}."""
     names = [n for n in gt if n in set(league["PLAYER_NAME"])]
@@ -164,7 +164,7 @@ def evaluate(league: pd.DataFrame, gt: dict, comps: list[str], manual_thr: dict,
 
 
 def manual_eval(league: pd.DataFrame, gt: dict, comps: list[str], thr: dict) -> dict:
-    """Öğrenme YOK: sabit eşiklerle (signatures.py) CANLI protokolde F1/Jaccard (sızıntısız referans)."""
+    """Öğrenme YOK: sabit eşiklerle (signatures.py) lig-kuantil protokolünde F1/Jaccard (sızıntısız referans)."""
     names = [n for n in gt if n in set(league["PLAYER_NAME"])]
     gt_idx = league.set_index("PLAYER_NAME").loc[names]
     pred, truth = {}, {}
@@ -208,12 +208,12 @@ def to_markdown(rep: dict, season: str) -> str:
     s = rep["summary"]
     L = [f"# A2 — Örneklem-içi vs örneklem-dışı doğrulama ({season})", "",
          f"{rep['n_players']} ground-truth oyuncu; {len(v)} doğrulanabilir bileşen (≥2 pozitif). Makro F1 = doğrulanabilir bileşenlerin F1 ortalaması.",
-         "`subset` = optimizer'ın raporladığı protokol (q 40 oyuncunun kuantili olarak öğrenilir ve uygulanır). `league` = CANLI uygulama: q subset'te öğrenilir ama lig kuantili olarak uygulanır (bugünkü gerçek davranış). `league_native` = q doğrudan lig kuantiline göre öğrenilir (öneri: öğrenme ile uygulamayı aynı protokole getirir).", "",
+         "`subset` = optimizer'ın raporladığı protokol (q 40 oyuncunun kuantili olarak öğrenilir ve uygulanır). `league` = lig-kuantil uygulaması: q subset'te öğrenilir ama lig kuantili olarak uygulanır (engine.predict_components davranışı; kullanıcıya yansıyan kural değil — A2-3). `league_native` = q doğrudan lig kuantiline göre öğrenilir (öneri: öğrenme ile uygulamayı aynı protokole getirir).", "",
          "## Özet", "", "| Protokol | Örneklem-içi F1 | LOO F1 | 5-fold F1 | Örneklem-içi Jaccard | LOO Jaccard | 5-fold Jaccard |", "|---|---|---|---|---|---|---|"]
     for p in PROTOCOLS:
         L.append(f"| {p} | {s[p+'_in_sample']['macro_F1']} | {s[p+'_loo']['macro_F1']} | {s[p+'_k5']['macro_F1']} | "
                  f"{s[p+'_in_sample']['jaccard']} | {s[p+'_loo']['jaccard']} | {s[p+'_k5']['jaccard']} |")
-    L += ["", f"Öğrenme yok (signatures.py sabit eşikler, canlı protokol): makro F1 **{s['manual_league']['macro_F1']}**, Jaccard **{s['manual_league']['jaccard']}**.", "",
+    L += ["", f"Öğrenme yok (signatures.py sabit eşikler, lig-kuantil protokolü): makro F1 **{s['manual_league']['macro_F1']}**, Jaccard **{s['manual_league']['jaccard']}**.", "",
           "## Bileşen bazında F1", "", "| Bileşen | n_true | elle (league) | subset in/LOO/5f | | | league in/LOO/5f | | | league_native in/LOO/5f | | |",
           "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for c in v:
@@ -348,7 +348,7 @@ def primary_match(table: pd.DataFrame, gt: dict) -> tuple[int, int]:
 
 def signature_edit_effect(season: str, gt: dict, edits: dict, learned_path: Path | None = None, seed: int = 0) -> dict:
     """B2 önerisi etkisi: `edits` = {noun: fn(metrics_dict)->metrics_dict}. Baseline (imza aynen) ve değişiklik için üç ölçüt:
-    manual makro F1 (signatures.py eşikleri, canlı protokol), LOO F1 (lig kuantili öğrenme), kompozit Jaccard (manual) ve
+    manual makro F1 (signatures.py eşikleri, lig-kuantil protokolü), LOO F1 (lig kuantili öğrenme), kompozit Jaccard (manual) ve
     primary_arch == etiketteki çekirdek noun sayısı. `learned_path` verilirse primary_arch ölçümü o learned_thresholds.json ile
     yapılır (canlı dosya geçici değiştirilir, sonunda geri yüklenir). Canlı imzalara DOKUNMAZ."""
     import copy

@@ -451,21 +451,29 @@ class Store:
     def has_parts(self, season: str, table: str) -> bool:
         return bool(self._parts(season, table))
 
-    def read_table(self, season: str, table: str) -> pd.DataFrame:
-        """Sezon dosyası + (varsa) bekleyen parçalar; maç başına en son kaynak kazanır."""
+    def read_table(self, season: str, table: str, columns: list[str] | None = None) -> pd.DataFrame:
+        """Sezon dosyası + (varsa) bekleyen parçalar; maç başına en son kaynak kazanır.
+        columns: yalnız bu sütunlar okunur (parquet sütun budama; olmayanlar sessizce atlanır; maç sütunu her zaman eklenir)."""
         srcs = ([self.final_path(season, table)] if self.final_path(season, table).exists() else []) \
             + self._parts(season, table)
         if not srcs:
             return pd.DataFrame()
+        g = GAME_COL[table]
+
+        def rd(p):
+            if not columns:
+                return pd.read_parquet(p)
+            import pyarrow.parquet as pq
+            have = set(pq.read_schema(p).names)
+            return pd.read_parquet(p, columns=[c for c in dict.fromkeys([g, *columns]) if c in have])
         if len(srcs) == 1:
-            return pd.read_parquet(srcs[0])
+            return rd(srcs[0])
         frames = []
         for i, p in enumerate(srcs):
-            f = pd.read_parquet(p)
+            f = rd(p)
             f["_src"] = i
             frames.append(f)
         df = pd.concat(frames, ignore_index=True)
-        g = GAME_COL[table]
         latest = df.groupby(g)["_src"].transform("max")
         return df[df["_src"] == latest].drop(columns="_src").reset_index(drop=True)
 

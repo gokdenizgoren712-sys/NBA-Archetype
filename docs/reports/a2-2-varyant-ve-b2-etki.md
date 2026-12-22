@@ -1,12 +1,14 @@
 # A2-2 varyant ölçümü + B2 önerilerinin etkisi (2025-26, ölçüm; canlı davranış değişmedi)
 
+> ⚠ DÜZELTME (A2-3, docs/reports/a2-3-kullanici-kurali-2025-26.md): bu raporda "canlı protokol" = `engine.predict_components` kuantil kuralı (`s >= s.quantile(q)`). Kullanıcının gördüğü kural DEĞİL: API/versatility ham skor ≥ signatures.py ELLE eşiği, `_pick_arch` ham skor ≥ max(learned, 0.88) kullanır. Aşağıdaki F1/Jaccard değerleri kuantil kuralına aittir; kullanıcıya yansıyan sayılar A2-3 raporunda.
+
 ## 1) A2-2: eski / yeni / varyant
 
 Varyant = primary_arch eşikleri ESKİ, 'aktif mi' (active_modifiers/versatility, F1/Jaccard) tarafı YENİ. Varyantta primary eski tablodan, aktif-mi ölçütleri yeni eşiklerden gelir.
 
 | | Makro F1 (örneklem-içi / LOO / 5-fold) | Jaccard (in / LOO / 5-fold) | primary == etiketteki çekirdek noun |
 |---|---|---|---|
-| Eski (elle eşikler) | 0.232 (canlı protokol) | 0.075 | **11/22** |
+| Eski (elle eşikler) | 0.232 (lig-kuantil protokolü) | 0.075 | **11/22** |
 | Yeni (c1b493b) | 0.441 / 0.444 / 0.347 | 0.086 / 0.084 / 0.081 | **6/22** |
 | Varyant | 0.441 / 0.444 / 0.347 (aktif-mi yeni) | 0.086 / 0.084 / 0.081 | **11/22** |
 
