@@ -79,3 +79,29 @@ def main(argv=None):
 
 if __name__ == "__main__":
     main()
+
+
+CORE = ["Engine", "Ecosystem", "Hub", "Connector", "Creator", "Anchor", "Spacer", "Finisher", "Force", "Initiator", "Stopper", "Rim Runner"]
+
+
+def label_match(season: str, old: Path, new: Path) -> dict:
+    """A2-2 varyant ölçümü: etiketinde çekirdek noun olan oyuncularda `primary_arch ∈ etiketteki çekirdek nounlar` oranı.
+    eski / yeni / varyant (primary eski eşiklerle, 'aktif mi' yeni eşiklerle → primary = eski tablonun primary'si).
+    'Aktif mi' tarafı (F1/Jaccard) varyantta yeni eşiklerle aynıdır; farkı yalnız primary_arch yaratır."""
+    import score_compat as sc
+    import validation_report as vr
+    gt = vr.load_ground_truth()
+    new = Path(shutil.copy(new, Path(tempfile.mkdtemp()) / "new.json"))     # canlı dosyayla aynı yol olabilir
+    a = _table(sc, season, "nba", old).set_index("PLAYER_NAME")
+    b = _table(sc, season, "nba", new).set_index("PLAYER_NAME")
+    rows = []
+    for n, labs in gt.items():
+        core = set(labs) & set(CORE)
+        if core and n in a.index:
+            pa, pb = a.loc[n, "primary_arch"], b.loc[n, "primary_arch"]
+            rows.append({"player": n, "label_core": sorted(core), "old": pa, "new": pb, "old_ok": pa in core, "new_ok": pb in core})
+    d = pd.DataFrame(rows)
+    return {"n": int(len(d)), "old_match": int(d["old_ok"].sum()), "new_match": int(d["new_ok"].sum()),
+            "variant_match": int(d["old_ok"].sum()),
+            "lost": d[d["old_ok"] & ~d["new_ok"]][["player", "label_core", "old", "new"]].to_dict("records"),
+            "gained": d[~d["old_ok"] & d["new_ok"]][["player", "label_core", "old", "new"]].to_dict("records")}
