@@ -9,6 +9,8 @@
 .hi-stats > div { display: flex; flex-direction: column; gap: 2px; min-width: 120px; padding: 12px 16px; border: 1px solid var(--frame); border-radius: var(--radius-frame); }
 .hi-stats b { font: 700 26px var(--font-logo); font-variant-numeric: tabular-nums; color: var(--text-primary); }
 .hi-stats span { font-size: 12px; color: var(--text-muted); }
+.hi-stats b span { font-size: inherit; color: inherit; }
+.hi-stats b .hi-se { font-size: 12px; color: var(--text-muted); }
 .hi-filters { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .hi-filters label, .hi-lookup label { display: grid; gap: 4px; font-size: 12px; color: var(--text-muted); }
 .hi-filters input, .hi-filters select, .hi-lookup input { height: 38px; min-width: 0; padding: 0 12px; border: 1px solid var(--frame); border-radius: var(--radius); background: var(--fill-1); color: var(--text-primary); font: inherit; font-size: 14px; }
@@ -81,6 +83,8 @@
 .hi-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .hi-tags i { padding: 2px 8px; border: 1px solid var(--frame); border-radius: var(--radius); font: 600 11px var(--font-mono, monospace); font-style: normal; letter-spacing: .04em; color: var(--text-secondary); white-space: nowrap; }
 .hi-net { font-variant-numeric: tabular-nums; } .hi-net.pos { color: #4ade80; } .hi-net.neg { color: #f87171; }
+.hi-se { color: var(--text-muted); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hi-noise .hi-net { opacity: .55; } .hi-noise .hi-net.pos, .hi-noise .hi-net.neg { color: var(--text-muted); }
 .hi-seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--frame); border-radius: var(--radius); background: var(--fill-1); height: 38px; align-items: stretch; }
 .hi-seg button { padding: 0 12px; border: 0; border-radius: var(--radius); background: none; color: var(--text-muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .hi-seg button.on { background: var(--accent-dim); color: var(--accent); }

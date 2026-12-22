@@ -15,7 +15,7 @@ export const TRANSLATED_ROUTES = [
   /^\/basketball\/game\/(online|duel)$/,                           // Faz 5c-2: Online Opponent
   /^\/basketball\/game\/(same-screen|single|friend)$/,         // Faz 5c-2b/3: Same Screen, Lineup Builder, With a Friend
   /^\/basketball\/history(\/(elo|scorigami|margins|one-of-one|worth-watching|craziest|heartbreak|biggest-shots|closers|champions|rivalries|milestones|revenge|holidays|time-machine))?$/,   // History (PBP F1+F2)
-  /^\/basketball\/lab(\/(lineups|duos-trios|on-off|closing-lineups|archetype-fit|assist-network|signature-moves|shot-map|nemesis|free-throws))?$/,   // Lab (PBP F3)
+  /^\/basketball\/lab(\/(lineups|duos-trios|on-off|closing-lineups|archetype-fit|assist-network|signature-moves|shot-map|nemesis|free-throws|shot-quality))?$/,   // Lab (PBP F3)
   /^\/blog(\/[^/]+)?$/,                                     // Faz 6: blog arayüzü (yazı gövdesi İngilizce kalır)
   /^\/basketball\/game$/,                                   // Faz 5c-1: mod seçimi (kurallar penceresi dahil)
   /^\/basketball\/game\/predictions(\/(mine|community)(\/[^/]+)?|\/list\/[^/]+\/[^/]+|\/guess(\/[^/]+)?)?$/,   // Faz 5b: Tahminler + listeler + Guess

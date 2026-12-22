@@ -11,6 +11,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **Lab → Shot Quality** (`/basketball/lab/shot-quality`): sezon liderleri (PoE/100, toplam PoE, en kolay/en zor şut diyeti, en az şut filtresi) ve oyuncu görünümü (xPts/şut, lige göre şut zorluğu, PoE yüzdelik dilimi, şut türü kırılımı). PoE/100 her zaman `± SE` ile gösterilir; fark 2·SE içindeyse soluk ("hata payının içinde") çizilir, kesinmiş gibi sunulmaz. TR/EN.
+
 ## v2.13.0 — 2026-12-21 (main'e çıktı)
 
 ### Değişti
