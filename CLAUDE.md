@@ -17,6 +17,10 @@ hesaplayıp web sitesinde sunuyor.
   - "Top 41": 40 oyuncu, her biri Seviye + bileşik Etiket (ör. "Pressure Scoring Engine")
   - "Jargon Sözlüğü": Core nouns / Modifiers / Position tags / Tiers taksonomisi
 Bu dosya GROUND TRUTH'tur. Yolu run_validation.py içinde TAGS_XLSX ile ayarla.
+**2026-12-22 KARAR (Gökdeniz):** "40 oyunculuk liste artık ancient kaldı; modelin yapması gereken oyuncuları kendi içinde
+parçalayıp arketiplere yerleşimlerini görebilmek." → TAGS.xlsx artık HEDEF/ÖLÇÜT DEĞİL (yalnız yan yana göz kontrolü); eşikleri
+ona göre ayarlama işi kapandı. Yön: veriden türeyen karışım arketipleri + "SIFAT + İSİM" tamlaması (prototip, canlıda DEĞİŞİKLİK
+YOK) — bkz. docs/plans/arketip-v2.md.
 
 ## Yol Haritası ve Durum (v3.x — hepsi canlı)
 1. [BİTTİ] Veri çekme — src/fetch_data.py (NBA), src/fetch_gleague.py, src/fetch_ncaa.py, src/fetch_euroleague.py
@@ -38,7 +42,7 @@ Bu dosya GROUND TRUTH'tur. Yolu run_validation.py içinde TAGS_XLSX ile ayarla.
       (fetch_ncaa.py ROLE_MAP, fetch_gleague.py _infer_position() bunu üretir — 2026-07'ye
       kadar bu ikisi uzun-form/boş üretiyordu, bu yüzden 7/12 çekirdek noun skoru tüm
       NCAA+G-League oyuncularında ~0.30'a sıkışıyordu; düzeltildi).
-- Eşikler: ÖNCE ELLE (config'deki percentile_threshold), SONRA 40 oyuncudan
+- Eşikler (2026-12-22: 40-oyuncu F1 optimizasyonu artık hedef DEĞİL, bkz. GROUND TRUTH kararı; canlı eşikler olduğu gibi kalır): ÖNCE ELLE (config'deki percentile_threshold), SONRA 40 oyuncudan
   F1-maksimize ederek optimize. Bkz. engine.optimize_thresholds().
   2026-12 (A2-2): run_validation q'yu LİG kuantili olarak öğrenir (engine.predict_components `positives` kuralı) — AMA bu
   KULLANICININ GÖRDÜĞÜ kural DEĞİL (A2-3 ile düzeltildi): canlıda API active_modifiers + modifier filtresi + versatility
