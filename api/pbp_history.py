@@ -977,6 +977,7 @@ def _fit_info(meta: dict, s: str) -> dict | None:
         except Exception:                                  # noqa: BLE001
             pass
     out["schedule_games"], out["used_games"], out["used_pct"] = sched, used, pct
+    out["accepted_by_minutes_rule"] = st.get("accepted_by_minutes_rule")
     return out
 
 

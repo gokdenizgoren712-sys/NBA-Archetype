@@ -178,3 +178,28 @@ def test_health_reads_e1_multi_and_refresh_writes_it(fresh_db, monkeypatch, tmp_
     h = job.health()
     assert h["e1_multi"]["seasons_complete"] == ["2025-26"] and h["e1_multi"]["availability"]["2024-25"] == {"raw": False}
     assert h["e1_multi"]["availability"]["2025-26"]["features_ok"] == 42
+
+
+def test_failed_steps_reach_health_with_short_error_and_no_paths(fresh_db, monkeypatch, tmp_path):
+    from api import gravity_history_sync as job
+    from api import season_data
+    from src import archetype_v2_multi as e1m
+    monkeypatch.setattr(season_data, "SEASON_DIR", tmp_path)
+    secret = "A" * 40
+
+    def boom(*a, **k):
+        raise RuntimeError(f"cannot read /data/season_data/secret/dir/file.parquet token={secret}")
+    monkeypatch.setattr(e1m, "run_multi", boom)
+    assert job.refresh(now=datetime(2015, 11, 1), fetch=_fetcher([]), sleep=0) is not None
+    st = job.health()["steps"]
+    assert st["e1_multi"]["ok"] is False and st["e1_multi"]["at"]
+    err = st["e1_multi"]["error"]
+    assert "RuntimeError" in err and "/data/season_data" not in err and secret not in err and len(err) <= 160
+    assert st["predict_current"]["ok"] is True and st["predict_current"]["skipped"]          # ham tablo yok → atlandı (hata değil)
+    assert job.health()["e1_multi"] is None                                                   # başarısız: eski/boş sonuç uydurulmaz
+    monkeypatch.setattr(e1m, "run_multi", lambda *a, **k: {"seasons_complete": [], "availability": {}})
+    from api.db import get_conn
+    with get_conn() as c:
+        c.execute("UPDATE rankit_sync_state SET last_attempt=datetime('now','-1 day')")      # çift-tetik koruması geçsin
+    job.refresh(now=datetime(2016, 11, 1), fetch=_fetcher([]), force=True, sleep=0)
+    assert job.health()["steps"]["e1_multi"]["ok"] is True and job.health()["steps"]["e1_multi"]["error"] is None

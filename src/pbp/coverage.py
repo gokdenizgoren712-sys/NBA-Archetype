@@ -40,10 +40,16 @@ def season_coverage(store, season: str, games: pd.DataFrame | None = None, top_t
         g = games[games["SEASON"].astype(str) == season].copy() if "SEASON" in games.columns else games.copy()
         g["GAME_ID"] = g["GAME_ID"].astype(str).str.zfill(10)
     schedule_n = int(len(g)) if g is not None and len(g) else int(sched.get(season) or len(per))
+    from . import minutes_rule
+    ac = minutes_rule.read_cache(Path(store.root) / "derived", season)
+    accepted = set(ac["accepted_ids"]) if ac else set()           # dakika kuralıyla kabul edilen maçlar (tek nedeni dakika uyuşmazlığı)
     used, reason_games, by_pair = set(), {}, {}
     for gid, d in per.items():
         sp, sr = d.get("pbp", ("missing", "")), d.get("rotation", ("missing", ""))
         if sp[0] == "done" and sr[0] == "done":
+            used.add(gid)
+            continue
+        if gid in accepted and sp[0] == "done":
             used.add(gid)
             continue
         key = f"pbp:{sp[0]}|rot:{sr[0]}"
@@ -58,7 +64,8 @@ def season_coverage(store, season: str, games: pd.DataFrame | None = None, top_t
                  "used_pct_of_schedule": round(100.0 * len(used) / schedule_n, 1) if schedule_n else None,
                  "excluded_by_status": dict(sorted(by_pair.items(), key=lambda kv: -kv[1])),
                  "excluded_by_reason": dict(sorted(reason_games.items(), key=lambda kv: -kv[1])),
-                 "not_tracked": max(0, schedule_n - len(per))}
+                 "not_tracked": max(0, schedule_n - len(per)),
+                 "accepted_by_minutes_rule": len(accepted & set(per))}
     if g is not None and len(g):
         g["used"] = g["GAME_ID"].isin(used)
         g["month"] = g["GAME_DATE"].astype(str).str[:7]
