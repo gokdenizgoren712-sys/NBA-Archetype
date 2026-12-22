@@ -2194,5 +2194,745 @@
    "min_players_for_percentile": 30,
    "min_players_per_position": 8
   }
+ },
+ "round2": {
+  "variants": {
+   "n_test": 1452,
+   "r2": {
+    "A": 0.326,
+    "A_noDBPM": 0.1932,
+    "A_noBPM": 0.1796,
+    "A_DEF": 0.384,
+    "AB": 0.3142,
+    "A_B2": 0.3275,
+    "B": 0.2648,
+    "Bp": 0.3536,
+    "SB": 0.1889,
+    "DEF": 0.2415,
+    "DEFd": 0.2247,
+    "C": 0.4697,
+    "A_DEFsum": 0.3647
+   },
+   "spearman": {
+    "A": 0.586,
+    "A_noDBPM": 0.4472,
+    "A_noBPM": 0.4311,
+    "A_DEF": 0.6329,
+    "AB": 0.5769,
+    "A_B2": 0.5878,
+    "B": 0.5283,
+    "Bp": 0.6074,
+    "SB": 0.4479,
+    "DEF": 0.4944,
+    "DEFd": 0.4792,
+    "C": 0.7217,
+    "A_DEFsum": 0.6168
+   },
+   "gain_ci": {
+    "A-B": {
+     "mean": 0.0623,
+     "lo": 0.0365,
+     "hi": 0.0902
+    },
+    "AB-A": {
+     "mean": -0.0124,
+     "lo": -0.0275,
+     "hi": 0.0025
+    },
+    "A_B2-A": {
+     "mean": 0.0016,
+     "lo": -0.0049,
+     "hi": 0.0077
+    },
+    "A_noDBPM-A": {
+     "mean": -0.133,
+     "lo": -0.1589,
+     "hi": -0.1058
+    },
+    "A_noBPM-A": {
+     "mean": -0.1469,
+     "lo": -0.1742,
+     "hi": -0.1151
+    },
+    "A_DEF-A": {
+     "mean": 0.0571,
+     "lo": 0.0367,
+     "hi": 0.0776
+    },
+    "A_DEFsum-A": {
+     "mean": 0.0388,
+     "lo": 0.0229,
+     "hi": 0.0542
+    },
+    "DEF-B": {
+     "mean": -0.0241,
+     "lo": -0.0672,
+     "hi": 0.0135
+    },
+    "DEFd-B": {
+     "mean": -0.0404,
+     "lo": -0.0881,
+     "hi": 0.0105
+    },
+    "Bp-B": {
+     "mean": 0.0895,
+     "lo": 0.0606,
+     "hi": 0.1204
+    },
+    "SB-B": {
+     "mean": -0.0771,
+     "lo": -0.1123,
+     "hi": -0.0385
+    },
+    "DEF-Bp": {
+     "mean": -0.1116,
+     "lo": -0.1403,
+     "hi": -0.0826
+    },
+    "A_noBPM-B": {
+     "mean": -0.084,
+     "lo": -0.1178,
+     "hi": -0.0476
+    }
+   },
+   "per_season": {
+    "2019-20": {
+     "A": 0.376,
+     "AB": 0.389,
+     "A_DEF": 0.449,
+     "B": 0.372
+    },
+    "2020-21": {
+     "A": 0.297,
+     "AB": 0.289,
+     "A_DEF": 0.346,
+     "B": 0.243
+    },
+    "2021-22": {
+     "A": 0.304,
+     "AB": 0.289,
+     "A_DEF": 0.369,
+     "B": 0.234
+    },
+    "2022-23": {
+     "A": 0.25,
+     "AB": 0.187,
+     "A_DEF": 0.343,
+     "B": 0.102
+    },
+    "2023-24": {
+     "A": 0.376,
+     "AB": 0.367,
+     "A_DEF": 0.427,
+     "B": 0.314
+    },
+    "2024-25": {
+     "A": 0.375,
+     "AB": 0.37,
+     "A_DEF": 0.458,
+     "B": 0.326
+    },
+    "2025-26": {
+     "A": 0.315,
+     "AB": 0.307,
+     "A_DEF": 0.333,
+     "B": 0.257
+    }
+   },
+   "by_position": {
+    "C": {
+     "n": 262,
+     "bias_A": -0.158,
+     "bias_AB": -0.136,
+     "mean_score_A": 75.3,
+     "mean_score_AB": 74.3
+    },
+    "PF": {
+     "n": 277,
+     "bias_A": -0.095,
+     "bias_AB": -0.003,
+     "mean_score_A": 60.2,
+     "mean_score_AB": 56.7
+    },
+    "PG": {
+     "n": 275,
+     "bias_A": 0.018,
+     "bias_AB": -0.03,
+     "mean_score_A": 46.7,
+     "mean_score_AB": 48.0
+    },
+    "SF": {
+     "n": 278,
+     "bias_A": -0.116,
+     "bias_AB": -0.082,
+     "mean_score_A": 51.4,
+     "mean_score_AB": 49.8
+    },
+    "SG": {
+     "n": 360,
+     "bias_A": -0.015,
+     "bias_AB": -0.03,
+     "mean_score_A": 39.9,
+     "mean_score_AB": 40.2
+    }
+   }
+  },
+  "no_bref": {
+   "n": 343,
+   "n_with_rapm": 273,
+   "rank_corr_real_vs_noref": 0.979,
+   "top30_overlap": 21,
+   "top10_overlap": 5,
+   "positions_changed": 144,
+   "same_season_D_rapm": {
+    "spearman_real": 0.645,
+    "spearman_noref": 0.652,
+    "r_real": 0.644,
+    "r_noref": 0.658
+   },
+   "position_dist": {
+    "real": {
+     "SG": 91,
+     "PF": 65,
+     "C": 64,
+     "SF": 62,
+     "PG": 61
+    },
+    "noref": {
+     "SG": 149,
+     "SF": 103,
+     "C": 51,
+     "PF": 27,
+     "PG": 13
+    }
+   },
+   "biggest_moves": [
+    {
+     "name": "Isaiah Jackson",
+     "pos_real": "C",
+     "pos_noref": "SF",
+     "rank_real": 45,
+     "rank_noref": 146
+    },
+    {
+     "name": "Adem Bona",
+     "pos_real": "C",
+     "pos_noref": "SF",
+     "rank_real": 123,
+     "rank_noref": 217
+    },
+    {
+     "name": "Jordan Walsh",
+     "pos_real": "PF",
+     "pos_noref": "SG",
+     "rank_real": 64,
+     "rank_noref": 148
+    },
+    {
+     "name": "Jarred Vanderbilt",
+     "pos_real": "PF",
+     "pos_noref": "SF",
+     "rank_real": 97,
+     "rank_noref": 160
+    },
+    {
+     "name": "Jaylin Williams",
+     "pos_real": "PF",
+     "pos_noref": "SF",
+     "rank_real": 40,
+     "rank_noref": 100
+    },
+    {
+     "name": "Cooper Flagg",
+     "pos_real": "SF",
+     "pos_noref": "PF",
+     "rank_real": 137,
+     "rank_noref": 80
+    },
+    {
+     "name": "Taylor Hendricks",
+     "pos_real": "PF",
+     "pos_noref": "SF",
+     "rank_real": 178,
+     "rank_noref": 235
+    },
+    {
+     "name": "Danny Wolf",
+     "pos_real": "PF",
+     "pos_noref": "SF",
+     "rank_real": 124,
+     "rank_noref": 179
+    },
+    {
+     "name": "Dominick Barlow",
+     "pos_real": "PF",
+     "pos_noref": "SF",
+     "rank_real": 20,
+     "rank_noref": 75
+    },
+    {
+     "name": "Keegan Murray",
+     "pos_real": "PF",
+     "pos_noref": "SF",
+     "rank_real": 172,
+     "rank_noref": 225
+    }
+   ]
+  },
+  "no_bpm": {
+   "removed_metrics": 12,
+   "n": 343,
+   "rank_corr_live_vs_nobpm": 0.989,
+   "top30_overlap": 28,
+   "D_rapm_spearman_live": 0.645,
+   "D_rapm_spearman_nobpm": 0.642
+  },
+  "ranks": {
+   "n_scored": 343,
+   "players": {
+    "Nikola Jokić": {
+     "pos": "C",
+     "rank_A": 62,
+     "rank_AB": 7,
+     "rank_DBPM": 2,
+     "score_A": 82,
+     "score_AB": 98,
+     "DBPM": 4.1
+    },
+    "Rudy Gobert": {
+     "pos": "C",
+     "rank_A": 5,
+     "rank_AB": 23,
+     "rank_DBPM": 82,
+     "score_A": 99,
+     "score_AB": 94,
+     "DBPM": 0.9
+    },
+    "Alex Caruso": {
+     "pos": "SG",
+     "rank_A": 17,
+     "rank_AB": 6,
+     "rank_DBPM": 5,
+     "score_A": 95,
+     "score_AB": 99,
+     "DBPM": 3.3
+    },
+    "Draymond Green": {
+     "pos": "PF",
+     "rank_A": 23,
+     "rank_AB": 35,
+     "rank_DBPM": 73,
+     "score_A": 94,
+     "score_AB": 90,
+     "DBPM": 1.0
+    },
+    "Bam Adebayo": {
+     "pos": "C",
+     "rank_A": 25,
+     "rank_AB": 64,
+     "rank_DBPM": 132,
+     "score_A": 93,
+     "score_AB": 82,
+     "DBPM": 0.4
+    },
+    "Dillon Brooks": {
+     "pos": "SF",
+     "rank_A": 283,
+     "rank_AB": 289,
+     "rank_DBPM": 292,
+     "score_A": 18,
+     "score_AB": 16,
+     "DBPM": -1.3
+    }
+   }
+  },
+  "selected": {
+   "top30": [
+    {
+     "name": "Isaiah Hartenstein",
+     "pos": "C",
+     "team": "OKC",
+     "score": 100,
+     "dbpm": 3.2,
+     "rank": 1
+    },
+    {
+     "name": "Victor Wembanyama",
+     "pos": "C",
+     "team": "SAS",
+     "score": 100,
+     "dbpm": 4.2,
+     "rank": 2
+    },
+    {
+     "name": "Mitchell Robinson",
+     "pos": "C",
+     "team": "NYK",
+     "score": 99,
+     "dbpm": 1.5,
+     "rank": 3
+    },
+    {
+     "name": "Neemias Queta",
+     "pos": "C",
+     "team": "BOS",
+     "score": 99,
+     "dbpm": 2.0,
+     "rank": 4
+    },
+    {
+     "name": "Rudy Gobert",
+     "pos": "C",
+     "team": "MIN",
+     "score": 99,
+     "dbpm": 0.9,
+     "rank": 5
+    },
+    {
+     "name": "Oso Ighodaro",
+     "pos": "PF",
+     "team": "PHX",
+     "score": 99,
+     "dbpm": 2.3,
+     "rank": 6
+    },
+    {
+     "name": "Paul Reed",
+     "pos": "C",
+     "team": "DET",
+     "score": 98,
+     "dbpm": 2.9,
+     "rank": 7
+    },
+    {
+     "name": "OG Anunoby",
+     "pos": "PF",
+     "team": "NYK",
+     "score": 98,
+     "dbpm": 1.1,
+     "rank": 8
+    },
+    {
+     "name": "Collin Murray-Boyles",
+     "pos": "PF",
+     "team": "TOR",
+     "score": 98,
+     "dbpm": 1.5,
+     "rank": 9
+    },
+    {
+     "name": "Scottie Barnes",
+     "pos": "PF",
+     "team": "TOR",
+     "score": 97,
+     "dbpm": 2.3,
+     "rank": 10
+    },
+    {
+     "name": "Cason Wallace",
+     "pos": "SG",
+     "team": "OKC",
+     "score": 97,
+     "dbpm": 3.3,
+     "rank": 11
+    },
+    {
+     "name": "Tari Eason",
+     "pos": "PF",
+     "team": "HOU",
+     "score": 97,
+     "dbpm": 0.2,
+     "rank": 12
+    },
+    {
+     "name": "Jakob Poeltl",
+     "pos": "C",
+     "team": "TOR",
+     "score": 97,
+     "dbpm": 1.4,
+     "rank": 13
+    },
+    {
+     "name": "Robert Williams III",
+     "pos": "C",
+     "team": "POR",
+     "score": 96,
+     "dbpm": 2.4,
+     "rank": 14
+    },
+    {
+     "name": "Onyeka Okongwu",
+     "pos": "C",
+     "team": "ATL",
+     "score": 96,
+     "dbpm": 0.8,
+     "rank": 15
+    },
+    {
+     "name": "Lonzo Ball",
+     "pos": "PG",
+     "team": "CLE",
+     "score": 96,
+     "dbpm": 1.8,
+     "rank": 16
+    },
+    {
+     "name": "Alex Caruso",
+     "pos": "SG",
+     "team": "OKC",
+     "score": 95,
+     "dbpm": 3.3,
+     "rank": 17
+    },
+    {
+     "name": "Mouhamed Gueye",
+     "pos": "PF",
+     "team": "ATL",
+     "score": 95,
+     "dbpm": 1.3,
+     "rank": 18
+    },
+    {
+     "name": "Ausar Thompson",
+     "pos": "SF",
+     "team": "DET",
+     "score": 95,
+     "dbpm": 3.6,
+     "rank": 19
+    },
+    {
+     "name": "Dominick Barlow",
+     "pos": "PF",
+     "team": "PHI",
+     "score": 94,
+     "dbpm": 0.4,
+     "rank": 20
+    },
+    {
+     "name": "Jarrett Allen",
+     "pos": "C",
+     "team": "CLE",
+     "score": 94,
+     "dbpm": 0.4,
+     "rank": 21
+    },
+    {
+     "name": "Day'Ron Sharpe",
+     "pos": "C",
+     "team": "BKN",
+     "score": 94,
+     "dbpm": 1.0,
+     "rank": 22
+    },
+    {
+     "name": "Draymond Green",
+     "pos": "PF",
+     "team": "GSW",
+     "score": 94,
+     "dbpm": 1.0,
+     "rank": 23
+    },
+    {
+     "name": "Dylan Cardwell",
+     "pos": "C",
+     "team": "SAC",
+     "score": 93,
+     "dbpm": 0.6,
+     "rank": 24
+    },
+    {
+     "name": "Bam Adebayo",
+     "pos": "C",
+     "team": "MIA",
+     "score": 93,
+     "dbpm": 0.4,
+     "rank": 25
+    },
+    {
+     "name": "Goga Bitadze",
+     "pos": "C",
+     "team": "ORL",
+     "score": 93,
+     "dbpm": 2.0,
+     "rank": 26
+    },
+    {
+     "name": "Javonte Green",
+     "pos": "SG",
+     "team": "DET",
+     "score": 92,
+     "dbpm": 2.4,
+     "rank": 27
+    },
+    {
+     "name": "Jaren Jackson Jr.",
+     "pos": "C",
+     "team": "UTA",
+     "score": 92,
+     "dbpm": 2.2,
+     "rank": 28
+    },
+    {
+     "name": "Steven Adams",
+     "pos": "C",
+     "team": "HOU",
+     "score": 92,
+     "dbpm": -0.3,
+     "rank": 29
+    },
+    {
+     "name": "Dean Wade",
+     "pos": "PF",
+     "team": "CLE",
+     "score": 92,
+     "dbpm": 1.0,
+     "rank": 30
+    }
+   ],
+   "top30_pos": {
+    "C": 16,
+    "PF": 9,
+    "SG": 3,
+    "PG": 1,
+    "SF": 1
+   },
+   "top5_by_pos": {
+    "PG": [
+     {
+      "name": "Lonzo Ball",
+      "rank": 16,
+      "score": 96
+     },
+     {
+      "name": "Jalen Suggs",
+      "rank": 57,
+      "score": 84
+     },
+     {
+      "name": "Amen Thompson",
+      "rank": 60,
+      "score": 83
+     },
+     {
+      "name": "Cade Cunningham",
+      "rank": 69,
+      "score": 80
+     },
+     {
+      "name": "Jordan Goodwin",
+      "rank": 71,
+      "score": 80
+     }
+    ],
+    "SG": [
+     {
+      "name": "Cason Wallace",
+      "rank": 11,
+      "score": 97
+     },
+     {
+      "name": "Alex Caruso",
+      "rank": 17,
+      "score": 95
+     },
+     {
+      "name": "Javonte Green",
+      "rank": 27,
+      "score": 92
+     },
+     {
+      "name": "John Konchar",
+      "rank": 38,
+      "score": 89
+     },
+     {
+      "name": "Dru Smith",
+      "rank": 46,
+      "score": 87
+     }
+    ],
+    "SF": [
+     {
+      "name": "Ausar Thompson",
+      "rank": 19,
+      "score": 95
+     },
+     {
+      "name": "Ronald Holland II",
+      "rank": 44,
+      "score": 87
+     },
+     {
+      "name": "Ryan Dunn",
+      "rank": 52,
+      "score": 85
+     },
+     {
+      "name": "Ziaire Williams",
+      "rank": 58,
+      "score": 83
+     },
+     {
+      "name": "Kris Murray",
+      "rank": 61,
+      "score": 83
+     }
+    ],
+    "PF": [
+     {
+      "name": "Oso Ighodaro",
+      "rank": 6,
+      "score": 99
+     },
+     {
+      "name": "OG Anunoby",
+      "rank": 8,
+      "score": 98
+     },
+     {
+      "name": "Collin Murray-Boyles",
+      "rank": 9,
+      "score": 98
+     },
+     {
+      "name": "Scottie Barnes",
+      "rank": 10,
+      "score": 97
+     },
+     {
+      "name": "Tari Eason",
+      "rank": 12,
+      "score": 97
+     }
+    ],
+    "C": [
+     {
+      "name": "Isaiah Hartenstein",
+      "rank": 1,
+      "score": 100
+     },
+     {
+      "name": "Victor Wembanyama",
+      "rank": 2,
+      "score": 100
+     },
+     {
+      "name": "Mitchell Robinson",
+      "rank": 3,
+      "score": 99
+     },
+     {
+      "name": "Neemias Queta",
+      "rank": 4,
+      "score": 99
+     },
+     {
+      "name": "Rudy Gobert",
+      "rank": 5,
+      "score": 99
+     }
+    ]
+   }
+  }
  }
 }

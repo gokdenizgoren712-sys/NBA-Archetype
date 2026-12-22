@@ -217,3 +217,81 @@ Kart metni önerisi (İngilizce): low_minutes → "Not enough minutes"; proxy_db
 - Test havuzu 2019-20 sonrası 7 sezon; 2019-20 ve 2020-21 kısa sezon (toplam dakika eşikleri sezon oranıyla küçülür).
 - 2026-27 henüz proxy DBPM'de; sezon içinde gerçek DBPM gelince (B-Ref birleşmesi çalışınca) puan kendiliğinden açılır.
 
+
+## 2. TUR: A ana aday (sade sürüm)
+
+Ölçüt aynı (test 2019-20…2025-26, sonraki sezon D-RAPM r², bootstrap %95 aralık). **Öneri: A (savunma puanı = yalnız arketip skorlarından ridge, DBPM karıştırılmaz).** AB karşılaştırma olarak kalır.
+
+- r²: A 0.326; AB 0.314; A+%20 DBPM 0.328; DBPM 0.265. AB−A -0.012 [-0.028, +0.003]; A_B2−A +0.002 [-0.005, +0.008]: **DBPM eklemek A'ya hiçbir şey katmıyor.** A−DBPM +0.062 [+0.036, +0.090].
+
+### 1. A, BPM bileşenleri olmadan
+
+İmzalardan OBPM/DBPM metrikleri bellekte çıkarılıp 2025-26 tablosu yeniden kuruldu (12 metrik; config dosyası değişmedi), aynı A katsayıları uygulandı: sıralama korelasyonu 0.989, ilk 30'dan 28/30 aynı, aynı sezon D-RAPM Spearman 0.645 → 0.642. **Puan B-Ref'e bağlı değil.** (Katsayılar yeniden eğitilmedi; sezon-geçmişi ham tablosu olmadığı için sonraki-sezon ölçümü yalnız 2025-26 üzerinde.) Not: tabloda 'A_noDBPM/A_noBPM' adlı varyantlar Connector/Anchor/Stopper (ya da 11 çekirdek) sütunlarını TÜMDEN atıyor, bu 'BPM'siz A' değil 'savunma arketipsiz A' ölçer (r² 0.193 / 0.180), BPM kısmının etkisi için yukarıdaki yeniden kurulum geçerli.
+
+### 2. A + oyuncu sahadayken takım savunması (DEF_RATING)
+
+Sezon dışı r²: A 0.326 → A+DEF_RATING (ve takım ortalamasından farkı, ridge'e ham) 0.384: fark +0.057 [+0.037, +0.078]. Basit karışım (A z + 0.5·DEF_RATING z) 0.365: +0.039 [+0.023, +0.054]. **Evet, ekliyor, aralık sıfırın çok üstünde.** Tek başına DEF_RATING DBPM'den iyi değil (-0.024 [-0.067, +0.013]); takım farkı da değil (-0.040 [-0.088, +0.011]).
+Proxy neden daha iyi: proxy DBPM (compute_bpm) DEF_RATING + STL + BLK + ... içeriyor. Proxy DBPM − gerçek DBPM +0.089 [+0.061, +0.120]; yalnız STL/BLK kısmı gerçek DBPM'den kötü (-0.077 [-0.112, -0.038]), yani kazanç DEF_RATING parçasından geliyor. Temkin: DEF_RATING oyuncunun o sezonki TAKIMINA bağlı (sistem, takım arkadaşları); oyuncu takım değiştirince taşımaz, A'nın doğal avantajı (arketip skorları takımdan bağımsız) kaybolur. Bu yüzden DEF_RATING'i puana KATMADIM; ek karar için 'A+DEF' ölçümü raporda.
+
+### 3. B-Ref'siz kurulmuş sezonda A (2026-27'nin şu anki hali)
+
+2025-26 ham tablosundan B-Ref sütunları (pozisyon, OBPM/DBPM) çıkarılıp motor yeniden kuruldu (nba_api pozisyonu + proxy BPM): 343 oyuncu, A sıralama korelasyonu 0.979, ilk 30'dan 21/30 aynı, ilk 10'dan 5/10, aynı sezon D-RAPM Spearman 0.645 → 0.652 (**düşmüyor**). Kayan: pozisyon: 144 oyuncunun pozisyonu değişiyor (PG 61 → 13, C 64 → 51), bu yüzden pozisyon-içi sıra (`defense_score_pos`) güvenilmez; genel `defense_score` güvenilir. En çok kayanlar: Isaiah Jackson 45→146, Adem Bona 123→217, Jordan Walsh 64→148, Jarred Vanderbilt 97→160, Jaylin Williams 40→100.
+**2026-27'de genel puan 'erken sezon' notuyla verilebilir; pozisyon-içi sıra verilmemeli.**
+
+### 4. Seçilen sürüm (A), 2025-26
+
+| Oyuncu | Pozisyon | A sırası | A puanı | AB sırası | AB puanı | DBPM sırası |
+|---|---|--:|--:|--:|--:|--:|
+| Nikola Jokić | C | 62 | 82 | 7 | 98 | 2 |
+| Rudy Gobert | C | 5 | 99 | 23 | 94 | 82 |
+| Alex Caruso | SG | 17 | 95 | 6 | 99 | 5 |
+| Draymond Green | PF | 23 | 94 | 35 | 90 | 73 |
+| Bam Adebayo | C | 25 | 93 | 64 | 82 | 132 |
+| Dillon Brooks | SF | 283 | 18 | 289 | 16 | 292 |
+
+Puanlı oyuncu 343. İlk 30'un pozisyon dağılımı: C 16, PF 9, SG 3, PG 1, SF 1.
+
+**İlk 30 (A):**
+
+| # | Oyuncu | Poz | Takım | Puan | DBPM |
+|--:|---|---|---|--:|--:|
+| 1 | Isaiah Hartenstein | C | OKC | 100 | 3.2 |
+| 2 | Victor Wembanyama | C | SAS | 100 | 4.2 |
+| 3 | Mitchell Robinson | C | NYK | 99 | 1.5 |
+| 4 | Neemias Queta | C | BOS | 99 | 2.0 |
+| 5 | Rudy Gobert | C | MIN | 99 | 0.9 |
+| 6 | Oso Ighodaro | PF | PHX | 99 | 2.3 |
+| 7 | Paul Reed | C | DET | 98 | 2.9 |
+| 8 | OG Anunoby | PF | NYK | 98 | 1.1 |
+| 9 | Collin Murray-Boyles | PF | TOR | 98 | 1.5 |
+| 10 | Scottie Barnes | PF | TOR | 97 | 2.3 |
+| 11 | Cason Wallace | SG | OKC | 97 | 3.3 |
+| 12 | Tari Eason | PF | HOU | 97 | 0.2 |
+| 13 | Jakob Poeltl | C | TOR | 97 | 1.4 |
+| 14 | Robert Williams III | C | POR | 96 | 2.4 |
+| 15 | Onyeka Okongwu | C | ATL | 96 | 0.8 |
+| 16 | Lonzo Ball | PG | CLE | 96 | 1.8 |
+| 17 | Alex Caruso | SG | OKC | 95 | 3.3 |
+| 18 | Mouhamed Gueye | PF | ATL | 95 | 1.3 |
+| 19 | Ausar Thompson | SF | DET | 95 | 3.6 |
+| 20 | Dominick Barlow | PF | PHI | 94 | 0.4 |
+| 21 | Jarrett Allen | C | CLE | 94 | 0.4 |
+| 22 | Day'Ron Sharpe | C | BKN | 94 | 1.0 |
+| 23 | Draymond Green | PF | GSW | 94 | 1.0 |
+| 24 | Dylan Cardwell | C | SAC | 93 | 0.6 |
+| 25 | Bam Adebayo | C | MIA | 93 | 0.4 |
+| 26 | Goga Bitadze | C | ORL | 93 | 2.0 |
+| 27 | Javonte Green | SG | DET | 92 | 2.4 |
+| 28 | Jaren Jackson Jr. | C | UTA | 92 | 2.2 |
+| 29 | Steven Adams | C | HOU | 92 | -0.3 |
+| 30 | Dean Wade | PF | CLE | 92 | 1.0 |
+
+**Pozisyon başına ilk 5 (A, genel sıra / puan):**
+
+- **PG:** Lonzo Ball (16 / 96); Jalen Suggs (57 / 84); Amen Thompson (60 / 83); Cade Cunningham (69 / 80); Jordan Goodwin (71 / 80)
+- **SG:** Cason Wallace (11 / 97); Alex Caruso (17 / 95); Javonte Green (27 / 92); John Konchar (38 / 89); Dru Smith (46 / 87)
+- **SF:** Ausar Thompson (19 / 95); Ronald Holland II (44 / 87); Ryan Dunn (52 / 85); Ziaire Williams (58 / 83); Kris Murray (61 / 83)
+- **PF:** Oso Ighodaro (6 / 99); OG Anunoby (8 / 98); Collin Murray-Boyles (9 / 98); Scottie Barnes (10 / 97); Tari Eason (12 / 97)
+- **C:** Isaiah Hartenstein (1 / 100); Victor Wembanyama (2 / 100); Mitchell Robinson (3 / 99); Neemias Queta (4 / 99); Rudy Gobert (5 / 99)
+
+**Okuma:** A'da Jokić 62. (AB'de 7.), Bam 25. (AB 64.), Gobert 5. (AB 23.); ilk 30'da 16 C + 9 PF var; Caruso 17. A, sonraki sezon D-RAPM'i DBPM'den iyi öngörüyor (0.327 vs 0.265); Jokić'in DBPM'si yüksek (4.1) ama arketip skorları onu aşağı çekiyor, bunun nedeni ölçülmedi. Öneri: A (sade); AB değil.

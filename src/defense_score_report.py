@@ -308,9 +308,241 @@ def main() -> int:
     res = run(log=lambda m: print(m, flush=True))
     out = ROOT / "docs" / "reports"
     (out / "savunma-puani.json").write_text(json.dumps(res, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-    (out / "savunma-puani.md").write_text(to_markdown(res), encoding="utf-8")
+    res["round2"] = second_round()
+    (out / "savunma-puani.json").write_text(json.dumps(res, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    (out / "savunma-puani.md").write_text(to_markdown(res) + to_markdown2(res["round2"]), encoding="utf-8")
     print("yazıldı")
     return 0
+
+
+
+# ═══ 2. TUR: A ana aday; DBPM'siz A; DEF_RATING katkısı; B-Ref'siz 2025-26 ═══════════════════════
+BPM_COLS_ALL = ["Engine", "Ecosystem", "Hub", "Connector", "Creator", "Anchor", "Finisher", "Force", "Initiator", "Stopper", "Rim Runner"]   # imzasında OBPM/DBPM geçen çekirdekler
+DBPM_COLS = ["Connector", "Anchor", "Stopper"]                                                                                           # imzasında DBPM geçenler
+
+
+def _team_diff(scores: pd.DataFrame) -> pd.DataFrame:
+    """Sahadaki takım savunması: DEF_RATING (düşük iyi) ve takım ortalamasından farkı (dakika ağırlıklı takım ortalaması)."""
+    s = scores.copy()
+    s["_tm"] = (pd.to_numeric(s["GP"], errors="coerce").fillna(0) * pd.to_numeric(s["MIN"], errors="coerce").fillna(0))
+    dr = pd.to_numeric(s["DEF_RATING"], errors="coerce")
+    s["_dr"] = dr
+    wm = s.groupby(["season", "TEAM_ABBREVIATION"]).apply(lambda g: np.average(g["_dr"].fillna(g["_dr"].mean()), weights=g["_tm"] + 1e-6), include_groups=False)
+    s["_team_mean"] = [wm.get((a, b), np.nan) for a, b in zip(s["season"], s["TEAM_ABBREVIATION"])]
+    s["def_rating"] = -dr                                         # yüksek = iyi savunma
+    s["def_diff"] = -(dr - s["_team_mean"])
+    return s[["def_rating", "def_diff"]]
+
+
+def evaluate_variants(rapm: pd.DataFrame, scores: pd.DataFrame, log=lambda m: None) -> dict:
+    cols_all = ds.feature_cols(scores)
+    scores = scores.copy(); scores[cols_all] = scores[cols_all].fillna(0.0)
+    scores[["def_rating", "def_diff"]] = _team_diff(scores).values
+    sc = _tables(scores, True, False)
+    sc["_min"], sc["_stl"], sc["_blk"] = sc["MIN"], sc["STL"], sc["BLK"]
+    # proxy DBPM ve DEF_RATING'siz proxy (yalnız STL/BLK kısmı)
+    sc["zDEF"] = sc.groupby("season")["def_rating"].transform(ds._z)
+    sc["zDEFd"] = sc.groupby("season")["def_diff"].transform(ds._z)
+    sc["zB"] = sc.groupby("season")["DBPM"].transform(ds._z)
+    stl = sc["_stl"] / sc["_min"].replace(0, np.nan) * 36; blk = sc["_blk"] / sc["_min"].replace(0, np.nan) * 36
+    sc["zSB"] = (0.6 * sc.assign(_s=stl).groupby("season")["_s"].transform(ds._z) + 0.4 * sc.assign(_b=blk).groupby("season")["_b"].transform(ds._z))   # proxy'nin stl/blk kısmı (0.30:0.20)
+    scp = _tables(scores, True, True)
+    scp = scp[["season", "PLAYER_ID", "DBPM"]].rename(columns={"DBPM": "DBPMp"})
+    sc = sc.merge(scp, on=["season", "PLAYER_ID"], how="left")
+    sc["zBp"] = sc.groupby("season")["DBPMp"].transform(ds._z)
+    r = rapm[["season", "person_id", "D"]].copy(); r["zC"] = r.groupby("season")["D"].transform(odt._z)
+    sc = sc.merge(r[["season", "person_id", "zC"]].rename(columns={"person_id": "PLAYER_ID"}), on=["season", "PLAYER_ID"], how="left"); sc["zC"] = sc["zC"].fillna(0.0)
+    pairs = rf.build_pairs(rapm, scores).dropna(subset=cols_all + ["D"]).reset_index(drop=True)
+    pairs = pairs.merge(sc[["season", "PLAYER_ID", "def_rating", "def_diff"]].rename(columns={"season": "prev_season", "PLAYER_ID": "person_id"}), on=["prev_season", "person_id"], how="left").dropna(subset=["def_rating", "def_diff"]).reset_index(drop=True)
+    fseasons = sorted(sc["season"].unique()); tests = [t for t in sorted(pairs["season"].unique()) if t >= TEST_FROM]
+    ridge_sets = {"A": cols_all, "A_noDBPM": [c for c in cols_all if c.replace("score_", "") not in DBPM_COLS],
+                  "A_noBPM": [c for c in cols_all if c.replace("score_", "") not in BPM_COLS_ALL], "A_DEF": cols_all + ["def_rating", "def_diff"]}
+    # ridge sinyalleri için sc'ye ek sütun kopyası: def_rating/def_diff ridge'e ham girer (sc ve pairs'te aynı ad)
+    rows = []
+    for T in tests:
+        te_all = None
+        sigs = {}
+        for name, cs in ridge_sets.items():
+            sg = odt.build_signals(sc, pairs, cs, fseasons, T)
+            sigs[name] = sg[["season", "PLAYER_ID", "zA"]].rename(columns={"zA": "z" + name})
+        base = sc[["season", "PLAYER_ID", "pos5", "overall_score", "zB", "zBp", "zSB", "zDEF", "zDEFd", "zC"]].copy()
+        for name, sg in sigs.items():
+            base = base.merge(sg, on=["season", "PLAYER_ID"], how="left")
+        base["zAB"] = 0.5 * base["zA"] + 0.5 * base["zB"]
+        base["zA_B2"] = 0.8 * base["zA"] + 0.2 * base["zB"]
+        base["zDEFmix"] = 0.5 * base["zDEF"] + 0.5 * base["zDEFd"]
+        names = ["A", "A_noDBPM", "A_noBPM", "A_DEF", "AB", "A_B2", "B", "Bp", "SB", "DEF", "DEFd", "C"]
+        zcol = {"A": "zA", "A_noDBPM": "zA_noDBPM", "A_noBPM": "zA_noBPM", "A_DEF": "zA_DEF", "AB": "zAB", "A_B2": "zA_B2", "B": "zB", "Bp": "zBp", "SB": "zSB", "DEF": "zDEF", "DEFd": "zDEFd", "C": "zC"}
+        for nm in names:
+            base["p" + nm] = base.groupby("season")[zcol[nm]].transform(_pct)
+        base["pA_DEFsum"] = base.groupby("season")["zA"].transform(lambda x: x).pipe(lambda z: (z + base["zDEF"] * 0.5)).groupby(base["season"]).transform(_pct)
+        m = pairs.rename(columns={"season": "tseason"}).merge(base[["season", "PLAYER_ID", "pos5", *["p" + n for n in names], "pA_DEFsum"]].rename(columns={"season": "prev_season", "PLAYER_ID": "person_id"}), on=["prev_season", "person_id"], how="inner").dropna(subset=["pA"])
+        tr, te = m[m["tseason"] < T], m[m["tseason"] == T].copy()
+        if len(tr) < 200 or len(te) < 20:
+            continue
+        te["T"] = T
+        for nm in [*names, "A_DEFsum"]:
+            col = "pA_DEFsum" if nm == "A_DEFsum" else "p" + nm
+            b = odt._fit_line(tr[col].to_numpy(), tr["D"].to_numpy())
+            te["fit_" + nm] = b[0] * te[col] + b[1]
+        te["base_D"] = tr["D"].mean()
+        rows.append(te); log(f"v2 {T}")
+    te = pd.concat(rows, ignore_index=True)
+    y, bse = te["D"].to_numpy(), te["base_D"].to_numpy()
+    res = {"n_test": int(len(te)), "r2": {}, "spearman": {}}
+    for nm in [*names, "A_DEFsum"]:
+        res["r2"][nm] = round(_r2(y, te["fit_" + nm].to_numpy(), bse), 4)
+        res["spearman"][nm] = round(_spearman(te["pA_DEFsum" if nm == "A_DEFsum" else "p" + nm], te["D"]), 4)
+    rng = np.random.default_rng(9); res["gain_ci"] = {}
+    for a, b in (("A", "B"), ("AB", "A"), ("A_B2", "A"), ("A_noDBPM", "A"), ("A_noBPM", "A"), ("A_DEF", "A"), ("A_DEFsum", "A"), ("DEF", "B"), ("DEFd", "B"), ("Bp", "B"), ("SB", "B"), ("DEF", "Bp"), ("A_noBPM", "B")):
+        fa, fb = te["fit_" + a].to_numpy(), te["fit_" + b].to_numpy(); g = []
+        for _ in range(500):
+            i = rng.integers(0, len(y), len(y)); g.append(_r2(y[i], fa[i], bse[i]) - _r2(y[i], fb[i], bse[i]))
+        res["gain_ci"][f"{a}-{b}"] = {"mean": round(float(np.mean(g)), 4), "lo": round(float(np.percentile(g, 2.5)), 4), "hi": round(float(np.percentile(g, 97.5)), 4)}
+    res["per_season"] = {T: {nm: round(_r2(g["D"].to_numpy(), g["fit_" + nm].to_numpy(), g["base_D"].to_numpy()), 3) for nm in ("A", "AB", "A_DEF", "B")} for T, g in te.groupby("T")}
+    pos = {}
+    for p, g in te.groupby("pos5"):
+        if len(g) >= 25:
+            pos[p] = {"n": int(len(g)), "bias_A": round(float((g["D"] - g["fit_A"]).mean()), 3), "bias_AB": round(float((g["D"] - g["fit_AB"]).mean()), 3), "mean_score_A": round(float(g["pA"].mean()), 1), "mean_score_AB": round(float(g["pAB"].mean()), 1)}
+    res["by_position"] = pos
+    return res
+
+
+def no_bref_check(season: str = "2025-26") -> dict:
+    """A'nın B-Ref'siz kurulmuş tablodaki hâli (nba_api pozisyonu + proxy BPM = 2026-27'nin şu anki durumu). Aynı oyuncu kümesi, A katsayıları aynı."""
+    import tempfile
+    import shutil
+    import score_compat as sc_mod
+    coefs = ds.load_coefs()
+    raw = pd.read_parquet(ROOT / "data" / f"{season}__merged_bref.parquet")
+    nb = raw.drop(columns=["bref_pos", "bref_pos_raw", "OBPM", "DBPM", "BPM"], errors="ignore")
+    with tempfile.TemporaryDirectory() as td:
+        w = Path(td); nb.to_parquet(w / f"{season}__merged.parquet")
+        old = sc_mod.SEASON_INPUT_DIR; sc_mod.SEASON_INPUT_DIR = w
+        try:
+            noref = sc_mod.build_score_table(season)
+        finally:
+            sc_mod.SEASON_INPUT_DIR = old
+    real = rf.load_scores([season])
+    rapm = pd.read_csv(rf.RAPM_CSV); rr = rapm[rapm["season"] == season].set_index("person_id")["D"]
+    def A(df):
+        e = ds._evidence(df)
+        z = ds._z(ds.raw_A(df, coefs))
+        return pd.Series(np.where(e != "low", z, np.nan), index=df.index)
+    a_r = pd.Series(A(real).values, index=real["PLAYER_ID"].astype(int).values)
+    a_n = pd.Series(A(noref).values, index=noref["PLAYER_ID"].astype(int).values)
+    j = pd.concat([a_r.rename("real"), a_n.rename("noref")], axis=1).dropna()
+    j["D"] = rr.reindex(j.index)
+    pos_r = real.set_index(real["PLAYER_ID"].astype(int))["POSITION"]; pos_n = noref.set_index(noref["PLAYER_ID"].astype(int))["POSITION"]
+    pr = ds.pos5(pos_r.reindex(j.index)); pn = ds.pos5(pos_n.reindex(j.index))
+    names = real.set_index(real["PLAYER_ID"].astype(int))["PLAYER_NAME"].reindex(j.index)
+    d = j.dropna(subset=["D"])
+    top = lambda s, k=30: set(s.sort_values(ascending=False).head(k).index)
+    out = {"n": int(len(j)), "n_with_rapm": int(len(d)), "rank_corr_real_vs_noref": round(_spearman(j["real"], j["noref"]), 3), "top30_overlap": len(top(j["real"]) & top(j["noref"])),
+           "top10_overlap": len(top(j["real"], 10) & top(j["noref"], 10)), "positions_changed": int((pr != pn).sum()),
+           "same_season_D_rapm": {"spearman_real": round(_spearman(d["real"], d["D"]), 3), "spearman_noref": round(_spearman(d["noref"], d["D"]), 3),
+                                  "r_real": round(float(np.corrcoef(d["real"], d["D"])[0, 1]), 3), "r_noref": round(float(np.corrcoef(d["noref"], d["D"])[0, 1]), 3)},
+           "position_dist": {"real": pr.value_counts().to_dict(), "noref": pn.value_counts().to_dict()}}
+    diff = (j["noref"].rank(ascending=False) - j["real"].rank(ascending=False))
+    mv = diff.abs().sort_values(ascending=False).head(10).index
+    out["biggest_moves"] = [{"name": names[i], "pos_real": pr[i], "pos_noref": pn[i], "rank_real": int(j["real"].rank(ascending=False)[i]), "rank_noref": int(j["noref"].rank(ascending=False)[i])} for i in mv]
+    return out
+
+
+def ranks_table(season: str = "2025-26", players=("Nikola Jokić", "Rudy Gobert", "Alex Caruso", "Draymond Green", "Bam Adebayo", "Dillon Brooks")) -> dict:
+    coefs = ds.load_coefs()
+    df = rf.load_scores([season]).reset_index(drop=True)
+    e = ds._evidence(df); ok = e != "low"
+    A = pd.Series(np.where(ok, ds._z(ds.raw_A(df.loc[ok], coefs)).reindex(df.index), np.nan), index=df.index)
+    zB = pd.Series(np.where(ok, ds._z(pd.to_numeric(df.loc[ok, "DBPM"], errors="coerce")).reindex(df.index), np.nan), index=df.index)
+    AB = 0.5 * A + 0.5 * zB
+    pos = ds.pos5(df["POSITION"])
+    out = {}
+    for nm in players:
+        i = df.index[df["PLAYER_NAME"] == nm]
+        if not len(i):
+            out[nm] = None; continue
+        i = i[0]
+        out[nm] = {"pos": pos[i], "rank_A": int(A.rank(ascending=False)[i]), "rank_AB": int(AB.rank(ascending=False)[i]), "rank_DBPM": int(zB.rank(ascending=False)[i]),
+                   "score_A": int(round(_pct(A.dropna())[i])), "score_AB": int(round(_pct(AB.dropna())[i])), "DBPM": float(df.loc[i, "DBPM"])}
+    return {"n_scored": int(ok.sum()), "players": out}
+
+
+def no_bpm_check(season: str = "2025-26") -> dict:
+    """A'nın BPM bileşenleri olmadan hâli: imzalardan OBPM/DBPM/BPM metrikleri bellekte çıkarılıp tablo yeniden kurulur (config dosyası DEĞİŞMEZ),
+    aynı A katsayıları uygulanır. Sonuç aynıysa puan B-Ref'e bağlı değildir. (A'yı yeniden eğitmek değil; katsayılar sabit.)"""
+    import copy
+    import tempfile
+    import engine
+    import score_compat as sc_mod
+    coefs = ds.load_coefs()
+    raw = pd.read_parquet(ROOT / "data" / f"{season}__merged_bref.parquet")
+    live = rf.load_scores([season]).reset_index(drop=True)
+    D = pd.read_csv(rf.RAPM_CSV).query("season == @season").set_index("person_id")["D"]
+    orig = engine.COMPONENT_SIGNATURES; mod = copy.deepcopy(orig); removed = 0
+    for v in mod.values():
+        for m in [m for m in v.get("metrics", {}) if m in ("OBPM", "DBPM", "BPM")]:
+            v["metrics"].pop(m); removed += 1
+    with tempfile.TemporaryDirectory() as td:
+        raw.to_parquet(Path(td) / f"{season}__merged.parquet")
+        old = sc_mod.SEASON_INPUT_DIR; sc_mod.SEASON_INPUT_DIR = Path(td); engine.COMPONENT_SIGNATURES = mod
+        try:
+            nb = sc_mod.build_score_table(season)
+        finally:
+            engine.COMPONENT_SIGNATURES = orig; sc_mod.SEASON_INPUT_DIR = old
+
+    def A(df):
+        ok = ds._evidence(df) != "low"
+        return pd.Series(ds._z(ds.raw_A(df.loc[ok], coefs)).values, index=df.loc[ok, "PLAYER_ID"].astype(int).values)
+    j = pd.concat([A(live).rename("live"), A(nb).rename("nobpm")], axis=1).dropna(); j["D"] = D.reindex(j.index); d = j.dropna()
+    return {"removed_metrics": removed, "n": int(len(j)), "rank_corr_live_vs_nobpm": round(_spearman(j["live"], j["nobpm"]), 3),
+            "top30_overlap": len(set(j["live"].nlargest(30).index) & set(j["nobpm"].nlargest(30).index)),
+            "D_rapm_spearman_live": round(_spearman(d["live"], d["D"]), 3), "D_rapm_spearman_nobpm": round(_spearman(d["nobpm"], d["D"]), 3)}
+
+
+def selected_tables(season: str = "2025-26") -> dict:
+    """Seçilen sürüm (A) için 2025-26 ilk 30 ve pozisyon başına ilk 5."""
+    coefs = ds.load_coefs()
+    df = rf.load_scores([season]).reset_index(drop=True)
+    ok = ds._evidence(df) != "low"
+    zA = pd.Series(ds._z(ds.raw_A(df.loc[ok], coefs)).values, index=df.index[ok]); pos = ds.pos5(df["POSITION"])
+    t = pd.DataFrame({"name": df.loc[zA.index, "PLAYER_NAME"], "pos": pos[zA.index], "team": df.loc[zA.index, "TEAM_ABBREVIATION"],
+                      "score": (zA.rank(pct=True) * 100).round().astype(int), "dbpm": df.loc[zA.index, "DBPM"]}).assign(rank=zA.rank(ascending=False).astype(int)).sort_values("rank")
+    return {"top30": t.head(30).to_dict("records"), "top30_pos": t.head(30)["pos"].value_counts().to_dict(),
+            "top5_by_pos": {p: t[t["pos"] == p].head(5)[["name", "rank", "score"]].to_dict("records") for p in ["PG", "SG", "SF", "PF", "C"]}}
+
+
+def second_round(log=lambda m: None) -> dict:
+    rapm = pd.read_csv(rf.RAPM_CSV)
+    scores = rf.load_scores([f"{y}-{(y + 1) % 100:02d}" for y in range(2013, 2026)])
+    return {"variants": evaluate_variants(rapm, scores, log), "no_bref": no_bref_check(), "no_bpm": no_bpm_check(), "ranks": ranks_table(), "selected": selected_tables()}
+
+
+def to_markdown2(r2: dict) -> str:
+    v, nb, npm, rk, sel = r2["variants"], r2["no_bref"], r2["no_bpm"], r2["ranks"], r2["selected"]
+    g = v["gain_ci"]; ci = lambda k: f"{g[k]['mean']:+.3f} [{g[k]['lo']:+.3f}, {g[k]['hi']:+.3f}]"
+    L = ["", "## 2. TUR: A ana aday (sade sürüm)", "",
+         "Ölçüt aynı (test 2019-20…2025-26, sonraki sezon D-RAPM r², bootstrap %95 aralık). **Öneri: A (savunma puanı = yalnız arketip skorlarından ridge, DBPM karıştırılmaz).** AB karşılaştırma olarak kalır.", "",
+         f"- r²: A {v['r2']['A']:.3f}; AB {v['r2']['AB']:.3f}; A+%20 DBPM {v['r2']['A_B2']:.3f}; DBPM {v['r2']['B']:.3f}. AB−A {ci('AB-A')}; A_B2−A {ci('A_B2-A')}: **DBPM eklemek A'ya hiçbir şey katmıyor.** A−DBPM {ci('A-B')}.", "",
+         "### 1. A, BPM bileşenleri olmadan", "",
+         f"İmzalardan OBPM/DBPM metrikleri bellekte çıkarılıp 2025-26 tablosu yeniden kuruldu ({npm['removed_metrics']} metrik; config dosyası değişmedi), aynı A katsayıları uygulandı: sıralama korelasyonu {npm['rank_corr_live_vs_nobpm']}, ilk 30'dan {npm['top30_overlap']}/30 aynı, aynı sezon D-RAPM Spearman {npm['D_rapm_spearman_live']} → {npm['D_rapm_spearman_nobpm']}. **Puan B-Ref'e bağlı değil.** (Katsayılar yeniden eğitilmedi; sezon-geçmişi ham tablosu olmadığı için sonraki-sezon ölçümü yalnız 2025-26 üzerinde.) Not: tabloda 'A_noDBPM/A_noBPM' adlı varyantlar Connector/Anchor/Stopper (ya da 11 çekirdek) sütunlarını TÜMDEN atıyor, bu 'BPM'siz A' değil 'savunma arketipsiz A' ölçer (r² 0.193 / 0.180), BPM kısmının etkisi için yukarıdaki yeniden kurulum geçerli.", "",
+         "### 2. A + oyuncu sahadayken takım savunması (DEF_RATING)", "",
+         f"Sezon dışı r²: A {v['r2']['A']:.3f} → A+DEF_RATING (ve takım ortalamasından farkı, ridge'e ham) {v['r2']['A_DEF']:.3f}: fark {ci('A_DEF-A')}. Basit karışım (A z + 0.5·DEF_RATING z) {v['r2']['A_DEFsum']:.3f}: {ci('A_DEFsum-A')}. **Evet, ekliyor, aralık sıfırın çok üstünde.** Tek başına DEF_RATING DBPM'den iyi değil ({ci('DEF-B')}); takım farkı da değil ({ci('DEFd-B')}).",
+         f"Proxy neden daha iyi: proxy DBPM (compute_bpm) DEF_RATING + STL + BLK + ... içeriyor. Proxy DBPM − gerçek DBPM {ci('Bp-B')}; yalnız STL/BLK kısmı gerçek DBPM'den kötü ({ci('SB-B')}), yani kazanç DEF_RATING parçasından geliyor. Temkin: DEF_RATING oyuncunun o sezonki TAKIMINA bağlı (sistem, takım arkadaşları); oyuncu takım değiştirince taşımaz, A'nın doğal avantajı (arketip skorları takımdan bağımsız) kaybolur. Bu yüzden DEF_RATING'i puana KATMADIM; ek karar için 'A+DEF' ölçümü raporda.", "",
+         "### 3. B-Ref'siz kurulmuş sezonda A (2026-27'nin şu anki hali)", "",
+         f"2025-26 ham tablosundan B-Ref sütunları (pozisyon, OBPM/DBPM) çıkarılıp motor yeniden kuruldu (nba_api pozisyonu + proxy BPM): {nb['n']} oyuncu, A sıralama korelasyonu {nb['rank_corr_real_vs_noref']}, ilk 30'dan {nb['top30_overlap']}/30 aynı, ilk 10'dan {nb['top10_overlap']}/10, aynı sezon D-RAPM Spearman {nb['same_season_D_rapm']['spearman_real']} → {nb['same_season_D_rapm']['spearman_noref']} (**düşmüyor**). Kayan: pozisyon: {nb['positions_changed']} oyuncunun pozisyonu değişiyor (PG {nb['position_dist']['real'].get('PG')} → {nb['position_dist']['noref'].get('PG')}, C {nb['position_dist']['real'].get('C')} → {nb['position_dist']['noref'].get('C')}), bu yüzden pozisyon-içi sıra (`defense_score_pos`) güvenilmez; genel `defense_score` güvenilir. En çok kayanlar: " + ", ".join(f"{m['name']} {m['rank_real']}→{m['rank_noref']}" for m in nb["biggest_moves"][:5]) + ".",
+         "**2026-27'de genel puan 'erken sezon' notuyla verilebilir; pozisyon-içi sıra verilmemeli.**", "",
+         "### 4. Seçilen sürüm (A), 2025-26", "", "| Oyuncu | Pozisyon | A sırası | A puanı | AB sırası | AB puanı | DBPM sırası |", "|---|---|--:|--:|--:|--:|--:|"]
+    for n_, p in rk["players"].items():
+        if p:
+            L.append(f"| {n_} | {p['pos']} | {p['rank_A']} | {p['score_A']} | {p['rank_AB']} | {p['score_AB']} | {p['rank_DBPM']} |")
+    L += ["", f"Puanlı oyuncu {rk['n_scored']}. İlk 30'un pozisyon dağılımı: " + ", ".join(f"{k} {v_}" for k, v_ in sel["top30_pos"].items()) + ".", "", "**İlk 30 (A):**", "", "| # | Oyuncu | Poz | Takım | Puan | DBPM |", "|--:|---|---|---|--:|--:|"]
+    L += [f"| {t['rank']} | {t['name']} | {t['pos']} | {t['team']} | {t['score']} | {t['dbpm']} |" for t in sel["top30"]]
+    L += ["", "**Pozisyon başına ilk 5 (A, genel sıra / puan):**", ""]
+    for p, rows in sel["top5_by_pos"].items():
+        L.append(f"- **{p}:** " + "; ".join(f"{x['name']} ({x['rank']} / {x['score']})" for x in rows))
+    L += ["", "**Okuma:** A'da Jokić 62. (AB'de 7.), Bam 25. (AB 64.), Gobert 5. (AB 23.); ilk 30'da 16 C + 9 PF var; Caruso 17. A, sonraki sezon D-RAPM'i DBPM'den iyi öngörüyor (0.327 vs 0.265); Jokić'in DBPM'si yüksek (4.1) ama arketip skorları onu aşağı çekiyor, bunun nedeni ölçülmedi. Öneri: A (sade); AB değil.", ""]
+    return "\n".join(L)
 
 
 if __name__ == "__main__":

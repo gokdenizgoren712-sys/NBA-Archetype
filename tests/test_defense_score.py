@@ -96,3 +96,23 @@ def test_flag_off_changes_nothing_and_on_never_touches_overall(monkeypatch):
         assert "defense_score" not in c.get("/api/players?search=Wembanyama").json()["players"][0]
     m._load_scores.cache_clear(); m._load_scores_for_season.cache_clear()
     m._load_scores.cache_clear(); m._load_scores_for_season.cache_clear()
+
+
+def test_second_round_pieces_run_on_the_real_2025_26_table():
+    """2. tur: seçilen sürüm tabloları ve markdown yazıcısı (gerçek 2025-26 tablosu; yoksa atlanır)."""
+    from pathlib import Path as _P
+    import pytest
+    if not (_P(__file__).resolve().parent.parent / "data" / "2025-26__merged_bref.parquet").exists():
+        pytest.skip("2025-26 ham tablo yok")
+    from src import defense_score_report as r
+    sel = r.selected_tables()
+    assert len(sel["top30"]) == 30 and sel["top30"][0]["rank"] == 1 and set(sel["top5_by_pos"]) == {"PG", "SG", "SF", "PF", "C"}
+    assert sel["top30"][0]["score"] >= sel["top30"][-1]["score"]
+    nb = r.no_bpm_check()
+    assert nb["removed_metrics"] > 0 and nb["rank_corr_live_vs_nobpm"] > 0.9 and nb["top30_overlap"] >= 20
+    rk = r.ranks_table()
+    assert rk["players"]["Rudy Gobert"]["rank_A"] < rk["players"]["Rudy Gobert"]["rank_AB"]
+    md = r.to_markdown2({"variants": {"r2": {k: 0.3 for k in ("A", "AB", "A_B2", "B", "A_DEF", "A_DEFsum")}, "gain_ci": {k: {"mean": 0.0, "lo": -0.01, "hi": 0.01} for k in ("AB-A", "A_B2-A", "A-B", "A_DEF-A", "A_DEFsum-A", "DEF-B", "DEFd-B", "Bp-B", "SB-B")}},
+                         "no_bref": {"n": 1, "rank_corr_real_vs_noref": 1, "top30_overlap": 1, "top10_overlap": 1, "same_season_D_rapm": {"spearman_real": 1, "spearman_noref": 1}, "positions_changed": 0,
+                                     "position_dist": {"real": {}, "noref": {}}, "biggest_moves": []}, "no_bpm": nb, "ranks": rk, "selected": sel})
+    assert "2. TUR" in md and "Gobert" in md
