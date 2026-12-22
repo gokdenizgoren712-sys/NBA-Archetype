@@ -40,6 +40,18 @@ def season_coverage(store, season: str, games: pd.DataFrame | None = None, top_t
         g = games[games["SEASON"].astype(str) == season].copy() if "SEASON" in games.columns else games.copy()
         g["GAME_ID"] = g["GAME_ID"].astype(str).str.zfill(10)
     schedule_n = int(len(g)) if g is not None and len(g) else int(sched.get(season) or len(per))
+    # Payda: türetilmiş maç tablosu (games_from_team_log) ev/deplasman eşleşmeyen maçı sessizce eler (ör. iki satırı da " vs. " olan tarafsız saha);
+    # oysa o maç izleniyor ve kullanılabiliyor. Ham takım maç kaydındaki ayrık GAME_ID sayısı büyükse payda o olur; fark nedeni healthte görünür.
+    extra_ids: list[str] = []
+    try:
+        tl = store.read_table(season, "gamelog_team", columns=["GAME_ID"])
+        team_ids = set(tl["GAME_ID"].astype(str).str.zfill(10)) if len(tl) else set()
+    except Exception:                                      # noqa: BLE001
+        team_ids = set()
+    frame_ids = set(g["GAME_ID"]) if g is not None and len(g) else set()
+    if team_ids and len(team_ids) > schedule_n:
+        extra_ids = sorted(team_ids - frame_ids) if frame_ids else []
+        schedule_n = len(team_ids)
     from . import minutes_rule
     ac = minutes_rule.read_cache(Path(store.root) / "derived", season)
     accepted = set(ac["accepted_ids"]) if ac else set()           # dakika kuralıyla kabul edilen maçlar (tek nedeni dakika uyuşmazlığı)
@@ -66,6 +78,15 @@ def season_coverage(store, season: str, games: pd.DataFrame | None = None, top_t
                  "excluded_by_reason": dict(sorted(reason_games.items(), key=lambda kv: -kv[1])),
                  "not_tracked": max(0, schedule_n - len(per)),
                  "accepted_by_minutes_rule": len(accepted & set(per))}
+    if extra_ids:
+        out["schedule_source"] = "team_log"
+        out["not_in_games_frame_n"] = len(extra_ids)
+        out["not_in_games_frame"] = extra_ids[:10]
+        out["not_in_games_frame_by_prefix"] = {k: sum(1 for x in extra_ids if x.startswith(k)) for k in sorted({x[:3] for x in extra_ids})}
+    extra_used = sorted(used - team_ids) if team_ids else []
+    if extra_used:                                         # izlenen ama ham takım kaydında olmayan maç: kapsam %100'ü aşmasın diye ayrıca bildirilir
+        out["used_not_in_team_log_n"] = len(extra_used)
+        out["used_not_in_team_log"] = extra_used[:10]
     if g is not None and len(g):
         g["used"] = g["GAME_ID"].isin(used)
         g["month"] = g["GAME_DATE"].astype(str).str[:7]
