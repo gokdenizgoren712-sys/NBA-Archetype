@@ -9,6 +9,13 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.15.4 — 2026-12-22
+
+### basketball
+- Düzeltildi: RAPM türetmesi ortak kilit doluyken 30 dk yerine 60 sn sonra yeniden dener; Gravity geçmiş çekimi önüne geçmez.
+- Eklendi: RAPM fit süre denetimi ve ayrıntılı süreler; F1–F4 kalp atışı; kilidi hangi işin tuttuğu sync-health'te.
+- Eklendi: listede olmayan oyuncular için Gravity tahmin prototipi ve raporu (`docs/reports/gravity-tahmin-2025-26.md`). Canlı puanlara bağlı değil.
+
 ## v2.15.3 — 2026-12-22
 
 ### basketball
