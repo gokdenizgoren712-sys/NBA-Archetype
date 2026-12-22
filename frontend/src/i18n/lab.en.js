@@ -185,4 +185,13 @@ export const labEn = {
   "lab.sq.g_other": "Hooks / floaters / other",
   "lab.sq.noise": "Within the margin of error — not a clear difference",
   "lab.sq.caveat": "Field-goal attempts only (no free throws). Play-by-play has no defender distance or shot clock, so jump shots mix catch-and-shoot with off-the-dribble. Differences inside the ± are noise, not skill.",
+  "lab.sh.color": "Color by",
+  "lab.sh.c_pct": "vs league FG%",
+  "lab.sh.c_xpts": "vs expected points",
+  "lab.sh.xpts_cell": "{diff} pts per shot vs expected",
+  "lab.sh.no_xpts": "No expected-points data for this zone",
+  "lab.sh.few": "few shots — not reliable",
+  "lab.sh.xbelow": "Below expected points",
+  "lab.sh.xabove": "Above expected points",
+  "lab.sh.faded": "Zones under {n} shots are faded: one shot can swing a zone by ±2 points.",
 };

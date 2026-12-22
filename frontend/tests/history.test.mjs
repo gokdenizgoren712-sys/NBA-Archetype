@@ -150,3 +150,13 @@ test("withinNoise: |değer| < 2·SE gürültü sayılır", () => {
   assert.equal(withinNoise(3, 0), false);
   assert.equal(withinNoise(3, undefined), false);
 });
+
+import { xptsColor } from "../src/lib/history.js";
+test("xptsColor: az atışlı kutu soluk, yön rengi doğru", () => {
+  const alpha = (c) => Number(c.match(/,([\d.]+)\)$/)[1]);
+  assert.match(xptsColor(0.4, 20), /^rgba\(74,222,128/);
+  assert.match(xptsColor(-0.4, 20), /^rgba\(248,113,113/);
+  assert.ok(alpha(xptsColor(1.9, 1)) < alpha(xptsColor(1.9, 20)));
+  assert.ok(alpha(xptsColor(0.3, 1)) < alpha(xptsColor(0.3, 20)));
+  assert.match(xptsColor(undefined, 5), /150,150,150/);
+});

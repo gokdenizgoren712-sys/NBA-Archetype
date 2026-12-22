@@ -185,4 +185,13 @@ export const labTr = {
   "lab.sq.g_other": "Kanca / floater / diğer",
   "lab.sq.noise": "Hata payının içinde — net bir fark değil",
   "lab.sq.caveat": "Yalnız saha içi şutlar (serbest atış yok). Maç akışı verisinde savunmacı mesafesi ve şut saati yok; bu yüzden jump şutlar pasla gelen şutlarla çalımdan atılanları karıştırır. ±'nin içindeki farklar beceri değil gürültüdür.",
+  "lab.sh.color": "Renk ölçütü",
+  "lab.sh.c_pct": "Lig isabet %'sine göre",
+  "lab.sh.c_xpts": "Beklenen sayıya göre",
+  "lab.sh.xpts_cell": "Beklenene göre şut başına {diff} sayı",
+  "lab.sh.no_xpts": "Bu bölge için beklenen sayı verisi yok",
+  "lab.sh.few": "az şut — güvenilir değil",
+  "lab.sh.xbelow": "Beklenen sayının altı",
+  "lab.sh.xabove": "Beklenen sayının üstü",
+  "lab.sh.faded": "{n} şutun altındaki bölgeler soluk: tek bir şut bölgeyi ±2 sayı oynatabilir.",
 };
