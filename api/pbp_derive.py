@@ -219,6 +219,8 @@ def _coverage_cached(ttl: float = 120.0) -> dict:
     try:
         from src.pbp import coverage, derived
         from src.pbp.store import Store
+        if not (pbp_dir() / "_backfill.sqlite").exists():     # pbp kapalı/boş: sağlık sorgusu diske dokunmaz (Store klasörü oluşturur)
+            return {}
         gm = derived._read_games(derived_dir())
         allc = coverage.all_seasons(Store(pbp_dir()), gm)
         v = {k: {"schedule": c.get("schedule_games"), "used": c.get("used_games"), "pct": c.get("used_pct_of_schedule"),
