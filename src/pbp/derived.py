@@ -166,6 +166,12 @@ def needs_rebuild(pbp_dir: Path | str) -> str | None:
         prog = rapm_progress(pbp_dir, out)
         if prog["pending"]:
             return f"rapm incomplete ({prog['done']}/{prog['total']})"
+        try:
+            from . import rotation_audit
+            if rotation_audit.pending(pbp_dir):
+                return "rotation audit pending"            # RAPM bitti; rotasyon dakika kuralı ölçümü (kural değişmez) henüz yok
+        except Exception:                                  # noqa: BLE001
+            pass
     return None
 
 
