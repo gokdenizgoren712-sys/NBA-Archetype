@@ -19,6 +19,7 @@ DAILY_AFTER_UTC_HOUR = 11
 RETRY_HOURS = 1
 STARTUP_DELAY_SECONDS = 15 * 60
 POLL_SECONDS = 30 * 60
+RAPM_BUDGET_SECONDS = 12 * 60     # koşu başına RAPM zaman bütçesi: dolunca temiz çık, kilidi bırak, sonraki turda kaldığı yerden sür
 
 _lock = nba_season_sync._lock
 _last: dict | None = None
@@ -74,6 +75,12 @@ def _mark(ok: bool, note: str) -> None:
                  last_error=? WHERE job_name=?""", (int(ok), note[:1000], JOB_NAME))
 
 
+def _allow_continue() -> None:
+    """Bütçeyle kesilen (ama ilerleyen) koşu: last_attempt'i RETRY penceresinin ötesine al ki claim(missing=True) hemen geçsin."""
+    with get_conn() as conn:
+        conn.execute(f"UPDATE rankit_sync_state SET last_attempt=datetime('now','-{RETRY_HOURS + 1} hours') WHERE job_name=?", (JOB_NAME,))
+
+
 def run_once() -> dict:
     global _last
     from src.pbp import derived
@@ -97,7 +104,7 @@ def run_once() -> dict:
             summary["f3"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
         try:                                              # B3 RAPM (F3'ün yazdığı gözlemlerden): aynı kural, ayrı hata raporu
             seasons = derived.pbp_seasons(pbp_dir())
-            summary["rapm"] = derived.build_rapm(pbp_dir(), seasons=seasons[-1:] or None)
+            summary["rapm"] = derived.build_rapm(pbp_dir(), seasons=seasons[-1:] or None, budget_s=RAPM_BUDGET_SECONDS)
         except Exception as exc:                          # noqa: BLE001
             summary["rapm"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
         from . import pbp_history as history
@@ -106,6 +113,9 @@ def run_once() -> dict:
         summary = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
     ok = bool(summary.get("ok"))
     _mark(ok, "" if ok else str(summary.get("error")))
+    rp = summary.get("rapm") or {}
+    if rp.get("ok") and rp.get("complete") is False and rp.get("seasons"):
+        _allow_continue()                                  # RAPM bütçeyle kesildi ama ilerledi → bir sonraki turda RETRY_HOURS beklemeden sür
     _last = {**summary, "ms": int((time.time() - started) * 1000),
              "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     print(f"[pbp-derive] {summary}", flush=True)
@@ -135,6 +145,11 @@ def start_now() -> bool:
 def health() -> dict:
     from src.pbp import derived
     out: dict = {"running": _lock.locked(), "last_run": _last, "meta": derived.read_meta(derived_dir())}
+    try:                                                  # RAPM "biten / toplam sezon" (kontrol noktalı geri doldurma ilerlemesi)
+        prog = derived.rapm_progress(pbp_dir(), derived_dir())
+        out["rapm_progress"] = {"done": prog["done"], "total": prog["total"], "next": prog["pending"][:3]}
+    except Exception:                                      # noqa: BLE001
+        pass
     with get_conn() as conn:
         row = conn.execute("SELECT last_attempt,last_success,last_error FROM rankit_sync_state WHERE job_name=?",
                            (JOB_NAME,)).fetchone()
