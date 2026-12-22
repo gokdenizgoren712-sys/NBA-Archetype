@@ -257,3 +257,10 @@ export function pickSeasons(data, source) {
   const list = data && Array.isArray(data[source]) ? data[source].filter((x) => typeof x === "string" && x) : [];
   return list.length ? [...list].sort().reverse() : null;
 }
+
+/** RAPM: eksik kapsamlı sezonlarda (kullanılan maç < %90) not argümanları; alanlar yoksa null. */
+export function gamesNoteArgs(fit) {
+  const total = fit?.schedule_games, pct = fit?.used_pct;
+  if (typeof total !== "number" || typeof pct !== "number" || !(total > 0) || pct >= 90) return null;
+  return { used: Math.round((total * pct) / 100), total };
+}

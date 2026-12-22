@@ -223,6 +223,8 @@ def test_build_rapm_ve_api(built, monkeypatch):
     j = c.get("/api/history/rapm?min_poss=0").json()
     assert j["season"] == "2024-25" and len(j["players"]) >= 10 and j["fit"]["lam"] == 2000.0
     assert {"O", "D", "RAPM", "archetype"} <= set(j["players"][0])
+    assert {"schedule_games", "used_games", "used_pct"} <= set(j["fit"]) and "coverage" not in j["fit"]
+    assert {"schedule_games", "used_pct"} <= set(pbp_history._fit_info(derived._read_json(derived.derived_dir(raw) / "_rapm_meta.json"), "2024-25"))
     assert c.get("/api/history/rapm?season=2024-25&min_poss=0&sort=d&limit=3").json()["players"][0]["D"] >= \
         c.get("/api/history/rapm?season=2024-25&min_poss=0&sort=d&limit=3").json()["players"][-1]["D"]
     assert c.get("/api/history/rapm?season=1999-00").json()["code"] == "history.season_not_found"

@@ -11,6 +11,13 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.15.6 — 2026-12-22 (main'e çıktı)
+
+### Eklendi
+- **E1 çok sezonlu koşu (yalnız rapor):** `src/archetype_v2_multi.py` (`python -m src.archetype_v2_multi --seasons 2013-14:2025-26`): hangi sezonlarda 42 tarz özelliğinin tamamı var, sezon başına K seçimi (K=5 payı), sabit uzayda ardışık sezon kararlılığı, grup profili eşleşmesi ve dominant grup ↔ RAPM O/D betimleyici R². Ham sezon tablosu olmayan sezon 'raw: false' diye işaretlenir. Sunucuda gravity_history turunda koşar; sonuç `sync-health gravity_history.e1_multi`.
+- **C1 RAPM tahmin raporu (yalnız rapor, canlıya bağlı DEĞİL):** `src/rapm_forecast.py` (`python -m src.rapm_forecast`): önceki sezonun arketip skorları + overall/BPM → sonraki sezon RAPM (O/D/toplam), ileri zincir değerlendirme (2019-20…2025-26), taban çizgileri (geçen RAPM, BPM, overall), otokorelasyon/sızıntı kontrolü. RAPM herkese açık endpoint'ten sezon başına tek istekle çekilip `docs/reports/c1-rapm-public-min2500.csv.gz`'e kaydedildi. Rapor: `docs/reports/c1-rapm-tahmin.{md,json}`.
+- **`/api/history/rapm` kapsam alanları:** `fit` artık `schedule_games`, `used_games`, `used_pct` içerir (RAPM'e giren maç / takvim maçı); eski fit'lerde sqlite kapsam özetinden doldurulur. Ham `coverage` bloğu yanıta çıkmaz.
+
 ## v2.15.5 — 2026-12-22 (main'e çıktı)
 
 ### Eklendi

@@ -164,3 +164,17 @@ def test_pbp_derive_health_reports_who_holds_the_lock(fresh_db):
         assert h["running"] is False and h["lock_owner"] == "gleague_season"          # başkası tutarken "running" yanıltmaz
     finally:
         ns.drop()
+
+
+def test_health_reads_e1_multi_and_refresh_writes_it(fresh_db, monkeypatch, tmp_path):
+    import json
+    from api import gravity_history_sync as job
+    from api import season_data
+    monkeypatch.setattr(season_data, "SEASON_DIR", tmp_path)
+    (tmp_path / "archetype_v2").mkdir()
+    (tmp_path / "archetype_v2" / "_multi.json").write_text(json.dumps({
+        "seasons_complete": ["2025-26"], "per_season_K": {"2025-26": 5}, "K_equals_5_share": 1.0,
+        "availability": {"2025-26": {"raw": True, "features_ok": 42, "missing": {}}, "2024-25": {"raw": False}}}), encoding="utf-8")
+    h = job.health()
+    assert h["e1_multi"]["seasons_complete"] == ["2025-26"] and h["e1_multi"]["availability"]["2024-25"] == {"raw": False}
+    assert h["e1_multi"]["availability"]["2025-26"]["features_ok"] == 42

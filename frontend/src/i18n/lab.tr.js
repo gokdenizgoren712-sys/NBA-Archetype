@@ -209,4 +209,5 @@ export const labTr = {
   "lab.rapm.sort_d": "Savunma",
   "lab.rapm.fit": "Bu sezon model uyumu: örneklem dışında beşli varyansının {r2}'i açıklanıyor. Düşük değer gürültülü sezon demektir.",
   "lab.rapm.fit_none": "Bu sezon için model uyumu yok.",
+  "lab.rapm.games": "{total} maçın {used} tanesine dayanır.",
 };

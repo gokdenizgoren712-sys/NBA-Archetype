@@ -88,6 +88,15 @@ def refresh(force: bool = False, now: datetime | None = None, fetch=None, sleep:
                 (out / "gravity_history" / "_predict_current.json").write_text(_json.dumps(rep, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
         except Exception as exc:                          # noqa: BLE001
             print(f"[gravity-history] predict check failed: {exc}", flush=True)
+        try:                                              # E1 çok sezonlu koşu (yalnız rapor): ham sezon tabloları hangi klasörlerde varsa
+            import json as _json
+            from src import archetype_v2_multi as e1m
+            dirs = [out, season_data.DATA]
+            rep = e1m.run_multi(e1m.season_list("2013-14:" + season), dirs)
+            (out / "archetype_v2").mkdir(exist_ok=True)
+            (out / "archetype_v2" / "_multi.json").write_text(_json.dumps(rep, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+        except Exception as exc:                          # noqa: BLE001
+            print(f"[gravity-history] e1 multi failed: {exc}", flush=True)
         errors = [r for r in rows if r["status"] == "error"]            # yeniden denenecekler; error_final denemesi bitmiş (iş başarısız sayılmaz)
         ok = not errors
         note = "; ".join(f"{r['season']}: {r['error']}" for r in errors)[:500]
@@ -101,6 +110,7 @@ def refresh(force: bool = False, now: datetime | None = None, fetch=None, sleep:
 
 def health() -> dict:
     """sync-health için: sezon başına özet (sıfır satır ≠ hata)."""
+    import json as _json
     from src import gravity_history as gh
     folder = Path(season_data.SEASON_DIR) / "gravity_history"
     rows = gh.digest(gh._load_summary(folder)) if folder.exists() else []
@@ -108,6 +118,14 @@ def health() -> dict:
     try:
         import json as _json
         measure = _json.loads((folder / gh.MEASURE).read_text(encoding="utf-8"))
+    except Exception:                                      # noqa: BLE001
+        pass
+    e1_multi = None
+    try:
+        m = _json.loads((Path(season_data.SEASON_DIR) / "archetype_v2" / "_multi.json").read_text(encoding="utf-8"))
+        e1_multi = {k: m.get(k) for k in ("seasons_complete", "per_season_K", "K_equals_5_share", "consecutive_stability", "profile_match_to_pooled", "rapm_descriptive", "note")}
+        e1_multi["availability"] = {s_: ({"raw": True, "features_ok": a.get("features_ok"), "missing": a.get("missing")} if a.get("raw") else {"raw": False})
+                                    for s_, a in (m.get("availability") or {}).items()}
     except Exception:                                      # noqa: BLE001
         pass
     predict_current = None
@@ -122,7 +140,7 @@ def health() -> dict:
         last_seen = {"players": int(len(ls)), "latest_seen_on": str(ls["SEEN_ON"].max()), "seasons": sorted(ls["SEASON"].unique().tolist())}
     except Exception:                                      # noqa: BLE001
         pass
-    return {"state": "idle" if rows else "not_run", "seasons": rows, "measure": measure, "last_seen": last_seen, "predict_current": predict_current}
+    return {"state": "idle" if rows else "not_run", "seasons": rows, "measure": measure, "last_seen": last_seen, "predict_current": predict_current, "e1_multi": e1_multi}
 
 
 def start_now() -> bool:

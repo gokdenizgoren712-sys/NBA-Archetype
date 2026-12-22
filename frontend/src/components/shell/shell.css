@@ -204,7 +204,13 @@
 }
 .pa-footer a { color: var(--text-muted); text-decoration: none; }
 .pa-footer a:hover { color: var(--text-primary); }
-@media (max-width: 767px) { .pa-footer { padding: 10px 16px; justify-content: center; } }
+/* Mobil: kabuk sabit yükseklikli (her sayfa kendi içinde kaydırır), bu yüzden footer akışa alınamaz; yerine tek satıra
+   sıkıştırıldı (~44px, bağlantılar yatay kayar) — önceden 3-4 satıra sarıp ~110px yer kaplıyordu. */
+@media (max-width: 767px) {
+  .pa-footer { padding: 0 16px; flex-wrap: nowrap; gap: 0 18px; justify-content: flex-start; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .pa-footer::-webkit-scrollbar { display: none; }
+  .pa-footer > * { flex-shrink: 0; }
+}
 
 /* Sistem durumları artık components/ui/ui.css içindeki .pa-sys ailesinde (v3 L7). */
 /* 18d hata durumu + iskelet etiketi */

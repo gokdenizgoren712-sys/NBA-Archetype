@@ -14,6 +14,14 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.15.6", date: "December 2026",
+    label: "Fix",
+    items: [
+      "RAPM leaders are numbered without gaps, and seasons with missing games say how many games were used",
+      "The bottom bar takes up far less of the screen on phones",
+    ],
+  },
+  {
     version: "v2.15.5", date: "December 2026",
     label: "Data",
     items: ["The server now tracks how many games from each season feed the adjusted plus-minus ratings"],

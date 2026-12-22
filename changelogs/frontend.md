@@ -11,6 +11,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.15.6 — 2026-12-22 (main'e çıktı)
+
+### Değişti
+- **Mobil footer tek satır (~44px)**: sabit-yükseklikli kabukta akışa alınamadığı için (her sayfa kendi içinde kaydırır; footer bilinçli olarak hep görünür) 3-4 satıra sarıp ~110px yer kaplıyordu; mobilde tek satırda yatay kaydırılır hale geldi.
+- **RAPM**: lider tablosu gösterilen listede 1..N numaralanır (süzgeç sonrası sıra atlamıyor); `fit.schedule_games` + `fit.used_pct` (<%90) varsa "Based on N of M games" notu, alan yoksa not yok. TR/EN.
+
 ## v2.15.0 — 2026-12-22 (main'e çıktı)
 
 ### Düzeltildi
