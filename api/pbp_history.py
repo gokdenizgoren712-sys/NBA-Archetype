@@ -961,6 +961,25 @@ def _rapm_meta() -> dict:
     return _json_file("_rapm_meta.json")
 
 
+def _fit_info(meta: dict, s: str) -> dict | None:
+    """Sezonun fit özeti + kapsam: schedule_games (takvim maçı), used_games, used_pct (RAPM'e giren maç %). Frontend 'X / Y maç' notu için."""
+    st = (meta.get("stats") or {}).get(s)
+    if st is None:
+        return None
+    out = {k: v for k, v in st.items() if k != "coverage"}
+    c = st.get("coverage") if isinstance(st.get("coverage"), dict) else {}
+    sched, used, pct = c.get("schedule_games"), c.get("used_games"), c.get("used_pct_of_schedule")
+    if sched is None:
+        try:                                              # eski fit'lerde coverage yok → sqlite'tan hesaplanan özet (önbellekli)
+            from . import pbp_derive
+            v = pbp_derive._coverage_cached().get(s) or {}
+            sched, used, pct = v.get("schedule"), v.get("used"), v.get("pct")
+        except Exception:                                  # noqa: BLE001
+            pass
+    out["schedule_games"], out["used_games"], out["used_pct"] = sched, used, pct
+    return out
+
+
 @router.get("/rapm")
 def rapm(season: str | None = Query(None, pattern=r"^\d{4}-\d{2}$"), player: str | None = Query(None, min_length=2, max_length=60),
          team: str | None = Query(None, max_length=4), archetype: str | None = Query(None, max_length=40),
@@ -984,7 +1003,7 @@ def rapm(season: str | None = Query(None, pattern=r"^\d{4}-\d{2}$"), player: str
             raise api_error(404, "history.player_not_found", "Player not found")
         m = m.sort_values(["person_id", "season"], ascending=[True, False]).head(limit)
         return {"player": player, "rows": _records(m[["season", "person_id", "name", "team", "poss_off", "poss_def", "O", "D", "RAPM", "rank"]]),
-                "fit": {s: meta["stats"].get(s) for s in sorted(set(m["season"]))}}
+                "fit": {s: _fit_info(meta, s) for s in sorted(set(m["season"]))}}
     s = season or built[-1]
     if s not in built:
         raise api_error(404, "history.season_not_found", "No RAPM data for this season")
@@ -995,7 +1014,7 @@ def rapm(season: str | None = Query(None, pattern=r"^\d{4}-\d{2}$"), player: str
     if archetype:
         d = d[d["archetype"].fillna("").str.casefold() == archetype.casefold()]
     d = d.sort_values(col, ascending=False).head(limit)
-    return {"season": s, "fit": meta["stats"].get(s), "players": _records(d[["rank", "person_id", "name", "team", "archetype", "poss_off", "poss_def", "O", "D", "RAPM"]])}
+    return {"season": s, "fit": _fit_info(meta, s), "players": _records(d[["rank", "person_id", "name", "team", "archetype", "poss_off", "poss_def", "O", "D", "RAPM"]])}
 
 
 # ── B1: şut kalitesi (xPts / Points over Expectation) ───────────────────────
