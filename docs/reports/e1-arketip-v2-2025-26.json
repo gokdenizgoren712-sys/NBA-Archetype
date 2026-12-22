@@ -1323,6 +1323,8 @@
  "table60": [
   {
    "player": "Stephen Curry",
+   "team": "GSW",
+   "suspect": "baskın arketip bootstrap'ta %40 tutarlı; kararsız sıfat düşürüldü: Stretch",
    "pos": "PG",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -1352,6 +1354,8 @@
   },
   {
    "player": "Luka Dončić",
+   "team": "LAL",
+   "suspect": "kararsız sıfat düşürüldü: Gravity",
    "pos": "PG",
    "old_primary": "Ecosystem",
    "old_modifiers": [
@@ -1381,6 +1385,8 @@
   },
   {
    "player": "Shai Gilgeous-Alexander",
+   "team": "OKC",
+   "suspect": null,
    "pos": "PG",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -1410,6 +1416,8 @@
   },
   {
    "player": "Jalen Brunson",
+   "team": "NYK",
+   "suspect": "kararsız sıfat düşürüldü: Three-Level",
    "pos": "PG",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -1439,6 +1447,8 @@
   },
   {
    "player": "Tyrese Maxey",
+   "team": "PHI",
+   "suspect": "baskın arketip bootstrap'ta %55 tutarlı; kararsız sıfat düşürüldü: Speed",
    "pos": "PG",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -1468,6 +1478,8 @@
   },
   {
    "player": "Donovan Mitchell",
+   "team": "CLE",
+   "suspect": null,
    "pos": "SG",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -1497,6 +1509,8 @@
   },
   {
    "player": "Trae Young",
+   "team": "WAS",
+   "suspect": "kararsız sıfat düşürüldü: Playmaking; az dakika (<1000)",
    "pos": "PG",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -1526,6 +1540,8 @@
   },
   {
    "player": "Chris Paul",
+   "team": "LAC",
+   "suspect": "ilk iki arketip arası <10 puan; kararsız sıfat düşürüldü: Three-Level; az dakika (<1000)",
    "pos": "PG",
    "old_primary": "Creator",
    "old_modifiers": [
@@ -1552,6 +1568,8 @@
   },
   {
    "player": "Jrue Holiday",
+   "team": "POR",
+   "suspect": "baskın arketip bootstrap'ta %25 tutarlı",
    "pos": "PG",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -1580,6 +1598,8 @@
   },
   {
    "player": "Derrick White",
+   "team": "BOS",
+   "suspect": "baskın arketip bootstrap'ta %30 tutarlı",
    "pos": "SG",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -1608,6 +1628,8 @@
   },
   {
    "player": "Alex Caruso",
+   "team": "OKC",
+   "suspect": "baskın arketip bootstrap'ta %40 tutarlı",
    "pos": "SG",
    "old_primary": "Stopper",
    "old_modifiers": [],
@@ -1632,6 +1654,8 @@
   },
   {
    "player": "Dyson Daniels",
+   "team": "ATL",
+   "suspect": "ilk iki arketip arası <10 puan",
    "pos": "SG",
    "old_primary": "Connector",
    "old_modifiers": [
@@ -1660,6 +1684,8 @@
   },
   {
    "player": "Cade Cunningham",
+   "team": "DET",
+   "suspect": "kararsız sıfat düşürüldü: Scoring",
    "pos": "PG",
    "old_primary": "Ecosystem",
    "old_modifiers": [
@@ -1689,6 +1715,8 @@
   },
   {
    "player": "Darius Garland",
+   "team": "LAC",
+   "suspect": "baskın arketip bootstrap'ta %45 tutarlı",
    "pos": "PG",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -1718,6 +1746,8 @@
   },
   {
    "player": "LeBron James",
+   "team": "LAL",
+   "suspect": null,
    "pos": "SF",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -1747,6 +1777,8 @@
   },
   {
    "player": "Kevin Durant",
+   "team": "HOU",
+   "suspect": null,
    "pos": "SF",
    "old_primary": "Ecosystem",
    "old_modifiers": [
@@ -1776,6 +1808,8 @@
   },
   {
    "player": "Jayson Tatum",
+   "team": "BOS",
+   "suspect": "az dakika (<1000)",
    "pos": "PF",
    "old_primary": "Force",
    "old_modifiers": [
@@ -1805,6 +1839,8 @@
   },
   {
    "player": "Jaylen Brown",
+   "team": "BOS",
+   "suspect": null,
    "pos": "SF",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -1834,6 +1870,8 @@
   },
   {
    "player": "Kawhi Leonard",
+   "team": "LAC",
+   "suspect": null,
    "pos": "SF",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -1863,6 +1901,8 @@
   },
   {
    "player": "Mikal Bridges",
+   "team": "NYK",
+   "suspect": null,
    "pos": "SF",
    "old_primary": "Stopper",
    "old_modifiers": [
@@ -1892,6 +1932,8 @@
   },
   {
    "player": "OG Anunoby",
+   "team": "NYK",
+   "suspect": "baskın arketip bootstrap'ta %55 tutarlı; ilk iki arketip arası <10 puan",
    "pos": "PF",
    "old_primary": "Stopper",
    "old_modifiers": [
@@ -1919,6 +1961,8 @@
   },
   {
    "player": "Jalen Williams",
+   "team": "OKC",
+   "suspect": "baskın arketip bootstrap'ta %50 tutarlı; kararsız sıfat düşürüldü: Speed; az dakika (<1000)",
    "pos": "SG",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -1948,6 +1992,8 @@
   },
   {
    "player": "Franz Wagner",
+   "team": "ORL",
+   "suspect": null,
    "pos": "SF",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -1977,6 +2023,8 @@
   },
   {
    "player": "Brandon Ingram",
+   "team": "TOR",
+   "suspect": null,
    "pos": "SF",
    "old_primary": "Engine",
    "old_modifiers": [
@@ -2006,6 +2054,8 @@
   },
   {
    "player": "DeMar DeRozan",
+   "team": "SAC",
+   "suspect": null,
    "pos": "PF",
    "old_primary": "Creator",
    "old_modifiers": [
@@ -2035,6 +2085,8 @@
   },
   {
    "player": "Jaden McDaniels",
+   "team": "MIN",
+   "suspect": "ilk iki arketip arası <10 puan",
    "pos": "PF",
    "old_primary": "Stopper",
    "old_modifiers": [
@@ -2062,6 +2114,8 @@
   },
   {
    "player": "Klay Thompson",
+   "team": "DAL",
+   "suspect": "kararsız sıfat düşürüldü: Stretch",
    "pos": "SF",
    "old_primary": "Spacer",
    "old_modifiers": [
@@ -2088,6 +2142,8 @@
   },
   {
    "player": "Scottie Barnes",
+   "team": "TOR",
+   "suspect": "baskın arketip bootstrap'ta %40 tutarlı; ilk iki arketip arası <10 puan",
    "pos": "PF",
    "old_primary": "Force",
    "old_modifiers": [
@@ -2116,6 +2172,8 @@
   },
   {
    "player": "Cooper Flagg",
+   "team": "DAL",
+   "suspect": "kararsız sıfat düşürüldü: Scoring",
    "pos": "SF",
    "old_primary": "Force",
    "old_modifiers": [
@@ -2145,6 +2203,8 @@
   },
   {
    "player": "Michael Porter Jr.",
+   "team": "BKN",
+   "suspect": "baskın arketip bootstrap'ta %35 tutarlı; ilk iki arketip arası <10 puan; kararsız sıfat düşürüldü: Three-Level, Scoring",
    "pos": "SF",
    "old_primary": "Force",
    "old_modifiers": [
@@ -2172,6 +2232,8 @@
   },
   {
    "player": "Aaron Gordon",
+   "team": "DEN",
+   "suspect": "baskın arketip bootstrap'ta %25 tutarlı; kararsız sıfat düşürüldü: Heliocentric, Three-Level",
    "pos": "PF",
    "old_primary": "Force",
    "old_modifiers": [
@@ -2200,6 +2262,8 @@
   },
   {
    "player": "Draymond Green",
+   "team": "GSW",
+   "suspect": null,
    "pos": "PF",
    "old_primary": "Connector",
    "old_modifiers": [
@@ -2228,6 +2292,8 @@
   },
   {
    "player": "Pascal Siakam",
+   "team": "IND",
+   "suspect": null,
    "pos": "PF",
    "old_primary": "Force",
    "old_modifiers": [
@@ -2257,6 +2323,8 @@
   },
   {
    "player": "Paolo Banchero",
+   "team": "ORL",
+   "suspect": null,
    "pos": "PF",
    "old_primary": "Ecosystem",
    "old_modifiers": [
@@ -2286,6 +2354,8 @@
   },
   {
    "player": "Giannis Antetokounmpo",
+   "team": "MIL",
+   "suspect": "ilk iki arketip arası <10 puan; kararsız sıfat düşürüldü: Scoring",
    "pos": "PF",
    "old_primary": "Force",
    "old_modifiers": [
@@ -2315,6 +2385,8 @@
   },
   {
    "player": "Nikola Jokić",
+   "team": "DEN",
+   "suspect": "baskın arketip bootstrap'ta %45 tutarlı; kararsız sıfat düşürüldü: Heliocentric",
    "pos": "C",
    "old_primary": "Ecosystem",
    "old_modifiers": [
@@ -2344,6 +2416,8 @@
   },
   {
    "player": "Joel Embiid",
+   "team": "PHI",
+   "suspect": null,
    "pos": "C",
    "old_primary": "Force",
    "old_modifiers": [
@@ -2373,6 +2447,8 @@
   },
   {
    "player": "Anthony Davis",
+   "team": "WAS",
+   "suspect": "az dakika (<1000)",
    "pos": "PF",
    "old_primary": "Force",
    "old_modifiers": [
@@ -2399,6 +2475,8 @@
   },
   {
    "player": "Bam Adebayo",
+   "team": "MIA",
+   "suspect": "baskın arketip bootstrap'ta %35 tutarlı; kararsız sıfat düşürüldü: Pressure, Three-Level",
    "pos": "C",
    "old_primary": "Force",
    "old_modifiers": [
@@ -2428,6 +2506,8 @@
   },
   {
    "player": "Domantas Sabonis",
+   "team": "SAC",
+   "suspect": "az dakika (<1000)",
    "pos": "C",
    "old_primary": "Hub",
    "old_modifiers": [
@@ -2454,6 +2534,8 @@
   },
   {
    "player": "Rudy Gobert",
+   "team": "MIN",
+   "suspect": "baskın arketip bootstrap'ta %55 tutarlı",
    "pos": "C",
    "old_primary": "Anchor",
    "old_modifiers": [
@@ -2480,6 +2562,8 @@
   },
   {
    "player": "Evan Mobley",
+   "team": "CLE",
+   "suspect": null,
    "pos": "PF",
    "old_primary": "Anchor",
    "old_modifiers": [
@@ -2509,6 +2593,8 @@
   },
   {
    "player": "Jarrett Allen",
+   "team": "CLE",
+   "suspect": "baskın arketip bootstrap'ta %55 tutarlı; ilk iki arketip arası <10 puan",
    "pos": "C",
    "old_primary": "Rim Runner",
    "old_modifiers": [
@@ -2537,6 +2623,8 @@
   },
   {
    "player": "Alperen Sengun",
+   "team": "HOU",
+   "suspect": "baskın arketip bootstrap'ta %45 tutarlı; kararsız sıfat düşürüldü: Scoring, Heliocentric",
    "pos": "C",
    "old_primary": "Force",
    "old_modifiers": [
@@ -2565,6 +2653,8 @@
   },
   {
    "player": "Karl-Anthony Towns",
+   "team": "NYK",
+   "suspect": null,
    "pos": "C",
    "old_primary": "Force",
    "old_modifiers": [
@@ -2593,7 +2683,38 @@
    "tags_xlsx": "Big/Spacer/Stretch"
   },
   {
+   "player": "Chet Holmgren",
+   "team": "OKC",
+   "suspect": null,
+   "pos": "PF",
+   "old_primary": "Anchor",
+   "old_modifiers": [
+    "Pressure",
+    "Stretch"
+   ],
+   "mix": [
+    [
+     "Anchor",
+     0.54
+    ],
+    [
+     "Finisher",
+     0.2
+    ],
+    [
+     "Ecosystem",
+     0.18
+    ]
+   ],
+   "proposed": "Anchor",
+   "reason": "grup içinde belirgin sapma yok (yalın isim)",
+   "quality_BPM": 4.2,
+   "tags_xlsx": "Anchor/Stretch/Two-Way"
+  },
+  {
    "player": "Victor Wembanyama",
+   "team": "SAS",
+   "suspect": null,
    "pos": "C",
    "old_primary": "Anchor",
    "old_modifiers": [
@@ -2623,6 +2744,8 @@
   },
   {
    "player": "Clint Capela",
+   "team": "HOU",
+   "suspect": "baskın arketip bootstrap'ta %55 tutarlı; ilk iki arketip arası <10 puan; az dakika (<1000)",
    "pos": "C",
    "old_primary": "Anchor",
    "old_modifiers": [],
@@ -2647,6 +2770,8 @@
   },
   {
    "player": "Ivica Zubac",
+   "team": "IND",
+   "suspect": null,
    "pos": "C",
    "old_primary": "Force",
    "old_modifiers": [],
@@ -2671,6 +2796,8 @@
   },
   {
    "player": "Nic Claxton",
+   "team": "BKN",
+   "suspect": "kararsız sıfat düşürüldü: Slashing",
    "pos": "C",
    "old_primary": "Connector",
    "old_modifiers": [
@@ -2695,6 +2822,304 @@
    "proposed": "Pressure Anchor",
    "reason": "Pressure: bileşik %79 persantil, grup içi z=+1.4",
    "quality_BPM": 0.9,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Mitchell Robinson",
+   "team": "NYK",
+   "suspect": null,
+   "pos": "C",
+   "old_primary": "Anchor",
+   "old_modifiers": [
+    "Slashing"
+   ],
+   "mix": [
+    [
+     "Finisher",
+     0.65
+    ],
+    [
+     "Anchor",
+     0.35
+    ],
+    [
+     "Spacer",
+     0.01
+    ]
+   ],
+   "proposed": "Pick-and-Roll Finisher/Anchor",
+   "reason": "Pick-and-Roll: bileşik %95 persantil, grup içi z=+1.3",
+   "quality_BPM": 3.5,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Daniel Gafford",
+   "team": "DAL",
+   "suspect": null,
+   "pos": "C",
+   "old_primary": "Anchor",
+   "old_modifiers": [],
+   "mix": [
+    [
+     "Finisher",
+     0.62
+    ],
+    [
+     "Anchor",
+     0.36
+    ],
+    [
+     "Ecosystem",
+     0.02
+    ]
+   ],
+   "proposed": "Pick-and-Roll Finisher/Anchor",
+   "reason": "Pick-and-Roll: bileşik %97 persantil, grup içi z=+1.4",
+   "quality_BPM": 0.7,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Devin Booker",
+   "team": "PHX",
+   "suspect": null,
+   "pos": "SG",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Heliocentric",
+    "Pressure",
+    "Shotmaker",
+    "Three-Level"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.75
+    ],
+    [
+     "Spacer",
+     0.14
+    ],
+    [
+     "Anchor",
+     0.12
+    ]
+   ],
+   "proposed": "Pressure Three-Level Ecosystem",
+   "reason": "Pressure: bileşik %92 persantil, grup içi z=+1.4; Three-Level: bileşik %98 persantil, grup içi z=+1.3",
+   "quality_BPM": 2.2,
+   "tags_xlsx": "Guard/Shotmaker/Three-Level"
+  },
+  {
+   "player": "James Harden",
+   "team": "CLE",
+   "suspect": "kararsız sıfat düşürüldü: Gravity",
+   "pos": "PG",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Heliocentric",
+    "Pressure",
+    "Shotmaker",
+    "Three-Level"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.77
+    ],
+    [
+     "Spacer",
+     0.12
+    ],
+    [
+     "Anchor",
+     0.08
+    ]
+   ],
+   "proposed": "Pressure Ecosystem",
+   "reason": "Pressure: bileşik %94 persantil, grup içi z=+1.4",
+   "quality_BPM": 4.0,
+   "tags_xlsx": "Engine/Pick-and-Roll"
+  },
+  {
+   "player": "Anthony Edwards",
+   "team": "MIN",
+   "suspect": "kararsız sıfat düşürüldü: Gravity",
+   "pos": "SG",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Heliocentric",
+    "Pressure",
+    "Shotmaker",
+    "Three-Level"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.72
+    ],
+    [
+     "Spacer",
+     0.15
+    ],
+    [
+     "Anchor",
+     0.14
+    ]
+   ],
+   "proposed": "Scoring Ecosystem",
+   "reason": "Scoring: bileşik %97 persantil, grup içi z=+1.4",
+   "quality_BPM": 4.5,
+   "tags_xlsx": "Downhill/Engine/Scoring"
+  },
+  {
+   "player": "LaMelo Ball",
+   "team": "CHA",
+   "suspect": "baskın arketip bootstrap'ta %0 tutarlı; ilk iki arketip arası <10 puan; kararsız sıfat düşürüldü: Playmaking",
+   "pos": "PG",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Heliocentric",
+    "Three-Level",
+    "All-Around",
+    "Pick-and-Roll"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.48
+    ],
+    [
+     "Engine",
+     0.46
+    ],
+    [
+     "Anchor",
+     0.07
+    ]
+   ],
+   "proposed": "Scoring Ecosystem/Engine",
+   "reason": "Scoring: bileşik %94 persantil, grup içi z=+1.2",
+   "quality_BPM": 4.7,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Zion Williamson",
+   "team": "NOP",
+   "suspect": null,
+   "pos": "PF",
+   "old_primary": "Force",
+   "old_modifiers": [
+    "Pressure",
+    "All-Around",
+    "Slashing"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.48
+    ],
+    [
+     "Finisher",
+     0.37
+    ],
+    [
+     "Anchor",
+     0.16
+    ]
+   ],
+   "proposed": "Pressure Slashing Ecosystem/Finisher",
+   "reason": "Pressure: bileşik %98 persantil, grup içi z=+1.7; Slashing: bileşik %77 persantil, grup içi z=+1.2",
+   "quality_BPM": 2.9,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Desmond Bane",
+   "team": "ORL",
+   "suspect": null,
+   "pos": "SG",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Pressure",
+    "Shotmaker",
+    "Three-Level",
+    "All-Around"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.5
+    ],
+    [
+     "Finisher",
+     0.18
+    ],
+    [
+     "Spacer",
+     0.18
+    ]
+   ],
+   "proposed": "Gravity Ecosystem",
+   "reason": "Gravity: bileşik %93 persantil, grup içi z=+1.0",
+   "quality_BPM": 1.4,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Jalen Green",
+   "team": "PHX",
+   "suspect": "baskın arketip bootstrap'ta %50 tutarlı; az dakika (<1000)",
+   "pos": "SG",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Heliocentric",
+    "Shotmaker",
+    "Three-Level",
+    "Speed"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.55
+    ],
+    [
+     "Spacer",
+     0.23
+    ],
+    [
+     "Engine",
+     0.22
+    ]
+   ],
+   "proposed": "Scoring Three-Level Ecosystem",
+   "reason": "Scoring: bileşik %96 persantil, grup içi z=+1.3; Three-Level: bileşik %94 persantil, grup içi z=+1.1",
+   "quality_BPM": -1.1,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Lonzo Ball",
+   "team": "CLE",
+   "suspect": "az dakika (<1000)",
+   "pos": "PG",
+   "old_primary": "Stopper",
+   "old_modifiers": [
+    "Playmaking"
+   ],
+   "mix": [
+    [
+     "Engine",
+     0.65
+    ],
+    [
+     "Anchor",
+     0.25
+    ],
+    [
+     "Spacer",
+     0.09
+    ]
+   ],
+   "proposed": "Stretch Engine",
+   "reason": "Stretch: bileşik %97 persantil, grup içi z=+1.5",
+   "quality_BPM": -1.1,
    "tags_xlsx": null
   }
  ],

@@ -33,7 +33,7 @@ RECOGNIZED = [  # (isim, grup) — yıldız + rol, pozisyon dengeli; havuzda olm
     "Nikola Jokić", "Joel Embiid", "Anthony Davis", "Bam Adebayo", "Domantas Sabonis", "Rudy Gobert", "Evan Mobley", "Jarrett Allen",
     "Alperen Sengun", "Karl-Anthony Towns", "Chet Holmgren", "Walker Kessler", "Victor Wembanyama", "Clint Capela", "Ivica Zubac",
     "Nic Claxton", "Mitchell Robinson", "Daniel Gafford", "Isaiah Hartenstein", "Jalen Duren", "Brook Lopez", "Al Horford", "Steven Adams",
-    "Jusuf Nurkić", "Myles Turner", "Deandre Ayton", "Jonas Valanciunas", "Mark Williams", "Kel'el Ware", "Donovan Clingan",
+    "Jusuf Nurkić", "Myles Turner", "Devin Booker", "James Harden", "Anthony Edwards", "Kyrie Irving", "LaMelo Ball", "Zion Williamson", "Jimmy Butler", "Bradley Beal", "Desmond Bane", "Jalen Green", "Lonzo Ball", "Gary Trent Jr.", "Duncan Robinson", "Dillon Brooks", "Kentavious Caldwell-Pope", "Nikola Vučević", "Jakob Poeltl", "Onyeka Okongwu", "Naz Reid", "Santi Aldama", "Deandre Ayton", "Jonas Valanciunas", "Mark Williams", "Kel'el Ware", "Donovan Clingan",
 ]
 
 
@@ -191,6 +191,7 @@ def run(season: str, fast: bool = False, seed: int = 0, seasons: list[str] | Non
         if l["label"] is None:
             continue
         keep = [a for a in l["adjectives"] if freq_adj[i].get(a, 0) / cnt >= av.ADJ_MIN_FREQ]
+        l["adj_dropped"] = [a for a in l["adjectives"] if a not in keep]
         dropped += len(l["adjectives"]) - len(keep); kept += len(keep)
         l["adj_freq"] = {a: round(freq_adj[i].get(a, 0) / cnt, 2) for a in l["adjectives"]}
         l["noun_freq"] = round(float(freq_noun[i] / cnt), 2)
@@ -220,7 +221,7 @@ def run(season: str, fast: bool = False, seed: int = 0, seasons: list[str] | Non
         if i is None or labels[i]["label"] is None:
             continue
         pos = d.loc[i, "bref_pos"]
-        if per_pos[pos] >= 12 or len(table) >= 60:
+        if per_pos[pos] >= 14 or len(table) >= 60:
             continue
         per_pos[pos] += 1
         lr = live_all[live_all["PLAYER_ID"] == int(pid[i])]
@@ -229,7 +230,16 @@ def run(season: str, fast: bool = False, seed: int = 0, seasons: list[str] | Non
         mix = sorted([(noun_of[k + 1], Wall[i, k]) for k in range(K)], key=lambda x: -x[1])[:3]
         lab = labels[i]
         reason = "; ".join(f"{x['adj']}: bileşik %{int(x['pct']*100)} persantil, grup içi z={x['z']:+.1f}" for x in lab["detail"]) or "grup içinde belirgin sapma yok (yalın isim)"
-        table.append({"player": d.loc[i, "PLAYER_NAME"], "pos": pos, "old_primary": old_p, "old_modifiers": mods[:4],
+        sus = []
+        if lab.get("noun_freq", 1) < 0.6:
+            sus.append(f"baskın arketip bootstrap'ta %{int(lab['noun_freq']*100)} tutarlı")
+        if len(mix) > 1 and mix[0][1] - mix[1][1] < 0.10:
+            sus.append("ilk iki arketip arası <10 puan")
+        if lab.get("adj_dropped"):
+            sus.append("kararsız sıfat düşürüldü: " + ", ".join(lab["adj_dropped"]))
+        if int(av.total_minutes(d).iloc[i]) < 1000:
+            sus.append("az dakika (<1000)")
+        table.append({"player": d.loc[i, "PLAYER_NAME"], "team": d.loc[i, "TEAM_ABBREVIATION"], "suspect": "; ".join(sus) or None, "pos": pos, "old_primary": old_p, "old_modifiers": mods[:4],
                       "mix": [(n, round(float(w), 2)) for n, w in mix], "proposed": lab["label"], "reason": reason,
                       "quality_BPM": None if pd.isna(qual[i]) else round(float(qual[i]), 1),
                       "tags_xlsx": "/".join(sorted(gt.get(d.loc[i, "PLAYER_NAME"], []))) or None})
@@ -305,9 +315,9 @@ def to_markdown(r: dict) -> str:
           f"{ast['bootstraps']} bootstrap yeniden-öğrenme: ortalama isim (baskın arketip) tutarlılığı **{ast['mean_noun_freq']}**; sıfat verilen oyuncu oranı {ast['share_with_adjective']}; melez (2. arketip >%30) oranı {ast['share_hybrid']}; kararlı olmadığı için düşürülen sıfat sayısı {ast['dropped_unstable']} (kalan {ast['adjective_slots_kept']}). Eşik: bootstrap'ta ≥%{int(av.ADJ_MIN_FREQ*100)} aynı çıkmayan sıfat verilmez.", "",
           "## 5. 60 tanınan oyuncu: bugün vs yeni karışım", "",
           "Kalite sütunu (BPM) tarz modeline girmez, yalnız bilgi. `tags_xlsx` yalnız göz kontrolü için.", "",
-          "| Oyuncu | Poz | Bugün primary + modifier | Yeni karışım (top-3) | Önerilen tamlama | Gerekçe | BPM | tags_xlsx |", "|---|---|---|---|---|---|--:|---|"]
+          "| Oyuncu | Takım | Poz | Bugün primary + modifier | Yeni karışım (top-3) | Önerilen tamlama | Gerekçe | Şüpheli mi | BPM | tags_xlsx |", "|---|---|---|---|---|---|---|---|--:|---|"]
     for t in r["table60"]:
-        L.append(f"| {t['player']} | {t['pos']} | {t['old_primary']} + {', '.join(t['old_modifiers']) or '—'} | " + ", ".join(f"{n} {int(w*100)}%" for n, w in t["mix"]) + f" | **{t['proposed']}** | {t['reason']} | {t['quality_BPM']} | {t['tags_xlsx'] or ''} |")
+        L.append(f"| {t['player']} | {t['team']} | {t['pos']} | {t['old_primary']} + {', '.join(t['old_modifiers']) or '—'} | " + ", ".join(f"{n} {int(w*100)}%" for n, w in t["mix"]) + f" | **{t['proposed']}** | {t['reason']} | {'⚠ ' + t['suspect'] if t['suspect'] else 'hayır'} | {t['quality_BPM']} | {t['tags_xlsx'] or ''} |")
     L += ["", "## 6. Doğrulama (etiketsiz)", ""]
     lv = r.get("lineup_validation")
     if lv and "oos_weighted_R2" in lv:
