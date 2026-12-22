@@ -185,6 +185,14 @@ def health() -> dict:
             ra = rotation_audit.summary(pbp_dir())
             if ra:
                 out["rotation_audit"] = ra                 # rotasyon dakika kuralı ölçümü (sezon başına; RAPM'den sonra koşar)
+            from src.pbp import minutes_rule
+            mrs = {}
+            for f in sorted(derived_dir().glob("*__minutes_rule.json")):
+                c = minutes_rule.read_cache(derived_dir(), f.name.split("__")[0])
+                if c:
+                    mrs[c["season"]] = {k: c.get(k) for k in ("min_only", "min_mismatch_total", "evaluated", "accepted", "rejected_by", "state", "at")}
+            if mrs:
+                out["minutes_rule"] = {"version": minutes_rule.MINUTES_RULE_VERSION, "rule": minutes_rule.ACCEPT, "seasons": mrs}
             from src.pbp import rotation_study
             rs = rotation_study.summary(pbp_dir())
             if rs:
@@ -233,6 +241,7 @@ def _coverage_cached(ttl: float = 120.0) -> dict:
         gm = derived._read_games(derived_dir())
         allc = coverage.all_seasons(Store(pbp_dir()), gm)
         v = {k: {"schedule": c.get("schedule_games"), "used": c.get("used_games"), "pct": c.get("used_pct_of_schedule"),
+                 "accepted_by_minutes_rule": c.get("accepted_by_minutes_rule"),
                  "why": dict(list((c.get("excluded_by_reason") or {}).items())[:4]), "systematic": c.get("systematic")}
              for k, c in allc.items()}
     except Exception as exc:                               # noqa: BLE001

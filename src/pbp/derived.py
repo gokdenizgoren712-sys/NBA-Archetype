@@ -160,6 +160,12 @@ def needs_rebuild(pbp_dir: Path | str) -> str | None:
         f3 = _read_json(out / F3_META)
         if not f3 or f3.get("version") != DERIVE_VERSION:
             return "f3 missing or stale"
+        from . import minutes_rule
+        from .store import Store as _Store
+        if minutes_rule.pending_eval(_Store(pbp_dir), out):
+            return "minutes rule evaluation pending"
+        if f3_minutes_stale(out, sorted({p.name.split("__")[0] for p in pbp_dir.glob("*__rotation.parquet")}), f3):
+            return "f3 stale (minutes rule)"
         rp = _read_json(out / RAPM_META)
         if not rp or rp.get("version") != RAPM_VERSION or not (out / RAPM_FILE).exists():
             return "rapm missing or stale"
@@ -402,6 +408,10 @@ def _season_segments(pbp_dir: Path, season: str, store, timing: dict | None = No
     rot = store.read_table(season, "rotation")
     tm["read_rotation_ms"] = int((time.time() - t) * 1000); t = time.time()
     beat(season, "read_pbp")
+    if extra_games is None:                                              # dakika kuralı: tek nedeni dakika olan maçlar kabul (minutes_rule.py)
+        from . import minutes_rule
+        extra_games = minutes_rule.accepted_ids(store, season, derived_dir(pbp_dir), deadline)
+        tm["accepted_by_minutes_rule"] = len(extra_games)
     pbp, cov = _season_pbp(store, season, _SEG_PBP_COLS, extra_games)
     tm["read_pbp_ms"] = int((time.time() - t) * 1000); t = time.time()
     tm["rotation_rows"], tm["pbp_rows"] = int(len(rot)), int(len(pbp))
@@ -485,6 +495,13 @@ def build_f3_season(pbp_dir: Path | str, season: str, out_dir: Path | str | None
             "coverage": {"used": len(games), "games": int(total)}, "archetypes": bool(arch)}
 
 
+def f3_minutes_stale(out: Path, avail: list[str], meta: dict | None) -> list[str]:
+    """Kabul edilen maçı olup F3'ü bu kural sürümüyle üretilmemiş sezonlar."""
+    from . import minutes_rule
+    done = (meta or {}).get("minutes_rule", {})
+    return [s for s in minutes_rule.affected(out, avail) if done.get(s) != minutes_rule.MINUTES_RULE_VERSION]
+
+
 def build_f3(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: list[str] | None = None,
              log=lambda m: None, arch_loader=None) -> dict:
     """seasons=None → rotasyonu olan tüm sezonlar (ilk tur / sürüm değişimi); liste → yalnız onlar."""
@@ -499,9 +516,12 @@ def build_f3(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: li
         return {"ok": True, "skipped": "no raw rotation"}
     meta = _read_json(out / F3_META)
     full = seasons is None or not meta or meta.get("version") != DERIVE_VERSION
-    targets = avail if full else [s for s in seasons if s in avail]
-    loader = arch_loader or __import__("src.pbp.common", fromlist=["x"]).load_archetype_map
     store = Store(pbp_dir)
+    from . import minutes_rule
+    minutes_rule.ensure_evaluated(store, out)                            # kabul edilecek maçlar (önbellekli; sqlite + küçük json)
+    stale = f3_minutes_stale(out, avail, meta)
+    targets = avail if full else sorted(set(s for s in seasons if s in avail) | set(stale))
+    loader = arch_loader or __import__("src.pbp.common", fromlist=["x"]).load_archetype_map
     done, cov = {}, {}
     for s in targets:
         res = build_f3_season(pbp_dir, s, out, arch=loader(s), store=store)
@@ -512,6 +532,7 @@ def build_f3(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: li
     built = sorted(set(prev.get("seasons_built", [])) | set(done))
     _write_json({"version": DERIVE_VERSION, "seasons_built": built, "coverage": {**prev.get("coverage", {}), **cov},
                  "archetype_seasons": sorted(set(prev.get("archetype_seasons", [])) | {s for s, r in done.items() if r["archetypes"]}),
+                 "minutes_rule": {**prev.get("minutes_rule", {}), **{s: minutes_rule.MINUTES_RULE_VERSION for s in done}},
                  "built_at": pd.Timestamp.now("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")}, out / F3_META)
     return {"ok": True, "full": full, "seasons": len(done), "games": int(sum(r["games"] for r in done.values()))}
 
@@ -559,6 +580,20 @@ def _read_games(out: Path):
     return pd.read_parquet(p) if p.exists() else None
 
 
+def rapm_minutes_stale(out: Path, avail: list[str], meta: dict | None) -> list[str]:
+    """Dakika kuralı sürümüyle üretilmemiş RAPM sezonları: ilk etkilenen sezondan SONRAKİ HER sezon da (prior geçen sezonun RAPM'inden
+    geldiği için zincir değişir). Etkilenen sezon yoksa boş."""
+    from . import minutes_rule
+    ver = minutes_rule.MINUTES_RULE_VERSION
+    st = (meta or {}).get("stats", {})
+    built = set((meta or {}).get("seasons_built", []))
+    aff = [s for s in minutes_rule.affected(out, avail) if (st.get(s) or {}).get("minutes_rule") != ver]
+    if not aff:
+        return []
+    first = min(aff)
+    return [s for s in avail if s >= first and s in built and (st.get(s) or {}).get("minutes_rule") != ver]
+
+
 def rapm_progress(pbp_dir: Path | str, out_dir: Path | str | None = None) -> dict:
     """RAPM ilerlemesi: {"done": biten sezon, "total": rotasyonlu sezon, "pending": [...]}. Biten = bu RAPM_VERSION ile üretilmiş
     ya da kullanılamaz diye atlanmış (tekrar denenmez). sync-health pbp.derived ve needs_rebuild bunu okur."""
@@ -569,6 +604,8 @@ def rapm_progress(pbp_dir: Path | str, out_dir: Path | str | None = None) -> dic
     ok = bool(meta) and meta.get("version") == RAPM_VERSION and (out / RAPM_FILE).exists()
     done = (set(meta.get("seasons_built", [])) | set(meta.get("seasons_skipped", []))) if ok else set()
     pending = [s for s in avail if s not in done]
+    if ok:
+        pending = sorted(set(pending) | set(rapm_minutes_stale(out, avail, meta)))
     return {"done": len(avail) - len(pending), "total": len(avail), "pending": pending}
 
 
@@ -603,9 +640,14 @@ def build_rapm(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: 
     skipped = set(prevm.get("seasons_skipped", []))
     stats = dict(prevm.get("stats", {}))
     cur = pd.DataFrame() if fresh else pd.read_parquet(out / RAPM_FILE)
-    want = set(s for s in (seasons or []) if s in avail) | {s for s in avail if s not in built and s not in skipped}
-    targets = sorted(want)
     store = Store(pbp_dir)
+    from . import minutes_rule
+    minutes_rule.ensure_evaluated(store, out)
+    stale = [] if fresh else rapm_minutes_stale(out, avail, meta)
+    want = set(s for s in (seasons or []) if s in avail) | {s for s in avail if s not in built and s not in skipped} | set(stale)
+    targets = sorted(want)
+    f3m = (_read_json(out / F3_META) or {}).get("minutes_rule", {})
+    aff_now = minutes_rule.affected(out, avail)
     n_new, stopped = 0, False
     beat = make_beat(out, t0)
 
@@ -622,6 +664,9 @@ def build_rapm(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: 
             break
         tm: dict = {}
         ts = time.time()
+        if s in aff_now and f3m.get(s) != minutes_rule.MINUTES_RULE_VERSION:      # F3 bu sezonu yeni kuralla yazmamış: eski gözlem dosyası atılır
+            (out / f"{s}__rapm_obs.parquet").unlink(missing_ok=True)
+            (out / f"{s}__rapm_segs_partial.parquet").unlink(missing_ok=True)
         try:
             obs = _season_obs(pbp_dir, s, out, store, tm, deadline=(t0 + hard_s) if hard_s else None, beat=beat)
         except BudgetExceeded as exc:
@@ -654,7 +699,8 @@ def build_rapm(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: 
         skipped.discard(s)
         tm["total_ms"] = int((time.time() - ts) * 1000)
         stats[s] = {"lam": res["lam"], "prior_scale": res["prior_scale"], "cv_mse": res["cv_mse"], "null_mse": res["null_mse"],
-                    "r2": res["r2"], "players": int(len(fr)), "obs": res["n_obs"], "games": int(obs["game_id"].nunique()), "ms": tm}
+                    "r2": res["r2"], "players": int(len(fr)), "obs": res["n_obs"], "games": int(obs["game_id"].nunique()), "ms": tm,
+                    "minutes_rule": minutes_rule.MINUTES_RULE_VERSION, "accepted_by_minutes_rule": int(aff_now.get(s, 0))}
         try:                                                  # takvim maçının kaçı neden dışarıda (yalnız sqlite; ucuz)
             from . import coverage as _cov
             gm = _read_games(out)
