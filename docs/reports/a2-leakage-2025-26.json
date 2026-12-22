@@ -1,0 +1,1125 @@
+{
+ "n_players": 39,
+ "validatable": [
+  "Engine",
+  "Connector",
+  "Creator",
+  "Anchor",
+  "Spacer",
+  "Rim Runner",
+  "Shotmaker",
+  "Three-Level",
+  "Scoring",
+  "Stretch",
+  "3-and-D"
+ ],
+ "seed": 0,
+ "manual": {
+  "per_comp": {
+   "Engine": {
+    "n_true": 7,
+    "F1": 0.467
+   },
+   "Ecosystem": {
+    "n_true": 1,
+    "F1": 0.154
+   },
+   "Hub": {
+    "n_true": 1,
+    "F1": 0.118
+   },
+   "Connector": {
+    "n_true": 2,
+    "F1": 0.174
+   },
+   "Creator": {
+    "n_true": 2,
+    "F1": 0.105
+   },
+   "Anchor": {
+    "n_true": 3,
+    "F1": 0.4
+   },
+   "Spacer": {
+    "n_true": 2,
+    "F1": 0.0
+   },
+   "Finisher": {
+    "n_true": 0,
+    "F1": 0.0
+   },
+   "Force": {
+    "n_true": 1,
+    "F1": 0.067
+   },
+   "Initiator": {
+    "n_true": 1,
+    "F1": 0.111
+   },
+   "Stopper": {
+    "n_true": 1,
+    "F1": 0.083
+   },
+   "Rim Runner": {
+    "n_true": 3,
+    "F1": 0.0
+   },
+   "Heliocentric": {
+    "n_true": 1,
+    "F1": 0.08
+   },
+   "Pressure": {
+    "n_true": 1,
+    "F1": 0.051
+   },
+   "Shotmaker": {
+    "n_true": 3,
+    "F1": 0.171
+   },
+   "Three-Level": {
+    "n_true": 2,
+    "F1": 0.114
+   },
+   "Scoring": {
+    "n_true": 5,
+    "F1": 0.294
+   },
+   "Speed": {
+    "n_true": 1,
+    "F1": 0.0
+   },
+   "All-Around": {
+    "n_true": 1,
+    "F1": 0.051
+   },
+   "Gravity": {
+    "n_true": 1,
+    "F1": 0.0
+   },
+   "Stretch": {
+    "n_true": 3,
+    "F1": 0.222
+   },
+   "Slashing": {
+    "n_true": 1,
+    "F1": 0.0
+   },
+   "Pick-and-Roll": {
+    "n_true": 1,
+    "F1": 0.077
+   },
+   "3-and-D": {
+    "n_true": 2,
+    "F1": 0.4
+   },
+   "Playmaking": {
+    "n_true": 0,
+    "F1": 0.0
+   }
+  },
+  "jaccard": 0.069,
+  "n_players": 39
+ },
+ "subset": {
+  "in_sample": {
+   "per_comp": {
+    "Engine": {
+     "n_true": 7,
+     "F1": 0.625
+    },
+    "Ecosystem": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Hub": {
+     "n_true": 1,
+     "F1": 0.182
+    },
+    "Connector": {
+     "n_true": 2,
+     "F1": 0.8
+    },
+    "Creator": {
+     "n_true": 2,
+     "F1": 0.0
+    },
+    "Anchor": {
+     "n_true": 3,
+     "F1": 0.667
+    },
+    "Spacer": {
+     "n_true": 2,
+     "F1": 0.0
+    },
+    "Finisher": {
+     "n_true": 0,
+     "F1": 0.0
+    },
+    "Force": {
+     "n_true": 1,
+     "F1": 0.182
+    },
+    "Initiator": {
+     "n_true": 1,
+     "F1": 0.182
+    },
+    "Stopper": {
+     "n_true": 1,
+     "F1": 0.222
+    },
+    "Rim Runner": {
+     "n_true": 3,
+     "F1": 0.8
+    },
+    "Heliocentric": {
+     "n_true": 1,
+     "F1": 0.5
+    },
+    "Pressure": {
+     "n_true": 1,
+     "F1": 0.182
+    },
+    "Shotmaker": {
+     "n_true": 3,
+     "F1": 0.667
+    },
+    "Three-Level": {
+     "n_true": 2,
+     "F1": 0.25
+    },
+    "Scoring": {
+     "n_true": 5,
+     "F1": 0.348
+    },
+    "Speed": {
+     "n_true": 1,
+     "F1": 0.167
+    },
+    "All-Around": {
+     "n_true": 1,
+     "F1": 0.087
+    },
+    "Gravity": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Stretch": {
+     "n_true": 3,
+     "F1": 0.6
+    },
+    "Slashing": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Pick-and-Roll": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "3-and-D": {
+     "n_true": 2,
+     "F1": 0.5
+    },
+    "Playmaking": {
+     "n_true": 0,
+     "F1": 0.0
+    }
+   },
+   "jaccard": 0.138,
+   "n_players": 39
+  },
+  "loo": {
+   "per_comp": {
+    "Engine": {
+     "n_true": 7,
+     "F1": 0.533
+    },
+    "Ecosystem": {
+     "n_true": 1,
+     "F1": 0.667
+    },
+    "Hub": {
+     "n_true": 1,
+     "F1": 0.167
+    },
+    "Connector": {
+     "n_true": 2,
+     "F1": 0.667
+    },
+    "Creator": {
+     "n_true": 2,
+     "F1": 0.0
+    },
+    "Anchor": {
+     "n_true": 3,
+     "F1": 0.5
+    },
+    "Spacer": {
+     "n_true": 2,
+     "F1": 0.0
+    },
+    "Finisher": {
+     "n_true": 0,
+     "F1": 0.0
+    },
+    "Force": {
+     "n_true": 1,
+     "F1": 0.182
+    },
+    "Initiator": {
+     "n_true": 1,
+     "F1": 0.167
+    },
+    "Stopper": {
+     "n_true": 1,
+     "F1": 0.2
+    },
+    "Rim Runner": {
+     "n_true": 3,
+     "F1": 0.8
+    },
+    "Heliocentric": {
+     "n_true": 1,
+     "F1": 0.5
+    },
+    "Pressure": {
+     "n_true": 1,
+     "F1": 0.182
+    },
+    "Shotmaker": {
+     "n_true": 3,
+     "F1": 0.667
+    },
+    "Three-Level": {
+     "n_true": 2,
+     "F1": 0.125
+    },
+    "Scoring": {
+     "n_true": 5,
+     "F1": 0.273
+    },
+    "Speed": {
+     "n_true": 1,
+     "F1": 0.2
+    },
+    "All-Around": {
+     "n_true": 1,
+     "F1": 0.087
+    },
+    "Gravity": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Stretch": {
+     "n_true": 3,
+     "F1": 0.545
+    },
+    "Slashing": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Pick-and-Roll": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "3-and-D": {
+     "n_true": 2,
+     "F1": 0.4
+    },
+    "Playmaking": {
+     "n_true": 0,
+     "F1": 0.0
+    }
+   },
+   "jaccard": 0.121,
+   "n_players": 39
+  },
+  "k5": {
+   "per_comp": {
+    "Engine": {
+     "n_true": 7,
+     "F1": 0.444
+    },
+    "Ecosystem": {
+     "n_true": 1,
+     "F1": 0.667
+    },
+    "Hub": {
+     "n_true": 1,
+     "F1": 0.182
+    },
+    "Connector": {
+     "n_true": 2,
+     "F1": 0.8
+    },
+    "Creator": {
+     "n_true": 2,
+     "F1": 0.0
+    },
+    "Anchor": {
+     "n_true": 3,
+     "F1": 0.545
+    },
+    "Spacer": {
+     "n_true": 2,
+     "F1": 0.0
+    },
+    "Finisher": {
+     "n_true": 0,
+     "F1": 0.0
+    },
+    "Force": {
+     "n_true": 1,
+     "F1": 0.182
+    },
+    "Initiator": {
+     "n_true": 1,
+     "F1": 0.167
+    },
+    "Stopper": {
+     "n_true": 1,
+     "F1": 0.222
+    },
+    "Rim Runner": {
+     "n_true": 3,
+     "F1": 0.667
+    },
+    "Heliocentric": {
+     "n_true": 1,
+     "F1": 0.5
+    },
+    "Pressure": {
+     "n_true": 1,
+     "F1": 0.182
+    },
+    "Shotmaker": {
+     "n_true": 3,
+     "F1": 0.4
+    },
+    "Three-Level": {
+     "n_true": 2,
+     "F1": 0.143
+    },
+    "Scoring": {
+     "n_true": 5,
+     "F1": 0.261
+    },
+    "Speed": {
+     "n_true": 1,
+     "F1": 0.182
+    },
+    "All-Around": {
+     "n_true": 1,
+     "F1": 0.087
+    },
+    "Gravity": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Stretch": {
+     "n_true": 3,
+     "F1": 0.5
+    },
+    "Slashing": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Pick-and-Roll": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "3-and-D": {
+     "n_true": 2,
+     "F1": 0.5
+    },
+    "Playmaking": {
+     "n_true": 0,
+     "F1": 0.0
+    }
+   },
+   "jaccard": 0.117,
+   "n_players": 39
+  }
+ },
+ "league": {
+  "in_sample": {
+   "per_comp": {
+    "Engine": {
+     "n_true": 7,
+     "F1": 0.467
+    },
+    "Ecosystem": {
+     "n_true": 1,
+     "F1": 0.154
+    },
+    "Hub": {
+     "n_true": 1,
+     "F1": 0.118
+    },
+    "Connector": {
+     "n_true": 2,
+     "F1": 0.211
+    },
+    "Creator": {
+     "n_true": 2,
+     "F1": 0.103
+    },
+    "Anchor": {
+     "n_true": 3,
+     "F1": 0.353
+    },
+    "Spacer": {
+     "n_true": 2,
+     "F1": 0.0
+    },
+    "Finisher": {
+     "n_true": 0,
+     "F1": 0.0
+    },
+    "Force": {
+     "n_true": 1,
+     "F1": 0.067
+    },
+    "Initiator": {
+     "n_true": 1,
+     "F1": 0.111
+    },
+    "Stopper": {
+     "n_true": 1,
+     "F1": 0.083
+    },
+    "Rim Runner": {
+     "n_true": 3,
+     "F1": 0.0
+    },
+    "Heliocentric": {
+     "n_true": 1,
+     "F1": 0.08
+    },
+    "Pressure": {
+     "n_true": 1,
+     "F1": 0.051
+    },
+    "Shotmaker": {
+     "n_true": 3,
+     "F1": 0.273
+    },
+    "Three-Level": {
+     "n_true": 2,
+     "F1": 0.111
+    },
+    "Scoring": {
+     "n_true": 5,
+     "F1": 0.227
+    },
+    "Speed": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "All-Around": {
+     "n_true": 1,
+     "F1": 0.051
+    },
+    "Gravity": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Stretch": {
+     "n_true": 3,
+     "F1": 0.353
+    },
+    "Slashing": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Pick-and-Roll": {
+     "n_true": 1,
+     "F1": 0.077
+    },
+    "3-and-D": {
+     "n_true": 2,
+     "F1": 0.4
+    },
+    "Playmaking": {
+     "n_true": 0,
+     "F1": 0.0
+    }
+   },
+   "jaccard": 0.07,
+   "n_players": 39
+  },
+  "loo": {
+   "per_comp": {
+    "Engine": {
+     "n_true": 7,
+     "F1": 0.467
+    },
+    "Ecosystem": {
+     "n_true": 1,
+     "F1": 0.154
+    },
+    "Hub": {
+     "n_true": 1,
+     "F1": 0.118
+    },
+    "Connector": {
+     "n_true": 2,
+     "F1": 0.211
+    },
+    "Creator": {
+     "n_true": 2,
+     "F1": 0.103
+    },
+    "Anchor": {
+     "n_true": 3,
+     "F1": 0.353
+    },
+    "Spacer": {
+     "n_true": 2,
+     "F1": 0.0
+    },
+    "Finisher": {
+     "n_true": 0,
+     "F1": 0.0
+    },
+    "Force": {
+     "n_true": 1,
+     "F1": 0.067
+    },
+    "Initiator": {
+     "n_true": 1,
+     "F1": 0.111
+    },
+    "Stopper": {
+     "n_true": 1,
+     "F1": 0.083
+    },
+    "Rim Runner": {
+     "n_true": 3,
+     "F1": 0.0
+    },
+    "Heliocentric": {
+     "n_true": 1,
+     "F1": 0.08
+    },
+    "Pressure": {
+     "n_true": 1,
+     "F1": 0.051
+    },
+    "Shotmaker": {
+     "n_true": 3,
+     "F1": 0.273
+    },
+    "Three-Level": {
+     "n_true": 2,
+     "F1": 0.111
+    },
+    "Scoring": {
+     "n_true": 5,
+     "F1": 0.227
+    },
+    "Speed": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "All-Around": {
+     "n_true": 1,
+     "F1": 0.051
+    },
+    "Gravity": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Stretch": {
+     "n_true": 3,
+     "F1": 0.353
+    },
+    "Slashing": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Pick-and-Roll": {
+     "n_true": 1,
+     "F1": 0.077
+    },
+    "3-and-D": {
+     "n_true": 2,
+     "F1": 0.4
+    },
+    "Playmaking": {
+     "n_true": 0,
+     "F1": 0.0
+    }
+   },
+   "jaccard": 0.07,
+   "n_players": 39
+  },
+  "k5": {
+   "per_comp": {
+    "Engine": {
+     "n_true": 7,
+     "F1": 0.467
+    },
+    "Ecosystem": {
+     "n_true": 1,
+     "F1": 0.154
+    },
+    "Hub": {
+     "n_true": 1,
+     "F1": 0.118
+    },
+    "Connector": {
+     "n_true": 2,
+     "F1": 0.182
+    },
+    "Creator": {
+     "n_true": 2,
+     "F1": 0.103
+    },
+    "Anchor": {
+     "n_true": 3,
+     "F1": 0.353
+    },
+    "Spacer": {
+     "n_true": 2,
+     "F1": 0.0
+    },
+    "Finisher": {
+     "n_true": 0,
+     "F1": 0.0
+    },
+    "Force": {
+     "n_true": 1,
+     "F1": 0.067
+    },
+    "Initiator": {
+     "n_true": 1,
+     "F1": 0.111
+    },
+    "Stopper": {
+     "n_true": 1,
+     "F1": 0.083
+    },
+    "Rim Runner": {
+     "n_true": 3,
+     "F1": 0.0
+    },
+    "Heliocentric": {
+     "n_true": 1,
+     "F1": 0.08
+    },
+    "Pressure": {
+     "n_true": 1,
+     "F1": 0.051
+    },
+    "Shotmaker": {
+     "n_true": 3,
+     "F1": 0.24
+    },
+    "Three-Level": {
+     "n_true": 2,
+     "F1": 0.118
+    },
+    "Scoring": {
+     "n_true": 5,
+     "F1": 0.227
+    },
+    "Speed": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "All-Around": {
+     "n_true": 1,
+     "F1": 0.051
+    },
+    "Gravity": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Stretch": {
+     "n_true": 3,
+     "F1": 0.333
+    },
+    "Slashing": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Pick-and-Roll": {
+     "n_true": 1,
+     "F1": 0.077
+    },
+    "3-and-D": {
+     "n_true": 2,
+     "F1": 0.4
+    },
+    "Playmaking": {
+     "n_true": 0,
+     "F1": 0.0
+    }
+   },
+   "jaccard": 0.07,
+   "n_players": 39
+  }
+ },
+ "league_native": {
+  "in_sample": {
+   "per_comp": {
+    "Engine": {
+     "n_true": 7,
+     "F1": 0.56
+    },
+    "Ecosystem": {
+     "n_true": 1,
+     "F1": 0.154
+    },
+    "Hub": {
+     "n_true": 1,
+     "F1": 0.118
+    },
+    "Connector": {
+     "n_true": 2,
+     "F1": 0.267
+    },
+    "Creator": {
+     "n_true": 2,
+     "F1": 0.143
+    },
+    "Anchor": {
+     "n_true": 3,
+     "F1": 0.5
+    },
+    "Spacer": {
+     "n_true": 2,
+     "F1": 0.0
+    },
+    "Finisher": {
+     "n_true": 0,
+     "F1": 0.0
+    },
+    "Force": {
+     "n_true": 1,
+     "F1": 0.067
+    },
+    "Initiator": {
+     "n_true": 1,
+     "F1": 0.111
+    },
+    "Stopper": {
+     "n_true": 1,
+     "F1": 0.083
+    },
+    "Rim Runner": {
+     "n_true": 3,
+     "F1": 0.8
+    },
+    "Heliocentric": {
+     "n_true": 1,
+     "F1": 0.08
+    },
+    "Pressure": {
+     "n_true": 1,
+     "F1": 0.051
+    },
+    "Shotmaker": {
+     "n_true": 3,
+     "F1": 0.333
+    },
+    "Three-Level": {
+     "n_true": 2,
+     "F1": 0.235
+    },
+    "Scoring": {
+     "n_true": 5,
+     "F1": 0.333
+    },
+    "Speed": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "All-Around": {
+     "n_true": 1,
+     "F1": 0.051
+    },
+    "Gravity": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Stretch": {
+     "n_true": 3,
+     "F1": 0.545
+    },
+    "Slashing": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Pick-and-Roll": {
+     "n_true": 1,
+     "F1": 0.077
+    },
+    "3-and-D": {
+     "n_true": 2,
+     "F1": 0.4
+    },
+    "Playmaking": {
+     "n_true": 0,
+     "F1": 0.0
+    }
+   },
+   "jaccard": 0.084,
+   "n_players": 39
+  },
+  "loo": {
+   "per_comp": {
+    "Engine": {
+     "n_true": 7,
+     "F1": 0.56
+    },
+    "Ecosystem": {
+     "n_true": 1,
+     "F1": 0.154
+    },
+    "Hub": {
+     "n_true": 1,
+     "F1": 0.118
+    },
+    "Connector": {
+     "n_true": 2,
+     "F1": 0.267
+    },
+    "Creator": {
+     "n_true": 2,
+     "F1": 0.143
+    },
+    "Anchor": {
+     "n_true": 3,
+     "F1": 0.5
+    },
+    "Spacer": {
+     "n_true": 2,
+     "F1": 0.0
+    },
+    "Finisher": {
+     "n_true": 0,
+     "F1": 0.0
+    },
+    "Force": {
+     "n_true": 1,
+     "F1": 0.067
+    },
+    "Initiator": {
+     "n_true": 1,
+     "F1": 0.111
+    },
+    "Stopper": {
+     "n_true": 1,
+     "F1": 0.083
+    },
+    "Rim Runner": {
+     "n_true": 3,
+     "F1": 0.667
+    },
+    "Heliocentric": {
+     "n_true": 1,
+     "F1": 0.08
+    },
+    "Pressure": {
+     "n_true": 1,
+     "F1": 0.051
+    },
+    "Shotmaker": {
+     "n_true": 3,
+     "F1": 0.333
+    },
+    "Three-Level": {
+     "n_true": 2,
+     "F1": 0.235
+    },
+    "Scoring": {
+     "n_true": 5,
+     "F1": 0.333
+    },
+    "Speed": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "All-Around": {
+     "n_true": 1,
+     "F1": 0.051
+    },
+    "Gravity": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Stretch": {
+     "n_true": 3,
+     "F1": 0.5
+    },
+    "Slashing": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Pick-and-Roll": {
+     "n_true": 1,
+     "F1": 0.077
+    },
+    "3-and-D": {
+     "n_true": 2,
+     "F1": 0.4
+    },
+    "Playmaking": {
+     "n_true": 0,
+     "F1": 0.0
+    }
+   },
+   "jaccard": 0.083,
+   "n_players": 39
+  },
+  "k5": {
+   "per_comp": {
+    "Engine": {
+     "n_true": 7,
+     "F1": 0.519
+    },
+    "Ecosystem": {
+     "n_true": 1,
+     "F1": 0.154
+    },
+    "Hub": {
+     "n_true": 1,
+     "F1": 0.118
+    },
+    "Connector": {
+     "n_true": 2,
+     "F1": 0.222
+    },
+    "Creator": {
+     "n_true": 2,
+     "F1": 0.125
+    },
+    "Anchor": {
+     "n_true": 3,
+     "F1": 0.429
+    },
+    "Spacer": {
+     "n_true": 2,
+     "F1": 0.0
+    },
+    "Finisher": {
+     "n_true": 0,
+     "F1": 0.0
+    },
+    "Force": {
+     "n_true": 1,
+     "F1": 0.067
+    },
+    "Initiator": {
+     "n_true": 1,
+     "F1": 0.111
+    },
+    "Stopper": {
+     "n_true": 1,
+     "F1": 0.083
+    },
+    "Rim Runner": {
+     "n_true": 3,
+     "F1": 0.667
+    },
+    "Heliocentric": {
+     "n_true": 1,
+     "F1": 0.08
+    },
+    "Pressure": {
+     "n_true": 1,
+     "F1": 0.051
+    },
+    "Shotmaker": {
+     "n_true": 3,
+     "F1": 0.333
+    },
+    "Three-Level": {
+     "n_true": 2,
+     "F1": 0.167
+    },
+    "Scoring": {
+     "n_true": 5,
+     "F1": 0.214
+    },
+    "Speed": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "All-Around": {
+     "n_true": 1,
+     "F1": 0.051
+    },
+    "Gravity": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Stretch": {
+     "n_true": 3,
+     "F1": 0.5
+    },
+    "Slashing": {
+     "n_true": 1,
+     "F1": 0.0
+    },
+    "Pick-and-Roll": {
+     "n_true": 1,
+     "F1": 0.077
+    },
+    "3-and-D": {
+     "n_true": 2,
+     "F1": 0.4
+    },
+    "Playmaking": {
+     "n_true": 0,
+     "F1": 0.0
+    }
+   },
+   "jaccard": 0.079,
+   "n_players": 39
+  }
+ },
+ "summary": {
+  "manual_league": {
+   "macro_F1": 0.213,
+   "jaccard": 0.069
+  },
+  "subset_in_sample": {
+   "macro_F1": 0.478,
+   "jaccard": 0.138
+  },
+  "subset_loo": {
+   "macro_F1": 0.41,
+   "jaccard": 0.121
+  },
+  "subset_k5": {
+   "macro_F1": 0.387,
+   "jaccard": 0.117
+  },
+  "league_in_sample": {
+   "macro_F1": 0.227,
+   "jaccard": 0.07
+  },
+  "league_loo": {
+   "macro_F1": 0.227,
+   "jaccard": 0.07
+  },
+  "league_k5": {
+   "macro_F1": 0.22,
+   "jaccard": 0.07
+  },
+  "league_native_in_sample": {
+   "macro_F1": 0.374,
+   "jaccard": 0.084
+  },
+  "league_native_loo": {
+   "macro_F1": 0.358,
+   "jaccard": 0.083
+  },
+  "league_native_k5": {
+   "macro_F1": 0.325,
+   "jaccard": 0.079
+  }
+ }
+}

@@ -70,3 +70,29 @@ Gökdeniz'in isteği: hepsi planlansın, **arka planda veri işlememizi en çok 
 | 11 | D4 içerik | Social (Alp, salt okuma) | D1 canlıda |
 
 Her iş ayrı commit, "Güncelleme notları", yeni hata kodları errors.en/tr'de, tam pytest; sadece kendi dalına push, SHA bildir. Formülü değiştiren her öneri: önce ölçüm tablosu → dispatcher → Gökdeniz.
+
+---
+
+## Uygulama notları (Basketball oturumu, 2026-12-22)
+
+### A1 — bitti (1b4e869)
+`tests/test_invariants.py`, 236 test. Geçenler: bileşen monotonluğu (modern + fallback, her metrik × yön), imza ağırlıkları (toplam 1, pozitif), ölçek değişmezliği, lig taşınabilirliği (NBA/G-League/NCAA/EuroLeague aynı noun skoru), POSITION kısa kodu ve maske, overall'ın BPM ve noun monotonluğu, `salary_for`/`stat_of` monotonluğu. **Kırılan değişmezlik yok** (sentetik veride).
+- **Bulgu A1-1 (veri artığı, formül değil):** repodaki 11 NBA sezon çıktısında (2013-14…2021-22, 2023-24, 2024-25) 27 oyuncunun POSITION'ı uzun-form ("Forward", "Guard-Forward"). Maskeli noun'larda 0.3× ceza uygulanmış olabilir. Güncel `build_score_table` bunu üretmiyor. Çözüm: o sezonların yeniden üretilmesi. Testte `xfail(strict=False)`.
+- **Gözlem A1-2 (maske yumuşak):** NOUN_POSITION_MASK sert dışlama değil 0.3× ceza; "maske dışı pozisyon primary_arch olamaz" sentetik 240 oyuncuda tutuyor ama garanti değil (fallback geçişinde tüm noun'lar <0.3 olursa maskeli noun seçilebilir). Onaylı tasarım — sadece not.
+
+### A2 — örneklem dışı doğrulama (rapor: docs/reports/a2-leakage-2025-26.md)
+Araç: `python -m src.validation_report` (canlı skorlar `build_score_table`, 39 ground-truth oyuncu, 11 doğrulanabilir bileşen). Üç protokol: `subset` (optimizer'ın raporladığı: q 40 oyuncunun kuantili), `league` (bugünkü canlı: q subset'te öğrenilir, lig kuantili olarak uygulanır), `league_native` (q doğrudan lig kuantiline göre öğrenilir).
+
+| Protokol | örneklem-içi F1 | LOO F1 | 5-fold F1 | Jaccard (in / LOO) |
+|---|---|---|---|---|
+| subset (rapor edilen) | 0.478 | 0.410 | 0.387 | 0.138 / 0.121 |
+| league (CANLI) | 0.227 | 0.227 | 0.220 | 0.070 / 0.070 |
+| league_native (öneri) | 0.374 | 0.358 | 0.325 | 0.084 / 0.083 |
+| elle eşik (signatures, canlı protokol) | 0.213 | | | 0.069 |
+
+- **Bulgu A2-1 (aşırı uyum):** subset protokolünde örneklem-içi 0.478 → LOO 0.410 / 5-fold 0.387; ~0.07–0.09 F1 şişkin. n_true 2–7 olduğundan bileşen bazında varyans çok yüksek.
+- **Bulgu A2-2 (ASIL SORUN — protokol uyumsuzluğu):** `optimize_thresholds` q'yu 40 elit oyuncunun skor kuantili olarak öğreniyor ve raporluyor, ama `learned_thresholds.json` canlıda `s.quantile(thr)` ile TÜM LİG kuantili olarak uygulanıyor. 40 oyuncu ligin en iyileri olduğundan aynı q çok farklı kesim veriyor: raporlanan 0.478 F1 canlıda 0.227. Ek: `run_validation.py` skorları ve persantilleri yalnız 40 oyuncu üzerinde hesaplıyor (`df[df.PLAYER_NAME.isin(gt)]` predict'ten ÖNCE), yani Katman 1/2 tablosu canlı persantil havuzunu kullanmıyor.
+- **Öneri (Gökdeniz onayı gerek, UYGULANMADI):** eşiği lig kuantiline göre öğren (`league_native`): canlı protokolde +0.13–0.15 makro F1 (0.227 → 0.374 örneklem-içi, 0.358 LOO). `learned_thresholds.json` yeniden üretilir; MIN_PRIMARY/imzalar/overall'a dokunmaz.
+- **Gözlem A2-3 (ground truth küçük):** 39 oyuncu, bileşen başına 2–7 pozitif; negatifler "etiketlenmemiş = yok" varsayımı. Doğrulama gücü düşük; ölçümler yönü gösterir, kesin sayı değildir.
+- **Prospect/Comparables sızıntı denetimi (statik):** (i) Comparables benzerliği yalnız giriş-sezonu 12-arketip vektörüne bakıyor; `peak_bpm`/outcome benzerliğe girmiyor → sızıntı yok. Ama **A2-4 sağ-sansür + hayatta kalma yanlılığı:** havuz `GP≥30` ve `min_seasons≥2` ile süzülüyor, hâlâ oynayan oyuncuların peak_bpm'i eksik → sonuç dağılımı iyimser. `groupby(PLAYER_NAME)` aynı isimli oyuncuları birleştirir (veri kalitesi). (ii) Prospect floor ağırlıkları (W_OBPM/PTS/PROD/SOS) P5 cetvelinde AYNI örneklemde ayarlanıp 0.14→0.20 raporlanmış: **A2-5 ayar örneklemi = rapor örneklemi** (holdout yok); 0.20 iyimser olabilir. Gerçek örneklem-dışı backtest (draft yılı → sonraki 3 sezon BPM/dk) geçmiş NCAA sezonları (Torvik) + draft listesi gerektirir; bu ortamda NCAA yalnız 2025-26/2026-27 var → **A2b olarak ayrı iş** (barttorvik.com ve basketball-reference.com izinli; veri çekimi sonra yapılabilir).
+- **Sezon-içi (Aralık) sızıntı:** `build_score_table` persantilleri o anki lig tablosundan, eşik ölçeği lider-GP/82'den; sezon-sonu veri kullanılmıyor → sızıntı bulunmadı. (Playoff harmanı yalnız playoff dosyası varsa.)

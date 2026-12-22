@@ -12,6 +12,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## [Yayınlanmamış]
 
 ### Eklendi
+- **A2 — Sızıntı denetimi** (`src/validation_report.py`, `python -m src.validation_report`; rapor `docs/reports/a2-leakage-2025-26.md`): eşik öğrenmesi için örneklem-içi vs leave-one-out / 5-fold F1+Jaccard, üç protokol (subset / canlı league / league_native). Bulgular: rapor edilen makro F1 0.478 → LOO 0.410; ASIL sorun optimizer'ın q'yu 40 oyuncunun kuantiliyle öğrenip canlıda lig kuantili olarak uygulaması (canlı makro F1 0.227); `eşiği lig kuantiline göre öğren` önerisi (0.358 LOO) Gökdeniz onayına bekliyor — canlı formül/`learned_thresholds.json` DEĞİŞMEDİ. Prospect/Comparables için statik sızıntı denetimi planın uygulama notlarında.
 - **A1 — Değişmezlik (invariant) test paketi** (`tests/test_invariants.py`, istatistik güçlendirme planı): bileşen monotonluğu (modern+fallback imzalarda her metrik × yön, 200+ vaka), imza ağırlıkları (toplam 1, pozitif), ölçek değişmezliği, lig taşınabilirliği (NBA/G-League/NCAA/EuroLeague aynı skor), pozisyon kısa kodu + maske, overall'ın BPM/noun monotonluğu, `salary_for`/`stat_of` monotonluğu. Canlı formüle dokunulmadı. **Bulgu A1-1:** repodaki 11 eski NBA sezon çıktısında 27 oyuncunun POSITION'ı uzun-form (yeniden üretilmeli); testte `xfail` olarak belgeli.
 
 ## v2.13.1 — 2026-12-21 (main'e çıktı)
