@@ -5,7 +5,7 @@ import { api } from "../api";
 import { getAwardBadges } from "../game/awards";
 import { useCurrentSeason } from "../hooks/useCurrentSeason";
 import { useLang } from "../contexts/LanguageContext";
-import { evidenceLevel } from "../lib/evidence";
+import { defenseView, evidenceLevel } from "../lib/evidence";
 import "./PlayerCard.css";
 
 const AWARD_STYLE = {
@@ -245,6 +245,30 @@ export function EstimatedMark({ open, onToggle }) {
     <button type="button" className="pcard-est" aria-expanded={open} onClick={(e) => { e.stopPropagation(); onToggle(); }} title={t("card.est_note")}>
       {t("card.est_mark")}
     </button>
+  );
+}
+
+/* Savunma puanı: genel puandan ayrı küçük satır; alan yoksa/null+başka neden → hiç görünmez. */
+function DefenseRow({ detail }) {
+  const { t, fmtNumber } = useLang();
+  const v = defenseView(detail);
+  if (!v) return null;
+  const pos = detail.pos5 || detail.position;
+  return (
+    <div className="pcard-def">
+      {v.lowMinutes ? (
+        <span className="pcard-def-line"><span className="pcard-def-lbl">{t("card.def_label")}</span><span className="pcard-def-tag">{t("card.def_low_minutes")}</span></span>
+      ) : (
+        <>
+          <span className="pcard-def-line">
+            <span className="pcard-def-lbl">{t("card.def_label")}</span><b className="pcard-def-val">{fmtNumber(v.score)}</b>
+            {v.pos != null && <span className="pcard-def-pos">{pos ? t("card.def_among", { pos }) : t("card.def_among_any")}: <b>{fmtNumber(v.pos)}</b></span>}
+            {v.early && <span className="pcard-def-tag">{t("card.def_early")}</span>}
+          </span>
+          <span className="pcard-def-note">{t("card.def_note")}</span>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -498,6 +522,7 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
                           )}
                         </div>
                         <EvidenceBadge level={detail.evidence} />
+                        <DefenseRow detail={detail} />
                       </>
                     )}
 

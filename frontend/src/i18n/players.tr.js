@@ -197,4 +197,10 @@ export const playersTr = {
   "card.ev_high_hint": "Bol dakika — skor iyi desteklenmiş.",
   "card.est_mark": "tahmini",
   "card.est_note": "NBA.com bu oyuncu için 2025-26 Gravity değeri yayımlamıyor. Bu bizim tahminimiz.",
+  "card.def_label": "Savunma",
+  "card.def_among": "{pos} arasında",
+  "card.def_among_any": "Aynı pozisyonda",
+  "card.def_early": "Sezon başı",
+  "card.def_low_minutes": "Yeterli dakika yok",
+  "card.def_note": "Bu sezonki oyuncular arasındaki yüzdelik dilim. Genel puandan ayrıdır.",
 };
