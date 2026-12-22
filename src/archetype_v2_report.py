@@ -176,10 +176,11 @@ def run(season: str, fast: bool = False, seed: int = 0, seasons: list[str] | Non
     comp = av.live_modifier_scores(d, live.reset_index())                 # canlı score_<modifier> (tek kaynak)
     comp_prop = av.proposal_composites(raw_full, d, pm)                     # canlıda olmayan öneri sıfatları
     # varyantlar: main = grup-içi z + lig tabanı; active = + canlı percentile_threshold; prop = öneri sıfatları (ayrı bölüm)
-    VAR = {"main": dict(comp=comp, active=None), "active": dict(comp=comp, active=av.LIVE_ACTIVE_THR),
-           "prop": dict(comp=comp_prop, active=None)}
+    # main = z + sıfat başına canlı eşik (VARSAYILAN, sıfat ⊆ kart); "floor" = eski global 0.75 tabanı (karşılaştırma); prop = öneri sıfatları
+    VAR = {"main": dict(comp=comp, kw={}), "active": dict(comp=comp, kw=dict(min_pct=av.ADJ_MIN_PCT, active_thr=None)),
+           "prop": dict(comp=comp_prop, kw=dict(min_pct=av.ADJ_MIN_PCT, active_thr=None))}
     def mk(Wm, v):
-        return av.make_labels(Wm, VAR[v]["comp"], noun_of, active_thr=VAR[v]["active"])
+        return av.make_labels(Wm, VAR[v]["comp"], noun_of, **VAR[v]["kw"])
     labs = {v: mk(Wall, v) for v in VAR}
     labels = labs["main"]
     B = 6 if fast else 20
@@ -335,7 +336,7 @@ def second_round(d, P, pm, plm, X, Wall, model, noun_of, comp, labels, kind, K, 
         row = {"min_mode": _CS_MODE.get(a), "live_threshold": av.LIVE_ACTIVE_THR[a],
                "score_q50": round(float(np.nanquantile(sc[pm], .5)), 2), "score_q90": round(float(np.nanquantile(sc[pm], .9)), 2),
                "score_max": round(float(np.nanmax(sc[pm])), 2), "n_score_ge_floor_0.75": int((sc[pm] >= 0.75).sum()), "n_score_ge_active": int((sc[pm] >= av.LIVE_ACTIVE_THR[a]).sum())}
-        for tag, kw in (("z_only", dict(min_pct=0.0)), ("floor_0.75", dict()), ("active", dict(min_pct=0.0, active_thr=av.LIVE_ACTIVE_THR))):
+        for tag, kw in (("z_only", dict(min_pct=0.0, active_thr=None)), ("floor_0.75", dict(min_pct=av.ADJ_MIN_PCT, active_thr=None)), ("active", dict())):
             lb = av.make_labels(Wall, comp[[a]], noun_of, max_adj=5, **kw)
             row[f"n_{tag}"] = int(sum(a in l["adjectives"] for l in lb))
         mm[a] = row
@@ -447,7 +448,7 @@ def to_markdown(r: dict) -> str:
           f"{ast['bootstraps']} bootstrap yeniden-öğrenme: ortalama isim (baskın arketip) tutarlılığı **{ast['mean_noun_freq']}**; sıfat verilen oyuncu oranı {ast['share_with_adjective']}; melez (2. arketip >%30) oranı {ast['share_hybrid']}; kararlı olmadığı için düşürülen sıfat sayısı {ast['dropped_unstable']} (kalan {ast['adjective_slots_kept']}). Eşik: bootstrap'ta ≥%{int(av.ADJ_MIN_FREQ*100)} aynı çıkmayan sıfat verilmez.", "",
           "## 5. 60 tanınan oyuncu: bugün vs yeni karışım", "",
           "Kalite sütunu (BPM) tarz modeline girmez, yalnız bilgi. `tags_xlsx` yalnız göz kontrolü için.", "",
-          "| Oyuncu | Takım | Poz | Bugün primary + modifier | Yeni karışım (top-3) | Tamlama (3. tur, canlı sıfatlar) | Kartta görünen alt küme mi? | Aktif-eşikli varyant | 2. tur tamlama | Gerekçe | Bootstrap sıklığı | Şüpheli mi | BPM | tags_xlsx |", "|---|---|---|---|---|---|---|---|---|---|---|---|--:|---|"]
+          "| Oyuncu | Takım | Poz | Bugün primary + modifier | Yeni karışım (top-3) | Tamlama (3. tur, canlı sıfatlar) | Kartta görünen alt küme mi? | Eski kural (global taban 0.75) | 2. tur tamlama | Gerekçe | Bootstrap sıklığı | Şüpheli mi | BPM | tags_xlsx |", "|---|---|---|---|---|---|---|---|---|---|---|---|--:|---|"]
     for t in r["table60"]:
         L.append(f"| {t['player']} | {t['team']} | {t['pos']} | {t['old_primary']} + {', '.join(t['old_modifiers']) or '—'} | " + ", ".join(f"{n} {int(w*100)}%" for n, w in t["mix"]) + f" | **{t['proposed']}** | {'evet' if t['in_card'] else 'hayır'} | {t['proposed_active']} | {t['r2'] or '—'} | {t['reason']} | {t['boot']} | {'⚠ ' + t['suspect'] if t['suspect'] else 'hayır'} | {t['quality_BPM']} | {t['tags_xlsx'] or ''} |")
     r2 = r.get("round2")
@@ -457,7 +458,7 @@ def to_markdown(r: dict) -> str:
               f"**Gravity eksikliğinin nedeni:** NBA.com GravityLeaders yalnız NİTELİKLİ oyuncuları döndürüyor (≈GP ≥ 58). Havuzda veri olan {gc.get('pool_with')} oyuncunun en düşük GP'si {gc.get('min_GP_with_data')}; veri OLMAYAN {gc.get('pool_without')} havuz oyuncusunun en yüksek GP'si {gc.get('max_GP_without_data_in_pool')}; GP≥58 olup verisi eksik: {gc.get('pool_gp_ge_58_missing')}, GP<58 olup verisi dolu: {gc.get('pool_gp_lt_58_with_data')}. Maç sayısı filtresi; doldurulamaz. NOT: canlı `score_Gravity` veri yoksa nötr 0.50 doldurur; burada NaN ('VERİ YOK') yapılır, canlı motorun kendisi değişmedi.", "",
               "**Sıfat başına bootstrap kararlılığı** (canlı sıfatlar; aday sayısı, ≥%60 kalan, ortalama sıklık). `main` = z + lig tabanı; `active` = + canlı percentile_threshold:", ""]
         for v in ("main", "active"):
-            L += [f"*{v}*:", "", "| Sıfat | Aday | Kalan | Ort. sıklık |", "|---|--:|--:|--:|"]
+            L += [f"*{ {'main': 'main (varsayılan: z + sıfat başına canlı eşik)', 'active': 'eski kural (global taban 0.75)'}[v] }*:", "", "| Sıfat | Aday | Kalan | Ort. sıklık |", "|---|--:|--:|--:|"]
             for a, e in r2["adjective_stability"][v].items():
                 L.append(f"| {a} | {e['candidates']} | {e['kept']} | {e['mean_freq']} |")
             L.append("")

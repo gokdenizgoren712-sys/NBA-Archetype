@@ -227,3 +227,27 @@ def test_run_validation_varsayilan_learned_dosyasini_ezmez():
     assert inspect.signature(rv.main).parameters["write"].default is False
     src = inspect.getsource(rv)
     assert "--write" in src and 'action="store_true"' in src
+
+
+def test_heartbeat_file_and_throttle(tmp_path, monkeypatch):
+    import json
+    from src.pbp import derived
+    beat = derived.make_beat(tmp_path, 1000.0)
+    beat("2024-25", "slicing", games_done=1, games_total=10)
+    hb = json.loads((tmp_path / derived.HEARTBEAT_FILE).read_text())
+    assert hb["step"] == "slicing" and hb["games_done"] == 1 and hb["run_started_at"] == 1000.0 and hb["updated_at"] > 1000
+    beat("2024-25", "slicing", games_done=2, games_total=10)                       # aynı adım, <3 sn: yazılmaz
+    assert json.loads((tmp_path / derived.HEARTBEAT_FILE).read_text())["games_done"] == 1
+    beat("2024-25", "fit")                                                         # adım değişti: hemen yazılır
+    hb = json.loads((tmp_path / derived.HEARTBEAT_FILE).read_text())
+    assert hb["step"] == "fit" and hb["step_started_at"] >= hb["run_started_at"]
+
+
+def test_effective_cpus_and_blas_limit():
+    import os
+    from src.pbp import derived
+    n = derived.effective_cpus()
+    assert 1 <= n <= (os.cpu_count() or 1)
+    with derived.blas_limit():                                  # bağlam hata vermeden girilip çıkılır
+        import numpy as np
+        assert float((np.ones((50, 50)) @ np.ones((50, 50))).sum()) == 125000.0
