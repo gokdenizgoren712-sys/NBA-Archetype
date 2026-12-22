@@ -138,3 +138,29 @@ def test_error_attempts_capped_and_current_pair(tmp_path):
     r = gh.measure(tmp_path, current="2026-27")
     assert r["current"]["listed"] == 100 and r["current"]["listed_prev_not_now"] == 50
     assert any(p["from"] == "2025-26" and p["to"] == "2026-27" and p["n"] == 100 for p in r["pairs"])
+
+
+def test_lock_owner_and_gravity_yields_to_pending_pbp_derive(fresh_db, monkeypatch):
+    from api import gravity_history_sync as job
+    from api import nba_season_sync as ns
+    from api import pbp_derive
+    assert ns.lock_owner() is None and ns.take("nba_season") and ns.lock_owner() == "nba_season"
+    assert not ns.take("pbp_derive") and ns.lock_owner() == "nba_season"                # ikinci alan sahibi değiştiremez
+    ns.drop()
+    assert ns.lock_owner() is None
+    monkeypatch.setattr(pbp_derive, "pending", lambda: True)
+    assert job.refresh(now=datetime(2015, 11, 1), fetch=_fetcher([]), sleep=0) is None  # bekleyen türetme varken öne geçmez
+    monkeypatch.setattr(pbp_derive, "pending", lambda: False)
+    assert job.refresh(now=datetime(2015, 11, 1), fetch=_fetcher([]), sleep=0) is not None
+    assert job.STARTUP_DELAY_SECONDS > pbp_derive.STARTUP_DELAY_SECONDS
+
+
+def test_pbp_derive_health_reports_who_holds_the_lock(fresh_db):
+    from api import nba_season_sync as ns
+    from api import pbp_derive
+    assert ns.take("gleague_season")
+    try:
+        h = pbp_derive.health()
+        assert h["running"] is False and h["lock_owner"] == "gleague_season"          # başkası tutarken "running" yanıltmaz
+    finally:
+        ns.drop()

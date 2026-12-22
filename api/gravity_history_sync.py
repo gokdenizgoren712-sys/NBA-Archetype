@@ -23,7 +23,7 @@ JOB_NAME = "gravity_history_build"
 PROVIDER = "gravity_history"
 REFRESH_HOURS = 24 * 30
 RETRY_HOURS = 6
-STARTUP_DELAY_SECONDS = 15 * 60
+STARTUP_DELAY_SECONDS = 40 * 60              # pbp_derive (15 dk) ve diğer turlardan sonra
 POLL_SECONDS = 30 * 60
 
 _lock = nba_season_sync._lock
@@ -57,7 +57,13 @@ def refresh(force: bool = False, now: datetime | None = None, fetch=None, sleep:
     season = nba_season_sync.season_for(now or datetime.now(timezone.utc))
     if season is None:
         return None
-    if not _lock.acquire(blocking=False):
+    try:
+        from . import pbp_derive
+        if not force and pbp_derive.pending():          # bekleyen pbp türetmesi varken öne geçme
+            return None
+    except Exception:                                   # noqa: BLE001
+        pass
+    if not nba_season_sync.take("gravity_history"):
         return None
     try:
         if not claim(force=force):
@@ -80,7 +86,7 @@ def refresh(force: bool = False, now: datetime | None = None, fetch=None, sleep:
         print(f"[gravity-history] {len(rows)} sezon, hata {len(errors)}", flush=True)
         return {"ok": ok, "seasons": rows}
     finally:
-        _lock.release()
+        nba_season_sync.drop()
 
 
 def health() -> dict:

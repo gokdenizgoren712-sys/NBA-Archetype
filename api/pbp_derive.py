@@ -134,7 +134,7 @@ def run_once() -> dict:
 
 def refresh(force: bool = False, now: datetime | None = None) -> dict | None:
     from src.pbp import derived
-    if not _lock.acquire(blocking=False):
+    if not nba_season_sync.take("pbp_derive"):
         return None
     try:
         missing = derived.needs_rebuild(pbp_dir()) is not None     # eksik/eski sürüm → günlük saati beklemeden
@@ -142,7 +142,7 @@ def refresh(force: bool = False, now: datetime | None = None) -> dict | None:
             return None
         return run_once()
     finally:
-        _lock.release()
+        nba_season_sync.drop()
 
 
 def start_now() -> bool:
@@ -154,7 +154,7 @@ def start_now() -> bool:
 
 def health() -> dict:
     from src.pbp import derived
-    out: dict = {"running": _lock.locked(), "last_run": _last, "meta": derived.read_meta(derived_dir())}
+    out: dict = {"running": nba_season_sync.lock_owner() == "pbp_derive", "lock_owner": nba_season_sync.lock_owner(), "last_run": _last, "meta": derived.read_meta(derived_dir())}
     try:                                                  # RAPM "biten / toplam sezon" (kontrol noktalı geri doldurma ilerlemesi)
         prog = derived.rapm_progress(pbp_dir(), derived_dir())
         out["rapm_progress"] = {"done": prog["done"], "total": prog["total"], "next": prog["pending"][:3]}
@@ -186,14 +186,28 @@ def health() -> dict:
     return out
 
 
+BUSY_RETRY_SECONDS = 60                         # ortak kilit başka işte → 30 dk değil ~1 dk sonra yeniden dene
+
+
+def pending() -> bool:
+    """Üretilecek (eksik/eski/RAPM yarım) pbp türetmesi var mı — bekleyen iş varken gravity_history öne geçmesin."""
+    try:
+        from src.pbp import derived
+        return derived.needs_rebuild(pbp_dir()) is not None
+    except Exception:                                   # noqa: BLE001
+        return False
+
+
 def _worker() -> None:
     time.sleep(STARTUP_DELAY_SECONDS)
     while True:
+        wait = POLL_SECONDS
         try:
-            refresh()
+            if refresh() is None and nba_season_sync.lock_owner() not in (None, "pbp_derive") and pending():
+                wait = BUSY_RETRY_SECONDS                # kilit doluydu (iş çalışmadı) ve yapılacak iş var: kısa bekle
         except Exception as exc:                        # noqa: BLE001
             print(f"[pbp-derive] failed: {exc}", flush=True)
-        time.sleep(POLL_SECONDS)
+        time.sleep(wait)
 
 
 def start_pbp_derive() -> None:
