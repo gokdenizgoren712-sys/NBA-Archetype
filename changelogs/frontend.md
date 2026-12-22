@@ -11,6 +11,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Düzeltildi
+- **Shot Quality / RAPM tabloları (390 px)**: seçili sıralama ölçütü oyuncu adının hemen yanına alındı, diğer kolonlar mobilde gizlenir; toplam PoE, PoE/100 ile aynı ölçüte (2·SE) bağlı soluklaşır; not paragrafı ile sıralama düğmeleri arasına boşluk eklendi; sıralama düğmeleri mobilde kesilmek yerine alt satıra sarar.
+
 ### Eklendi
 - **Lab → Shot Quality** (`/basketball/lab/shot-quality`): sezon liderleri (PoE/100, toplam PoE, en kolay/en zor şut diyeti, en az şut filtresi) ve oyuncu görünümü (xPts/şut, lige göre şut zorluğu, PoE yüzdelik dilimi, şut türü kırılımı). PoE/100 her zaman `± SE` ile gösterilir; fark 2·SE içindeyse soluk ("hata payının içinde") çizilir, kesinmiş gibi sunulmaz. TR/EN.
 - **Shot Map → "vs expected points" renk seçeneği**: kutular `xpts_diff` (şut başına beklenen sayıya göre fark) ile renklenir; 8 şutun altındaki kutular soluk çizilir (1 şutta ±1.9 normal), üzerine gelince "az şut — güvenilir değil" notu çıkar. Seçici yalnız `xpts_diff` alanı olan yanıtlarda görünür. TR/EN.

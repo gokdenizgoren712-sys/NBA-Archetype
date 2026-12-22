@@ -136,3 +136,11 @@
   .hi-pick { width: 100%; } .hi-pick label { flex: 1 1 0; min-width: 0; } .hi-pick input { width: 100%; }
   .hi-filters label .hi-seg { width: 100%; } .hi-filters label .hi-seg button { flex: 1 1 0; padding: 0 6px; }
 }
+
+/* Not paragrafı ile altındaki filtre/sıralama düğmeleri arasında boşluk */
+.hi-note + .hi-filters { margin-top: 14px; }
+@media (max-width: 640px) {
+  .hi-m-hide { display: none; }
+  .hi-seg { flex-wrap: wrap; height: auto; max-width: 100%; }
+  .hi-seg button { min-height: 34px; }
+}

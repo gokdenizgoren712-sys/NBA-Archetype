@@ -20,6 +20,12 @@ function Poe({ value, se, digits = 1 }) {
   );
 }
 
+// Toplam PoE aynı belirsizliğe bağlı: SE_toplam = SE/100 · FGA; hata payı içindeyse /100 ile birlikte soluk.
+function PoeTotal({ p }) {
+  const se = typeof p.poe_se_per100 === "number" && typeof p.fga === "number" ? (p.poe_se_per100 * p.fga) / 100 : null;
+  return <span className={withinNoise(p.poe, se) ? "hi-noise" : undefined}><Net value={p.poe} /></span>;
+}
+
 function ByPlayer({ season }) {
   const { t, fmtNumber, fmtPct } = useLang();
   const [q, setQ] = useState("");
@@ -38,7 +44,7 @@ function ByPlayer({ season }) {
               <div className="ex-h"><span>{d.player}</span><em>{d.season}</em></div>
               <div className="hi-stats">
                 <div><b><Poe value={d.poe_per100} se={d.poe_se_per100} /></b><span>{t("lab.sq.poe100")}</span></div>
-                <div><b><Net value={d.poe} /></b><span>{t("lab.sq.poe")}</span></div>
+                <div><b><PoeTotal p={d} /></b><span>{t("lab.sq.poe")}</span></div>
                 <div><b>{fmtNumber(d.xpts_per_shot, { maximumFractionDigits: 3, minimumFractionDigits: 3 })}</b><span>{t("lab.sq.xpts_shot")}</span></div>
                 <div><b><Net value={d.shot_quality} digits={3} /></b><span>{t("lab.sq.diet")}</span></div>
                 <div><b>{fmtNumber(d.fga)}</b><span>{t("lab.sm.fga")}</span></div>
@@ -72,6 +78,16 @@ function Leaders({ season }) {
   const [sort, setSort] = useState("poe_per100"), [minFga, setMinFga] = useState(300);
   const r = useHistory(() => history.shotQualityLeaders({ season, sort, min_fga: minFga || 1, limit: 20 }), [season, sort, minFga]);
   const rows = r.data?.players || [];
+  const f3 = (v) => fmtNumber(v, { maximumFractionDigits: 3, minimumFractionDigits: 3 });
+  // Seçili sıralama ölçütü oyuncu adının hemen yanında; mobilde yalnız o kolon kalır (diğerleri m-hide).
+  const cols = [
+    { key: "poe_per100", label: t("lab.sq.poe100"), cell: (p) => <Poe value={p.poe_per100} se={p.poe_se_per100} /> },
+    { key: "poe", label: t("lab.sq.poe"), cell: (p) => <PoeTotal p={p} /> },
+    { key: "xpts_per_shot", label: t("lab.sq.xpts_shot"), cell: (p) => f3(p.xpts_per_shot) },
+    { key: "fga", label: t("lab.sm.fga"), cell: (p) => fmtNumber(p.fga) },
+  ];
+  const selKey = sort === "hardest" ? "xpts_per_shot" : sort;
+  const ordered = [cols.find((c) => c.key === selKey), ...cols.filter((c) => c.key !== selKey)];
   return (
     <>
       <div className="hi-filters">
@@ -85,12 +101,10 @@ function Leaders({ season }) {
             {rows.length ? (
               <div className="hi-tablewrap">
                 <table className="hi-table">
-                  <thead><tr><th>#</th><th>{t("hi.col.player")}</th><th className="num">{t("lab.sm.fga")}</th><th className="num">{t("lab.sq.poe100")}</th><th className="num">{t("lab.sq.poe")}</th><th className="num">{t("lab.sq.xpts_shot")}</th></tr></thead>
+                  <thead><tr><th>#</th><th>{t("hi.col.player")}</th>{ordered.map((c, i) => <th key={c.key} className={`num${i ? " hi-m-hide" : ""}`}>{c.label}</th>)}</tr></thead>
                   <tbody>{rows.map((p, i) => (
-                    <tr key={p.person_id ?? p.player}><td>{i + 1}</td><td><b>{p.player}</b></td><td className="num">{fmtNumber(p.fga)}</td>
-                      <td className="num"><Poe value={p.poe_per100} se={p.poe_se_per100} /></td>
-                      <td className="num"><Net value={p.poe} /></td>
-                      <td className="num">{fmtNumber(p.xpts_per_shot, { maximumFractionDigits: 3, minimumFractionDigits: 3 })}</td></tr>
+                    <tr key={p.person_id ?? p.player}><td>{i + 1}</td><td><b>{p.player}</b></td>
+                      {ordered.map((c, j) => <td key={c.key} className={`num${j ? " hi-m-hide" : ""}`}>{c.cell(p)}</td>)}</tr>
                   ))}</tbody>
                 </table>
               </div>

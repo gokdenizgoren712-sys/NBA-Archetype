@@ -23,6 +23,8 @@ function Leaders({ season }) {
   const tm = useDebounced(team, 2);
   const r = useHistory(() => history.rapm({ season, team: tm, archetype: arch, min_poss: minPoss, sort, limit: 25 }), [season, tm, arch, minPoss, sort]);
   const rows = r.data?.players || [];
+  const cols = [{ key: "rapm", field: "RAPM", label: t("lab.rapm.rapm") }, { key: "o", field: "O", label: t("lab.rapm.o") }, { key: "d", field: "D", label: t("lab.rapm.d") }];
+  const ordered = [cols.find((c) => c.key === sort), ...cols.filter((c) => c.key !== sort)];   // seçili ölçüt oyuncu adının yanında
   return (
     <>
       <div className="hi-filters">
@@ -44,11 +46,12 @@ function Leaders({ season }) {
             {rows.length ? (
               <div className="hi-tablewrap">
                 <table className="hi-table">
-                  <thead><tr><th>#</th><th>{t("hi.col.player")}</th><th>{t("hi.col.team")}</th><th>{t("hi.col.archetype")}</th><th className="num">{t("lab.rapm.poss")}</th><th className="num">{t("lab.rapm.o")}</th><th className="num">{t("lab.rapm.d")}</th><th className="num">{t("lab.rapm.rapm")}</th></tr></thead>
+                  <thead><tr><th>#</th><th>{t("hi.col.player")}</th>{ordered.map((c, i) => <th key={c.key} className={`num${i ? " hi-m-hide" : ""}`}>{c.label}</th>)}<th className="hi-m-hide">{t("hi.col.team")}</th><th className="hi-m-hide">{t("hi.col.archetype")}</th><th className="num hi-m-hide">{t("lab.rapm.poss")}</th></tr></thead>
                   <tbody>{rows.map((x, i) => (
-                    <tr key={x.person_id}><td>{x.rank ?? i + 1}</td><td><b>{x.name}</b></td><td>{x.team}</td><td>{x.archetype || "—"}</td>
-                      <td className="num">{fmtNumber(x.poss_off, { maximumFractionDigits: 0 })}</td>
-                      <td className="num"><Net value={x.O} /></td><td className="num"><Net value={x.D} /></td><td className="num"><Net value={x.RAPM} /></td></tr>
+                    <tr key={x.person_id}><td>{x.rank ?? i + 1}</td><td><b>{x.name}</b></td>
+                      {ordered.map((c, j) => <td key={c.key} className={`num${j ? " hi-m-hide" : ""}`}><Net value={x[c.field]} /></td>)}
+                      <td className="hi-m-hide">{x.team}</td><td className="hi-m-hide">{x.archetype || "—"}</td>
+                      <td className="num hi-m-hide">{fmtNumber(x.poss_off, { maximumFractionDigits: 0 })}</td></tr>
                   ))}</tbody>
                 </table>
               </div>
@@ -77,12 +80,12 @@ function ByPlayer({ season }) {
             <section className="hi-card">
               <div className="hi-tablewrap">
                 <table className="hi-table">
-                  <thead><tr><th>{t("hi.f.season")}</th><th>{t("hi.col.player")}</th><th>{t("hi.col.team")}</th><th className="num">{t("lab.rapm.poss")}</th><th className="num">{t("lab.rapm.o")}</th><th className="num">{t("lab.rapm.d")}</th><th className="num">{t("lab.rapm.rapm")}</th><th className="num">#</th></tr></thead>
+                  <thead><tr><th>{t("hi.f.season")}</th><th>{t("hi.col.player")}</th><th className="hi-m-hide">{t("hi.col.team")}</th><th className="num hi-m-hide">{t("lab.rapm.poss")}</th><th className="num hi-m-hide">{t("lab.rapm.o")}</th><th className="num hi-m-hide">{t("lab.rapm.d")}</th><th className="num">{t("lab.rapm.rapm")}</th><th className="num hi-m-hide">#</th></tr></thead>
                   <tbody>{rows.map((x) => (
-                    <tr key={`${x.person_id}-${x.season}`}><td>{x.season}</td><td><b>{x.name}</b></td><td>{x.team}</td>
-                      <td className="num">{fmtNumber(x.poss_off, { maximumFractionDigits: 0 })}</td>
-                      <td className="num"><Net value={x.O} /></td><td className="num"><Net value={x.D} /></td><td className="num"><Net value={x.RAPM} /></td>
-                      <td className="num">{x.rank ?? "—"}</td></tr>
+                    <tr key={`${x.person_id}-${x.season}`}><td>{x.season}</td><td><b>{x.name}</b></td><td className="hi-m-hide">{x.team}</td>
+                      <td className="num hi-m-hide">{fmtNumber(x.poss_off, { maximumFractionDigits: 0 })}</td>
+                      <td className="num hi-m-hide"><Net value={x.O} /></td><td className="num hi-m-hide"><Net value={x.D} /></td><td className="num"><Net value={x.RAPM} /></td>
+                      <td className="num hi-m-hide">{x.rank ?? "—"}</td></tr>
                   ))}</tbody>
                 </table>
               </div>
