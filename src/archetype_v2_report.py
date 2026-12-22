@@ -1,0 +1,351 @@
+# -*- coding: utf-8 -*-
+"""Arketip v2 (E1) rapor üretici. Canlıda hiçbir şeyi değiştirmez; docs/reports/e1-arketip-v2-<sezon>.{md,json} yazar.
+
+Kullanım:  python -m src.archetype_v2_report [--season 2025-26] [--fast] [--seasons 2013-14:2025-26]
+Çok sezon (volume): --seasons verilirse arketipler HAVUZLANMIŞ sezonlardan BİR KEZ öğrenilir, sezonlar arası tutarlılık ölçülür.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+for _p in (ROOT / "src", ROOT / "config", ROOT):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+from src import archetype_v2 as av                       # noqa: E402
+
+NOUNS = ["Engine", "Ecosystem", "Hub", "Connector", "Creator", "Anchor", "Spacer", "Finisher", "Force", "Initiator", "Stopper", "Rim Runner"]
+RECOGNIZED = [  # (isim, grup) — yıldız + rol, pozisyon dengeli; havuzda olmayanlar atlanır, her pozisyondan ≤12
+    "Stephen Curry", "Luka Doncic", "Shai Gilgeous-Alexander", "Jalen Brunson", "Tyrese Maxey", "Donovan Mitchell", "Trae Young",
+    "Chris Paul", "Jrue Holiday", "Derrick White", "Alex Caruso", "Dyson Daniels", "Fred VanVleet", "Cade Cunningham", "Darius Garland",
+    "LeBron James", "Kevin Durant", "Jayson Tatum", "Jaylen Brown", "Kawhi Leonard", "Mikal Bridges", "OG Anunoby", "Jalen Williams",
+    "Franz Wagner", "Brandon Ingram", "DeMar DeRozan", "Herb Jones", "Jaden McDaniels", "Klay Thompson", "Scottie Barnes", "Cooper Flagg",
+    "Michael Porter Jr.", "Aaron Gordon", "Draymond Green", "Pascal Siakam", "Paolo Banchero", "Giannis Antetokounmpo",
+    "Nikola Jokić", "Joel Embiid", "Anthony Davis", "Bam Adebayo", "Domantas Sabonis", "Rudy Gobert", "Evan Mobley", "Jarrett Allen",
+    "Alperen Sengun", "Karl-Anthony Towns", "Chet Holmgren", "Walker Kessler", "Victor Wembanyama", "Clint Capela", "Ivica Zubac",
+    "Nic Claxton", "Mitchell Robinson", "Daniel Gafford", "Isaiah Hartenstein", "Jalen Duren", "Brook Lopez", "Al Horford", "Steven Adams",
+    "Jusuf Nurkić", "Myles Turner", "Deandre Ayton", "Jonas Valanciunas", "Mark Williams", "Kel'el Ware", "Donovan Clingan",
+]
+
+
+def _norm(s):
+    import unicodedata
+    return unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode().lower().replace(".", "").replace("'", "").strip()
+
+
+def load_season(season: str) -> pd.DataFrame:
+    import validation_report as vr                       # noqa: F401 (SEASON_INPUT_DIR kurulumu için live_league ile aynı kaynak)
+    import score_compat as sc
+    for base in (Path(sc.SEASON_INPUT_DIR), ROOT / "data"):
+        for n in (f"{season}__merged_bref.parquet", f"{season}__merged.parquet"):
+            if (base / n).exists():
+                return pd.read_parquet(base / n)
+    raise FileNotFoundError(season)
+
+
+def _coverage(d: pd.DataFrame, pool: np.ndarray) -> dict:
+    raw = av.style_features(d)
+    pooled = raw[pool]
+    return {"features": {c: round(float(pooled[c].notna().mean()), 3) for c in raw.columns},
+            "optional": {c: round(float(pd.to_numeric(d[c], errors="coerce")[pool].notna().mean()), 3) if c in d.columns else 0.0
+                         for c in ("AVGGRAVITYSCORE", "AVGOFFBALLPERIMETERGRAVITYSCORE", "PNR_BH_POSS_PCT", "CUT_POSS_PCT")}}
+
+
+def lineup_validation(lineups: pd.DataFrame, ids: np.ndarray, W: np.ndarray, primary: np.ndarray, old: np.ndarray,
+                      min_minutes: float = 40.0, n_rep: int = 10, seed: int = 0) -> dict:
+    """Beşli NET_RATING'i bileşimle açıklama: örneklem-dışı (takım-gruplu CV) ağırlıklı R². Karışım (K) vs bugünkü primary_arch sayıları
+    (12) vs bugünkü score_* toplamı (12) vs karışımın sert (argmax) sayıları (K). Ridge, dakika ağırlıklı."""
+    from sklearn.linear_model import Ridge
+    pos = {int(i): k for k, i in enumerate(ids)}
+    K = W.shape[1]
+    prim_levels = sorted(set(primary))
+    rows = []
+    for r in lineups.itertuples():
+        if r.MIN < min_minutes:
+            continue
+        pl = [int(x) for x in str(r.GROUP_ID).strip("-").split("-")]
+        if len(pl) != 5 or any(p not in pos for p in pl):
+            continue
+        ix = [pos[p] for p in pl]
+        soft = W[ix].sum(0)
+        hard = np.bincount(np.argmax(W[ix], 1), minlength=K).astype(float)
+        pri = np.array([sum(primary[j] == lv for j in ix) for lv in prim_levels], float)
+        rows.append((r.TEAM_ID, float(r.NET_RATING), float(r.MIN), soft, hard, pri, old[ix].sum(0)))
+    if len(rows) < 60:
+        return {"n": len(rows), "note": "yetersiz beşli"}
+    team = np.array([r[0] for r in rows]); y = np.array([r[1] for r in rows]); w = np.array([r[2] for r in rows])
+    feats = {"karışım (soft, K)": np.vstack([r[3] for r in rows]), "karışım sert (argmax, K)": np.vstack([r[4] for r in rows]),
+             "bugünkü primary_arch (12 sayım)": np.vstack([r[5] for r in rows]), "bugünkü score_* toplamı (12)": np.vstack([r[6] for r in rows])}
+    teams = np.unique(team)
+    res = {k: [] for k in feats}
+    res["boş model (ort.)"] = []
+    rng = np.random.default_rng(seed)
+    for rep in range(n_rep):
+        perm = rng.permutation(teams); fold_of = {t: i % 5 for i, t in enumerate(perm)}
+        f = np.array([fold_of[t] for t in team])
+        for name, Xf in feats.items():
+            sse = sst = 0.0
+            for fo in range(5):
+                tr, te = f != fo, f == fo
+                mu = Xf[tr].mean(0); sd = Xf[tr].std(0) + 1e-9
+                m = Ridge(alpha=20.0).fit((Xf[tr] - mu) / sd, y[tr], sample_weight=w[tr])
+                pr = m.predict((Xf[te] - mu) / sd)
+                ybar = np.average(y[tr], weights=w[tr])
+                sse += (w[te] * (y[te] - pr) ** 2).sum(); sst += (w[te] * (y[te] - ybar) ** 2).sum()
+            res[name].append(1 - sse / sst)
+        res["boş model (ort.)"].append(0.0)
+    return {"n": len(rows), "oos_weighted_R2": {k: [round(float(np.mean(v)), 4), round(float(np.std(v)), 4)] for k, v in res.items() if k != "boş model (ort.)"}}
+
+
+def transition_list() -> list[tuple[str, int]]:
+    out = subprocess.run(["grep", "-rlE", r"primary_arch|score_(Engine|Ecosystem|Hub|Connector|Creator|Anchor|Spacer|Finisher|Force|Initiator|Stopper|Rim)",
+                          "--include=*.py", "--include=*.js", "--include=*.jsx", "api", "src", "config", "frontend/src"],
+                         cwd=ROOT, capture_output=True, text=True).stdout.split()
+    res = []
+    for f in sorted(out):
+        if "/scratch/" in f or f.startswith("src/archetype_v2") or "node_modules" in f:
+            continue
+        n = len(re.findall(r"primary_arch|score_(?:Engine|Ecosystem|Hub|Connector|Creator|Anchor|Spacer|Finisher|Force|Initiator|Stopper|Rim)", (ROOT / f).read_text(errors="ignore")))
+        res.append((f, n))
+    return sorted(res, key=lambda x: -x[1])
+
+
+def run(season: str, fast: bool = False, seed: int = 0, seasons: list[str] | None = None, cache: Path | None = None) -> dict:
+    import validation_report as vr
+    d = load_season(season).reset_index(drop=True)
+    cov_pool = (av.total_minutes(d) >= av.MIN_POOL_MIN).to_numpy()
+    rep: dict = {"season": season, "n_pool": int(cov_pool.sum()), "coverage": _coverage(d, cov_pool)}
+    ks = range(2, 9) if fast else range(2, 11)
+    nb, reps = (4, 2) if fast else (10, 3)
+    rep["groups"] = {}
+    fits = {}
+    for group in ("full", "off", "def"):
+        P, pm, plm = av.season_matrix(d, group)
+        X = P[pm].to_numpy(float)
+        cf = (cache / f"sweep_{season}_{group}_{'fast' if fast else 'full'}.json") if cache else None
+        if cf is not None and cf.exists():
+            sw = pd.DataFrame(json.loads(cf.read_text()))
+        else:
+            sw = av.sweep(X, ks=ks, n_boot=nb, reps=reps, seed=seed)
+            if cf is not None:
+                cache.mkdir(parents=True, exist_ok=True); cf.write_text(json.dumps(sw.to_dict("records")))
+        picks = av.select_k(sw)
+        kind = av.choose_model(sw, picks)
+        rep["groups"][group] = {"sweep": sw.to_dict("records"), "picks": picks, "chosen_model": kind, "chosen_K": picks[kind]}
+        fits[group] = (P, pm, plm, X, kind, picks[kind])
+    # ana model: full grubu
+    P, pm, plm, X, kind, K = fits["full"]
+    model = av.MODELS[kind](K, seed=seed).fit(X)
+    Wall = np.full((len(d), K), np.nan)
+    Wall[plm] = model.weights(P.to_numpy(float)[plm])
+    W = Wall[pm]
+    names = d.loc[pm, "PLAYER_NAME"].tolist()
+    desc = av.describe(W, P[pm], names)
+    live = vr.live_league(season)
+    live = live.drop_duplicates("PLAYER_ID").set_index("PLAYER_ID")
+    pid = d["PLAYER_ID"].astype(int).to_numpy()
+    sdf = live.reindex(pid[pm])
+    nn = av.nearest_nouns(W, sdf[[f"score_{n}" for n in NOUNS]].reset_index(drop=True).rename(columns=lambda c: c), NOUNS)
+    prim = sdf["primary_arch"].to_numpy()
+    for e in desc:
+        e["noun"] = nn[e["k"]]
+        hard = np.argmax(W, 1) == e["k"] - 1
+        e["n_dominant"] = int(hard.sum())
+        e["primary_overlap"] = {k: int(v) for k, v in pd.Series(prim[hard]).value_counts().head(3).items()}
+    noun_of = {e["k"]: (e["noun"]["assigned"] if e["noun"]["assigned"] != "yeni" else f"Yeni-{e['k']}") for e in desc}
+    rep["model"] = {"kind": kind, "K": K, "archetypes": desc}
+    # tamlama (+ bootstrap kararlılığı)
+    raw_full = av.style_features(d)
+    comp = av.adjective_composites(raw_full, d, pm)
+    labels = av.make_labels(Wall, comp, noun_of)
+    B = 6 if fast else 20
+    rng = np.random.default_rng(seed + 99)
+    Pn = P.to_numpy(float)
+    freq_adj = [{} for _ in range(len(d))]; freq_noun = np.zeros(len(d)); cnt = 0
+    base_prof = model.profiles(X, model.weights(X))
+    for b in range(B):
+        idx = rng.integers(0, X.shape[0], X.shape[0])
+        mb = av.MODELS[kind](K, seed=seed + 1 + b).fit(X[idx])
+        Wb = np.full((len(d), K), np.nan); Wb[plm] = mb.weights(Pn[plm])
+        perm, _ = av.match_archetypes(base_prof, mb.profiles(X, mb.weights(X)))
+        Wb = Wb[:, perm]
+        lb = av.make_labels(Wb, comp, noun_of)
+        for i, (l0, l1) in enumerate(zip(labels, lb)):
+            if l0["label"] is None:
+                continue
+            for a in l0["adjectives"]:
+                freq_adj[i][a] = freq_adj[i].get(a, 0) + int(a in l1["adjectives"])
+            freq_noun[i] += int(l1["noun"] == l0["noun"])
+        cnt += 1
+    kept = dropped = 0
+    for i, l in enumerate(labels):
+        if l["label"] is None:
+            continue
+        keep = [a for a in l["adjectives"] if freq_adj[i].get(a, 0) / cnt >= av.ADJ_MIN_FREQ]
+        dropped += len(l["adjectives"]) - len(keep); kept += len(keep)
+        l["adj_freq"] = {a: round(freq_adj[i].get(a, 0) / cnt, 2) for a in l["adjectives"]}
+        l["noun_freq"] = round(float(freq_noun[i] / cnt), 2)
+        l["adjectives"] = keep
+        l["detail"] = [x for x in l["detail"] if x["adj"] in keep]
+        base = l["noun"] if l["second"] is None else f"{l['noun']}/{l['second']}"
+        l["label"] = " ".join(keep + [base])
+    pl_mask = np.array([l["label"] is not None for l in labels])
+    rep["adjective_stability"] = {"bootstraps": cnt, "adjective_slots_kept": kept, "dropped_unstable": dropped,
+                                  "mean_noun_freq": round(float(freq_noun[pl_mask].mean() / cnt), 3),
+                                  "share_with_adjective": round(float(np.mean([bool(l["adjectives"]) for l in labels if l["label"]])), 3),
+                                  "share_hybrid": round(float(np.mean([l["second"] is not None for l in labels if l["label"]])), 3)}
+    # 60 oyuncu karşılaştırma
+    norm = {_norm(n): i for i, n in enumerate(d["PLAYER_NAME"])}
+    from collections import defaultdict
+    per_pos = defaultdict(int); table = []
+    live_all = live.reset_index()
+    qual = d["BPM"] if "BPM" in d.columns else pd.Series(np.nan, index=d.index)
+    gt = {}
+    try:
+        gt = vr.load_ground_truth()
+    except Exception:                                    # noqa: BLE001
+        pass
+    from signatures import COMPONENT_SIGNATURES as CS
+    for nm in RECOGNIZED:
+        i = norm.get(_norm(nm))
+        if i is None or labels[i]["label"] is None:
+            continue
+        pos = d.loc[i, "bref_pos"]
+        if per_pos[pos] >= 12 or len(table) >= 60:
+            continue
+        per_pos[pos] += 1
+        lr = live_all[live_all["PLAYER_ID"] == int(pid[i])]
+        old_p = lr["primary_arch"].iloc[0] if len(lr) else None
+        mods = [m for m in CS if CS[m]["type"] == "modifier" and len(lr) and f"score_{m}" in lr.columns and float(lr[f"score_{m}"].iloc[0]) >= CS[m]["percentile_threshold"]]
+        mix = sorted([(noun_of[k + 1], Wall[i, k]) for k in range(K)], key=lambda x: -x[1])[:3]
+        lab = labels[i]
+        reason = "; ".join(f"{x['adj']}: bileşik %{int(x['pct']*100)} persantil, grup içi z={x['z']:+.1f}" for x in lab["detail"]) or "grup içinde belirgin sapma yok (yalın isim)"
+        table.append({"player": d.loc[i, "PLAYER_NAME"], "pos": pos, "old_primary": old_p, "old_modifiers": mods[:4],
+                      "mix": [(n, round(float(w), 2)) for n, w in mix], "proposed": lab["label"], "reason": reason,
+                      "quality_BPM": None if pd.isna(qual[i]) else round(float(qual[i]), 1),
+                      "tags_xlsx": "/".join(sorted(gt.get(d.loc[i, "PLAYER_NAME"], []))) or None})
+    rep["table60"] = table
+    # lineup doğrulama
+    lp = ROOT / "data" / f"{season}__lineups_5man.parquet"
+    if lp.exists():
+        lu = pd.read_parquet(lp)
+        ids = pid[plm]; Wp = Wall[plm]
+        sd2 = live.reindex(ids)
+        rep["lineup_validation"] = lineup_validation(lu, ids, Wp, sd2["primary_arch"].fillna("?").to_numpy(),
+                                                     sd2[[f"score_{n}" for n in NOUNS]].fillna(0).to_numpy())
+    rep["cross_season"] = {"note": "Repoda yalnız 2025-26 ham girdisi var; sezonlar arası tutarlılık volume'da `--seasons` ile ölçülür (kod hazır: ArchetypeSpace.fit → place)."}
+    if seasons and len(seasons) > 1:
+        rep["cross_season"] = cross_season(seasons, kind, K, seed)
+    rep["transition"] = transition_list()
+    # kalite ayrı (arketip başına BPM ortalaması)
+    if "BPM" in d.columns:
+        rep["quality_by_archetype"] = {noun_of[k + 1]: round(float(np.nansum(W[:, k] * d.loc[pm, "BPM"].to_numpy(float)) / W[:, k].sum()), 2) for k in range(K)}
+    return rep
+
+
+def cross_season(seasons: list[str], kind: str, K: int, seed: int) -> dict:
+    frames = {s: load_season(s) for s in seasons}
+    sp = av.ArchetypeSpace(kind, K, "full", seed).fit(frames)
+    placed = {}
+    for s, f in frames.items():
+        W, P, m = sp.place(f)
+        placed[s] = (f.reset_index(drop=True)["PLAYER_ID"].astype(int).to_numpy(), W.to_numpy(float))
+    out = []
+    ss = list(frames)
+    for a, b in zip(ss, ss[1:]):
+        ia, Wa = placed[a]; ib, Wb = placed[b]
+        common = np.intersect1d(ia[~np.isnan(Wa).any(1)], ib[~np.isnan(Wb).any(1)])
+        if len(common) < 20:
+            continue
+        xa = Wa[[np.where(ia == c)[0][0] for c in common]]; xb = Wb[[np.where(ib == c)[0][0] for c in common]]
+        cos = (xa * xb).sum(1) / (np.linalg.norm(xa, axis=1) * np.linalg.norm(xb, axis=1) + 1e-12)
+        out.append({"pair": f"{a}→{b}", "players": int(len(common)), "mean_cosine": round(float(cos.mean()), 3),
+                    "same_dominant": round(float((xa.argmax(1) == xb.argmax(1)).mean()), 3)})
+    return {"pairs": out}
+
+
+def to_markdown(r: dict) -> str:
+    L = [f"# E1 — Arketip v2 prototipi ({r['season']})", "",
+         "**PROTOTİP; canlıda hiçbir şey değişmedi.** TAGS.xlsx hedef/ölçüt değil (yalnız yan yana göz kontrolü). Ad kararı Gökdeniz'in. Plan: `docs/plans/arketip-v2.md`. Araç: `python -m src.archetype_v2_report`.", "",
+         f"Havuz: ≥{av.MIN_POOL_MIN} dk, {r['n_pool']} oyuncu; yerleştirme ≥{av.MIN_PLACE_MIN} dk.", "",
+         "## 1. Tarz / kalite ayrımı ve veri kapsamı", "",
+         f"Tarz özellikleri ({len(r['coverage']['features'])}): kullanım, şut türü/bölgesi payları, yaratım/pas, perde, boya/post teması, hareket, savunma işi, boy-kilo. **Kalite** (TS%, OFF/DEF/NET rating, PIE, BPM, xPts, RAPM) modele GİRMEZ; tabloda ayrı sütun (BPM).", "",
+         "Kapsam (havuzda dolu oranı): " + ", ".join(f"{k} {v:.0%}" for k, v in r["coverage"]["features"].items() if v < 0.99) + (" — diğer tüm özellikler ≥%99." if True else ""), "",
+         "Opsiyonel sütunlar (yalnız sıfatlar; modele girmez): " + ", ".join(f"`{k}` %{v*100:.0f}" for k, v in r["coverage"]["optional"].items()) + ". **Gravity** (AVGGRAVITYSCORE / AVGOFFBALLPERIMETERGRAVITYSCORE): bu sezonda var (NBA.com GravityLeaders, düşük dakikalı oyuncularda yok); **önceki sezonlarda varlığı repoda doğrulanamadı** (yalnız 2025-26 ham girdisi var) — volume'da `fetch_gravity(sezon)` boş dönen sezonlarda Gravity sıfatı otomatik devre dışı kalır (kapsam <%30 ise bileşik NaN).", "",
+         "## 2. Model karşılaştırması ve K seçimi", "",
+         "Kriter: (a) tutulan-hücre yeniden kurma RMSE (rastgele %10 hücre gizlenir; persantil birimi), (b) bootstrap karışım kararlılığı (eşleşen arketip sütunlarının oyuncu-ağırlık korelasyonu). Kural: kararlılık ≥0.80 olan K'ler arasında hatası en düşüğün 1-SE içindeki en küçük K.", ""]
+    for g, lab in (("full", "Tam (hücum+savunma)"), ("off", "Yalnız hücum"), ("def", "Yalnız savunma")):
+        gg = r["groups"][g]
+        L += [f"### {lab}: seçilen model **{gg['chosen_model']}**, K={gg['chosen_K']} (model başına: {gg['picks']})", "",
+              "| Model | K | tutulan-hücre RMSE (±SE) | arketip kosinüs | karışım korelasyonu |", "|---|--:|--|--:|--:|"]
+        for x in gg["sweep"]:
+            L.append(f"| {x['model']} | {x['K']} | {x['heldout_rmse']} (±{x['heldout_se']}) | {x['arch_cos']} | {x['mix_corr']} |")
+        L.append("")
+    dm = r["groups"]["def"]; om = r["groups"]["off"]
+    L += ["**Hücum/savunma ayrımı yorumu:** savunma özellikleri (blok, top çalma, deflection, contest, box-out, boy-kilo, hareket) SAYISAL üretimdir; şema/eşleşme/kapsama bilgisi taşımaz. "
+          f"Savunma karışımı K={dm['chosen_K']} ({dm['chosen_model']}), hücum K={om['chosen_K']} ({om['chosen_model']}); savunmada kararlılık/ayrışma daha zayıfsa (tabloya bak) savunma arketipi tek başına güvenilir bir 'tarz' değildir, boy/pozisyon etkisi baskındır.", "",
+          f"## 3. Seçilen arketipler (tam model: {r['model']['kind']}, K={r['model']['K']})", ""]
+    for e in r["model"]["archetypes"]:
+        L += [f"### A{e['k']} — önerilen ad: **{e['noun']['assigned'] if e['noun']['assigned']!='yeni' else 'yeni'}** (en yakın noun: " + ", ".join(f"{n} r={c}" for n, c in e["noun"]["nearest"]) + ")",
+              f"- Baskın oyuncu sayısı {e['n_dominant']}; bugünkü primary dağılımı (baskın oyuncularda): {e['primary_overlap']}",
+              "- Yüksek: " + ", ".join(f"{m} (%{int(p*100)}, z={z:+.1f})" for m, p, z in e["high"]),
+              "- Düşük: " + ", ".join(f"{m} (%{int(p*100)}, z={z:+.1f})" for m, p, z in e["low"]),
+              "- En saf 10: " + ", ".join(f"{n} ({w})" for n, w in e["pure"]), ""]
+    ast = r["adjective_stability"]
+    L += ["## 4. Tamlama (SIFAT + İSİM) kararlılığı", "",
+          f"{ast['bootstraps']} bootstrap yeniden-öğrenme: ortalama isim (baskın arketip) tutarlılığı **{ast['mean_noun_freq']}**; sıfat verilen oyuncu oranı {ast['share_with_adjective']}; melez (2. arketip >%30) oranı {ast['share_hybrid']}; kararlı olmadığı için düşürülen sıfat sayısı {ast['dropped_unstable']} (kalan {ast['adjective_slots_kept']}). Eşik: bootstrap'ta ≥%{int(av.ADJ_MIN_FREQ*100)} aynı çıkmayan sıfat verilmez.", "",
+          "## 5. 60 tanınan oyuncu: bugün vs yeni karışım", "",
+          "Kalite sütunu (BPM) tarz modeline girmez, yalnız bilgi. `tags_xlsx` yalnız göz kontrolü için.", "",
+          "| Oyuncu | Poz | Bugün primary + modifier | Yeni karışım (top-3) | Önerilen tamlama | Gerekçe | BPM | tags_xlsx |", "|---|---|---|---|---|---|--:|---|"]
+    for t in r["table60"]:
+        L.append(f"| {t['player']} | {t['pos']} | {t['old_primary']} + {', '.join(t['old_modifiers']) or '—'} | " + ", ".join(f"{n} {int(w*100)}%" for n, w in t["mix"]) + f" | **{t['proposed']}** | {t['reason']} | {t['quality_BPM']} | {t['tags_xlsx'] or ''} |")
+    L += ["", "## 6. Doğrulama (etiketsiz)", ""]
+    lv = r.get("lineup_validation")
+    if lv and "oos_weighted_R2" in lv:
+        L += [f"**Lineup NET_RATING (n={lv['n']} beşli, ≥40 dk, takım-gruplu 5-fold CV ×10, ridge, dakika-ağırlıklı R², örneklem dışı):**", "", "| Özellik seti | R² (ort ± sd) |", "|---|--|"]
+        for k, (m, s) in lv["oos_weighted_R2"].items():
+            L.append(f"| {k} | {m} ± {s} |")
+        L += ["", "Yorum: R² küçükse beşli NET'in büyük kısmı bileşimle değil oyuncu kalitesi/gürültüyle belirlenir; karşılaştırma yalnız seçenekler arasındaki göreli farktır."]
+    else:
+        L += [f"Lineup doğrulaması yapılamadı: {lv}"]
+    L += ["", f"**Sezonlar arası tutarlılık:** {r['cross_season']}", "", "**Kalite (BPM) arketip başına ağırlıklı ortalama** (tarza girmez, ayrı gösterim): " + str(r.get("quality_by_archetype")), "",
+          "## 7. Geçiş etkisi (yalnız liste; DEĞİŞİKLİK YOK)", "", "`primary_arch` / `score_<noun>` kullanan dosyalar (referans sayısı):", ""]
+    for f, n in r["transition"][:40]:
+        L.append(f"- `{f}` ({n})")
+    L += ["", "Alanlar: duo/lineup uyumu (`score_compat._duo_role_score/_lineup_role_score`, `affinity.py`, `config/roles.py`), comparables (12-arketip vektörü), prospect (arketip dilimi), versatility, Big Games/oyunlar, kartlar/Explore/Compare ön yüzü, diğer ligler (G4 z-skor primary), tarihsel katalog (1983+ primary), RAPM arketip kırılımı, fantasy bağlamı. Geçiş yapılırsa hepsi aynı arketip tablosuna bağlanmalı (tek kaynak) — ayrı iş."]
+    return "\n".join(L) + "\n"
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--season", default="2025-26")
+    ap.add_argument("--seasons", default=None, help="çok sezon: 2013-14:2025-26 ya da virgüllü liste")
+    ap.add_argument("--fast", action="store_true")
+    ap.add_argument("--out", default=str(ROOT / "docs" / "reports"))
+    ap.add_argument("--cache", default=None, help="K-tarama sonuçlarının önbellek klasörü (tekrar koşuyu hızlandırır)")
+    a = ap.parse_args(argv)
+    seasons = None
+    if a.seasons:
+        if ":" in a.seasons:
+            lo, hi = a.seasons.split(":"); y0, y1 = int(lo[:4]), int(hi[:4])
+            seasons = [f"{y}-{(y+1)%100:02d}" for y in range(y0, y1 + 1)]
+        else:
+            seasons = a.seasons.split(",")
+    rep = run(a.season, fast=a.fast, seasons=seasons, cache=Path(a.cache) if a.cache else None)
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    (out / f"e1-arketip-v2-{a.season}.json").write_text(json.dumps(rep, ensure_ascii=False, indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o)), encoding="utf-8")
+    (out / f"e1-arketip-v2-{a.season}.md").write_text(to_markdown(rep), encoding="utf-8")
+    print(to_markdown(rep)[:3000])
+
+
+if __name__ == "__main__":
+    main()

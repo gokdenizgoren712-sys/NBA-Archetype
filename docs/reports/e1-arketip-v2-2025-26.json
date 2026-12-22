@@ -1,0 +1,2974 @@
+{
+ "season": "2025-26",
+ "n_pool": 343,
+ "coverage": {
+  "features": {
+   "usg": 1.0,
+   "fga_pm": 1.0,
+   "p3_share": 1.0,
+   "cs_share": 1.0,
+   "pu_share": 1.0,
+   "drive_share": 1.0,
+   "drives_pm": 1.0,
+   "drive_pass": 1.0,
+   "mid_pts": 1.0,
+   "paint_pts": 1.0,
+   "fb_pts": 1.0,
+   "ft_pts": 1.0,
+   "fta_rate": 1.0,
+   "unast": 1.0,
+   "ast_pct": 1.0,
+   "pot_ast_pm": 1.0,
+   "passes_pm": 1.0,
+   "touches_pm": 1.0,
+   "top_pm": 1.0,
+   "sec_touch": 1.0,
+   "drib_touch": 1.0,
+   "paint_touch": 1.0,
+   "post_touch": 1.0,
+   "elbow_touch": 1.0,
+   "screen_pm": 1.0,
+   "oreb_pct": 1.0,
+   "speed_off": 1.0,
+   "dist_off_pm": 1.0,
+   "dreb_pct": 1.0,
+   "blk_pm": 1.0,
+   "stl_pm": 1.0,
+   "defl_pm": 1.0,
+   "contest_pm": 1.0,
+   "contest_rim": 1.0,
+   "boxout_pm": 1.0,
+   "loose_def_pm": 1.0,
+   "charges_pm": 1.0,
+   "pf_pm": 1.0,
+   "speed_def": 1.0,
+   "dist_def_pm": 1.0,
+   "height": 1.0,
+   "weight": 0.997
+  },
+  "optional": {
+   "AVGGRAVITYSCORE": 0.676,
+   "AVGOFFBALLPERIMETERGRAVITYSCORE": 0.676,
+   "PNR_BH_POSS_PCT": 0.776,
+   "CUT_POSS_PCT": 0.863
+  }
+ },
+ "groups": {
+  "full": {
+   "sweep": [
+    {
+     "model": "aa",
+     "K": 2,
+     "heldout_rmse": 0.2668,
+     "heldout_se": 0.002,
+     "arch_cos": 0.979,
+     "mix_corr": 0.944
+    },
+    {
+     "model": "aa",
+     "K": 3,
+     "heldout_rmse": 0.2415,
+     "heldout_se": 0.0014,
+     "arch_cos": 0.817,
+     "mix_corr": 0.743
+    },
+    {
+     "model": "aa",
+     "K": 4,
+     "heldout_rmse": 0.2276,
+     "heldout_se": 0.0058,
+     "arch_cos": 0.848,
+     "mix_corr": 0.738
+    },
+    {
+     "model": "aa",
+     "K": 5,
+     "heldout_rmse": 0.2249,
+     "heldout_se": 0.0004,
+     "arch_cos": 0.81,
+     "mix_corr": 0.692
+    },
+    {
+     "model": "aa",
+     "K": 6,
+     "heldout_rmse": 0.2177,
+     "heldout_se": 0.0014,
+     "arch_cos": 0.82,
+     "mix_corr": 0.639
+    },
+    {
+     "model": "aa",
+     "K": 7,
+     "heldout_rmse": 0.2125,
+     "heldout_se": 0.0042,
+     "arch_cos": 0.789,
+     "mix_corr": 0.613
+    },
+    {
+     "model": "aa",
+     "K": 8,
+     "heldout_rmse": 0.2097,
+     "heldout_se": 0.0064,
+     "arch_cos": 0.82,
+     "mix_corr": 0.64
+    },
+    {
+     "model": "aa",
+     "K": 9,
+     "heldout_rmse": 0.2057,
+     "heldout_se": 0.0041,
+     "arch_cos": 0.829,
+     "mix_corr": 0.652
+    },
+    {
+     "model": "aa",
+     "K": 10,
+     "heldout_rmse": 0.2024,
+     "heldout_se": 0.0042,
+     "arch_cos": 0.827,
+     "mix_corr": 0.66
+    },
+    {
+     "model": "nmf",
+     "K": 2,
+     "heldout_rmse": 0.2333,
+     "heldout_se": 0.0021,
+     "arch_cos": 1.0,
+     "mix_corr": 0.999
+    },
+    {
+     "model": "nmf",
+     "K": 3,
+     "heldout_rmse": 0.2046,
+     "heldout_se": 0.0035,
+     "arch_cos": 0.96,
+     "mix_corr": 0.956
+    },
+    {
+     "model": "nmf",
+     "K": 4,
+     "heldout_rmse": 0.1945,
+     "heldout_se": 0.0026,
+     "arch_cos": 0.787,
+     "mix_corr": 0.796
+    },
+    {
+     "model": "nmf",
+     "K": 5,
+     "heldout_rmse": 0.1874,
+     "heldout_se": 0.0031,
+     "arch_cos": 0.902,
+     "mix_corr": 0.839
+    },
+    {
+     "model": "nmf",
+     "K": 6,
+     "heldout_rmse": 0.1837,
+     "heldout_se": 0.0042,
+     "arch_cos": 0.826,
+     "mix_corr": 0.703
+    },
+    {
+     "model": "nmf",
+     "K": 7,
+     "heldout_rmse": 0.1806,
+     "heldout_se": 0.0037,
+     "arch_cos": 0.754,
+     "mix_corr": 0.643
+    },
+    {
+     "model": "nmf",
+     "K": 8,
+     "heldout_rmse": 0.175,
+     "heldout_se": 0.0035,
+     "arch_cos": 0.816,
+     "mix_corr": 0.693
+    },
+    {
+     "model": "nmf",
+     "K": 9,
+     "heldout_rmse": 0.1737,
+     "heldout_se": 0.0036,
+     "arch_cos": 0.795,
+     "mix_corr": 0.651
+    },
+    {
+     "model": "nmf",
+     "K": 10,
+     "heldout_rmse": 0.1713,
+     "heldout_se": 0.0026,
+     "arch_cos": 0.771,
+     "mix_corr": 0.618
+    },
+    {
+     "model": "gmm",
+     "K": 2,
+     "heldout_rmse": 0.2507,
+     "heldout_se": 0.0018,
+     "arch_cos": 0.988,
+     "mix_corr": 0.859
+    },
+    {
+     "model": "gmm",
+     "K": 3,
+     "heldout_rmse": 0.2301,
+     "heldout_se": 0.0016,
+     "arch_cos": 0.998,
+     "mix_corr": 0.951
+    },
+    {
+     "model": "gmm",
+     "K": 4,
+     "heldout_rmse": 0.2238,
+     "heldout_se": 0.0035,
+     "arch_cos": 0.923,
+     "mix_corr": 0.715
+    },
+    {
+     "model": "gmm",
+     "K": 5,
+     "heldout_rmse": 0.2198,
+     "heldout_se": 0.0033,
+     "arch_cos": 0.808,
+     "mix_corr": 0.518
+    },
+    {
+     "model": "gmm",
+     "K": 6,
+     "heldout_rmse": 0.2169,
+     "heldout_se": 0.0025,
+     "arch_cos": 0.885,
+     "mix_corr": 0.636
+    },
+    {
+     "model": "gmm",
+     "K": 7,
+     "heldout_rmse": 0.2122,
+     "heldout_se": 0.0035,
+     "arch_cos": 0.898,
+     "mix_corr": 0.684
+    },
+    {
+     "model": "gmm",
+     "K": 8,
+     "heldout_rmse": 0.2094,
+     "heldout_se": 0.0041,
+     "arch_cos": 0.906,
+     "mix_corr": 0.679
+    },
+    {
+     "model": "gmm",
+     "K": 9,
+     "heldout_rmse": 0.2073,
+     "heldout_se": 0.0032,
+     "arch_cos": 0.871,
+     "mix_corr": 0.594
+    },
+    {
+     "model": "gmm",
+     "K": 10,
+     "heldout_rmse": 0.2075,
+     "heldout_se": 0.0028,
+     "arch_cos": 0.869,
+     "mix_corr": 0.59
+    }
+   ],
+   "picks": {
+    "aa": 2,
+    "gmm": 3,
+    "nmf": 5
+   },
+   "chosen_model": "nmf",
+   "chosen_K": 5
+  },
+  "off": {
+   "sweep": [
+    {
+     "model": "aa",
+     "K": 2,
+     "heldout_rmse": 0.2499,
+     "heldout_se": 0.0069,
+     "arch_cos": 0.981,
+     "mix_corr": 0.953
+    },
+    {
+     "model": "aa",
+     "K": 3,
+     "heldout_rmse": 0.2291,
+     "heldout_se": 0.0099,
+     "arch_cos": 0.906,
+     "mix_corr": 0.849
+    },
+    {
+     "model": "aa",
+     "K": 4,
+     "heldout_rmse": 0.2109,
+     "heldout_se": 0.0018,
+     "arch_cos": 0.944,
+     "mix_corr": 0.88
+    },
+    {
+     "model": "aa",
+     "K": 5,
+     "heldout_rmse": 0.2046,
+     "heldout_se": 0.0026,
+     "arch_cos": 0.8,
+     "mix_corr": 0.68
+    },
+    {
+     "model": "aa",
+     "K": 6,
+     "heldout_rmse": 0.1947,
+     "heldout_se": 0.0037,
+     "arch_cos": 0.759,
+     "mix_corr": 0.644
+    },
+    {
+     "model": "aa",
+     "K": 7,
+     "heldout_rmse": 0.1929,
+     "heldout_se": 0.0023,
+     "arch_cos": 0.796,
+     "mix_corr": 0.617
+    },
+    {
+     "model": "aa",
+     "K": 8,
+     "heldout_rmse": 0.1899,
+     "heldout_se": 0.0017,
+     "arch_cos": 0.798,
+     "mix_corr": 0.633
+    },
+    {
+     "model": "aa",
+     "K": 9,
+     "heldout_rmse": 0.1843,
+     "heldout_se": 0.0023,
+     "arch_cos": 0.85,
+     "mix_corr": 0.671
+    },
+    {
+     "model": "aa",
+     "K": 10,
+     "heldout_rmse": 0.1801,
+     "heldout_se": 0.0032,
+     "arch_cos": 0.846,
+     "mix_corr": 0.671
+    },
+    {
+     "model": "nmf",
+     "K": 2,
+     "heldout_rmse": 0.2227,
+     "heldout_se": 0.0031,
+     "arch_cos": 0.999,
+     "mix_corr": 0.999
+    },
+    {
+     "model": "nmf",
+     "K": 3,
+     "heldout_rmse": 0.1897,
+     "heldout_se": 0.0012,
+     "arch_cos": 0.974,
+     "mix_corr": 0.97
+    },
+    {
+     "model": "nmf",
+     "K": 4,
+     "heldout_rmse": 0.1768,
+     "heldout_se": 0.0008,
+     "arch_cos": 0.949,
+     "mix_corr": 0.931
+    },
+    {
+     "model": "nmf",
+     "K": 5,
+     "heldout_rmse": 0.1658,
+     "heldout_se": 0.0003,
+     "arch_cos": 0.785,
+     "mix_corr": 0.667
+    },
+    {
+     "model": "nmf",
+     "K": 6,
+     "heldout_rmse": 0.1611,
+     "heldout_se": 0.0031,
+     "arch_cos": 0.767,
+     "mix_corr": 0.69
+    },
+    {
+     "model": "nmf",
+     "K": 7,
+     "heldout_rmse": 0.156,
+     "heldout_se": 0.0016,
+     "arch_cos": 0.826,
+     "mix_corr": 0.658
+    },
+    {
+     "model": "nmf",
+     "K": 8,
+     "heldout_rmse": 0.154,
+     "heldout_se": 0.0043,
+     "arch_cos": 0.783,
+     "mix_corr": 0.666
+    },
+    {
+     "model": "nmf",
+     "K": 9,
+     "heldout_rmse": 0.1485,
+     "heldout_se": 0.0018,
+     "arch_cos": 0.825,
+     "mix_corr": 0.692
+    },
+    {
+     "model": "nmf",
+     "K": 10,
+     "heldout_rmse": 0.1466,
+     "heldout_se": 0.0019,
+     "arch_cos": 0.765,
+     "mix_corr": 0.614
+    },
+    {
+     "model": "gmm",
+     "K": 2,
+     "heldout_rmse": 0.24,
+     "heldout_se": 0.0026,
+     "arch_cos": 0.999,
+     "mix_corr": 0.909
+    },
+    {
+     "model": "gmm",
+     "K": 3,
+     "heldout_rmse": 0.224,
+     "heldout_se": 0.0022,
+     "arch_cos": 0.987,
+     "mix_corr": 0.879
+    },
+    {
+     "model": "gmm",
+     "K": 4,
+     "heldout_rmse": 0.2139,
+     "heldout_se": 0.0036,
+     "arch_cos": 0.965,
+     "mix_corr": 0.876
+    },
+    {
+     "model": "gmm",
+     "K": 5,
+     "heldout_rmse": 0.2099,
+     "heldout_se": 0.0026,
+     "arch_cos": 0.928,
+     "mix_corr": 0.757
+    },
+    {
+     "model": "gmm",
+     "K": 6,
+     "heldout_rmse": 0.2049,
+     "heldout_se": 0.0016,
+     "arch_cos": 0.927,
+     "mix_corr": 0.657
+    },
+    {
+     "model": "gmm",
+     "K": 7,
+     "heldout_rmse": 0.2006,
+     "heldout_se": 0.0037,
+     "arch_cos": 0.884,
+     "mix_corr": 0.625
+    },
+    {
+     "model": "gmm",
+     "K": 8,
+     "heldout_rmse": 0.1973,
+     "heldout_se": 0.0045,
+     "arch_cos": 0.891,
+     "mix_corr": 0.656
+    },
+    {
+     "model": "gmm",
+     "K": 9,
+     "heldout_rmse": 0.1944,
+     "heldout_se": 0.0057,
+     "arch_cos": 0.869,
+     "mix_corr": 0.634
+    },
+    {
+     "model": "gmm",
+     "K": 10,
+     "heldout_rmse": 0.1923,
+     "heldout_se": 0.0041,
+     "arch_cos": 0.883,
+     "mix_corr": 0.575
+    }
+   ],
+   "picks": {
+    "aa": 4,
+    "gmm": 4,
+    "nmf": 4
+   },
+   "chosen_model": "nmf",
+   "chosen_K": 4
+  },
+  "def": {
+   "sweep": [
+    {
+     "model": "aa",
+     "K": 2,
+     "heldout_rmse": 0.2684,
+     "heldout_se": 0.0038,
+     "arch_cos": 0.982,
+     "mix_corr": 0.954
+    },
+    {
+     "model": "aa",
+     "K": 3,
+     "heldout_rmse": 0.2477,
+     "heldout_se": 0.0019,
+     "arch_cos": 0.822,
+     "mix_corr": 0.752
+    },
+    {
+     "model": "aa",
+     "K": 4,
+     "heldout_rmse": 0.2419,
+     "heldout_se": 0.0049,
+     "arch_cos": 0.812,
+     "mix_corr": 0.649
+    },
+    {
+     "model": "aa",
+     "K": 5,
+     "heldout_rmse": 0.2427,
+     "heldout_se": 0.005,
+     "arch_cos": 0.789,
+     "mix_corr": 0.606
+    },
+    {
+     "model": "aa",
+     "K": 6,
+     "heldout_rmse": 0.2389,
+     "heldout_se": 0.0039,
+     "arch_cos": 0.832,
+     "mix_corr": 0.698
+    },
+    {
+     "model": "aa",
+     "K": 7,
+     "heldout_rmse": 0.2348,
+     "heldout_se": 0.0044,
+     "arch_cos": 0.812,
+     "mix_corr": 0.673
+    },
+    {
+     "model": "aa",
+     "K": 8,
+     "heldout_rmse": 0.2423,
+     "heldout_se": 0.001,
+     "arch_cos": 0.705,
+     "mix_corr": 0.492
+    },
+    {
+     "model": "aa",
+     "K": 9,
+     "heldout_rmse": 0.2269,
+     "heldout_se": 0.0034,
+     "arch_cos": 0.773,
+     "mix_corr": 0.585
+    },
+    {
+     "model": "aa",
+     "K": 10,
+     "heldout_rmse": 0.2393,
+     "heldout_se": 0.0025,
+     "arch_cos": 0.75,
+     "mix_corr": 0.535
+    },
+    {
+     "model": "nmf",
+     "K": 2,
+     "heldout_rmse": 0.244,
+     "heldout_se": 0.0007,
+     "arch_cos": 0.999,
+     "mix_corr": 0.997
+    },
+    {
+     "model": "nmf",
+     "K": 3,
+     "heldout_rmse": 0.2235,
+     "heldout_se": 0.0025,
+     "arch_cos": 0.948,
+     "mix_corr": 0.943
+    },
+    {
+     "model": "nmf",
+     "K": 4,
+     "heldout_rmse": 0.215,
+     "heldout_se": 0.0027,
+     "arch_cos": 0.623,
+     "mix_corr": 0.455
+    },
+    {
+     "model": "nmf",
+     "K": 5,
+     "heldout_rmse": 0.219,
+     "heldout_se": 0.0035,
+     "arch_cos": 0.823,
+     "mix_corr": 0.656
+    },
+    {
+     "model": "nmf",
+     "K": 6,
+     "heldout_rmse": 0.2158,
+     "heldout_se": 0.0036,
+     "arch_cos": 0.777,
+     "mix_corr": 0.623
+    },
+    {
+     "model": "nmf",
+     "K": 7,
+     "heldout_rmse": 0.223,
+     "heldout_se": 0.0052,
+     "arch_cos": 0.735,
+     "mix_corr": 0.614
+    },
+    {
+     "model": "nmf",
+     "K": 8,
+     "heldout_rmse": 0.2153,
+     "heldout_se": 0.0062,
+     "arch_cos": 0.744,
+     "mix_corr": 0.592
+    },
+    {
+     "model": "nmf",
+     "K": 9,
+     "heldout_rmse": 0.2236,
+     "heldout_se": 0.0059,
+     "arch_cos": 0.716,
+     "mix_corr": 0.584
+    },
+    {
+     "model": "nmf",
+     "K": 10,
+     "heldout_rmse": 0.2324,
+     "heldout_se": 0.0043,
+     "arch_cos": 0.725,
+     "mix_corr": 0.541
+    },
+    {
+     "model": "gmm",
+     "K": 2,
+     "heldout_rmse": 0.2478,
+     "heldout_se": 0.0004,
+     "arch_cos": 1.0,
+     "mix_corr": 0.98
+    },
+    {
+     "model": "gmm",
+     "K": 3,
+     "heldout_rmse": 0.2367,
+     "heldout_se": 0.0007,
+     "arch_cos": 0.936,
+     "mix_corr": 0.779
+    },
+    {
+     "model": "gmm",
+     "K": 4,
+     "heldout_rmse": 0.2356,
+     "heldout_se": 0.002,
+     "arch_cos": 0.855,
+     "mix_corr": 0.707
+    },
+    {
+     "model": "gmm",
+     "K": 5,
+     "heldout_rmse": 0.2317,
+     "heldout_se": 0.0035,
+     "arch_cos": 0.837,
+     "mix_corr": 0.687
+    },
+    {
+     "model": "gmm",
+     "K": 6,
+     "heldout_rmse": 0.2297,
+     "heldout_se": 0.0017,
+     "arch_cos": 0.874,
+     "mix_corr": 0.713
+    },
+    {
+     "model": "gmm",
+     "K": 7,
+     "heldout_rmse": 0.2267,
+     "heldout_se": 0.0011,
+     "arch_cos": 0.839,
+     "mix_corr": 0.579
+    },
+    {
+     "model": "gmm",
+     "K": 8,
+     "heldout_rmse": 0.227,
+     "heldout_se": 0.001,
+     "arch_cos": 0.831,
+     "mix_corr": 0.499
+    },
+    {
+     "model": "gmm",
+     "K": 9,
+     "heldout_rmse": 0.2219,
+     "heldout_se": 0.0011,
+     "arch_cos": 0.884,
+     "mix_corr": 0.538
+    },
+    {
+     "model": "gmm",
+     "K": 10,
+     "heldout_rmse": 0.228,
+     "heldout_se": 0.0019,
+     "arch_cos": 0.849,
+     "mix_corr": 0.498
+    }
+   ],
+   "picks": {
+    "aa": 2,
+    "gmm": 2,
+    "nmf": 3
+   },
+   "chosen_model": "nmf",
+   "chosen_K": 3
+  }
+ },
+ "model": {
+  "kind": "nmf",
+  "K": 5,
+  "archetypes": [
+   {
+    "k": 1,
+    "share": 0.23894482896584068,
+    "high": [
+     [
+      "usg",
+      0.71,
+      1.88
+     ],
+     [
+      "fga_pm",
+      0.69,
+      1.85
+     ],
+     [
+      "unast",
+      0.72,
+      1.83
+     ],
+     [
+      "drive_share",
+      0.72,
+      1.74
+     ],
+     [
+      "drives_pm",
+      0.73,
+      1.71
+     ],
+     [
+      "mid_pts",
+      0.66,
+      1.59
+     ]
+    ],
+    "low": [
+     [
+      "pf_pm",
+      0.39,
+      -1.38
+     ],
+     [
+      "cs_share",
+      0.36,
+      -1.35
+     ],
+     [
+      "speed_def",
+      0.37,
+      -1.34
+     ]
+    ],
+    "pure": [
+     [
+      "Shai Gilgeous-Alexander",
+      0.83
+     ],
+     [
+      "James Harden",
+      0.77
+     ],
+     [
+      "Luka Dončić",
+      0.76
+     ],
+     [
+      "Devin Booker",
+      0.75
+     ],
+     [
+      "Jalen Brunson",
+      0.75
+     ],
+     [
+      "Jaylen Brown",
+      0.72
+     ],
+     [
+      "Anthony Edwards",
+      0.72
+     ],
+     [
+      "Cam Thomas",
+      0.72
+     ],
+     [
+      "Jamal Murray",
+      0.71
+     ],
+     [
+      "Keyonte George",
+      0.7
+     ]
+    ],
+    "noun": {
+     "assigned": "Ecosystem",
+     "nearest": [
+      [
+       "Ecosystem",
+       0.83
+      ],
+      [
+       "Creator",
+       0.81
+      ]
+     ]
+    },
+    "n_dominant": 97,
+    "primary_overlap": {
+     "Engine": 62,
+     "Force": 17,
+     "Creator": 7
+    }
+   },
+   {
+    "k": 2,
+    "share": 0.19366363356348928,
+    "high": [
+     [
+      "post_touch",
+      0.7,
+      1.73
+     ],
+     [
+      "dreb_pct",
+      0.73,
+      1.7
+     ],
+     [
+      "weight",
+      0.73,
+      1.69
+     ],
+     [
+      "boxout_pm",
+      0.73,
+      1.6
+     ],
+     [
+      "height",
+      0.73,
+      1.58
+     ],
+     [
+      "contest_rim",
+      0.7,
+      1.56
+     ]
+    ],
+    "low": [
+     [
+      "fb_pts",
+      0.32,
+      -1.97
+     ],
+     [
+      "charges_pm",
+      0.47,
+      -1.58
+     ],
+     [
+      "speed_off",
+      0.37,
+      -1.58
+     ]
+    ],
+    "pure": [
+     [
+      "Jonas Valančiūnas",
+      0.76
+     ],
+     [
+      "Nikola Vučević",
+      0.75
+     ],
+     [
+      "Ivica Zubac",
+      0.72
+     ],
+     [
+      "Donovan Clingan",
+      0.72
+     ],
+     [
+      "Kristaps Porziņģis",
+      0.71
+     ],
+     [
+      "Joel Embiid",
+      0.67
+     ],
+     [
+      "Deandre Ayton",
+      0.65
+     ],
+     [
+      "Nikola Jokić",
+      0.63
+     ],
+     [
+      "Jusuf Nurkić",
+      0.63
+     ],
+     [
+      "Al Horford",
+      0.62
+     ]
+    ],
+    "noun": {
+     "assigned": "Anchor",
+     "nearest": [
+      [
+       "Anchor",
+       0.83
+      ],
+      [
+       "Hub",
+       0.76
+      ]
+     ]
+    },
+    "n_dominant": 69,
+    "primary_overlap": {
+     "Anchor": 32,
+     "Force": 15,
+     "Rim Runner": 10
+    }
+   },
+   {
+    "k": 3,
+    "share": 0.17955776299605236,
+    "high": [
+     [
+      "drive_pass",
+      0.67,
+      1.68
+     ],
+     [
+      "dist_off_pm",
+      0.63,
+      1.58
+     ],
+     [
+      "speed_off",
+      0.63,
+      1.57
+     ],
+     [
+      "loose_def_pm",
+      0.6,
+      1.48
+     ],
+     [
+      "charges_pm",
+      0.53,
+      1.44
+     ],
+     [
+      "stl_pm",
+      0.6,
+      1.27
+     ]
+    ],
+    "low": [
+     [
+      "fta_rate",
+      0.36,
+      -1.28
+     ],
+     [
+      "weight",
+      0.34,
+      -1.17
+     ],
+     [
+      "ft_pts",
+      0.39,
+      -1.15
+     ]
+    ],
+    "pure": [
+     [
+      "Lonzo Ball",
+      0.65
+     ],
+     [
+      "Jose Alvarado",
+      0.63
+     ],
+     [
+      "Tyler Kolek",
+      0.63
+     ],
+     [
+      "Collin Gillespie",
+      0.6
+     ],
+     [
+      "Mike Conley",
+      0.58
+     ],
+     [
+      "Kasparas Jakučionis",
+      0.58
+     ],
+     [
+      "Davion Mitchell",
+      0.56
+     ],
+     [
+      "Bones Hyland",
+      0.54
+     ],
+     [
+      "Jevon Carter",
+      0.54
+     ],
+     [
+      "T.J. McConnell",
+      0.53
+     ]
+    ],
+    "noun": {
+     "assigned": "Engine",
+     "nearest": [
+      [
+       "Spacer",
+       0.42
+      ],
+      [
+       "Engine",
+       0.37
+      ]
+     ]
+    },
+    "n_dominant": 52,
+    "primary_overlap": {
+     "Stopper": 17,
+     "Engine": 12,
+     "Creator": 11
+    }
+   },
+   {
+    "k": 4,
+    "share": 0.19285746107486598,
+    "high": [
+     [
+      "cs_share",
+      0.68,
+      1.57
+     ],
+     [
+      "p3_share",
+      0.68,
+      1.46
+     ],
+     [
+      "fb_pts",
+      0.57,
+      0.77
+     ],
+     [
+      "charges_pm",
+      0.51,
+      0.57
+     ],
+     [
+      "drive_pass",
+      0.54,
+      0.41
+     ],
+     [
+      "pu_share",
+      0.54,
+      0.31
+     ]
+    ],
+    "low": [
+     [
+      "paint_pts",
+      0.33,
+      -1.34
+     ],
+     [
+      "fta_rate",
+      0.37,
+      -1.17
+     ],
+     [
+      "passes_pm",
+      0.35,
+      -1.16
+     ]
+    ],
+    "pure": [
+     [
+      "Gary Trent Jr.",
+      0.85
+     ],
+     [
+      "Tim Hardaway Jr.",
+      0.76
+     ],
+     [
+      "Klay Thompson",
+      0.75
+     ],
+     [
+      "Duncan Robinson",
+      0.62
+     ],
+     [
+      "Jaden Hardy",
+      0.62
+     ],
+     [
+      "Rui Hachimura",
+      0.61
+     ],
+     [
+      "Max Christie",
+      0.6
+     ],
+     [
+      "Luguentz Dort",
+      0.6
+     ],
+     [
+      "Devin Vassell",
+      0.6
+     ],
+     [
+      "Landry Shamet",
+      0.59
+     ]
+    ],
+    "noun": {
+     "assigned": "Spacer",
+     "nearest": [
+      [
+       "Spacer",
+       0.54
+      ],
+      [
+       "Finisher",
+       0.05
+      ]
+     ]
+    },
+    "n_dominant": 65,
+    "primary_overlap": {
+     "Spacer": 41,
+     "Stopper": 6,
+     "Engine": 4
+    }
+   },
+   {
+    "k": 5,
+    "share": 0.19497631339943075,
+    "high": [
+     [
+      "pf_pm",
+      0.62,
+      1.4
+     ],
+     [
+      "paint_pts",
+      0.67,
+      1.35
+     ],
+     [
+      "speed_def",
+      0.64,
+      1.31
+     ],
+     [
+      "dist_def_pm",
+      0.62,
+      1.3
+     ],
+     [
+      "oreb_pct",
+      0.67,
+      1.18
+     ],
+     [
+      "paint_touch",
+      0.69,
+      1.17
+     ]
+    ],
+    "low": [
+     [
+      "mid_pts",
+      0.34,
+      -1.42
+     ],
+     [
+      "pu_share",
+      0.31,
+      -1.26
+     ],
+     [
+      "fga_pm",
+      0.36,
+      -1.2
+     ]
+    ],
+    "pure": [
+     [
+      "Dominick Barlow",
+      0.72
+     ],
+     [
+      "Dwight Powell",
+      0.65
+     ],
+     [
+      "Mitchell Robinson",
+      0.65
+     ],
+     [
+      "Isaiah Jackson",
+      0.63
+     ],
+     [
+      "Adem Bona",
+      0.63
+     ],
+     [
+      "Daniel Gafford",
+      0.62
+     ],
+     [
+      "Nae'Qwan Tomlin",
+      0.61
+     ],
+     [
+      "Ausar Thompson",
+      0.56
+     ],
+     [
+      "Collin Murray-Boyles",
+      0.55
+     ],
+     [
+      "Mark Williams",
+      0.54
+     ]
+    ],
+    "noun": {
+     "assigned": "Finisher",
+     "nearest": [
+      [
+       "Finisher",
+       0.59
+      ],
+      [
+       "Rim Runner",
+       0.55
+      ]
+     ]
+    },
+    "n_dominant": 60,
+    "primary_overlap": {
+     "Rim Runner": 17,
+     "Stopper": 13,
+     "Anchor": 10
+    }
+   }
+  ]
+ },
+ "adjective_stability": {
+  "bootstraps": 20,
+  "adjective_slots_kept": 365,
+  "dropped_unstable": 160,
+  "mean_noun_freq": 0.693,
+  "share_with_adjective": 0.606,
+  "share_hybrid": 0.475
+ },
+ "table60": [
+  {
+   "player": "Stephen Curry",
+   "pos": "PG",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Heliocentric",
+    "Shotmaker",
+    "Three-Level",
+    "All-Around"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.48
+    ],
+    [
+     "Engine",
+     0.31
+    ],
+    [
+     "Spacer",
+     0.16
+    ]
+   ],
+   "proposed": "Pick-and-Roll Ecosystem/Engine",
+   "reason": "Pick-and-Roll: bileşik %68 persantil, grup içi z=+1.2",
+   "quality_BPM": 5.4,
+   "tags_xlsx": "Engine/Gravity/Off-Ball"
+  },
+  {
+   "player": "Luka Dončić",
+   "pos": "PG",
+   "old_primary": "Ecosystem",
+   "old_modifiers": [
+    "Heliocentric",
+    "Pressure",
+    "Shotmaker",
+    "Three-Level"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.76
+    ],
+    [
+     "Anchor",
+     0.17
+    ],
+    [
+     "Engine",
+     0.07
+    ]
+   ],
+   "proposed": "Scoring Ecosystem",
+   "reason": "Scoring: bileşik %100 persantil, grup içi z=+1.5",
+   "quality_BPM": 9.3,
+   "tags_xlsx": "Engine/Heliocentric"
+  },
+  {
+   "player": "Shai Gilgeous-Alexander",
+   "pos": "PG",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Heliocentric",
+    "Pressure",
+    "Shotmaker",
+    "Three-Level"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.83
+    ],
+    [
+     "Finisher",
+     0.09
+    ],
+    [
+     "Engine",
+     0.05
+    ]
+   ],
+   "proposed": "Pressure Scoring Ecosystem",
+   "reason": "Pressure: bileşik %95 persantil, grup içi z=+1.5; Scoring: bileşik %99 persantil, grup içi z=+1.5",
+   "quality_BPM": 11.7,
+   "tags_xlsx": "Engine/Pressure/Scoring"
+  },
+  {
+   "player": "Jalen Brunson",
+   "pos": "PG",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Heliocentric",
+    "Shotmaker",
+    "Three-Level",
+    "Gravity"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.75
+    ],
+    [
+     "Engine",
+     0.14
+    ],
+    [
+     "Spacer",
+     0.11
+    ]
+   ],
+   "proposed": "Scoring Ecosystem",
+   "reason": "Scoring: bileşik %97 persantil, grup içi z=+1.4",
+   "quality_BPM": 3.1,
+   "tags_xlsx": "Engine/Half-Court"
+  },
+  {
+   "player": "Tyrese Maxey",
+   "pos": "PG",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Heliocentric",
+    "Pressure",
+    "Shotmaker",
+    "Three-Level"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.69
+    ],
+    [
+     "Engine",
+     0.29
+    ],
+    [
+     "Spacer",
+     0.01
+    ]
+   ],
+   "proposed": "Scoring Ecosystem",
+   "reason": "Scoring: bileşik %92 persantil, grup içi z=+1.1",
+   "quality_BPM": 5.4,
+   "tags_xlsx": "Guard/Scoring/Speed"
+  },
+  {
+   "player": "Donovan Mitchell",
+   "pos": "SG",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Heliocentric",
+    "Pressure",
+    "Shotmaker",
+    "Three-Level"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.69
+    ],
+    [
+     "Engine",
+     0.19
+    ],
+    [
+     "Spacer",
+     0.1
+    ]
+   ],
+   "proposed": "Scoring Gravity Ecosystem",
+   "reason": "Scoring: bileşik %97 persantil, grup içi z=+1.4; Gravity: bileşik %97 persantil, grup içi z=+1.2",
+   "quality_BPM": 5.1,
+   "tags_xlsx": "Engine/Pull-Up/Scoring"
+  },
+  {
+   "player": "Trae Young",
+   "pos": "PG",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Pressure",
+    "Shotmaker",
+    "Three-Level",
+    "Pick-and-Roll"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.66
+    ],
+    [
+     "Engine",
+     0.27
+    ],
+    [
+     "Spacer",
+     0.07
+    ]
+   ],
+   "proposed": "Pressure Ecosystem",
+   "reason": "Pressure: bileşik %92 persantil, grup içi z=+1.4",
+   "quality_BPM": 5.6,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Chris Paul",
+   "pos": "PG",
+   "old_primary": "Creator",
+   "old_modifiers": [
+    "Playmaking"
+   ],
+   "mix": [
+    [
+     "Engine",
+     0.4
+    ],
+    [
+     "Ecosystem",
+     0.4
+    ],
+    [
+     "Spacer",
+     0.11
+    ]
+   ],
+   "proposed": "Playmaking Engine/Ecosystem",
+   "reason": "Playmaking: bileşik %97 persantil, grup içi z=+1.4",
+   "quality_BPM": -4.2,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Jrue Holiday",
+   "pos": "PG",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Shotmaker",
+    "Three-Level",
+    "Playmaking"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.51
+    ],
+    [
+     "Engine",
+     0.33
+    ],
+    [
+     "Anchor",
+     0.09
+    ]
+   ],
+   "proposed": "Playmaking Ecosystem/Engine",
+   "reason": "Playmaking: bileşik %93 persantil, grup içi z=+1.1",
+   "quality_BPM": 1.9,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Derrick White",
+   "pos": "SG",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "All-Around",
+    "Pick-and-Roll",
+    "Playmaking"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.43
+    ],
+    [
+     "Engine",
+     0.33
+    ],
+    [
+     "Anchor",
+     0.12
+    ]
+   ],
+   "proposed": "Ecosystem/Engine",
+   "reason": "grup içinde belirgin sapma yok (yalın isim)",
+   "quality_BPM": 3.2,
+   "tags_xlsx": "3-and-D/Guard/Two-Way"
+  },
+  {
+   "player": "Alex Caruso",
+   "pos": "SG",
+   "old_primary": "Stopper",
+   "old_modifiers": [],
+   "mix": [
+    [
+     "Engine",
+     0.42
+    ],
+    [
+     "Finisher",
+     0.26
+    ],
+    [
+     "Spacer",
+     0.22
+    ]
+   ],
+   "proposed": "Engine",
+   "reason": "grup içinde belirgin sapma yok (yalın isim)",
+   "quality_BPM": 1.9,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Dyson Daniels",
+   "pos": "SG",
+   "old_primary": "Connector",
+   "old_modifiers": [
+    "Speed",
+    "All-Around",
+    "Playmaking"
+   ],
+   "mix": [
+    [
+     "Engine",
+     0.38
+    ],
+    [
+     "Finisher",
+     0.36
+    ],
+    [
+     "Ecosystem",
+     0.23
+    ]
+   ],
+   "proposed": "Slashing Engine/Finisher",
+   "reason": "Slashing: bileşik %86 persantil, grup içi z=+2.0",
+   "quality_BPM": 1.3,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Cade Cunningham",
+   "pos": "PG",
+   "old_primary": "Ecosystem",
+   "old_modifiers": [
+    "Heliocentric",
+    "Pressure",
+    "Shotmaker",
+    "Three-Level"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.67
+    ],
+    [
+     "Engine",
+     0.17
+    ],
+    [
+     "Anchor",
+     0.1
+    ]
+   ],
+   "proposed": "Playmaking Ecosystem",
+   "reason": "Playmaking: bileşik %98 persantil, grup içi z=+1.3",
+   "quality_BPM": 6.3,
+   "tags_xlsx": "Initiator/Jumbo"
+  },
+  {
+   "player": "Darius Garland",
+   "pos": "PG",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Heliocentric",
+    "Shotmaker",
+    "Three-Level",
+    "Pick-and-Roll"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.58
+    ],
+    [
+     "Engine",
+     0.27
+    ],
+    [
+     "Spacer",
+     0.15
+    ]
+   ],
+   "proposed": "Scoring Ecosystem",
+   "reason": "Scoring: bileşik %93 persantil, grup içi z=+1.2",
+   "quality_BPM": 1.8,
+   "tags_xlsx": null
+  },
+  {
+   "player": "LeBron James",
+   "pos": "SF",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Pressure",
+    "Shotmaker",
+    "All-Around",
+    "Playmaking"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.6
+    ],
+    [
+     "Anchor",
+     0.36
+    ],
+    [
+     "Finisher",
+     0.02
+    ]
+   ],
+   "proposed": "Slashing Ecosystem/Anchor",
+   "reason": "Slashing: bileşik %75 persantil, grup içi z=+1.1",
+   "quality_BPM": 3.5,
+   "tags_xlsx": "All-Around/Point-Forward"
+  },
+  {
+   "player": "Kevin Durant",
+   "pos": "SF",
+   "old_primary": "Ecosystem",
+   "old_modifiers": [
+    "Shotmaker",
+    "Three-Level",
+    "All-Around",
+    "Gravity"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.55
+    ],
+    [
+     "Anchor",
+     0.32
+    ],
+    [
+     "Spacer",
+     0.13
+    ]
+   ],
+   "proposed": "Three-Level Gravity Ecosystem/Anchor",
+   "reason": "Three-Level: bileşik %99 persantil, grup içi z=+1.4; Gravity: bileşik %100 persantil, grup içi z=+1.3",
+   "quality_BPM": 4.5,
+   "tags_xlsx": "Shotmaker/Three-Level"
+  },
+  {
+   "player": "Jayson Tatum",
+   "pos": "PF",
+   "old_primary": "Force",
+   "old_modifiers": [
+    "Heliocentric",
+    "Shotmaker",
+    "Three-Level",
+    "Stretch"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.64
+    ],
+    [
+     "Anchor",
+     0.22
+    ],
+    [
+     "Spacer",
+     0.08
+    ]
+   ],
+   "proposed": "Pick-and-Roll Scoring Ecosystem",
+   "reason": "Pick-and-Roll: bileşik %74 persantil, grup içi z=+1.6; Scoring: bileşik %96 persantil, grup içi z=+1.3",
+   "quality_BPM": 4.8,
+   "tags_xlsx": "Scalable/Two-Way/Wing"
+  },
+  {
+   "player": "Jaylen Brown",
+   "pos": "SF",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Heliocentric",
+    "Pressure",
+    "Shotmaker",
+    "Three-Level"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.72
+    ],
+    [
+     "Anchor",
+     0.22
+    ],
+    [
+     "Spacer",
+     0.04
+    ]
+   ],
+   "proposed": "Scoring Three-Level Ecosystem",
+   "reason": "Scoring: bileşik %98 persantil, grup içi z=+1.4; Three-Level: bileşik %95 persantil, grup içi z=+1.2",
+   "quality_BPM": 3.3,
+   "tags_xlsx": "Slashing/Two-Way/Wing"
+  },
+  {
+   "player": "Kawhi Leonard",
+   "pos": "SF",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Heliocentric",
+    "Pressure",
+    "Shotmaker",
+    "Three-Level"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.67
+    ],
+    [
+     "Finisher",
+     0.14
+    ],
+    [
+     "Anchor",
+     0.11
+    ]
+   ],
+   "proposed": "Scoring Gravity Ecosystem",
+   "reason": "Scoring: bileşik %97 persantil, grup içi z=+1.4; Gravity: bileşik %97 persantil, grup içi z=+1.2",
+   "quality_BPM": 8.0,
+   "tags_xlsx": "Shotmaker/Two-Way"
+  },
+  {
+   "player": "Mikal Bridges",
+   "pos": "SF",
+   "old_primary": "Stopper",
+   "old_modifiers": [
+    "Three-Level",
+    "Speed",
+    "All-Around",
+    "Playmaking"
+   ],
+   "mix": [
+    [
+     "Engine",
+     0.34
+    ],
+    [
+     "Spacer",
+     0.24
+    ],
+    [
+     "Finisher",
+     0.16
+    ]
+   ],
+   "proposed": "Three-Level Speed Engine",
+   "reason": "Three-Level: bileşik %91 persantil, grup içi z=+1.6; Speed: bileşik %90 persantil, grup içi z=+1.5",
+   "quality_BPM": 2.7,
+   "tags_xlsx": null
+  },
+  {
+   "player": "OG Anunoby",
+   "pos": "PF",
+   "old_primary": "Stopper",
+   "old_modifiers": [
+    "All-Around",
+    "Stretch"
+   ],
+   "mix": [
+    [
+     "Spacer",
+     0.29
+    ],
+    [
+     "Finisher",
+     0.29
+    ],
+    [
+     "Anchor",
+     0.21
+    ]
+   ],
+   "proposed": "Spacer",
+   "reason": "grup içinde belirgin sapma yok (yalın isim)",
+   "quality_BPM": 2.0,
+   "tags_xlsx": "3-and-D/Two-Way/Wing"
+  },
+  {
+   "player": "Jalen Williams",
+   "pos": "SG",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Pressure",
+    "Shotmaker",
+    "All-Around",
+    "Pick-and-Roll"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.6
+    ],
+    [
+     "Finisher",
+     0.23
+    ],
+    [
+     "Engine",
+     0.17
+    ]
+   ],
+   "proposed": "Slashing Ecosystem",
+   "reason": "Slashing: bileşik %81 persantil, grup içi z=+1.4",
+   "quality_BPM": 2.1,
+   "tags_xlsx": "Two-Way/Wing"
+  },
+  {
+   "player": "Franz Wagner",
+   "pos": "SF",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Pressure",
+    "Shotmaker",
+    "Speed",
+    "All-Around"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.54
+    ],
+    [
+     "Finisher",
+     0.39
+    ],
+    [
+     "Anchor",
+     0.05
+    ]
+   ],
+   "proposed": "Slashing Pressure Ecosystem/Finisher",
+   "reason": "Slashing: bileşik %79 persantil, grup içi z=+1.3; Pressure: bileşik %89 persantil, grup içi z=+1.2",
+   "quality_BPM": 2.5,
+   "tags_xlsx": "Creator/Downhill/Wing"
+  },
+  {
+   "player": "Brandon Ingram",
+   "pos": "SF",
+   "old_primary": "Engine",
+   "old_modifiers": [
+    "Shotmaker",
+    "Three-Level",
+    "All-Around",
+    "Gravity"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.53
+    ],
+    [
+     "Anchor",
+     0.25
+    ],
+    [
+     "Spacer",
+     0.22
+    ]
+   ],
+   "proposed": "Three-Level Ecosystem",
+   "reason": "Three-Level: bileşik %100 persantil, grup içi z=+1.4",
+   "quality_BPM": 0.5,
+   "tags_xlsx": null
+  },
+  {
+   "player": "DeMar DeRozan",
+   "pos": "PF",
+   "old_primary": "Creator",
+   "old_modifiers": [
+    "Shotmaker",
+    "All-Around",
+    "Gravity",
+    "Playmaking"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.6
+    ],
+    [
+     "Spacer",
+     0.26
+    ],
+    [
+     "Anchor",
+     0.13
+    ]
+   ],
+   "proposed": "Three-Level Pressure Ecosystem",
+   "reason": "Three-Level: bileşik %97 persantil, grup içi z=+1.3; Pressure: bileşik %85 persantil, grup içi z=+1.0",
+   "quality_BPM": -0.1,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Jaden McDaniels",
+   "pos": "PF",
+   "old_primary": "Stopper",
+   "old_modifiers": [
+    "All-Around",
+    "Stretch"
+   ],
+   "mix": [
+    [
+     "Finisher",
+     0.36
+    ],
+    [
+     "Ecosystem",
+     0.3
+    ],
+    [
+     "Spacer",
+     0.25
+    ]
+   ],
+   "proposed": "Three-Level Slashing Finisher/Ecosystem",
+   "reason": "Three-Level: bileşik %83 persantil, grup içi z=+1.8; Slashing: bileşik %74 persantil, grup içi z=+1.3",
+   "quality_BPM": -0.3,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Klay Thompson",
+   "pos": "SF",
+   "old_primary": "Spacer",
+   "old_modifiers": [
+    "Gravity"
+   ],
+   "mix": [
+    [
+     "Spacer",
+     0.75
+    ],
+    [
+     "Ecosystem",
+     0.12
+    ],
+    [
+     "Anchor",
+     0.09
+    ]
+   ],
+   "proposed": "Gravity Spacer",
+   "reason": "Gravity: bileşik %98 persantil, grup içi z=+1.7",
+   "quality_BPM": -1.4,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Scottie Barnes",
+   "pos": "PF",
+   "old_primary": "Force",
+   "old_modifiers": [
+    "Shotmaker",
+    "All-Around",
+    "Playmaking"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.37
+    ],
+    [
+     "Anchor",
+     0.31
+    ],
+    [
+     "Finisher",
+     0.23
+    ]
+   ],
+   "proposed": "Ecosystem/Anchor",
+   "reason": "grup içinde belirgin sapma yok (yalın isim)",
+   "quality_BPM": 4.2,
+   "tags_xlsx": "Connector/Two-Way"
+  },
+  {
+   "player": "Cooper Flagg",
+   "pos": "SF",
+   "old_primary": "Force",
+   "old_modifiers": [
+    "Heliocentric",
+    "Pressure",
+    "Shotmaker",
+    "All-Around"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.65
+    ],
+    [
+     "Finisher",
+     0.21
+    ],
+    [
+     "Anchor",
+     0.1
+    ]
+   ],
+   "proposed": "Slashing Ecosystem",
+   "reason": "Slashing: bileşik %82 persantil, grup içi z=+1.5",
+   "quality_BPM": 1.4,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Michael Porter Jr.",
+   "pos": "SF",
+   "old_primary": "Force",
+   "old_modifiers": [
+    "Three-Level",
+    "All-Around"
+   ],
+   "mix": [
+    [
+     "Anchor",
+     0.39
+    ],
+    [
+     "Ecosystem",
+     0.3
+    ],
+    [
+     "Spacer",
+     0.28
+    ]
+   ],
+   "proposed": "Anchor/Ecosystem",
+   "reason": "grup içinde belirgin sapma yok (yalın isim)",
+   "quality_BPM": 3.0,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Aaron Gordon",
+   "pos": "PF",
+   "old_primary": "Force",
+   "old_modifiers": [
+    "Three-Level",
+    "Stretch",
+    "Slashing"
+   ],
+   "mix": [
+    [
+     "Anchor",
+     0.49
+    ],
+    [
+     "Ecosystem",
+     0.36
+    ],
+    [
+     "Spacer",
+     0.15
+    ]
+   ],
+   "proposed": "Anchor/Ecosystem",
+   "reason": "grup içinde belirgin sapma yok (yalın isim)",
+   "quality_BPM": 1.7,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Draymond Green",
+   "pos": "PF",
+   "old_primary": "Connector",
+   "old_modifiers": [
+    "All-Around",
+    "Stretch",
+    "Playmaking"
+   ],
+   "mix": [
+    [
+     "Anchor",
+     0.58
+    ],
+    [
+     "Engine",
+     0.41
+    ],
+    [
+     "Spacer",
+     0.0
+    ]
+   ],
+   "proposed": "Playmaking Stretch Anchor/Engine",
+   "reason": "Playmaking: bileşik %94 persantil, grup içi z=+2.1; Stretch: bileşik %92 persantil, grup içi z=+1.5",
+   "quality_BPM": -1.4,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Pascal Siakam",
+   "pos": "PF",
+   "old_primary": "Force",
+   "old_modifiers": [
+    "Pressure",
+    "Shotmaker",
+    "Three-Level",
+    "All-Around"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.49
+    ],
+    [
+     "Anchor",
+     0.33
+    ],
+    [
+     "Finisher",
+     0.14
+    ]
+   ],
+   "proposed": "Ecosystem/Anchor",
+   "reason": "grup içinde belirgin sapma yok (yalın isim)",
+   "quality_BPM": 0.7,
+   "tags_xlsx": "Forward/Two-Way/Versatile"
+  },
+  {
+   "player": "Paolo Banchero",
+   "pos": "PF",
+   "old_primary": "Ecosystem",
+   "old_modifiers": [
+    "Heliocentric",
+    "Pressure",
+    "All-Around",
+    "Stretch"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.57
+    ],
+    [
+     "Anchor",
+     0.43
+    ],
+    [
+     "Finisher",
+     0.0
+    ]
+   ],
+   "proposed": "Pressure Ecosystem/Anchor",
+   "reason": "Pressure: bileşik %95 persantil, grup içi z=+1.5",
+   "quality_BPM": 1.4,
+   "tags_xlsx": "Creator/Jumbo/Wing"
+  },
+  {
+   "player": "Giannis Antetokounmpo",
+   "pos": "PF",
+   "old_primary": "Force",
+   "old_modifiers": [
+    "Heliocentric",
+    "Pressure",
+    "All-Around",
+    "Playmaking"
+   ],
+   "mix": [
+    [
+     "Ecosystem",
+     0.5
+    ],
+    [
+     "Anchor",
+     0.43
+    ],
+    [
+     "Finisher",
+     0.07
+    ]
+   ],
+   "proposed": "Slashing Ecosystem/Anchor",
+   "reason": "Slashing: bileşik %81 persantil, grup içi z=+1.4",
+   "quality_BPM": 9.5,
+   "tags_xlsx": "Downhill/Force/Two-Way"
+  },
+  {
+   "player": "Nikola Jokić",
+   "pos": "C",
+   "old_primary": "Ecosystem",
+   "old_modifiers": [
+    "Heliocentric",
+    "Pressure",
+    "Shotmaker",
+    "Three-Level"
+   ],
+   "mix": [
+    [
+     "Anchor",
+     0.63
+    ],
+    [
+     "Ecosystem",
+     0.37
+    ],
+    [
+     "Finisher",
+     0.0
+    ]
+   ],
+   "proposed": "Playmaking Anchor/Ecosystem",
+   "reason": "Playmaking: bileşik %99 persantil, grup içi z=+2.3",
+   "quality_BPM": 14.2,
+   "tags_xlsx": "Ecosystem/Point-Center"
+  },
+  {
+   "player": "Joel Embiid",
+   "pos": "C",
+   "old_primary": "Force",
+   "old_modifiers": [
+    "Pressure",
+    "Shotmaker",
+    "Stretch",
+    "Playmaking"
+   ],
+   "mix": [
+    [
+     "Anchor",
+     0.67
+    ],
+    [
+     "Ecosystem",
+     0.33
+    ],
+    [
+     "Spacer",
+     0.0
+    ]
+   ],
+   "proposed": "Three-Level Scoring Anchor/Ecosystem",
+   "reason": "Three-Level: bileşik %98 persantil, grup içi z=+2.1; Scoring: bileşik %77 persantil, grup içi z=+1.6",
+   "quality_BPM": 4.9,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Anthony Davis",
+   "pos": "PF",
+   "old_primary": "Force",
+   "old_modifiers": [
+    "All-Around"
+   ],
+   "mix": [
+    [
+     "Anchor",
+     0.65
+    ],
+    [
+     "Ecosystem",
+     0.29
+    ],
+    [
+     "Finisher",
+     0.06
+    ]
+   ],
+   "proposed": "Scoring Heliocentric Anchor",
+   "reason": "Scoring: bileşik %83 persantil, grup içi z=+1.9; Heliocentric: bileşik %67 persantil, grup içi z=+1.3",
+   "quality_BPM": 2.4,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Bam Adebayo",
+   "pos": "C",
+   "old_primary": "Force",
+   "old_modifiers": [
+    "Pressure",
+    "Three-Level",
+    "All-Around",
+    "Stretch"
+   ],
+   "mix": [
+    [
+     "Anchor",
+     0.46
+    ],
+    [
+     "Ecosystem",
+     0.36
+    ],
+    [
+     "Finisher",
+     0.17
+    ]
+   ],
+   "proposed": "Anchor/Ecosystem",
+   "reason": "grup içinde belirgin sapma yok (yalın isim)",
+   "quality_BPM": 2.0,
+   "tags_xlsx": "Big/Defensive/Hub"
+  },
+  {
+   "player": "Domantas Sabonis",
+   "pos": "C",
+   "old_primary": "Hub",
+   "old_modifiers": [
+    "Playmaking"
+   ],
+   "mix": [
+    [
+     "Anchor",
+     0.57
+    ],
+    [
+     "Finisher",
+     0.19
+    ],
+    [
+     "Ecosystem",
+     0.17
+    ]
+   ],
+   "proposed": "Playmaking Pick-and-Roll Anchor",
+   "reason": "Playmaking: bileşik %79 persantil, grup içi z=+1.5; Pick-and-Roll: bileşik %98 persantil, grup içi z=+1.2",
+   "quality_BPM": 0.6,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Rudy Gobert",
+   "pos": "C",
+   "old_primary": "Anchor",
+   "old_modifiers": [
+    "All-Around"
+   ],
+   "mix": [
+    [
+     "Anchor",
+     0.55
+    ],
+    [
+     "Finisher",
+     0.44
+    ],
+    [
+     "Spacer",
+     0.01
+    ]
+   ],
+   "proposed": "Pick-and-Roll Anchor/Finisher",
+   "reason": "Pick-and-Roll: bileşik %96 persantil, grup içi z=+1.2",
+   "quality_BPM": 1.0,
+   "tags_xlsx": "Anchor/Big/Rim Runner"
+  },
+  {
+   "player": "Evan Mobley",
+   "pos": "PF",
+   "old_primary": "Anchor",
+   "old_modifiers": [
+    "Pressure",
+    "All-Around",
+    "Stretch",
+    "Playmaking"
+   ],
+   "mix": [
+    [
+     "Anchor",
+     0.55
+    ],
+    [
+     "Ecosystem",
+     0.28
+    ],
+    [
+     "Finisher",
+     0.14
+    ]
+   ],
+   "proposed": "Playmaking Anchor",
+   "reason": "Playmaking: bileşik %69 persantil, grup içi z=+1.1",
+   "quality_BPM": 3.0,
+   "tags_xlsx": "Anchor/Switchable/Two-Way"
+  },
+  {
+   "player": "Jarrett Allen",
+   "pos": "C",
+   "old_primary": "Rim Runner",
+   "old_modifiers": [
+    "Pressure",
+    "All-Around",
+    "Slashing"
+   ],
+   "mix": [
+    [
+     "Anchor",
+     0.5
+    ],
+    [
+     "Finisher",
+     0.4
+    ],
+    [
+     "Ecosystem",
+     0.1
+    ]
+   ],
+   "proposed": "Anchor/Finisher",
+   "reason": "grup içinde belirgin sapma yok (yalın isim)",
+   "quality_BPM": 2.6,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Alperen Sengun",
+   "pos": "C",
+   "old_primary": "Force",
+   "old_modifiers": [
+    "Pressure",
+    "All-Around",
+    "Playmaking"
+   ],
+   "mix": [
+    [
+     "Anchor",
+     0.53
+    ],
+    [
+     "Ecosystem",
+     0.39
+    ],
+    [
+     "Finisher",
+     0.08
+    ]
+   ],
+   "proposed": "Anchor/Ecosystem",
+   "reason": "grup içinde belirgin sapma yok (yalın isim)",
+   "quality_BPM": 4.2,
+   "tags_xlsx": "Connector/Point-Center"
+  },
+  {
+   "player": "Karl-Anthony Towns",
+   "pos": "C",
+   "old_primary": "Force",
+   "old_modifiers": [
+    "Pressure",
+    "Three-Level",
+    "All-Around",
+    "Stretch"
+   ],
+   "mix": [
+    [
+     "Anchor",
+     0.55
+    ],
+    [
+     "Ecosystem",
+     0.25
+    ],
+    [
+     "Finisher",
+     0.2
+    ]
+   ],
+   "proposed": "Pressure Gravity Anchor",
+   "reason": "Pressure: bileşik %81 persantil, grup içi z=+1.6; Gravity: bileşik %74 persantil, grup içi z=+1.3",
+   "quality_BPM": 3.3,
+   "tags_xlsx": "Big/Spacer/Stretch"
+  },
+  {
+   "player": "Victor Wembanyama",
+   "pos": "C",
+   "old_primary": "Anchor",
+   "old_modifiers": [
+    "Pressure",
+    "Three-Level",
+    "All-Around",
+    "Gravity"
+   ],
+   "mix": [
+    [
+     "Anchor",
+     0.53
+    ],
+    [
+     "Ecosystem",
+     0.31
+    ],
+    [
+     "Finisher",
+     0.16
+    ]
+   ],
+   "proposed": "Gravity Three-Level Anchor/Ecosystem",
+   "reason": "Gravity: bileşik %92 persantil, grup içi z=+1.9; Three-Level: bileşik %87 persantil, grup içi z=+1.7",
+   "quality_BPM": 10.7,
+   "tags_xlsx": "Two-Way/Unicorn"
+  },
+  {
+   "player": "Clint Capela",
+   "pos": "C",
+   "old_primary": "Anchor",
+   "old_modifiers": [],
+   "mix": [
+    [
+     "Anchor",
+     0.5
+    ],
+    [
+     "Finisher",
+     0.49
+    ],
+    [
+     "Ecosystem",
+     0.02
+    ]
+   ],
+   "proposed": "Anchor/Finisher",
+   "reason": "grup içinde belirgin sapma yok (yalın isim)",
+   "quality_BPM": 0.4,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Ivica Zubac",
+   "pos": "C",
+   "old_primary": "Force",
+   "old_modifiers": [],
+   "mix": [
+    [
+     "Anchor",
+     0.72
+    ],
+    [
+     "Finisher",
+     0.2
+    ],
+    [
+     "Ecosystem",
+     0.08
+    ]
+   ],
+   "proposed": "Anchor",
+   "reason": "grup içinde belirgin sapma yok (yalın isim)",
+   "quality_BPM": -4.5,
+   "tags_xlsx": null
+  },
+  {
+   "player": "Nic Claxton",
+   "pos": "C",
+   "old_primary": "Connector",
+   "old_modifiers": [
+    "Pressure",
+    "All-Around",
+    "Playmaking"
+   ],
+   "mix": [
+    [
+     "Anchor",
+     0.45
+    ],
+    [
+     "Finisher",
+     0.3
+    ],
+    [
+     "Ecosystem",
+     0.25
+    ]
+   ],
+   "proposed": "Pressure Anchor",
+   "reason": "Pressure: bileşik %79 persantil, grup içi z=+1.4",
+   "quality_BPM": 0.9,
+   "tags_xlsx": null
+  }
+ ],
+ "lineup_validation": {
+  "n": 333,
+  "oos_weighted_R2": {
+   "karışım (soft, K)": [
+    -0.0413,
+    0.0111
+   ],
+   "karışım sert (argmax, K)": [
+    -0.029,
+    0.0158
+   ],
+   "bugünkü primary_arch (12 sayım)": [
+    -0.0111,
+    0.0374
+   ],
+   "bugünkü score_* toplamı (12)": [
+    0.0688,
+    0.03
+   ]
+  }
+ },
+ "cross_season": {
+  "note": "Repoda yalnız 2025-26 ham girdisi var; sezonlar arası tutarlılık volume'da `--seasons` ile ölçülür (kod hazır: ArchetypeSpace.fit → place)."
+ },
+ "transition": [
+  [
+   "api/main.py",
+   42
+  ],
+  [
+   "src/score_compat.py",
+   22
+  ],
+  [
+   "src/enrich_historical.py",
+   18
+  ],
+  [
+   "src/threshold_diff.py",
+   14
+  ],
+  [
+   "src/arcade/chemistry.py",
+   13
+  ],
+  [
+   "src/reality_checks.py",
+   13
+  ],
+  [
+   "frontend/src/pages/Explore.jsx",
+   12
+  ],
+  [
+   "frontend/src/pages/PlayerProfile.jsx",
+   11
+  ],
+  [
+   "src/predictions.py",
+   9
+  ],
+  [
+   "src/arcade/franchise_jokers.py",
+   8
+  ],
+  [
+   "frontend/src/arcade/basketball/DraftScreens.jsx",
+   7
+  ],
+  [
+   "frontend/src/game/seasonSim.js",
+   7
+  ],
+  [
+   "frontend/src/game/ui/VersusBasketball.jsx",
+   7
+  ],
+  [
+   "frontend/src/pages/Compare.jsx",
+   7
+  ],
+  [
+   "src/arcade/higher_lower.py",
+   7
+  ],
+  [
+   "src/run_affinity.py",
+   6
+  ],
+  [
+   "frontend/src/components/PlayerCard.jsx",
+   5
+  ],
+  [
+   "frontend/src/pages/Lineups.jsx",
+   5
+  ],
+  [
+   "src/arcade/daily_player.py",
+   5
+  ],
+  [
+   "src/arcade/deal.py",
+   5
+  ],
+  [
+   "src/arcade/match.py",
+   5
+  ],
+  [
+   "src/validate_ground_truth.py",
+   5
+  ],
+  [
+   "api/content_studio.py",
+   4
+  ],
+  [
+   "frontend/src/pages/LineupGame.jsx",
+   4
+  ],
+  [
+   "frontend/src/pages/legal/ContactDisclaimer.jsx",
+   4
+  ],
+  [
+   "src/live_rule_report.py",
+   4
+  ],
+  [
+   "src/validation_report.py",
+   4
+  ],
+  [
+   "api/arcade.py",
+   3
+  ],
+  [
+   "api/fantasy.py",
+   3
+  ],
+  [
+   "frontend/src/rankit/web/WelcomePage.jsx",
+   3
+  ],
+  [
+   "src/arcade/capspace.py",
+   3
+  ],
+  [
+   "src/versatility.py",
+   3
+  ],
+  [
+   "api/pbp_history.py",
+   2
+  ],
+  [
+   "api/player_profile.py",
+   2
+  ],
+  [
+   "api/rankit.py",
+   2
+  ],
+  [
+   "config/signatures.py",
+   2
+  ],
+  [
+   "frontend/src/game/PlayerDetailModal.jsx",
+   2
+  ],
+  [
+   "frontend/src/game/PlayerRow.jsx",
+   2
+  ],
+  [
+   "frontend/src/game/duel/BondLayer.jsx",
+   2
+  ],
+  [
+   "frontend/src/game/duel/duelModel.js",
+   2
+  ],
+  [
+   "frontend/src/game/ui/BasketballDraft.jsx",
+   2
+  ],
+  [
+   "frontend/src/game/ui/ResultStage.jsx",
+   2
+  ],
+  [
+   "frontend/src/pages/Glossary.jsx",
+   2
+  ],
+  [
+   "frontend/src/pages/Profile.jsx",
+   2
+  ],
+  [
+   "src/arcade/cards.py",
+   2
+  ],
+  [
+   "src/export_excel.py",
+   2
+  ],
+  [
+   "src/fantasy/publish.py",
+   2
+  ],
+  [
+   "src/pbp/common.py",
+   2
+  ],
+  [
+   "api/db.py",
+   1
+  ],
+  [
+   "api/game_ws.py",
+   1
+  ],
+  [
+   "frontend/src/game/DraftAnalysis.jsx",
+   1
+  ],
+  [
+   "frontend/src/game/duel/DeckBuilder.jsx",
+   1
+  ],
+  [
+   "frontend/src/game/positions.js",
+   1
+  ],
+  [
+   "frontend/src/rankit/web/PeoplePage.jsx",
+   1
+  ],
+  [
+   "src/affinity.py",
+   1
+  ],
+  [
+   "src/arcade/draft.py",
+   1
+  ],
+  [
+   "src/arcade/duel.py",
+   1
+  ],
+  [
+   "src/arcade/franchise.py",
+   1
+  ],
+  [
+   "src/comparables.py",
+   1
+  ],
+  [
+   "src/content/tables.py",
+   1
+  ]
+ ],
+ "quality_by_archetype": {
+  "Ecosystem": 0.6,
+  "Anchor": 0.65,
+  "Engine": -0.48,
+  "Spacer": -1.22,
+  "Finisher": -0.27
+ }
+}

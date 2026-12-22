@@ -18,5 +18,14 @@ Kapsam: PROTOTİP + rapor. **Canlıda hiçbir şey değişmez** (primary_arch, s
 - `src/archetype_v2_report.py` — rapor üretici → `docs/reports/e1-arketip-v2-*.{md,json}`.
 - `tests/test_archetype_v2.py` — sentetik veride geri kazanım, kararlılık, çok sezon sabitliği, tamlama kuralları.
 
+## Bulgular (2025-26, 343 oyuncu ≥700 dk; ayrıntı: docs/reports/e1-arketip-v2-2025-26.md)
+- **Süreklilik var, sert küme yok:** tutulan-hücre hatası K arttıkça sürekli düşüyor (dirsek yok) ama karışım kararlılığı K=3–5'ten sonra 0.6–0.7'ye düşüyor. Kararlılık+1-SE kuralı: tam model AA K=2 / GMM K=3 / NMF K=5; seçilen **NMF K=5** (dispatcher'ın ön denemesindeki k=5 ile uyumlu). Hücum-tek: K=4 (üçü de), savunma-tek: K=2–3 → **savunma metrikleri zayıf** (blok/çalma/deflection/contest/boy sayısal üretim; şema bilgisi yok), tek başına güvenilir savunma arketipi yok.
+- **Adil olmayan not:** NMF'nin tutulan-hücre hatası AA/GMM'den düşük çıkıyor ama NMF yeniden kurmada oyuncu başına serbest ölçek kullanıyor (ek serbestlik). Karşılaştırma bu yüzden eşit koşullu değil; AA daha yorumlanabilir (arketip = gerçek oyuncu karışımı) ama K≥3'te kararlılığı düşük (0.74). Karar Gökdeniz/dispatcher'da.
+- **5 arketip (NMF):** A1 yüksek kullanım/öz-yaratım (en yakın Ecosystem/Creator), A2 boya-post/ribaund büyük (Anchor/Hub), A3 top-taşıyıcı/hareketli kısa guard (Engine/Spacer arası), A4 köşe/spot-up şutör (Spacer), A5 boya bitirici/rim (Finisher/Rim Runner). Çok kaba: ince ayrım sıfat + melezle geliyor.
+- **Tamlama:** oyuncuların %61'i sıfat alıyor, %47.5'i melez (2. arketip >%30), bootstrap'ta baskın arketip tutarlılığı ort. 0.69 (yani melezlerde isim oynak), 525 sıfat adayından 160'ı bootstrap kararlılığına takılıp düşürüldü. Gravity kapsamı havuzda %68 (AVGGRAVITYSCORE).
+- **Lineup NET (örneklem dışı, takım-gruplu CV, n=333 beşli ≥40 dk):** karışım R²≈−0.04, bugünkü primary sayımı ≈−0.01, bugünkü score_* toplamı +0.07 → karışım bugünkü yapıyı İYİLEŞTİRMİYOR (hepsi ≈0: beşli NET bileşimle açıklanamıyor, kalite/gürültü baskın). Yeni arketipin "daha iyi uyum" kanıtı yok.
+- **Sezonlar arası tutarlılık ölçülemedi** (repoda tek sezon ham girdi). Kod hazır: `python -m src.archetype_v2_report --seasons 2013-14:2025-26` (volume).
+- 60 yerine 49 oyuncu tabloda (kalan isimler havuz dışı/sakat ya da pozisyon sınırı).
+
 ## Devir notu
-(Bağlam dolarsa buraya durum yazılır.)
+Prototip tamam (kod+test+rapor). Açık: (1) volume'da çok sezonlu koşu (sezonlar arası tutarlılık, Gravity sezon kapsamı); (2) model seçimi (NMF K=5 vs AA) ve ad kararı Gökdeniz'de; (3) tamlama sıfatlarının kararlılığı sezonlar arasında doğrulanmadı; (4) canlıya geçiş yok — §Geçiş listesi yalnız liste.
