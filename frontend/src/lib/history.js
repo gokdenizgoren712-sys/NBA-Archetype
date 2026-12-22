@@ -60,6 +60,9 @@ export const history = {
   signatureLeaders: (p) => get("/signature-moves/leaders", p),
   signatureList: (p) => get("/signature-moves/list", p),
   shotMap: (p) => get("/shot-map", p),
+  shotQuality: (p) => get("/shot-quality", p),
+  shotQualityLeaders: (p) => get("/shot-quality/leaders", p),
+  rapm: (p) => get("/rapm", p),
   nemesis: (p) => get("/nemesis", p),
   nemesisTeam: (team, p) => get(`/nemesis/team/${encodeURIComponent(team)}`, p),
   // F5: özel günler, Time Machine, Free Throw Lab
@@ -186,6 +189,21 @@ export function hexPoints(cx, cy, size) {
 export function diffColor(diff) {
   if (typeof diff !== "number" || !Number.isFinite(diff)) return "rgba(150,150,150,.55)";
   const a = (0.3 + 0.7 * Math.min(1, Math.abs(diff) / 0.15)).toFixed(2);
+  return diff < 0 ? `rgba(248,113,113,${a})` : `rgba(74,222,128,${a})`;
+}
+
+/** PoE/RAPM gibi tahminlerin belirsizliği: |değer| < 2·SE ise "gürültü içinde" (kesin farkmış gibi sunma). */
+export function withinNoise(value, se) {
+  if (typeof value !== "number" || typeof se !== "number" || !Number.isFinite(value) || !Number.isFinite(se) || se <= 0) return false;
+  return Math.abs(value) < 2 * se;
+}
+
+/** Şut başına sayı farkı (xpts_diff) rengi; az atışlı kutular soluk (1 atışta ±1.9 normal, güven = min(1, fga/FADE_FGA)). */
+export const XPTS_FADE_FGA = 8;
+export function xptsColor(diff, fga) {
+  if (typeof diff !== "number" || !Number.isFinite(diff)) return "rgba(150,150,150,.35)";
+  const conf = Math.min(1, Math.max(0, (fga || 0) / XPTS_FADE_FGA));
+  const a = ((0.15 + 0.85 * Math.min(1, Math.abs(diff) / 0.5)) * (0.25 + 0.75 * conf)).toFixed(2);
   return diff < 0 ? `rgba(248,113,113,${a})` : `rgba(74,222,128,${a})`;
 }
 
