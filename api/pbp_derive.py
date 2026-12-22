@@ -117,6 +117,15 @@ def run_once() -> dict:
                                                  hard_s=left + RAPM_HARD_EXTRA_SECONDS)
         except Exception as exc:                          # noqa: BLE001
             summary["rapm"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        try:                                              # rotasyon dakika kuralı ölçümü: RAPM bitince, kalan bütçeyle (kural DEĞİŞMEZ, yalnız ölçer)
+            if derived.rapm_progress(pbp_dir(), derived_dir())["pending"] == []:
+                left = max(0.0, RUN_BUDGET_SECONDS - (time.time() - started))
+                if left > 60:
+                    from src.pbp import rotation_audit
+                    beat(None, "rotation_audit")
+                    summary["rotation_audit"] = rotation_audit.run(pbp_dir(), budget_s=left)
+        except Exception as exc:                          # noqa: BLE001
+            summary["rotation_audit"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
         from . import pbp_history as history
         history.invalidate()
     except Exception as exc:                            # noqa: BLE001
@@ -163,6 +172,16 @@ def health() -> dict:
         if st:                                             # en son biten sezonun adım süreleri (ms): okuma/dilimleme/gözlem/fit/yazma
             last = max(st)
             out["rapm_progress"]["last_season"] = {"season": last, "ms": st[last].get("ms"), "games": st[last].get("games")}
+        cv = _coverage_cached()
+        if cv:
+            out["rapm_progress"]["coverage"] = cv          # sezon başına: takvim maçının kaçı RAPM'e girdi ve neden dışarıda kaldı
+        try:
+            from src.pbp import rotation_audit
+            ra = rotation_audit.summary(pbp_dir())
+            if ra:
+                out["rotation_audit"] = ra                 # rotasyon dakika kuralı ölçümü (sezon başına; RAPM'den sonra koşar)
+        except Exception:                                  # noqa: BLE001
+            pass
         import os
         out["rapm_progress"]["cpu_count"] = os.cpu_count()
         out["rapm_progress"]["effective_cpus"] = derived.effective_cpus()
@@ -187,6 +206,30 @@ def health() -> dict:
 
 
 BUSY_RETRY_SECONDS = 60                         # ortak kilit başka işte → 30 dk değil ~1 dk sonra yeniden dene
+
+
+_COV: dict = {"t": 0.0, "v": None}
+
+
+def _coverage_cached(ttl: float = 120.0) -> dict:
+    """Tüm sezonlar için kapsam özeti (yalnız sqlite; mevcut fit'lerin coverage'ı olmasa da görünür). 2 dk önbellek."""
+    now = time.time()
+    if _COV["v"] is not None and now - _COV["t"] < ttl:
+        return _COV["v"]
+    try:
+        from src.pbp import coverage, derived
+        from src.pbp.store import Store
+        if not (pbp_dir() / "_backfill.sqlite").exists():     # pbp kapalı/boş: sağlık sorgusu diske dokunmaz (Store klasörü oluşturur)
+            return {}
+        gm = derived._read_games(derived_dir())
+        allc = coverage.all_seasons(Store(pbp_dir()), gm)
+        v = {k: {"schedule": c.get("schedule_games"), "used": c.get("used_games"), "pct": c.get("used_pct_of_schedule"),
+                 "why": dict(list((c.get("excluded_by_reason") or {}).items())[:4]), "systematic": c.get("systematic")}
+             for k, c in allc.items()}
+    except Exception as exc:                               # noqa: BLE001
+        v = {"error": f"{type(exc).__name__}: {exc}"}
+    _COV["t"], _COV["v"] = now, v
+    return v
 
 
 def pending() -> bool:

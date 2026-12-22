@@ -1,0 +1,226 @@
+{
+ "season": "2025-26",
+ "rule": "P(eşik) ≥ 0.8",
+ "thr": 0.86,
+ "resid_sd": 0.132,
+ "calibration": {
+  "n_listed": 234,
+  "actual_pass_n": 32,
+  "P>=0.5": {
+   "n": 20,
+   "actually_pass": 15,
+   "share": 0.75
+  },
+  "P>=0.6": {
+   "n": 13,
+   "actually_pass": 11,
+   "share": 0.846
+  },
+  "P>=0.7": {
+   "n": 4,
+   "actually_pass": 4,
+   "share": 1.0
+  },
+  "P>=0.8": {
+   "n": 2,
+   "actually_pass": 2,
+   "share": 1.0
+  },
+  "P>=0.9": {
+   "n": 1,
+   "actually_pass": 1,
+   "share": 1.0
+  },
+  "by_minutes": [
+   {
+    "mpg": "0-15",
+    "n": 18,
+    "median_abs_err": 0.083,
+    "sd": 0.147
+   },
+   {
+    "mpg": "15-20",
+    "n": 44,
+    "median_abs_err": 0.074,
+    "sd": 0.113
+   },
+   {
+    "mpg": "20-25",
+    "n": 55,
+    "median_abs_err": 0.058,
+    "sd": 0.113
+   },
+   {
+    "mpg": "25-30",
+    "n": 62,
+    "median_abs_err": 0.107,
+    "sd": 0.143
+   },
+   {
+    "mpg": "30-99",
+    "n": 55,
+    "median_abs_err": 0.103,
+    "sd": 0.144
+   }
+  ]
+ },
+ "min_mpg": 12.0,
+ "min_gp": 10,
+ "gainers_all_n": 1,
+ "gainers_n": 1,
+ "gainers": [
+  {
+   "PLAYER_NAME": "Stephen Curry",
+   "TEAM": "GSW",
+   "MPG": 30.9,
+   "GP": 43,
+   "pred": 0.982,
+   "P": 0.821,
+   "listed": false
+  }
+ ],
+ "gainers_below_floor": [],
+ "effect": {
+  "lineups5": [
+   {
+    "lineup": "S. Curry - J. Butler III - D. Green - M. Moody - Q. Post",
+    "team": "GSW",
+    "min": 125.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.871,
+    "after": 0.879,
+    "delta": 0.008,
+    "score_key": "lineup_score",
+    "spacing_before": 0.74,
+    "spacing_after": 0.756
+   }
+  ],
+  "duos": [
+   {
+    "duo": "S. Curry - J. Butler III",
+    "team": "GSW",
+    "min": 593.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.55,
+    "after": 0.574,
+    "delta": 0.024
+   },
+   {
+    "duo": "S. Curry - M. Moody",
+    "team": "GSW",
+    "min": 615.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.658,
+    "after": 0.68,
+    "delta": 0.022
+   },
+   {
+    "duo": "S. Curry - D. Green",
+    "team": "GSW",
+    "min": 889.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.635,
+    "after": 0.646,
+    "delta": 0.011
+   },
+   {
+    "duo": "S. Curry - B. Podziemski",
+    "team": "GSW",
+    "min": 601.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.528,
+    "after": 0.539,
+    "delta": 0.011
+   },
+   {
+    "duo": "S. Curry - G. Payton II",
+    "team": "GSW",
+    "min": 425.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.642,
+    "after": 0.653,
+    "delta": 0.011
+   },
+   {
+    "duo": "S. Curry - Q. Post",
+    "team": "GSW",
+    "min": 383.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.662,
+    "after": 0.673,
+    "delta": 0.011
+   },
+   {
+    "duo": "S. Curry - W. Richard",
+    "team": "GSW",
+    "min": 296.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.628,
+    "after": 0.64,
+    "delta": 0.011
+   },
+   {
+    "duo": "A. Horford - S. Curry",
+    "team": "GSW",
+    "min": 292.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.67,
+    "after": 0.681,
+    "delta": 0.011
+   },
+   {
+    "duo": "S. Curry - J. Kuminga",
+    "team": "GSW",
+    "min": 266.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.616,
+    "after": 0.627,
+    "delta": 0.011
+   },
+   {
+    "duo": "S. Curry - D. Melton",
+    "team": "GSW",
+    "min": 250.0,
+    "gained": [
+     "Stephen Curry"
+    ],
+    "before": 0.546,
+    "after": 0.558,
+    "delta": 0.011
+   }
+  ],
+  "lineups5_summary": {
+   "n": 1,
+   "mean_delta": 0.008,
+   "max_delta": 0.008,
+   "min_delta": 0.008
+  },
+  "duos_summary": {
+   "n": 10,
+   "mean_delta": 0.0134,
+   "max_delta": 0.024,
+   "min_delta": 0.011
+  }
+ },
+ "external": null
+}

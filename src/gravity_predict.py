@@ -31,6 +31,8 @@ THR = float(CS["Gravity"]["percentile_threshold"])
 
 
 def _per_min(d, c):
+    if c not in d.columns or "MIN" not in d.columns:
+        return pd.Series(np.nan, index=d.index)
     return pd.to_numeric(d[c], errors="coerce") / pd.to_numeric(d["MIN"], errors="coerce").replace(0, np.nan)
 
 
@@ -86,6 +88,50 @@ def oof_predict(X: np.ndarray, y: np.ndarray, seeds=(0, 1, 2, 3, 4), k=5):
             m = _ridge_cv(X, y).fit(X[tr], y[tr])
             acc[te] += m.predict(X[te]); cnt[te] += 1
     return acc / np.maximum(cnt, 1)
+
+
+def p_pass(pred, sd: float, thr: float = THR):
+    """P(gerçek bileşik ≥ eşik | tahmin) — artık ~N(0, sd) varsayımı."""
+    from math import erf, sqrt
+    pred = np.asarray(pred, float)
+    return 0.5 * (1 + np.vectorize(erf)((pred - thr) / (sd * sqrt(2))))
+
+
+def fit_A(d: pd.DataFrame) -> dict:
+    """Varyant A modeli: listedeki oyuncularda iki hedef; döner: modeller, özellik adları, OOF artık SD'si (bileşik)."""
+    listed = d[T1].notna().to_numpy()
+    F = features(d)["A"]
+    X_all = _design(F, listed); X = X_all[listed]
+    y1 = _pct(d.loc[listed, T1], d.loc[listed, T1]).to_numpy(); y2 = _pct(d.loc[listed, T2], d.loc[listed, T2]).to_numpy()
+    comp = W1 * y1 + W2 * y2
+    oof = W1 * oof_predict(X, y1) + W2 * oof_predict(X, y2)
+    return {"m1": _ridge_cv(X, y1).fit(X, y1), "m2": _ridge_cv(X, y2).fit(X, y2), "cols": list(F.columns),
+            "sd": float((oof - comp).std()), "oof": oof, "actual": comp, "listed_idx": np.where(listed)[0]}
+
+
+def predict_A(d_new: pd.DataFrame, trained: dict) -> np.ndarray:
+    """Eğitilmiş modeli başka bir sezona uygula: özellik persantilleri YENİ sezonun kendi havuzunda; eksik özellik → 0.5."""
+    F = features(d_new)["A"]
+    X = np.column_stack([(_pct(F[c], F[c]).fillna(0.5).to_numpy() if c in F.columns else np.full(len(d_new), 0.5)) for c in trained["cols"]])
+    return np.clip(W1 * trained["m1"].predict(X) + W2 * trained["m2"].predict(X), 0.0, 1.0)
+
+
+def external_check(d_train: pd.DataFrame, d_new: pd.DataFrame, min_mpg: float = 0.0) -> dict:
+    """2025-26'da eğitilmiş modeli başka sezonun LİSTELENEN oyuncularında sına (gerçek dış sınama)."""
+    tr = fit_A(d_train)
+    listed = d_new[T1].notna().to_numpy()
+    if listed.sum() < 30:
+        return {"state": "too_few_listed", "n_listed": int(listed.sum())}
+    pred = predict_A(d_new, tr)
+    a = W1 * _pct(d_new.loc[listed, T1], d_new.loc[listed, T1]) + W2 * _pct(d_new.loc[listed, T2], d_new.loc[listed, T2])
+    a = a.to_numpy(); pr = pred[listed]
+    err = pr - a; P = p_pass(pr, tr["sd"]); real = a >= THR
+    hi = P >= 0.80
+    return {"state": "ok", "n_listed": int(listed.sum()), "pearson": round(float(np.corrcoef(pr, a)[0, 1]), 3),
+            "median_abs_pct_err": round(float(np.median(np.abs(err))), 3), "resid_sd": round(float(err.std()), 3),
+            "train_oof_sd": round(tr["sd"], 3), "actual_pass_n": int(real.sum()),
+            "p80": {"n": int(hi.sum()), "actually_pass": int(real[hi].sum()), "share": None if not hi.any() else round(float(real[hi].mean()), 3)},
+            "rank_based": {"precision": round(float(real[np.argsort(-pr)[:int(real.sum())]].mean()), 3) if real.any() else None}}
 
 
 def run(season: str = "2025-26", live_dir: Path | None = None) -> dict:

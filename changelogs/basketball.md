@@ -11,6 +11,13 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.15.5 — 2026-12-22 (main'e çıktı)
+
+### Eklendi
+- **Rotasyon dakika kuralı ölçümü (kural DEĞİŞMEDİ):** `src/pbp/rotation_audit.py` — `min` kuralıyla elenen maçlar ile temiz maçların örneğini ağsız karşılaştırır: sapan oyuncu sayısı, fark büyüklüğü/yönü, takım toplam dakikası, 5-kişi ihlali, tek takım/ay yoğunlaşması, 10 örnek ve bağımsız hakem (pbp olayını yapan oyuncu rotasyona göre sahada mı). RAPM bitince kalan bütçeyle koşar; sonuç `sync-health pbp.rotation_audit`. `sync-health pbp.derived.rapm_progress.coverage` artık TÜM sezonları sqlite'tan hesaplar (mevcut fit'lerde coverage olmasa da görünür).
+- **RAPM sezon kapsamı teşhisi:** `src/pbp/coverage.py` (`python -m src.pbp.coverage [--season 2003-04]`): takvim maçının kaçı RAPM'e girdi (pbp VE rotasyon `done`), dışarıda kalanlar neden (mismatch kuralı, source_missing, empty…), ay/takım/sezon-türü bazında oran ve eleme sistematik mi. RAPM istatistiğine (`_rapm_meta.json` stats[sezon].coverage) ve `sync-health pbp.derived.rapm_progress.coverage` altına yazılır.
+- **Gravity tahmin etki listesi + dış sınama (canlıya bağlı DEĞİL):** `src/gravity_impact.py` (`python -m src.gravity_impact`): P(eşik)≥0.80 kuralıyla kimler kazanır (dakika, GP, P), nötr 0.50 yerine tahmin girince duo/lineup puanı değişimi, OOF kalibrasyonu ve dakikaya göre hata. Sunucuda güncel sezon için 2025-26'da eğitilen model güncel sezonun listelenen oyuncularında sınanır ve `sync-health.gravity_history.predict_current` altında yayımlanır. Rapor: `docs/reports/gravity-etki-2025-26.{md,json}`.
+
 ## v2.15.4 — 2026-12-22 (main'e çıktı)
 
 ### Eklendi
