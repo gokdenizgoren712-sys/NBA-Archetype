@@ -11,10 +11,14 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
-## v2.15.8 — 2026-12-22 (main'e çıktı)
+## v2.15.9 — 2026-12-22 (main'e çıktı)
 
 ### Eklendi
 - **2025-26 tahmini Gravity özelliği (onaylı, dar kapsam):** NBA.com Gravity listesinde olmayan ve P(eşik) ≥ 0,80 kuralını geçen oyuncu (şu an 1) Gravity özelliğini alır; `estimated_modifiers: ["Gravity"]` / `gravity_estimated` işaretiyle ayrı görünür, `active_modifiers` ve `modifier=Gravity` filtresi bulur. Tahmin parquet'e yazılmaz (`data/2025-26__gravity_estimates.json`, API okurken kaplar); gerçek NBA değeri varsa kaplanmaz; overall/primary_arch ve diğer oyuncular değişmez (tüm tablo önce/sonra testli). Tarihsel zengin sezon /scores artık `modifier_scores`/`active_modifiers` da döner. Duo +0,011…+0,024, beşli +0,008. 2026-27 bağlı değil. Rapor: docs/reports/gravity-canli-2025-26.md. Kod: src/gravity_estimate.py.
+
+## v2.15.8 — 2026-12-22 (main'e çıktı)
+
+### Eklendi
 - **Dakika uyuşmazlığı kabul kuralı (RAPM/F3 maç seçimi):** `src/pbp/minutes_rule.py` — rotasyonu YALNIZ dakika yüzünden `mismatch` olan (notta başka kural yok) ve pbp'si `done` olan maç; sahada hep 5 kişi + takım oranı 0,99–1,01 + sahada-olmayana yazılan olay yok (olaysız maç kabul edilmez) + en büyük fark ≤ 2,5 dk ise RAPM/F3'e girer. Simülasyon (`rotation_study`) ile üretim AYNI `accept_game` fonksiyonunu kullanır. Saklanan doğrulama durumu ve `RULES_VERSION` değişmez; kabul okuma anında uygulanır, sonuç `derived/{sezon}__minutes_rule.json`'da önbelleklenir. Etkilenen sezonların F3'ü yeniden üretilir, RAPM ilk etkilenen sezondan itibaren prior zinciri boyunca yeniden fit edilir (gözlemler önbellekte; yeniden çekim yok). Kapsam: `accepted_by_minutes_rule` sezon başına ayrı, `used_games` yeni sayıyı verir; `/api/history/rapm` fit alanında ve `sync-health pbp.derived` (`minutes_rule`, `rapm_progress.coverage`) görünür. Zincir yarıda kesilirse (son etkilenen sezondan sonra bile) kalan sezonlar sonraki turda tamamlanır.
 
 ### Düzeltildi
