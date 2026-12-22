@@ -32,3 +32,13 @@ def test_all_seasons_and_markdown_without_games(tmp_path):
     allc = cov.all_seasons(s)
     assert allc["2003-04"]["schedule_games"] == 12 and "by_month" not in allc["2003-04"]
     assert "2003-04" in cov.to_markdown(allc)
+
+
+def test_health_coverage_summary_works_on_server_path(tmp_path, monkeypatch):
+    """sync-health yolu: özet gerçek depodan gelmeli, {"error": …} değil."""
+    from api import pbp_derive as job
+    _mk(tmp_path)
+    monkeypatch.setattr(job, "pbp_dir", lambda: tmp_path)
+    monkeypatch.setitem(job._COV, "v", None)
+    out = job._coverage_cached()
+    assert out["2003-04"]["schedule"] == 12 and out["2003-04"]["used"] == 7 and out["2003-04"]["pct"] == 58.3

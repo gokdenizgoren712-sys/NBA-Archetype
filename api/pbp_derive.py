@@ -217,7 +217,7 @@ def _coverage_cached(ttl: float = 120.0) -> dict:
     if _COV["v"] is not None and now - _COV["t"] < ttl:
         return _COV["v"]
     try:
-        from src.pbp import coverage
+        from src.pbp import coverage, derived
         from src.pbp.store import Store
         gm = derived._read_games(derived_dir())
         allc = coverage.all_seasons(Store(pbp_dir()), gm)
