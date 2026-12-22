@@ -877,6 +877,11 @@ def rankit_sync_health():
                 "last_success": dict(ok_row) if ok_row else None,
                 "never_run": last is None,
             }
+        try:                                              # nba_season: son turun B-Ref/pozisyon/standings özeti (hata metni maskeli)
+            from .nba_season_sync import health as _ns_health
+            out["nba_season"]["build"] = _ns_health()
+        except Exception as exc:  # noqa: BLE001
+            out["nba_season"]["build"] = {"error": f"{type(exc).__name__}"}
         totals = conn.execute("""SELECT COUNT(*) matches,
             SUM(status='finished') finished, SUM(status='upcoming') upcoming, SUM(status='live') live
             FROM rankit_matches""").fetchone()
