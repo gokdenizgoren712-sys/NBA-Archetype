@@ -614,6 +614,11 @@ def _load_scores_cached(season: str, path: str, _mtime: float) -> pd.DataFrame:
     df = pd.read_parquet(path)
     score_cols = [c for c in df.columns if c.startswith("score_")]
     df[score_cols] = df[score_cols].fillna(0)
+    if "evidence" not in df.columns:      # A3 öncesi sezon dosyası: GP×MIN'den aynı eşiklerle türet (yoksa None → alan null)
+        from score_compat import evidence_from_frame
+        _ev = evidence_from_frame(df)
+        if _ev is not None:
+            df["evidence"] = _ev.values
     df["POS5"]           = _assign_pos5(df)
     df["POS5_SECONDARY"] = _assign_secondary_pos(df, df["POS5"])
     df["POS5_TERTIARY"]  = _assign_tertiary_pos(df["POS5"], df["POS5_SECONDARY"])
@@ -1421,6 +1426,7 @@ def get_player_scores(player_name: str):
         "overall_score": round(float(row["overall_score"]),3) if pd.notna(row.get("overall_score")) else None,
         "overall_pct":   round(float(row["overall_pct"]),3) if pd.notna(row.get("overall_pct")) else None,
         "overall_tier":  row.get("overall_tier",""),
+        "evidence":      (row.get("evidence") if "evidence" in row.index and pd.notna(row.get("evidence")) else None),
         "bpm":           round(float(row["BPM"]),1)  if "BPM"  in row.index and pd.notna(row.get("BPM"))  else None,
         "obpm":          round(float(row["OBPM"]),1) if "OBPM" in row.index and pd.notna(row.get("OBPM")) else None,
         "dbpm":          round(float(row["DBPM"]),1) if "DBPM" in row.index and pd.notna(row.get("DBPM")) else None,
