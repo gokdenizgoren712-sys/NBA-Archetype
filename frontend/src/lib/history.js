@@ -262,5 +262,5 @@ export function pickSeasons(data, source) {
 export function gamesNoteArgs(fit) {
   const total = fit?.schedule_games, pct = fit?.used_pct;
   if (typeof total !== "number" || typeof pct !== "number" || !(total > 0) || pct >= 90) return null;
-  return { used: Math.round((total * pct) / 100), total };
+  return { used: typeof fit.used_games === "number" ? fit.used_games : Math.round((total * pct) / 100), total };
 }

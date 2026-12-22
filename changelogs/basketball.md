@@ -11,6 +11,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.15.7 — 2026-12-22 (main'e çıktı)
+
+### Eklendi
+- **Rotasyon dakika kuralı çalışması v2 (ölçer, kural ve RULES_VERSION DEĞİŞMEDİ):** `src/pbp/rotation_study.py` — hakem için pozitif kontrol (30/60/120 sn kayma, stint takası) ve rotasyon–pbp Substitution örtüşmesi (bağımsızlık testi), not_in_rotation dökümü, kutu yuvarlaması (tüm sezonlar) ve kutu↔pbp ucu, önerilen kuralın SİMÜLASYONU (5 kişi tam + takım oranı 0,99–1,01 + sahada-değil olay yok + en büyük fark ≤2,5 dk; her sezonda kaç min-mismatch maç kabul edilirdi), kabul edilecek maçlar eklenince RAPM duyarlılığı (2003-04…2006-07). Sunucuda RAPM+audit sonrası koşar; `sync-health pbp.derived.rotation_study`.
+
 ## v2.15.6 — 2026-12-22 (main'e çıktı)
 
 ### Eklendi

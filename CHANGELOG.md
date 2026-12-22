@@ -9,6 +9,14 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.15.7 — 2026-12-22
+
+### basketball
+- Eklendi: `rotation_study` ölçümü (pozitif kontrol, kutu yuvarlaması, kural simülasyonu, RAPM duyarlılığı). Doğrulama kuralı ve canlı RAPM değişmedi.
+
+### frontend
+- Düzeltildi: RAPM maç notu gerçek maç sayısını yazar.
+
 ## v2.15.6 — 2026-12-22
 
 ### basketball

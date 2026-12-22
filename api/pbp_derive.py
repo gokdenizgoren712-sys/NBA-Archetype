@@ -124,6 +124,11 @@ def run_once() -> dict:
                     from src.pbp import rotation_audit
                     beat(None, "rotation_audit")
                     summary["rotation_audit"] = rotation_audit.run(pbp_dir(), budget_s=left)
+                    left = max(0.0, RUN_BUDGET_SECONDS - (time.time() - started))
+                    if left > 60:
+                        from src.pbp import rotation_study
+                        beat(None, "rotation_study")
+                        summary["rotation_study"] = rotation_study.run(pbp_dir(), budget_s=left)
         except Exception as exc:                          # noqa: BLE001
             summary["rotation_audit"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
         from . import pbp_history as history
@@ -180,6 +185,10 @@ def health() -> dict:
             ra = rotation_audit.summary(pbp_dir())
             if ra:
                 out["rotation_audit"] = ra                 # rotasyon dakika kuralı ölçümü (sezon başına; RAPM'den sonra koşar)
+            from src.pbp import rotation_study
+            rs = rotation_study.summary(pbp_dir())
+            if rs:
+                out["rotation_study"] = rs                 # pozitif kontrol, not_in_rotation dökümü, kutu yuvarlaması, kural simülasyonu, RAPM duyarlılığı
         except Exception:                                  # noqa: BLE001
             pass
         import os

@@ -14,6 +14,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.15.7", date: "December 2026",
+    label: "Fix",
+    items: ["The games note on the RAPM page now shows the exact number of games used"],
+  },
+  {
     version: "v2.15.6", date: "December 2026",
     label: "Fix",
     items: [
