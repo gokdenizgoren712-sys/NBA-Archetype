@@ -231,7 +231,7 @@ Kart metni önerisi (İngilizce): low_minutes → "Not enough minutes"; proxy_db
 ### 2. A + oyuncu sahadayken takım savunması (DEF_RATING)
 
 Sezon dışı r²: A 0.326 → A+DEF_RATING (ve takım ortalamasından farkı, ridge'e ham) 0.384: fark +0.057 [+0.037, +0.078]. Basit karışım (A z + 0.5·DEF_RATING z) 0.365: +0.039 [+0.023, +0.054]. **Evet, ekliyor, aralık sıfırın çok üstünde.** Tek başına DEF_RATING DBPM'den iyi değil (-0.024 [-0.067, +0.013]); takım farkı da değil (-0.040 [-0.088, +0.011]).
-Proxy neden daha iyi: proxy DBPM (compute_bpm) DEF_RATING + STL + BLK + ... içeriyor. Proxy DBPM − gerçek DBPM +0.089 [+0.061, +0.120]; yalnız STL/BLK kısmı gerçek DBPM'den kötü (-0.077 [-0.112, -0.038]), yani kazanç DEF_RATING parçasından geliyor. Temkin: DEF_RATING oyuncunun o sezonki TAKIMINA bağlı (sistem, takım arkadaşları); oyuncu takım değiştirince taşımaz, A'nın doğal avantajı (arketip skorları takımdan bağımsız) kaybolur. Bu yüzden DEF_RATING'i puana KATMADIM; ek karar için 'A+DEF' ölçümü raporda.
+Proxy neden daha iyi: proxy DBPM (compute_bpm) DEF_RATING + STL + BLK + ... içeriyor. Proxy DBPM − gerçek DBPM +0.089 [+0.061, +0.120]; yalnız STL/BLK kısmı gerçek DBPM'den kötü (-0.077 [-0.112, -0.038]), yani kazanç DEF_RATING parçasından geliyor. Temkin: DEF_RATING oyuncunun o sezonki TAKIMINA bağlı (sistem, takım arkadaşları); oyuncu takım değiştirince taşımaz, A'nın doğal avantajı (arketip skorları takımdan bağımsız) kaybolur. Bu yüzden DEF_RATING'i puana KATMADIM; ek karar için 'A+DEF' ölçümü raporda. Dağıtıcı kararı: DEF_RATING eklenmedi (hedef sezonda çoğu oyuncu aynı takımda kaldığı için kazanç şişik olabilir).
 
 ### 3. B-Ref'siz kurulmuş sezonda A (2026-27'nin şu anki hali)
 
@@ -293,5 +293,22 @@ Puanlı oyuncu 343. İlk 30'un pozisyon dağılımı: C 16, PF 9, SG 3, PG 1, SF
 - **SF:** Ausar Thompson (19 / 95); Ronald Holland II (44 / 87); Ryan Dunn (52 / 85); Ziaire Williams (58 / 83); Kris Murray (61 / 83)
 - **PF:** Oso Ighodaro (6 / 99); OG Anunoby (8 / 98); Collin Murray-Boyles (9 / 98); Scottie Barnes (10 / 97); Tari Eason (12 / 97)
 - **C:** Isaiah Hartenstein (1 / 100); Victor Wembanyama (2 / 100); Mitchell Robinson (3 / 99); Neemias Queta (4 / 99); Rudy Gobert (5 / 99)
+
+## Canlı tanım (2. tur kararından sonra, bayrak hâlâ KAPALI)
+
+Yukarıdaki 1. tur bölümleri (AB sinyali, `proxy_dbpm`/`no_dbpm` notları, `DEFENSE_SCORE_ALLOW_PROXY`) **geçersiz**; canlı kod artık:
+
+- `defense_score` = yalnız A (`data/defense_score_v2.json`, katsayılar v1 ile aynı). DBPM/B-Ref şartı yok; AB yalnız bu raporda (`compute(signal="AB")`).
+- Proxy/B-Ref'siz sezonda puan VERİLİR: `defense_note = early_season`, `defense_confidence` en çok `med`. Dakikası yetersiz oyuncu: puan yok, `low_minutes`.
+- `defense_score_pos` yalnız pozisyonu B-Ref'ten gelen oyuncuda; değilse `null` ve `defense_pos_note = position_not_bref` (ayrıca `pos_group_small`, `unknown_position`).
+- Pozisyon kaynağı: tabloda `bref_pos` varsa oyuncu başına; yoksa sezonun taze ham tablosuna bakılır (merged_bref → bref_pos dolu olanlar, düz merged → hiçbiri); ham tablo yoksa ama `{sezon}__bref_advanced.parquet` varsa (eski sezonlar) hepsi; kanıt yoksa muhafazakâr olarak B-Ref DEĞİL.
+
+| Alan | Tip | Anlam |
+|---|---|---|
+| `defense_score` | 0-100 tamsayı / null | Tüm uygun oyunculara göre sezon içi sıra puanı (A). |
+| `defense_score_pos` | 0-100 tamsayı / null | Aynı pozisyondakilere göre; yalnız B-Ref pozisyonunda. |
+| `defense_confidence` | high/med / null | Dakika kanıtı; early_season'da en çok med. |
+| `defense_note` | metin / null | `low_minutes`, `early_season`, `no_model`. |
+| `defense_pos_note` | metin / null | Puanı olup pozisyon puanı olmayanda nedeni. |
 
 **Okuma:** A'da Jokić 62. (AB'de 7.), Bam 25. (AB 64.), Gobert 5. (AB 23.); ilk 30'da 16 C + 9 PF var; Caruso 17. A, sonraki sezon D-RAPM'i DBPM'den iyi öngörüyor (0.327 vs 0.265); Jokić'in DBPM'si yüksek (4.1) ama arketip skorları onu aşağı çekiyor, bunun nedeni ölçülmedi. Öneri: A (sade); AB değil.

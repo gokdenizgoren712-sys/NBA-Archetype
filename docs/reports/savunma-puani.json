@@ -2120,7 +2120,8 @@
   "dbpm_real": true
  },
  "coefs": {
-  "version": "1",
+  "version": "2",
+  "signal": "A",
   "created": "2026-12-22",
   "league": "NBA",
   "description": "Savunma puanı A sinyali: 25 arketip skoru → sonraki sezon D-RAPM (ridge). RAPM özellik olarak KULLANILMAZ.",
@@ -2154,6 +2155,9 @@
   "intercept": 0.3180887949260046,
   "alpha": 10.0,
   "signal_weights": {
+   "A": 1.0
+  },
+  "ab_weights_report_only": {
    "A": 0.5,
    "B": 0.5
   },
@@ -2187,9 +2191,10 @@
   ],
   "n_rows": 2838,
   "command": "python -m src.defense_score --train",
-  "valid_for": "NBA, player_scores olan sezonlar (2013-14 → güncel) ve DBPM'i gerçek B-Ref olan sezonlar; proxy DBPM'de puan üretilmez",
+  "valid_for": "NBA, player_scores olan sezonlar (2013-14 → güncel). DBPM/B-Ref GEREKMEZ: proxy/B-Ref'siz sezonda puan verilir (defense_note=early_season); pozisyon-içi puan yalnız B-Ref pozisyonunda",
   "rules": {
    "evidence_low_no_score": true,
+   "early_season_when_dbpm_not_real": true,
    "dbpm_real_decimal_share": 0.9,
    "min_players_for_percentile": 30,
    "min_players_per_position": 8

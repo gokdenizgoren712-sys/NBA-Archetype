@@ -143,7 +143,7 @@ def final(season: str = "2025-26") -> dict:
     scores = rf.load_scores([season])
     coefs = ds.load_coefs()
     cur = scores.copy().reset_index(drop=True)
-    d = ds.compute(cur, coefs, explain=True)
+    d = ds.compute(cur, coefs, explain=True, signal="AB", pos_bref=True)
     cur = pd.concat([cur, d], axis=1)
     cur["pos5"] = ds.pos5(cur["POSITION"])
     cur["tot_min"] = (cur["GP"] * cur["MIN"]).round()
@@ -528,7 +528,7 @@ def to_markdown2(r2: dict) -> str:
          f"İmzalardan OBPM/DBPM metrikleri bellekte çıkarılıp 2025-26 tablosu yeniden kuruldu ({npm['removed_metrics']} metrik; config dosyası değişmedi), aynı A katsayıları uygulandı: sıralama korelasyonu {npm['rank_corr_live_vs_nobpm']}, ilk 30'dan {npm['top30_overlap']}/30 aynı, aynı sezon D-RAPM Spearman {npm['D_rapm_spearman_live']} → {npm['D_rapm_spearman_nobpm']}. **Puan B-Ref'e bağlı değil.** (Katsayılar yeniden eğitilmedi; sezon-geçmişi ham tablosu olmadığı için sonraki-sezon ölçümü yalnız 2025-26 üzerinde.) Not: tabloda 'A_noDBPM/A_noBPM' adlı varyantlar Connector/Anchor/Stopper (ya da 11 çekirdek) sütunlarını TÜMDEN atıyor, bu 'BPM'siz A' değil 'savunma arketipsiz A' ölçer (r² 0.193 / 0.180), BPM kısmının etkisi için yukarıdaki yeniden kurulum geçerli.", "",
          "### 2. A + oyuncu sahadayken takım savunması (DEF_RATING)", "",
          f"Sezon dışı r²: A {v['r2']['A']:.3f} → A+DEF_RATING (ve takım ortalamasından farkı, ridge'e ham) {v['r2']['A_DEF']:.3f}: fark {ci('A_DEF-A')}. Basit karışım (A z + 0.5·DEF_RATING z) {v['r2']['A_DEFsum']:.3f}: {ci('A_DEFsum-A')}. **Evet, ekliyor, aralık sıfırın çok üstünde.** Tek başına DEF_RATING DBPM'den iyi değil ({ci('DEF-B')}); takım farkı da değil ({ci('DEFd-B')}).",
-         f"Proxy neden daha iyi: proxy DBPM (compute_bpm) DEF_RATING + STL + BLK + ... içeriyor. Proxy DBPM − gerçek DBPM {ci('Bp-B')}; yalnız STL/BLK kısmı gerçek DBPM'den kötü ({ci('SB-B')}), yani kazanç DEF_RATING parçasından geliyor. Temkin: DEF_RATING oyuncunun o sezonki TAKIMINA bağlı (sistem, takım arkadaşları); oyuncu takım değiştirince taşımaz, A'nın doğal avantajı (arketip skorları takımdan bağımsız) kaybolur. Bu yüzden DEF_RATING'i puana KATMADIM; ek karar için 'A+DEF' ölçümü raporda.", "",
+         f"Proxy neden daha iyi: proxy DBPM (compute_bpm) DEF_RATING + STL + BLK + ... içeriyor. Proxy DBPM − gerçek DBPM {ci('Bp-B')}; yalnız STL/BLK kısmı gerçek DBPM'den kötü ({ci('SB-B')}), yani kazanç DEF_RATING parçasından geliyor. Temkin: DEF_RATING oyuncunun o sezonki TAKIMINA bağlı (sistem, takım arkadaşları); oyuncu takım değiştirince taşımaz, A'nın doğal avantajı (arketip skorları takımdan bağımsız) kaybolur. Bu yüzden DEF_RATING'i puana KATMADIM; ek karar için 'A+DEF' ölçümü raporda. Dağıtıcı kararı: DEF_RATING eklenmedi (hedef sezonda çoğu oyuncu aynı takımda kaldığı için kazanç şişik olabilir).", "",
          "### 3. B-Ref'siz kurulmuş sezonda A (2026-27'nin şu anki hali)", "",
          f"2025-26 ham tablosundan B-Ref sütunları (pozisyon, OBPM/DBPM) çıkarılıp motor yeniden kuruldu (nba_api pozisyonu + proxy BPM): {nb['n']} oyuncu, A sıralama korelasyonu {nb['rank_corr_real_vs_noref']}, ilk 30'dan {nb['top30_overlap']}/30 aynı, ilk 10'dan {nb['top10_overlap']}/10, aynı sezon D-RAPM Spearman {nb['same_season_D_rapm']['spearman_real']} → {nb['same_season_D_rapm']['spearman_noref']} (**düşmüyor**). Kayan: pozisyon: {nb['positions_changed']} oyuncunun pozisyonu değişiyor (PG {nb['position_dist']['real'].get('PG')} → {nb['position_dist']['noref'].get('PG')}, C {nb['position_dist']['real'].get('C')} → {nb['position_dist']['noref'].get('C')}), bu yüzden pozisyon-içi sıra (`defense_score_pos`) güvenilmez; genel `defense_score` güvenilir. En çok kayanlar: " + ", ".join(f"{m['name']} {m['rank_real']}→{m['rank_noref']}" for m in nb["biggest_moves"][:5]) + ".",
          "**2026-27'de genel puan 'erken sezon' notuyla verilebilir; pozisyon-içi sıra verilmemeli.**", "",
@@ -541,7 +541,19 @@ def to_markdown2(r2: dict) -> str:
     L += ["", "**Pozisyon başına ilk 5 (A, genel sıra / puan):**", ""]
     for p, rows in sel["top5_by_pos"].items():
         L.append(f"- **{p}:** " + "; ".join(f"{x['name']} ({x['rank']} / {x['score']})" for x in rows))
-    L += ["", "**Okuma:** A'da Jokić 62. (AB'de 7.), Bam 25. (AB 64.), Gobert 5. (AB 23.); ilk 30'da 16 C + 9 PF var; Caruso 17. A, sonraki sezon D-RAPM'i DBPM'den iyi öngörüyor (0.327 vs 0.265); Jokić'in DBPM'si yüksek (4.1) ama arketip skorları onu aşağı çekiyor, bunun nedeni ölçülmedi. Öneri: A (sade); AB değil.", ""]
+    L += ["", "## Canlı tanım (2. tur kararından sonra, bayrak hâlâ KAPALI)", "",
+          "Yukarıdaki 1. tur bölümleri (AB sinyali, `proxy_dbpm`/`no_dbpm` notları, `DEFENSE_SCORE_ALLOW_PROXY`) **geçersiz**; canlı kod artık:", "",
+          "- `defense_score` = yalnız A (`data/defense_score_v2.json`, katsayılar v1 ile aynı). DBPM/B-Ref şartı yok; AB yalnız bu raporda (`compute(signal=\"AB\")`).",
+          "- Proxy/B-Ref'siz sezonda puan VERİLİR: `defense_note = early_season`, `defense_confidence` en çok `med`. Dakikası yetersiz oyuncu: puan yok, `low_minutes`.",
+          "- `defense_score_pos` yalnız pozisyonu B-Ref'ten gelen oyuncuda; değilse `null` ve `defense_pos_note = position_not_bref` (ayrıca `pos_group_small`, `unknown_position`).",
+          "- Pozisyon kaynağı: tabloda `bref_pos` varsa oyuncu başına; yoksa sezonun taze ham tablosuna bakılır (merged_bref → bref_pos dolu olanlar, düz merged → hiçbiri); ham tablo yoksa ama `{sezon}__bref_advanced.parquet` varsa (eski sezonlar) hepsi; kanıt yoksa muhafazakâr olarak B-Ref DEĞİL.", "",
+          "| Alan | Tip | Anlam |", "|---|---|---|",
+          "| `defense_score` | 0-100 tamsayı / null | Tüm uygun oyunculara göre sezon içi sıra puanı (A). |",
+          "| `defense_score_pos` | 0-100 tamsayı / null | Aynı pozisyondakilere göre; yalnız B-Ref pozisyonunda. |",
+          "| `defense_confidence` | high/med / null | Dakika kanıtı; early_season'da en çok med. |",
+          "| `defense_note` | metin / null | `low_minutes`, `early_season`, `no_model`. |",
+          "| `defense_pos_note` | metin / null | Puanı olup pozisyon puanı olmayanda nedeni. |", "",
+          "**Okuma:** A'da Jokić 62. (AB'de 7.), Bam 25. (AB 64.), Gobert 5. (AB 23.); ilk 30'da 16 C + 9 PF var; Caruso 17. A, sonraki sezon D-RAPM'i DBPM'den iyi öngörüyor (0.327 vs 0.265); Jokić'in DBPM'si yüksek (4.1) ama arketip skorları onu aşağı çekiyor, bunun nedeni ölçülmedi. Öneri: A (sade); AB değil.", ""]
     return "\n".join(L)
 
 
