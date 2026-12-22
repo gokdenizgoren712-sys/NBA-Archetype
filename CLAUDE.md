@@ -40,9 +40,12 @@ Bu dosya GROUND TRUTH'tur. Yolu run_validation.py içinde TAGS_XLSX ile ayarla.
       NCAA+G-League oyuncularında ~0.30'a sıkışıyordu; düzeltildi).
 - Eşikler: ÖNCE ELLE (config'deki percentile_threshold), SONRA 40 oyuncudan
   F1-maksimize ederek optimize. Bkz. engine.optimize_thresholds().
-  2026-12 (A2-2): q artık LİG kuantili olarak öğreniliyor (canlıda uygulandığı gibi; eskiden 40'ın
-  kuantiliydi) — src/run_validation.py + validation_report.learn_thresholds; rapor: docs/reports/a2-2-esik-degisimi.md.
-  DİKKAT: yeni öğrenilen değerler CANLIDA DEĞİL (primary_arch etiket uyumunu 11/22→6/22 düşürüyor; kullanıcı onayı bekliyor).
+  2026-12 (A2-2): run_validation q'yu LİG kuantili olarak öğrenir (engine.predict_components `positives` kuralı) — AMA bu
+  KULLANICININ GÖRDÜĞÜ kural DEĞİL (A2-3 ile düzeltildi): canlıda API active_modifiers + modifier filtresi + versatility
+  HAM skor >= signatures.py ELLE eşiği (learned_thresholds.json'u okumaz); score_compat._pick_arch learned değeri HAM skor
+  eşiği olarak kullanır (score >= max(thr, MIN_PRIMARY)); kuantil kuralı build_score_table çıktısına girmez. Raporlar:
+  docs/reports/a2-2-esik-degisimi.md (kuantil protokolü), docs/reports/a2-3-kullanici-kurali-2025-26.md (gerçek kural,
+  `python -m src.live_rule_report`). Yeni learned değerleri CANLIDA DEĞİL ve olduğu gibi bağlanırsa kullanıcıya yansımaz/zarar verir.
   config/learned_thresholds.json eski değerlerde; `run_validation.py` bu dosyanın üstüne yazar, sonucu onaysız commit'leme.
 - primary_arch seçimi İKİ AYRI EŞİK KATMANI kullanır (score_compat.py _pick_arch,
   bilinçli tasarım, 2026-07 denetiminde belgelendi): (a) signatures.py'deki

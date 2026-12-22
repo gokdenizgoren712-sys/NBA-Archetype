@@ -1,7 +1,9 @@
 # A2 — Örneklem-içi vs örneklem-dışı doğrulama (2025-26)
 
+> ⚠ DÜZELTME (A2-3, docs/reports/a2-3-kullanici-kurali-2025-26.md): bu raporda "canlı protokol" = `engine.predict_components` kuantil kuralı (`s >= s.quantile(q)`). Kullanıcının gördüğü kural DEĞİL: API/versatility ham skor ≥ signatures.py ELLE eşiği, `_pick_arch` ham skor ≥ max(learned, 0.88) kullanır. Aşağıdaki F1/Jaccard değerleri kuantil kuralına aittir; kullanıcıya yansıyan sayılar A2-3 raporunda.
+
 39 ground-truth oyuncu; 11 doğrulanabilir bileşen (≥2 pozitif). Makro F1 = doğrulanabilir bileşenlerin F1 ortalaması.
-`subset` = optimizer'ın raporladığı protokol (q 40 oyuncunun kuantili olarak öğrenilir ve uygulanır). `league` = CANLI uygulama: q subset'te öğrenilir ama lig kuantili olarak uygulanır (bugünkü gerçek davranış). `league_native` = q doğrudan lig kuantiline göre öğrenilir (öneri: öğrenme ile uygulamayı aynı protokole getirir).
+`subset` = optimizer'ın raporladığı protokol (q 40 oyuncunun kuantili olarak öğrenilir ve uygulanır). `league` = lig-kuantil uygulaması: q subset'te öğrenilir ama lig kuantili olarak uygulanır (engine.predict_components davranışı; kullanıcıya yansıyan kural değil — A2-3). `league_native` = q doğrudan lig kuantiline göre öğrenilir (öneri: öğrenme ile uygulamayı aynı protokole getirir).
 
 ## Özet
 
@@ -11,7 +13,7 @@
 | league | 0.227 | 0.227 | 0.22 | 0.07 | 0.07 | 0.07 |
 | league_native | 0.374 | 0.358 | 0.325 | 0.084 | 0.083 | 0.079 |
 
-Öğrenme yok (signatures.py sabit eşikler, canlı protokol): makro F1 **0.213**, Jaccard **0.069**.
+Öğrenme yok (signatures.py sabit eşikler, lig-kuantil protokolü): makro F1 **0.213**, Jaccard **0.069**.
 
 ## Bileşen bazında F1
 

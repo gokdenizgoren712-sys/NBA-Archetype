@@ -47,7 +47,7 @@ def normalize_name(name: str) -> str | None:
     return NAME_MAP.get(name, name)
 
 def main(season: str = "2025-26", write: bool = True):
-    """CANLI protokolle doğrulama + eşik öğrenme (2026-12, A2-2).
+    """Lig-kuantil protokolüyle doğrulama + eşik öğrenme (2026-12, A2-2; NOT: kullanıcıya yansıyan kural değil, bkz. A2-3 live_rule_report).
 
     ESKİDEN: persantiller ve eşik kuantilleri yalnız 40 ground-truth oyuncu üzerinde hesaplanıyordu (`isin(gt)` filtresi
     predict'ten ÖNCE) ve optimize_thresholds q'yu o 40'ın kuantili olarak öğreniyordu; canlıda aynı q TÜM LİG kuantili
