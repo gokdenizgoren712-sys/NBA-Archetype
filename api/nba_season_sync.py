@@ -107,6 +107,40 @@ def _record(season: str, ok: bool, summary: dict, error: str, ms: int) -> None:
     _record_run(PROVIDER, season, ok, {"players": summary.get("players") or 0}, error, ms)
 
 
+LAST_FILE = "_nba_season_last.json"
+_HEALTH_KEYS = ("season", "ok", "players", "ranked", "seconds", "bref_error", "bref_stage", "bref_http_status", "bref_matched", "standings_error",
+                "position_source", "position_counts", "position_fallback_report", "merged_written", "merged_columns")
+
+
+def _save_last(season: str, ok: bool, summary: dict) -> None:
+    """Son turun özeti volume'a (sağlık için): hata metni maskeli, yol/anahtar yok. Yazılamazsa sessizce geçer."""
+    try:
+        from src.build_season import mask_text
+        rec = {k: summary.get(k) for k in _HEALTH_KEYS if k in summary}
+        rec.update({"season": season, "ok": ok, "finished_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
+        for k in ("bref_error", "standings_error"):
+            if rec.get(k):
+                rec[k] = mask_text(rec[k])
+        if not ok:
+            rec["error"] = mask_text(summary.get("error") or "")
+        out = season_data.SEASON_DIR
+        out.mkdir(parents=True, exist_ok=True)
+        tmp = out / (LAST_FILE + ".tmp")
+        tmp.write_text(json.dumps(rec, ensure_ascii=False, default=str), encoding="utf-8")
+        tmp.replace(out / LAST_FILE)
+    except Exception:                                  # noqa: BLE001
+        pass
+
+
+def health() -> dict | None:
+    """sync-health: nba_season turunun son özeti (B-Ref hatası/aşaması, eşleşen sayısı, pozisyon kaynağı, standings, yedek kural raporu)."""
+    try:
+        p = season_data.SEASON_DIR / LAST_FILE
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+    except Exception:                                  # noqa: BLE001
+        return None
+
+
 def run_build(season: str, runner=None) -> dict:
     """Sezonu üret. runner: testlerde subprocess.run yerine geçer."""
     runner = runner or subprocess.run
@@ -129,6 +163,7 @@ def run_build(season: str, runner=None) -> dict:
     ms = int((time.time() - started) * 1000)
     _record(season, ok, summary, "" if ok else str(summary.get("error") or ""), ms)
     _mark(ok, "" if ok else str(summary.get("error") or ""))
+    _save_last(season, ok, summary)
     if ok:
         season_data.invalidate()
     print(f"[nba-season] {season}: {summary}", flush=True)

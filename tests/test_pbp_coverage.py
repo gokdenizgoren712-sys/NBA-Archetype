@@ -42,3 +42,23 @@ def test_health_coverage_summary_works_on_server_path(tmp_path, monkeypatch):
     monkeypatch.setitem(job._COV, "v", None)
     out = job._coverage_cached()
     assert out["2003-04"]["schedule"] == 12 and out["2003-04"]["used"] == 7 and out["2003-04"]["pct"] == 58.3
+
+
+def test_schedule_denominator_counts_games_the_games_frame_dropped(tmp_path):
+    """Türetilmiş maç tablosu ev/deplasman eşleşmeyen (ör. iki satırı da ' vs. ') maçı eler → used > schedule olmasın, fark nedeniyle görünsün."""
+    s, games = _mk(tmp_path)
+    ids = [f"002030{i:04d}" for i in range(10)]
+    s.mark_many("2003-04", "pbp", [{"game_id": "0020300050", "status": "done"}, {"game_id": "0040300001", "status": "done"}])
+    s.mark_many("2003-04", "rotation", [{"game_id": "0020300050", "status": "done"}, {"game_id": "0040300001", "status": "done"}])
+    frame = games[games["GAME_ID"].isin(ids)]                                         # 12 satırın 10'u; iki neutral maç çerçevede yok
+    team_ids = ids + ["0020300050", "0040300001"]
+    s.write_table("2003-04", "gamelog_team", pd.DataFrame({"GAME_ID": [g for g in team_ids for _ in (0, 1)], "TEAM_ID": [1, 2] * len(team_ids)}))
+    c = cov.season_coverage(s, "2003-04", frame)
+    assert c["schedule_games"] == 12 and c["used_games"] == 9 and c["used_pct_of_schedule"] == 75.0     # ≤ %100, payda ham takım kaydından
+    assert c["schedule_source"] == "team_log" and c["not_in_games_frame_n"] == 2
+    assert set(c["not_in_games_frame"]) == {"0020300050", "0040300001"} and c["not_in_games_frame_by_prefix"] == {"002": 1, "004": 1}
+    assert "used_not_in_team_log_n" not in c
+    # izlenen ama ham kayıtta hiç olmayan maç ayrıca bildirilir
+    s.mark_many("2003-04", "pbp", [{"game_id": "0020399999", "status": "done"}]); s.mark_many("2003-04", "rotation", [{"game_id": "0020399999", "status": "done"}])
+    c2 = cov.season_coverage(s, "2003-04", frame)
+    assert c2["used_not_in_team_log"] == ["0020399999"]
