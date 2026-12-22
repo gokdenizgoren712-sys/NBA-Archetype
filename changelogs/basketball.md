@@ -23,6 +23,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## v2.13.1 — 2026-12-21 (main'e çıktı)
 
 ### Düzeltildi
+- **A2-2 — Eşikler lig kuantiline göre öğreniliyor** (`learned_thresholds.json` yeniden üretildi, `run_validation.py` canlı protokole hizalandı): eskiden q 40 elit oyuncunun kuantili olarak öğrenilip canlıda tüm lig kuantili olarak uygulanıyordu (raporlanan F1 0.48, canlıda 0.23). Şimdi canlı skor tablosu üzerinden, lig kuantiliyle öğrenilir; LOO/5-fold F1 + Jaccard raporlanır. NBA 2025-26'da 27 oyuncunun (%4.6) primary_arch'ı değişir (Engine 100→74, Ecosystem 6→26). Tablo: `docs/reports/a2-2-esik-degisimi.md`. İmza ağırlıkları, MIN_PRIMARY ve overall değişmedi.
 - **PBP yeniden türetme yeni deploy'dan sonra tetiklenmiyordu.** "Eksik/eski çıktı" yolu son denemeden 1 saat bekliyordu; bir önceki deploy'un denemesi (21:33) yeni sürümü (22:00) 22:45'e kadar engelliyordu. Artık deneme BU süreç başlamadan önceyse (yeni deploy = yeni kod) bekletmiyor; aynı süreçte hata döngüsü koruması (1 saat) duruyor.
 - `needs_rebuild` artık `_all__rosters.parquet` eksikliğini de görüyor (Time Machine kadroları; F1 meta sürümü aynı kalsa da).
 - `run_once` F4'ü iki kez koşturuyordu (birleştirme artığı): tek blok.

@@ -5,6 +5,7 @@ Aşama 2 (çalıştırıcı): Gerçek nba_api verisiyle 40 oyuncuyu doğrula + e
 """
 import sys, re, json
 from pathlib import Path
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,84 +46,54 @@ NAME_MAP = {
 def normalize_name(name: str) -> str | None:
     return NAME_MAP.get(name, name)
 
-def main():
-    tags = pd.read_excel(TAGS_XLSX, sheet_name='Top 41', header=1).dropna(subset=['Oyuncu'])
-    raw_gt = {r['Oyuncu']: parse_label(r['Etiket']) for _, r in tags.iterrows()}
-    ground_truth = {}
-    for player, comps in raw_gt.items():
-        norm = normalize_name(player)
-        if norm is None:
-            print(f"[skip] {player} — bu sezonda veri yok")
-            continue
-        ground_truth[norm] = comps
+def main(season: str = "2025-26", write: bool = True):
+    """CANLI protokolle doğrulama + eşik öğrenme (2026-12, A2-2).
 
-    # Onaylı kullanıcı düzeltmelerini ground truth'a ekle (arch_overrides.json)
-    overrides_path = ROOT / "data" / "arch_overrides.json"
-    if overrides_path.exists():
-        try:
-            overrides = json.loads(overrides_path.read_text())
-            added = 0
-            for player_name, season_map in overrides.items():
-                if not isinstance(season_map, dict):
-                    continue
-                arch = next(reversed(list(season_map.values())), None)
-                if arch:
-                    ground_truth[player_name] = ground_truth.get(player_name, set()) | {arch}
-                    added += 1
-            if added:
-                print(f"[overrides] {added} düzeltme ground truth'a eklendi")
-        except Exception as e:
-            print(f"[UYARI] arch_overrides.json okunamadı: {e}")
-
-    if not MERGED.exists():
-        print(f"[HATA] {MERGED} yok. Önce: python src/fetch_data.py")
-        return
-    df = pd.read_parquet(MERGED)
-
-    if "OBPM" not in df.columns or df["OBPM"].isna().all():
-        try:
-            from compute_bpm import compute_bpm
-            df = compute_bpm(df)
-            print("BPM proxy eklendi (OBPM/DBPM/BPM)")
-        except Exception as e:
-            print(f"[UYARI] compute_bpm başarısız: {e}")
-
-    # FT_RATE türet (Downhill imzasında kullanılıyor)
-    if "FTA" in df and "FGA" in df:
-        df["FT_RATE"] = (df["FTA"] / df["FGA"].replace(0, pd.NA)).fillna(0)
-
-    # sadece 40 oyuncuyu eşleştir (isim normalizasyonu gerekebilir)
-    df = df[df["PLAYER_NAME"].isin(ground_truth.keys())].reset_index(drop=True)
-    print(f"Eşleşen oyuncu: {len(df)}/40")
-    missing = set(ground_truth) - set(df["PLAYER_NAME"])
+    ESKİDEN: persantiller ve eşik kuantilleri yalnız 40 ground-truth oyuncu üzerinde hesaplanıyordu (`isin(gt)` filtresi
+    predict'ten ÖNCE) ve optimize_thresholds q'yu o 40'ın kuantili olarak öğreniyordu; canlıda aynı q TÜM LİG kuantili
+    olarak uygulanıyordu → raporlanan F1 (0.48) canlıda 0.23'tü. ŞİMDİ: skorlar canlı `build_score_table`'dan (tüm lig,
+    pozisyon cezalı), eşikler lig kuantiline göre öğrenilir ve doğrulama aynı protokolle yapılır; ayrıca örneklem dışı
+    (LOO / 5-fold) F1 + Jaccard raporlanır (src/validation_report.py)."""
+    import validation_report as vr
+    gt = vr.load_ground_truth()
+    thr_manual = {c: COMPONENT_SIGNATURES[c]["percentile_threshold"] for c in COMPONENT_SIGNATURES}   # elle eşikler: build_score_table'dan ÖNCE yakala (learned_thresholds.json yüklemesi sözlüğü değiştirebilir)
+    league = vr.live_league(season)
+    defined = [c for c in COMPONENT_SIGNATURES if f"score_{c}" in league.columns]     # pozisyon-dışı bileşenler
+    names = set(league["PLAYER_NAME"])
+    print(f"Eşleşen oyuncu: {sum(n in names for n in gt)}/{len(gt)} | lig havuzu: {len(league)}")
+    missing = sorted(n for n in gt if n not in names)
     if missing:
-        print(f"[uyarı] eşleşmeyen (isim formatı?): {sorted(missing)}")
+        print(f"[uyarı] eşleşmeyen (isim formatı?): {missing}")
+    thr = {c: thr_manual[c] for c in defined}
 
-    defined = [c for c in COMPONENT_SIGNATURES]  # pozisyon-dışı bileşenler
-    gt_defined = {p: (c & set(defined)) for p, c in ground_truth.items()}
+    print("\n=== KATMAN 1: Bileşen doğrulama (signatures.py eşikleri, lig kuantili) ===")
+    man = vr.manual_eval(league, gt, defined, thr)
+    print(pd.DataFrame([{"component": c, **v} for c, v in man["per_comp"].items()]).sort_values("n_true", ascending=False).to_string(index=False))
 
-    scores, positives = predict_components(df, only=defined)
-
-    # pozisyonları ayrıca ata ve birleştir
-    positions = assign_positions(df, position_col="POSITION")
-    positives_full = pd.concat([positives, positions], axis=1)
-    gt_full = {p: (ground_truth[p]) for p in ground_truth}
-
-    print("\n=== KATMAN 1: Bileşen doğrulama (elle eşik) ===")
-    val = validate_components(positives, gt_defined, df["PLAYER_NAME"])
-    print(val.to_string(index=False))
-
-    print("\n=== EŞİK OPTİMİZASYONU ===")
-    opt = optimize_thresholds(scores, gt_defined, df["PLAYER_NAME"])
+    print("\n=== EŞİK ÖĞRENME (q = TÜM LİG skor kuantili, F1-max; n_true<2 atlanır) ===")
+    opt = vr.learn_thresholds(league, gt, defined)
     print(json.dumps(opt, indent=2, ensure_ascii=False))
-    (ROOT / "config" / "learned_thresholds.json").write_text(
-        json.dumps(opt, indent=2, ensure_ascii=False))
-    print("-> config/learned_thresholds.json kaydedildi")
+    if write:
+        (ROOT / "config" / "learned_thresholds.json").write_text(json.dumps(opt, indent=2, ensure_ascii=False))
+        print("-> config/learned_thresholds.json kaydedildi")
 
-    print("\n=== KATMAN 2: Kompozit Jaccard (pozisyon dahil) ===")
-    jac = jaccard_composite(positives_full, gt_full, df["PLAYER_NAME"])
-    print(jac[['player','jaccard','exact']].to_string(index=False))
+    rep = vr.run(league, gt, defined, thr)
+    print("\n=== ÖRNEKLEM-İÇİ vs ÖRNEKLEM-DIŞI (makro F1 / Jaccard) ===")
+    for k in ("manual_league", "league_native_in_sample", "league_native_loo", "league_native_k5"):
+        print(f"{k:28s} F1={rep['summary'][k]['macro_F1']}  Jaccard={rep['summary'][k]['jaccard']}")
+
+    print("\n=== KATMAN 2: Kompozit Jaccard (öğrenilen eşikler + pozisyon) ===")
+    sub = league[league["PLAYER_NAME"].isin(gt.keys())].reset_index(drop=True)
+    positives = pd.DataFrame(index=sub.index)
+    for c in defined:
+        q = opt.get(c, {}).get("percentile", thr[c])
+        positives[c] = sub[f"score_{c}"].to_numpy(float) >= float(np.quantile(league[f"score_{c}"].to_numpy(float), q))
+    positions = assign_positions(sub, position_col="POSITION")
+    gt_defined_full = {p: gt[p] for p in gt}
+    jac = jaccard_composite(pd.concat([positives, positions], axis=1), gt_defined_full, sub["PLAYER_NAME"])
+    print(jac[["player", "jaccard", "exact"]].to_string(index=False))
     print(f"\nOrtalama Jaccard: {jac['jaccard'].mean():.3f} | Tam eşleşme: {jac['exact'].mean():.1%}")
+
 
 if __name__ == "__main__":
     main()

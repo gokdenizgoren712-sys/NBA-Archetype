@@ -31,6 +31,7 @@ for _p in (ROOT / "src", ROOT / "config"):
         sys.path.insert(0, str(_p))
 
 GRID = np.arange(0.50, 0.951, 0.025)          # engine.optimize_thresholds ile aynı
+GRID_LEAGUE = np.arange(0.50, 0.9751, 0.025)  # lig kuantili: ground-truth ligin en iyileri → q yüksek çıkar, üst sınır 0.975
 
 
 def _f1(pred: np.ndarray, truth: np.ndarray) -> float:
@@ -59,6 +60,62 @@ def _cut(q: float, protocol: str, train_scores: np.ndarray, league_scores: np.nd
 
 
 PROTOCOLS = ("subset", "league", "league_native")
+
+
+def learn_thresholds(league: pd.DataFrame, gt: dict, comps: list[str], grid=GRID_LEAGUE) -> dict:
+    """A2-2: eşikleri CANLI protokole göre öğrenir — q, bileşenin TÜM LİG skor dağılımının kuantili olarak uygulanır
+    (`engine.predict_components`'taki `s.quantile(thr)`). n_true<2 ya da F1=0 bileşenler atlanır (elle eşik kalır). Dönen şema
+    learned_thresholds.json ile aynı: {comp: {"percentile": q, "F1": örneklem-içi F1}}."""
+    names = [n for n in gt if n in set(league["PLAYER_NAME"])]
+    sub = league.set_index("PLAYER_NAME").loc[names]
+    out = {}
+    for c in comps:
+        truth = np.array([c in gt[n] for n in names])
+        if truth.sum() < 2:
+            continue
+        s_all = league[f"score_{c}"].to_numpy(float)
+        s40 = sub[f"score_{c}"].to_numpy(float)
+        q = learn_q(s40, truth, grid, league_scores=s_all)
+        f1 = _f1(s40 >= np.quantile(s_all, q), truth)
+        if f1 <= 0:                       # hiçbir eşik gerçek pozitifi yakalamıyor → sinyal yok, elle eşik kalır (q'yu ızgara tabanına yapıştırma)
+            continue
+        out[c] = {"percentile": round(float(q), 3), "F1": round(float(f1), 3)}
+    return out
+
+
+def load_ground_truth(overrides_path: Path | None = None) -> dict:
+    """TAGS.xlsx 'Top 41' + (varsa) data/arch_overrides.json onaylı düzeltmeleri — run_validation ile aynı kaynak."""
+    import run_validation as rv
+    tags = pd.read_excel(rv.TAGS_XLSX, sheet_name="Top 41", header=1).dropna(subset=["Oyuncu"])
+    gt = {}
+    for _, r in tags.iterrows():
+        nm = rv.normalize_name(r["Oyuncu"])
+        if nm:
+            gt[nm] = rv.parse_label(r["Etiket"])
+    p = overrides_path or ROOT / "data" / "arch_overrides.json"
+    if Path(p).exists():
+        try:
+            for player, season_map in json.loads(Path(p).read_text()).items():
+                if isinstance(season_map, dict) and season_map:
+                    arch = next(reversed(list(season_map.values())), None)
+                    if arch:
+                        gt[player] = gt.get(player, set()) | {arch}
+        except Exception:                                   # noqa: BLE001
+            pass
+    return gt
+
+
+def live_league(season: str):
+    """build_score_table (canlı skorlar). merged.parquet yalnız volume'daysa repodaki merged_bref geçici dizinde merged yerine kullanılır."""
+    import score_compat as sc
+    data = Path(sc.SEASON_INPUT_DIR)
+    if not (data / f"{season}__merged.parquet").exists() and (data / f"{season}__merged_bref.parquet").exists():
+        import shutil, tempfile
+        tmp = Path(tempfile.mkdtemp(prefix="a2_"))
+        for n in (f"{season}__merged.parquet", f"{season}__merged_bref.parquet"):
+            shutil.copy(data / f"{season}__merged_bref.parquet", tmp / n)
+        sc.SEASON_INPUT_DIR = tmp
+    return sc.build_score_table(season)
 
 
 def folds(n: int, kind: str, seed: int = 0) -> list[np.ndarray]:
@@ -90,7 +147,8 @@ def evaluate(league: pd.DataFrame, gt: dict, comps: list[str], manual_thr: dict,
             col = f"score_{c}"
             s_all = league[col].to_numpy(float)
             s40 = gt_idx[col].to_numpy(float)
-            q = learn_q(s40[train], truth[c][train], league_scores=s_all if protocol == "league_native" else None)
+            q = (learn_q(s40[train], truth[c][train], GRID_LEAGUE, league_scores=s_all) if protocol == "league_native"
+                 else learn_q(s40[train], truth[c][train]))
             if q is None:
                 q = manual_thr[c]
             cut = _cut(q, protocol, s40[train], s_all)

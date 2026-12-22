@@ -79,3 +79,21 @@ def test_candidate_effect_sifir_agirlik_ve_gurultu_kontrolu(tmp_path):
     r = vr.candidate_effect("2025-26", metric, ["Spacer"], 0.0, gt, data_dir=tmp_path)
     assert r["metric"] == "CAND" and all(abs(v) < 1e-9 for v in r["delta"].values())
     assert "manual_league" in r["delta"] and "league_native_loo" in r["delta"] and "Spacer" in r["per_noun_manual"]
+
+
+def test_learn_thresholds_lig_kuantili_ve_sinyalsiz_atlanir():
+    """A2-2: elitler lig üst ucunda → q yüksek; n_true<2 ve sinyalsiz noun atlanır."""
+    rng = np.random.default_rng(0)
+    n = 500
+    names = [f"P{i}" for i in range(n)]
+    sc = rng.uniform(0, 1, n)
+    sc[:10] = 0.97 + rng.uniform(0, 0.03, 10)               # 10 elit en üstte
+    lg = pd.DataFrame({"PLAYER_NAME": names, "score_Engine": sc, "score_Spacer": rng.uniform(0, 1, n), "score_Hub": sc})
+    gt = {f"P{i}": {"Engine"} for i in range(10)}
+    gt["P100"] = {"Spacer"}                                  # tek pozitif → atlanır
+    for i in range(200, 240):                                # ground-truth'taki negatifler (başka noun etiketli, ortalama skor)
+        gt[f"P{i}"] = {"Hub2"}
+        lg.loc[i, "score_Engine"] = 0.9
+    out = vr.learn_thresholds(lg, gt, ["Engine", "Spacer", "Hub"])
+    assert "Spacer" not in out and "Hub" not in out          # n_true<2
+    assert out["Engine"]["percentile"] >= 0.9 and out["Engine"]["F1"] > 0.8
