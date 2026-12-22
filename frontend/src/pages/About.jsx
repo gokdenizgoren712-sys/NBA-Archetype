@@ -14,6 +14,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.15.5", date: "December 2026",
+    label: "Data",
+    items: ["The server now tracks how many games from each season feed the adjusted plus-minus ratings"],
+  },
+  {
     version: "v2.15.4", date: "December 2026",
     label: "Fix",
     items: ["Background processing of play-by-play history no longer waits half an hour when another data job is running"],

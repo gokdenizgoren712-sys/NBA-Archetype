@@ -9,6 +9,12 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.15.5 — 2026-12-22
+
+### basketball
+- Eklendi: RAPM sezon kapsamı (takvim maçının kaçı girdi, neden) sync-health'te; rotasyon dakika uyuşmazlığı ölçümü (`rotation_audit`). Doğrulama kuralı ve toleransı değişmedi.
+- Eklendi: Gravity tahmini etki listesi (`docs/reports/gravity-etki-2025-26.md`) ve güncel sezon sınaması. Canlı puanlara bağlı değil.
+
 ## v2.15.4 — 2026-12-22
 
 ### basketball
