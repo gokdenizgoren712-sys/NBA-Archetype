@@ -101,6 +101,26 @@ LEAGUE_EXCLUDED_NOUNS: dict[str, set[str]] = {
 POS5_CODES = ("PG", "SG", "SF", "PF", "C")
 
 
+EVIDENCE_LOW_MIN = 700.0     # toplam dakika: altı = low (overall hesaplanmaz)
+EVIDENCE_HIGH_MIN = 1400.0   # toplam dakika: üstü = high (tam güven); arası med
+
+
+def evidence_labels(total_minutes, season_frac: float = 1.0):
+    """Toplam dakika (GP×MIN) → "low"/"med"/"high" (eşikler sezon oranıyla küçülür; overall'daki EFF_GAMES eşikleriyle AYNI).
+    TEK tanım: build_score_table ve API (eski sezon dosyasında kolon yoksa) ikisi de buradan okur."""
+    m = np.asarray(total_minutes, dtype=float)
+    lab = np.select([m < EVIDENCE_LOW_MIN * season_frac, m < EVIDENCE_HIGH_MIN * season_frac], ["low", "med"], "high")
+    return pd.Series(lab, index=getattr(total_minutes, "index", None)) if hasattr(total_minutes, "index") else lab
+
+
+def evidence_from_frame(df: pd.DataFrame):
+    """GP×MIN'den evidence türetir (sezon oranı = lider GP/82, build_score_table ile aynı). GP/MIN yoksa None."""
+    if "GP" not in df.columns or "MIN" not in df.columns or not df["GP"].notna().any():
+        return None
+    frac = float(min(1.0, max(0.15, df["GP"].max() / 82.0)))
+    return evidence_labels(df["GP"].fillna(0) * df["MIN"].fillna(0), frac)
+
+
 def _pos5_one(p, a: float, r: float) -> str:
     """Tek POSITION değeri -> PG/SG/SF/PF/C. Listedeki ilk kelime birincil rol."""
     pu = str(p or "").upper().strip()
@@ -435,7 +455,7 @@ def build_score_table(season: str = "2025-26", league: str = "nba") -> pd.DataFr
             out["eff_games"] = eff_games.round(1)
             # Kanıt rozeti (A3): yalnız GÖSTERİM, skoru değiştirmez. low = overall hesaplanmayan (eşik altı), med = kısmi güven
             # bandı (eşik..tam güven), high = tam güven. Ölçüm: docs/reports/a3-shrinkage.md (ek büzme yordamayı iyileştirmedi).
-            out["evidence"] = np.select([eff_games < 700 * _season_frac, eff_games < 1400 * _season_frac], ["low", "med"], "high")
+            out["evidence"] = evidence_labels(eff_games, _season_frac)
             raw_overall = raw_overall.where(eff_games >= EFF_GAMES_THRESHOLD, other=float("nan"))
         elif "GP" in out.columns:
             raw_overall = raw_overall.where(out["GP"].fillna(0) >= 35, other=float("nan"))

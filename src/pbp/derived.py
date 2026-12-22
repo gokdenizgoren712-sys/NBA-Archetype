@@ -163,6 +163,9 @@ def needs_rebuild(pbp_dir: Path | str) -> str | None:
         rp = _read_json(out / RAPM_META)
         if not rp or rp.get("version") != RAPM_VERSION or not (out / RAPM_FILE).exists():
             return "rapm missing or stale"
+        prog = rapm_progress(pbp_dir, out)
+        if prog["pending"]:
+            return f"rapm incomplete ({prog['done']}/{prog['total']})"
     return None
 
 
@@ -421,56 +424,91 @@ def _season_obs(pbp_dir: Path, season: str, out: Path, store):
     return obs
 
 
+def rapm_progress(pbp_dir: Path | str, out_dir: Path | str | None = None) -> dict:
+    """RAPM ilerlemesi: {"done": biten sezon, "total": rotasyonlu sezon, "pending": [...]}. Biten = bu RAPM_VERSION ile üretilmiş
+    ya da kullanılamaz diye atlanmış (tekrar denenmez). sync-health pbp.derived ve needs_rebuild bunu okur."""
+    pbp_dir = Path(pbp_dir)
+    out = Path(out_dir) if out_dir else derived_dir(pbp_dir)
+    avail = _rotation_seasons(pbp_dir)
+    meta = _read_json(out / RAPM_META)
+    ok = bool(meta) and meta.get("version") == RAPM_VERSION and (out / RAPM_FILE).exists()
+    done = (set(meta.get("seasons_built", [])) | set(meta.get("seasons_skipped", []))) if ok else set()
+    pending = [s for s in avail if s not in done]
+    return {"done": len(avail) - len(pending), "total": len(avail), "pending": pending}
+
+
+def _rotation_seasons(pbp_dir: Path) -> list[str]:
+    return sorted({p.name.split("__")[0] for p in pbp_dir.glob("*__rotation.parquet")}
+                  | ({p.name.split("__")[0] for p in (pbp_dir / "_parts").glob("*__rotation__*.parquet")}
+                     if (pbp_dir / "_parts").exists() else set()))
+
+
 def build_rapm(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: list[str] | None = None,
-               log=lambda m: None) -> dict:
-    """RAPM türetmesi. seasons=None ya da sürüm değişti → tüm rotasyonlu sezonlar (eskiden yeniye, her sezon
-    bir öncekinin RAPM'ini prior alır); liste → yalnız onlar (öncekinin sonucu mevcut dosyadan okunur)."""
+               log=lambda m: None, budget_s: float | None = None) -> dict:
+    """RAPM türetmesi — SEZON BAŞINA KONTROL NOKTASI: her sezon bitince `_all__rapm.parquet` + meta atomik yazılır; yeniden
+    başlayınca aynı RAPM_VERSION ile biten sezonlar atlanır, kalan yerden sürer (eskiden yeniye; her sezon öncekinin RAPM'ini
+    prior alır). Hedef = `seasons` (ör. son sezon, her seferinde yeniden) ∪ henüz bitmemiş tüm sezonlar. `seasons=None` →
+    yalnız bitmemişler. Sürüm değiştiyse baştan. `budget_s`: dolunca (yeni sezona başlamadan) temiz çıkar; `complete` False döner."""
+    import time
     from . import rapm
     from .store import Store
 
     pbp_dir = Path(pbp_dir)
     out = Path(out_dir) if out_dir else derived_dir(pbp_dir)
-    avail = sorted({p.name.split("__")[0] for p in pbp_dir.glob("*__rotation.parquet")}
-                   | ({p.name.split("__")[0] for p in (pbp_dir / "_parts").glob("*__rotation__*.parquet")}
-                      if (pbp_dir / "_parts").exists() else set()))
+    avail = _rotation_seasons(pbp_dir)
     if not avail:
         return {"ok": True, "skipped": "no raw rotation"}
-    meta = _read_json(out / RAPM_META)
-    full = seasons is None or not meta or meta.get("version") != RAPM_VERSION
-    targets = avail if full else [s for s in seasons if s in avail]
-    prev_df = pd.DataFrame()
-    if not full and (out / RAPM_FILE).exists():
-        prev_df = pd.read_parquet(out / RAPM_FILE)
+    t0 = time.time()
+    meta = _read_json(out / RAPM_META) or {}
+    fresh = meta.get("version") != RAPM_VERSION or not (out / RAPM_FILE).exists()
+    prevm = {} if fresh else meta
+    built = set(prevm.get("seasons_built", []))
+    skipped = set(prevm.get("seasons_skipped", []))
+    stats = dict(prevm.get("stats", {}))
+    cur = pd.DataFrame() if fresh else pd.read_parquet(out / RAPM_FILE)
+    want = set(s for s in (seasons or []) if s in avail) | {s for s in avail if s not in built and s not in skipped}
+    targets = sorted(want)
     store = Store(pbp_dir)
-    frames, stats = [], {}
-    results: dict[str, pd.DataFrame] = {}
+    n_new, stopped = 0, False
+
+    def checkpoint():
+        allf = cur.sort_values(["season", "rank"]).reset_index(drop=True) if len(cur) else cur
+        _write(allf, out / RAPM_FILE)
+        _write_json({"version": RAPM_VERSION, "seasons_built": sorted(built), "seasons_skipped": sorted(skipped), "stats": stats,
+                     "built_at": pd.Timestamp.now("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")}, out / RAPM_META)
+
     for s in targets:
+        if budget_s is not None and n_new > 0 and time.time() - t0 > budget_s:
+            stopped = True
+            break
         obs = _season_obs(pbp_dir, s, out, store)
         if obs is None or obs.empty:
+            skipped.add(s)
             continue
-        pv = results.get(_prev_season(s))
-        if pv is None and len(prev_df):
-            pv = prev_df[prev_df["season"] == _prev_season(s)]
+        pv = cur[cur["season"] == _prev_season(s)] if len(cur) else None
         prior_O = dict(zip(pv["person_id"], pv["O"])) if pv is not None and len(pv) else None
         prior_D = dict(zip(pv["person_id"], pv["D"])) if pv is not None and len(pv) else None
         res = rapm.fit(obs, prior_O, prior_D)
         pn, tn = _name_maps(pbp_dir, s)
         fr = rapm.to_frame(res, obs, s, pn, tn)
-        frames.append(fr)
-        results[s] = fr
+        cur = pd.concat([cur[cur["season"] != s] if len(cur) else cur, fr], ignore_index=True)
+        built.add(s)
+        skipped.discard(s)
         stats[s] = {"lam": res["lam"], "prior_scale": res["prior_scale"], "cv_mse": res["cv_mse"], "null_mse": res["null_mse"],
                     "r2": res["r2"], "players": int(len(fr)), "obs": res["n_obs"], "games": int(obs["game_id"].nunique())}
+        checkpoint()                                        # sezon biter bitmez diske (atomik); yeniden başlama buradan sürer
+        n_new += 1
         log(f"rapm {s}: {len(fr)} players, lam={res['lam']}, r2={res['r2']}")
-    if not frames:
-        return {"ok": True, "skipped": "no usable seasons"}
-    keep = prev_df[~prev_df["season"].isin(results)] if len(prev_df) else pd.DataFrame()
-    allf = pd.concat([x for x in [keep, *frames] if len(x)], ignore_index=True).sort_values(["season", "rank"]).reset_index(drop=True)
-    _write(allf, out / RAPM_FILE)
-    prevm = {} if full else (meta or {})
-    _write_json({"version": RAPM_VERSION, "seasons_built": sorted(set(prevm.get("seasons_built", [])) | set(results)),
-                 "stats": {**prevm.get("stats", {}), **stats},
-                 "built_at": pd.Timestamp.now("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")}, out / RAPM_META)
-    return {"ok": True, "full": full, "seasons": len(results), "players": int(sum(len(f) for f in frames))}
+    if n_new == 0 and not skipped - set(prevm.get("seasons_skipped", [])):
+        if fresh:
+            return {"ok": True, "skipped": "no usable seasons"}
+        return {"ok": True, "seasons": 0, "complete": not stopped, **{k: v for k, v in rapm_progress(pbp_dir, out).items() if k != "pending"}}
+    if skipped - set(prevm.get("seasons_skipped", [])) and n_new == 0:
+        checkpoint()
+    prog = rapm_progress(pbp_dir, out)
+    return {"ok": True, "full": fresh, "seasons": n_new, "players": int(cur[cur["season"].isin(built)].shape[0]) if len(cur) else 0,
+            "complete": not prog["pending"], "done": prog["done"], "total": prog["total"], "stopped_by_budget": stopped,
+            "ms": int((time.time() - t0) * 1000)}
 
 
 def _read_json(p: Path):

@@ -5,6 +5,7 @@ import { api } from "../api";
 import { getAwardBadges } from "../game/awards";
 import { useCurrentSeason } from "../hooks/useCurrentSeason";
 import { useLang } from "../contexts/LanguageContext";
+import { evidenceLevel } from "../lib/evidence";
 import "./PlayerCard.css";
 
 const AWARD_STYLE = {
@@ -237,6 +238,19 @@ const ALL_FIELDS = ["name", "photo", "arch", "rating", "pts", "reb", "ast", "tea
    PTS/REB/AST yerine OFF/DEF/CHEM, nadirlik çerçevesi, ≤2 rozet (+N), maaş. Verilmezse kart AYNEN eskisi gibi (Players/Compare/Profil değişmez).
    hidden: true (tüm alanlar) veya alan listesi (name, photo, arch, rating, pts, reb, ast, team, toppct) —
    gizli alanın verisi DOM'a hiç yazılmaz (sızıntı yok); API göndermediyse kart zaten boş görünür. */
+/* Kanıt rozeti (A3): API `evidence` alanı yoksa ya da bilinmeyen değerse hiç görünmez; yalnız gösterim, skoru değiştirmez. */
+function EvidenceBadge({ level: raw }) {
+  const { t } = useLang();
+  const level = evidenceLevel(raw);
+  if (!level) return null;
+  return (
+    <div className={`pcard-ev ${level}`}>
+      <span className="pcard-ev-pill" title={t(`card.ev_${level}_hint`)}>{t("card.ev_label", { level: t(`card.ev_${level}`) })}</span>
+      {level === "low" && <span className="pcard-ev-note">{t("card.ev_low_hint")}</span>}
+    </div>
+  );
+}
+
 export default function PlayerCard({ player, rank, onClick, discover, season, expandable = false, league = "nba", defaultExpanded = false, compact = false, profileHref,
   size = "md", interactive = true, selected = false, disabled = false, hidden = false, game = null }) {
   const currentSeason = useCurrentSeason();
@@ -471,6 +485,7 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
                             </>
                           )}
                         </div>
+                        <EvidenceBadge level={detail.evidence} />
                       </>
                     )}
 

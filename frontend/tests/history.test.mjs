@@ -43,7 +43,7 @@ test("bucketMargins: cap üstü tek kovaya toplanır", () => {
 test("splitLine: 41-7-3", () => assert.deepEqual(splitLine("41-7-3"), ["41", "7", "3"]));
 
 test("History rotaları çevrildi; menü etiketleri iki dilde", () => {
-  for (const p of ["/basketball/history", "/basketball/history/elo", "/basketball/history/scorigami", "/basketball/history/margins", "/basketball/history/one-of-one", "/basketball/history/worth-watching", "/basketball/history/craziest", "/basketball/history/heartbreak", "/basketball/history/biggest-shots", "/basketball/history/closers", "/basketball/history/champions", "/basketball/lab", "/basketball/lab/lineups", "/basketball/lab/duos-trios", "/basketball/lab/on-off", "/basketball/lab/closing-lineups", "/basketball/lab/archetype-fit", "/basketball/history/rivalries", "/basketball/history/milestones", "/basketball/history/revenge", "/basketball/lab/assist-network", "/basketball/lab/signature-moves", "/basketball/lab/shot-map", "/basketball/lab/nemesis", "/basketball/history/holidays", "/basketball/history/time-machine", "/basketball/lab/free-throws"]) assert.equal(contentLang(p, "tr"), "tr");
+  for (const p of ["/basketball/history", "/basketball/history/elo", "/basketball/history/scorigami", "/basketball/history/margins", "/basketball/history/one-of-one", "/basketball/history/worth-watching", "/basketball/history/craziest", "/basketball/history/heartbreak", "/basketball/history/biggest-shots", "/basketball/history/closers", "/basketball/history/champions", "/basketball/lab", "/basketball/lab/lineups", "/basketball/lab/duos-trios", "/basketball/lab/on-off", "/basketball/lab/closing-lineups", "/basketball/lab/archetype-fit", "/basketball/history/rivalries", "/basketball/history/milestones", "/basketball/history/revenge", "/basketball/lab/assist-network", "/basketball/lab/signature-moves", "/basketball/lab/shot-map", "/basketball/lab/nemesis", "/basketball/history/holidays", "/basketball/history/time-machine", "/basketball/lab/free-throws", "/basketball/lab/shot-quality", "/basketball/lab/rapm"]) assert.equal(contentLang(p, "tr"), "tr");
   for (const k of ["nav.history", "nav.one_of_one", "ex.t.history", "ex.t.margins"]) assert.ok(DICTS.en[k] && DICTS.tr[k], k);
 });
 
@@ -138,4 +138,31 @@ test("pickSeasons: kaynak listesi yeniden eskiye; boş/yoksa null", () => {
   assert.equal(pickSeasons(d, "f3"), null);
   assert.equal(pickSeasons(d, "f4"), null);
   assert.equal(pickSeasons(null, "f2"), null);
+});
+
+import { withinNoise } from "../src/lib/history.js";
+test("withinNoise: |değer| < 2·SE gürültü sayılır", () => {
+  assert.equal(withinNoise(5, 5.6), true);
+  assert.equal(withinNoise(-5, 5.6), true);
+  assert.equal(withinNoise(17.8, 5.6), false);
+  assert.equal(withinNoise(11.2, 5.6), false);
+  assert.equal(withinNoise(null, 5), false);
+  assert.equal(withinNoise(3, 0), false);
+  assert.equal(withinNoise(3, undefined), false);
+});
+
+import { xptsColor } from "../src/lib/history.js";
+test("xptsColor: az atışlı kutu soluk, yön rengi doğru", () => {
+  const alpha = (c) => Number(c.match(/,([\d.]+)\)$/)[1]);
+  assert.match(xptsColor(0.4, 20), /^rgba\(74,222,128/);
+  assert.match(xptsColor(-0.4, 20), /^rgba\(248,113,113/);
+  assert.ok(alpha(xptsColor(1.9, 1)) < alpha(xptsColor(1.9, 20)));
+  assert.ok(alpha(xptsColor(0.3, 1)) < alpha(xptsColor(0.3, 20)));
+  assert.match(xptsColor(undefined, 5), /150,150,150/);
+});
+
+import { evidenceLevel } from "../src/lib/evidence.js";
+test("evidenceLevel: alan yoksa/bilinmiyorsa rozet yok", () => {
+  assert.equal(evidenceLevel("low"), "low"); assert.equal(evidenceLevel("med"), "med"); assert.equal(evidenceLevel("high"), "high");
+  assert.equal(evidenceLevel(undefined), null); assert.equal(evidenceLevel(null), null); assert.equal(evidenceLevel("x"), null); assert.equal(evidenceLevel(""), null);
 });

@@ -48,18 +48,32 @@ def observations(segs: pd.DataFrame) -> pd.DataFrame:
 
 
 def design(obs: pd.DataFrame, players: list[int]):
-    """Seyrek X (n × (1+2N)): [1 | O sütunları | D sütunları]. Oyuncu sırası = players."""
-    idx = {int(p): i for i, p in enumerate(players)}
+    """Seyrek X (n × (1+2N)): [1 | O sütunları | D sütunları]. Oyuncu sırası = players. Vektörel (satır başına Python döngüsü yok);
+    her satırda hücum ve savunma kümesi aynı uzunlukta (5) değilse genel yola düşer."""
     n, N = len(obs), len(players)
-    r, c = [], []
-    for k, (off, dfn) in enumerate(zip(obs["off_players"], obs["def_players"])):
-        for p in off:
-            r.append(k); c.append(1 + idx[int(p)])
-        for p in dfn:
-            r.append(k); c.append(1 + N + idx[int(p)])
-    r.extend(range(n)); c.extend([0] * n)
-    X = sparse.csr_matrix((np.ones(len(r)), (r, c)), shape=(n, 1 + 2 * N))
-    return X
+    pl = np.asarray(players, dtype=np.int64)
+    order = np.argsort(pl)
+    off_l, def_l = list(obs["off_players"]), list(obs["def_players"])
+    lens = {len(t) for t in off_l} | {len(t) for t in def_l}
+    if n and len(lens) == 1:
+        k = lens.pop()
+        off = np.asarray(off_l, dtype=np.int64).reshape(n, k)
+        dfn = np.asarray(def_l, dtype=np.int64).reshape(n, k)
+        io = order[np.searchsorted(pl[order], off)]                    # oyuncu → sütun sırası
+        idf = order[np.searchsorted(pl[order], dfn)]
+        rows = np.concatenate([np.repeat(np.arange(n), k), np.repeat(np.arange(n), k), np.arange(n)])
+        cols = np.concatenate([(1 + io).ravel(), (1 + N + idf).ravel(), np.zeros(n, dtype=np.int64)])
+    else:
+        idx = {int(p): i for i, p in enumerate(players)}
+        r, c = [], []
+        for kk, (off, dfn) in enumerate(zip(off_l, def_l)):
+            for p in off:
+                r.append(kk); c.append(1 + idx[int(p)])
+            for p in dfn:
+                r.append(kk); c.append(1 + N + idx[int(p)])
+        r.extend(range(n)); c.extend([0] * n)
+        rows, cols = np.asarray(r), np.asarray(c)
+    return sparse.csr_matrix((np.ones(len(rows)), (rows, cols)), shape=(n, 1 + 2 * N))
 
 
 def _normal(X, w, y):

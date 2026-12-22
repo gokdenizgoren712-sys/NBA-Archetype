@@ -188,4 +188,11 @@ export const playersTr = {
   "pp.cancel": "Vazgeç",
   "pp.sending": "Gönderiliyor…",
   "pp.send": "Öneriyi gönder",
+  "card.ev_label": "Kanıt: {level}",
+  "card.ev_low": "Düşük",
+  "card.ev_med": "Orta",
+  "card.ev_high": "Yüksek",
+  "card.ev_low_hint": "Sınırlı dakika — bu skora temkinli yaklaşın.",
+  "card.ev_med_hint": "Orta düzeyde dakika — skor görece sağlam.",
+  "card.ev_high_hint": "Bol dakika — skor iyi desteklenmiş.",
 };

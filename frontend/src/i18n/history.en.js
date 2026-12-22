@@ -302,4 +302,8 @@ export const historyEn = {
   "hi.tm.reb": "REB",
   "hi.tm.ast": "AST",
   "hi.tm.no_arch": "Archetype badges aren't available for this season.",
+  "nav.shot_quality": "Shot Quality",
+  "ex.t.shot_quality": "Shot Quality",
+  "nav.rapm": "RAPM",
+  "ex.t.rapm": "RAPM",
 };

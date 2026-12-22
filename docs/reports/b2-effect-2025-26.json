@@ -1,0 +1,112 @@
+{
+ "Scoring: FGA düş, TS_PCT'e ver": {
+  "baseline": {
+   "manual_F1": 0.232,
+   "manual_jaccard": 0.075,
+   "loo_F1": 0.444,
+   "loo_jaccard": 0.084,
+   "primary_match": "11/22",
+   "per_noun_manual_F1": {
+    "Scoring": 0.244
+   }
+  },
+  "edited": {
+   "manual_F1": 0.238,
+   "manual_jaccard": 0.075,
+   "loo_F1": 0.441,
+   "loo_jaccard": 0.085,
+   "primary_match": "11/22",
+   "per_noun_manual_F1": {
+    "Scoring": 0.312
+   }
+  }
+ },
+ "Finisher: FG_PCT ağırlığı ×0.5": {
+  "baseline": {
+   "manual_F1": 0.232,
+   "manual_jaccard": 0.075,
+   "loo_F1": 0.444,
+   "loo_jaccard": 0.084,
+   "primary_match": "11/22",
+   "per_noun_manual_F1": {
+    "Finisher": 0.0
+   }
+  },
+  "edited": {
+   "manual_F1": 0.232,
+   "manual_jaccard": 0.075,
+   "loo_F1": 0.444,
+   "loo_jaccard": 0.084,
+   "primary_match": "11/22",
+   "per_noun_manual_F1": {
+    "Finisher": 0.0
+   }
+  }
+ },
+ "Spacer: FG3A düş": {
+  "baseline": {
+   "manual_F1": 0.232,
+   "manual_jaccard": 0.075,
+   "loo_F1": 0.444,
+   "loo_jaccard": 0.084,
+   "primary_match": "11/22",
+   "per_noun_manual_F1": {
+    "Spacer": 0.0
+   }
+  },
+  "edited": {
+   "manual_F1": 0.232,
+   "manual_jaccard": 0.076,
+   "loo_F1": 0.444,
+   "loo_jaccard": 0.085,
+   "primary_match": "11/22",
+   "per_noun_manual_F1": {
+    "Spacer": 0.0
+   }
+  }
+ },
+ "Pressure: FTM düş": {
+  "baseline": {
+   "manual_F1": 0.232,
+   "manual_jaccard": 0.075,
+   "loo_F1": 0.444,
+   "loo_jaccard": 0.084,
+   "primary_match": "11/22",
+   "per_noun_manual_F1": {
+    "Pressure": 0.051
+   }
+  },
+  "edited": {
+   "manual_F1": 0.232,
+   "manual_jaccard": 0.075,
+   "loo_F1": 0.444,
+   "loo_jaccard": 0.084,
+   "primary_match": "11/22",
+   "per_noun_manual_F1": {
+    "Pressure": 0.051
+   }
+  }
+ },
+ "Engine: USG_TEAM_REL düş": {
+  "baseline": {
+   "manual_F1": 0.232,
+   "manual_jaccard": 0.075,
+   "loo_F1": 0.444,
+   "loo_jaccard": 0.084,
+   "primary_match": "11/22",
+   "per_noun_manual_F1": {
+    "Engine": 0.467
+   }
+  },
+  "edited": {
+   "manual_F1": 0.232,
+   "manual_jaccard": 0.075,
+   "loo_F1": 0.458,
+   "loo_jaccard": 0.085,
+   "primary_match": "10/22",
+   "per_noun_manual_F1": {
+    "Engine": 0.467
+   }
+  }
+ }
+}
