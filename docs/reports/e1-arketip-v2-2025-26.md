@@ -148,124 +148,189 @@ Kriter: (a) tutulan-hücre yeniden kurma RMSE (rastgele %10 hücre gizlenir; per
 
 ## 4. Tamlama (SIFAT + İSİM) kararlılığı
 
-20 bootstrap yeniden-öğrenme: ortalama isim (baskın arketip) tutarlılığı **0.693**; sıfat verilen oyuncu oranı 0.615; melez (2. arketip >%30) oranı 0.475; kararlı olmadığı için düşürülen sıfat sayısı 157 (kalan 385). Eşik: bootstrap'ta ≥%60 aynı çıkmayan sıfat verilmez.
+20 bootstrap yeniden-öğrenme: ortalama isim (baskın arketip) tutarlılığı **0.693**; sıfat verilen oyuncu oranı 0.426; melez (2. arketip >%30) oranı 0.475; kararlı olmadığı için düşürülen sıfat sayısı 26 (kalan 273). Eşik: bootstrap'ta ≥%60 aynı çıkmayan sıfat verilmez.
 
 ## 5. 60 tanınan oyuncu: bugün vs yeni karışım
 
 Kalite sütunu (BPM) tarz modeline girmez, yalnız bilgi. `tags_xlsx` yalnız göz kontrolü için.
 
-| Oyuncu | Takım | Poz | Bugün primary + modifier | Yeni karışım (top-3) | Önerilen tamlama | Gerekçe | Bootstrap sıklığı | Şüpheli mi | BPM | tags_xlsx |
-|---|---|---|---|---|---|---|---|---|--:|---|
-| Stephen Curry | GSW | PG | Engine + Heliocentric, Shotmaker, Three-Level, All-Around | Ecosystem 48%, Engine 31%, Spacer 16% | **Ecosystem/Engine** | grup içinde belirgin sapma yok (yalın isim); VERİ YOK: Gravity | isim %40 | ⚠ baskın arketip bootstrap'ta %40 tutarlı | 5.4 | Engine/Gravity/Off-Ball |
-| Luka Dončić | LAL | PG | Ecosystem + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 76%, Anchor 17%, Engine 7% | **Point-of-Attack Scoring Ecosystem** | Point-of-Attack: bileşik %83 persantil, grup içi z=+1.6; Scoring: bileşik %100 persantil, grup içi z=+1.5 | isim %100, Point-of-Attack %90, Scoring %75 | hayır | 9.3 | Engine/Heliocentric |
-| Shai Gilgeous-Alexander | OKC | PG | Engine + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 83%, Finisher 9%, Engine 5% | **Pressure Scoring Ecosystem** | Pressure: bileşik %95 persantil, grup içi z=+1.5; Scoring: bileşik %99 persantil, grup içi z=+1.5 | isim %95, Pressure %100, Scoring %60 | hayır | 11.7 | Engine/Pressure/Scoring |
-| Jalen Brunson | NYK | PG | Engine + Heliocentric, Shotmaker, Three-Level, Gravity | Ecosystem 75%, Engine 14%, Spacer 11% | **Scoring Ecosystem** | Scoring: bileşik %97 persantil, grup içi z=+1.4 | isim %80, Scoring %100, Three-Level %25 | ⚠ kararsız sıfat düşürüldü: Three-Level | 3.1 | Engine/Half-Court |
-| Tyrese Maxey | PHI | PG | Engine + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 69%, Engine 28%, Spacer 1% | **Ecosystem** | grup içinde belirgin sapma yok (yalın isim) | isim %55, Point-of-Attack %45, Speed %50 | ⚠ baskın arketip bootstrap'ta %55 tutarlı; kararsız sıfat düşürüldü: Point-of-Attack, Speed | 5.4 | Guard/Scoring/Speed |
-| Donovan Mitchell | CLE | SG | Engine + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 69%, Engine 19%, Spacer 10% | **Scoring Gravity Ecosystem** | Scoring: bileşik %97 persantil, grup içi z=+1.4; Gravity: bileşik %97 persantil, grup içi z=+1.2 | isim %85, Scoring %100, Gravity %70 | hayır | 5.1 | Engine/Pull-Up/Scoring |
-| Trae Young | WAS | PG | Engine + Pressure, Shotmaker, Three-Level, Pick-and-Roll | Ecosystem 66%, Engine 27%, Spacer 7% | **Pressure Ecosystem** | Pressure: bileşik %92 persantil, grup içi z=+1.4 — VERİ YOK: Gravity | isim %60, Pressure %95, Pick-and-Roll %50 | ⚠ kararsız sıfat düşürüldü: Pick-and-Roll; az dakika (<1000) | 5.6 |  |
-| Chris Paul | LAC | PG | Creator + Playmaking | Engine 40%, Ecosystem 40%, Spacer 11% | **Pick-and-Roll Playmaking Engine/Ecosystem** | Pick-and-Roll: bileşik %99 persantil, grup içi z=+1.4; Playmaking: bileşik %97 persantil, grup içi z=+1.4 — VERİ YOK: Gravity | isim %60, Pick-and-Roll %100, Playmaking %75 | ⚠ ilk iki arketip arası <10 puan; az dakika (<1000) | -4.2 |  |
-| Jrue Holiday | POR | PG | Engine + Shotmaker, Three-Level, Playmaking | Ecosystem 51%, Engine 33%, Anchor 9% | **Playmaking Ecosystem/Engine** | Playmaking: bileşik %93 persantil, grup içi z=+1.1 — VERİ YOK: Gravity | isim %25, Playmaking %75 | ⚠ baskın arketip bootstrap'ta %25 tutarlı | 1.9 |  |
-| Derrick White | BOS | SG | Engine + All-Around, Pick-and-Roll, Playmaking | Ecosystem 43%, Engine 33%, Anchor 12% | **Ecosystem/Engine** | grup içinde belirgin sapma yok (yalın isim) | isim %30 | ⚠ baskın arketip bootstrap'ta %30 tutarlı | 3.2 | 3-and-D/Guard/Two-Way |
-| Alex Caruso | OKC | SG | Stopper + — | Engine 42%, Finisher 26%, Spacer 22% | **Point-of-Attack Hustle Engine** | Point-of-Attack: bileşik %93 persantil, grup içi z=+1.7; Hustle: bileşik %80 persantil, grup içi z=+1.5 — VERİ YOK: Gravity | isim %40, Point-of-Attack %100, Hustle %95 | ⚠ baskın arketip bootstrap'ta %40 tutarlı | 1.9 |  |
-| Dyson Daniels | ATL | SG | Connector + Speed, All-Around, Playmaking | Engine 38%, Finisher 36%, Ecosystem 23% | **Slashing Screener Engine/Finisher** | Slashing: bileşik %86 persantil, grup içi z=+2.0; Screener: bileşik %81 persantil, grup içi z=+1.5 | isim %70, Slashing %100, Screener %70 | ⚠ ilk iki arketip arası <10 puan | 1.3 |  |
-| Cade Cunningham | DET | PG | Ecosystem + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 67%, Engine 17%, Anchor 10% | **Playmaking Ecosystem** | Playmaking: bileşik %98 persantil, grup içi z=+1.3 | isim %90, Scoring %35, Playmaking %85 | ⚠ kararsız sıfat düşürüldü: Scoring | 6.3 | Initiator/Jumbo |
-| Darius Garland | LAC | PG | Engine + Heliocentric, Shotmaker, Three-Level, Pick-and-Roll | Ecosystem 57%, Engine 27%, Spacer 15% | **Scoring Ecosystem** | Scoring: bileşik %93 persantil, grup içi z=+1.2 — VERİ YOK: Gravity | isim %45, Pick-and-Roll %45, Scoring %75 | ⚠ baskın arketip bootstrap'ta %45 tutarlı; kararsız sıfat düşürüldü: Pick-and-Roll | 1.8 |  |
-| LeBron James | LAL | SF | Engine + Pressure, Shotmaker, All-Around, Playmaking | Ecosystem 60%, Anchor 36%, Finisher 2% | **Slashing Ecosystem/Anchor** | Slashing: bileşik %75 persantil, grup içi z=+1.1 | isim %100, Slashing %100 | hayır | 3.5 | All-Around/Point-Forward |
-| Kevin Durant | HOU | SF | Ecosystem + Shotmaker, Three-Level, All-Around, Gravity | Ecosystem 55%, Anchor 32%, Spacer 13% | **Three-Level Gravity Ecosystem/Anchor** | Three-Level: bileşik %99 persantil, grup içi z=+1.4; Gravity: bileşik %100 persantil, grup içi z=+1.3 | isim %100, Three-Level %100, Gravity %100 | hayır | 4.5 | Shotmaker/Three-Level |
-| Jayson Tatum | BOS | PF | Force + Heliocentric, Shotmaker, Three-Level, Stretch | Ecosystem 64%, Anchor 22%, Spacer 8% | **Scoring Ecosystem** | Scoring: bileşik %96 persantil, grup içi z=+1.3 — VERİ YOK: Gravity | isim %100, Scoring %100 | ⚠ az dakika (<1000) | 4.8 | Scalable/Two-Way/Wing |
-| Jaylen Brown | BOS | SF | Engine + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 72%, Anchor 22%, Spacer 4% | **Scoring Three-Level Ecosystem** | Scoring: bileşik %98 persantil, grup içi z=+1.4; Three-Level: bileşik %95 persantil, grup içi z=+1.2 | isim %100, Scoring %100, Three-Level %65 | hayır | 3.3 | Slashing/Two-Way/Wing |
-| Kawhi Leonard | LAC | SF | Engine + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 67%, Finisher 14%, Anchor 11% | **Scoring Gravity Ecosystem** | Scoring: bileşik %97 persantil, grup içi z=+1.4; Gravity: bileşik %97 persantil, grup içi z=+1.2 | isim %100, Scoring %100, Gravity %80 | hayır | 8.0 | Shotmaker/Two-Way |
-| Mikal Bridges | NYK | SF | Stopper + Three-Level, Speed, All-Around, Playmaking | Engine 34%, Spacer 24%, Finisher 16% | **Three-Level Speed Engine** | Three-Level: bileşik %91 persantil, grup içi z=+1.6; Speed: bileşik %90 persantil, grup içi z=+1.5 | isim %75, Three-Level %100, Speed %100 | hayır | 2.7 |  |
-| OG Anunoby | NYK | PF | Stopper + All-Around, Stretch | Spacer 28%, Finisher 28%, Anchor 21% | **Spacer** | grup içinde belirgin sapma yok (yalın isim) | isim %55 | ⚠ baskın arketip bootstrap'ta %55 tutarlı; ilk iki arketip arası <10 puan | 2.0 | 3-and-D/Two-Way/Wing |
-| Jalen Williams | OKC | SG | Engine + Pressure, Shotmaker, All-Around, Pick-and-Roll | Ecosystem 60%, Finisher 23%, Engine 17% | **Slashing Ecosystem** | Slashing: bileşik %81 persantil, grup içi z=+1.4 — VERİ YOK: Gravity | isim %50, Slashing %100, Speed %50 | ⚠ baskın arketip bootstrap'ta %50 tutarlı; kararsız sıfat düşürüldü: Speed; az dakika (<1000) | 2.1 | Two-Way/Wing |
-| Franz Wagner | ORL | SF | Engine + Pressure, Shotmaker, Speed, All-Around | Ecosystem 54%, Finisher 39%, Anchor 5% | **Slashing Pressure Ecosystem/Finisher** | Slashing: bileşik %79 persantil, grup içi z=+1.3; Pressure: bileşik %89 persantil, grup içi z=+1.2 — VERİ YOK: Gravity | isim %90, Slashing %100, Pressure %100 | hayır | 2.5 | Creator/Downhill/Wing |
-| Brandon Ingram | TOR | SF | Engine + Shotmaker, Three-Level, All-Around, Gravity | Ecosystem 53%, Anchor 25%, Spacer 22% | **Three-Level Ecosystem** | Three-Level: bileşik %100 persantil, grup içi z=+1.4 | isim %100, Three-Level %100 | hayır | 0.5 |  |
-| DeMar DeRozan | SAC | PF | Creator + Shotmaker, All-Around, Gravity, Playmaking | Ecosystem 60%, Spacer 26%, Anchor 13% | **Three-Level Pressure Ecosystem** | Three-Level: bileşik %97 persantil, grup içi z=+1.3; Pressure: bileşik %85 persantil, grup içi z=+1.0 | isim %100, Three-Level %100, Pressure %85 | hayır | -0.1 |  |
-| Jaden McDaniels | MIN | PF | Stopper + All-Around, Stretch | Finisher 36%, Ecosystem 30%, Spacer 25% | **Three-Level Finisher/Ecosystem** | Three-Level: bileşik %83 persantil, grup içi z=+1.8 | isim %80, Three-Level %90 | ⚠ ilk iki arketip arası <10 puan | -0.3 |  |
-| Klay Thompson | DAL | SF | Spacer + Gravity | Spacer 75%, Ecosystem 12%, Anchor 9% | **Gravity Spacer** | Gravity: bileşik %98 persantil, grup içi z=+1.7 | isim %90, Gravity %100, Stretch %25 | ⚠ kararsız sıfat düşürüldü: Stretch | -1.4 |  |
-| Scottie Barnes | TOR | PF | Force + Shotmaker, All-Around, Playmaking | Ecosystem 37%, Anchor 31%, Finisher 23% | **Ecosystem/Anchor** | grup içinde belirgin sapma yok (yalın isim) | isim %40, Rim Protecting %50 | ⚠ baskın arketip bootstrap'ta %40 tutarlı; ilk iki arketip arası <10 puan; kararsız sıfat düşürüldü: Rim Protecting | 4.2 | Connector/Two-Way |
-| Cooper Flagg | DAL | SF | Force + Heliocentric, Pressure, Shotmaker, All-Around | Ecosystem 65%, Finisher 21%, Anchor 10% | **Slashing Scoring Ecosystem** | Slashing: bileşik %82 persantil, grup içi z=+1.5; Scoring: bileşik %91 persantil, grup içi z=+1.1 | isim %90, Slashing %100, Scoring %100 | hayır | 1.4 |  |
-| Michael Porter Jr. | BKN | SF | Force + Three-Level, All-Around | Anchor 39%, Ecosystem 30%, Spacer 28% | **Anchor/Ecosystem** | grup içinde belirgin sapma yok (yalın isim); VERİ YOK: Gravity | isim %35, Three-Level %45 | ⚠ baskın arketip bootstrap'ta %35 tutarlı; ilk iki arketip arası <10 puan; kararsız sıfat düşürüldü: Three-Level | 3.0 |  |
-| Aaron Gordon | DEN | PF | Force + Three-Level, Stretch, Slashing | Anchor 49%, Ecosystem 36%, Spacer 15% | **Anchor/Ecosystem** | grup içinde belirgin sapma yok (yalın isim); VERİ YOK: Gravity | isim %25, Three-Level %25 | ⚠ baskın arketip bootstrap'ta %25 tutarlı; kararsız sıfat düşürüldü: Three-Level | 1.7 |  |
-| Draymond Green | GSW | PF | Connector + All-Around, Stretch, Playmaking | Anchor 57%, Engine 41%, Spacer 0% | **Playmaking Stretch Anchor/Engine** | Playmaking: bileşik %94 persantil, grup içi z=+2.1; Stretch: bileşik %92 persantil, grup içi z=+1.5 | isim %90, Playmaking %100, Stretch %75 | hayır | -1.4 |  |
-| Pascal Siakam | IND | PF | Force + Pressure, Shotmaker, Three-Level, All-Around | Ecosystem 49%, Anchor 33%, Finisher 14% | **Ecosystem/Anchor** | grup içinde belirgin sapma yok (yalın isim) | isim %70 | hayır | 0.7 | Forward/Two-Way/Versatile |
-| Paolo Banchero | ORL | PF | Ecosystem + Heliocentric, Pressure, All-Around, Stretch | Ecosystem 56%, Anchor 43%, Finisher 0% | **Pressure Ecosystem/Anchor** | Pressure: bileşik %95 persantil, grup içi z=+1.5 | isim %100, Pressure %100 | hayır | 1.4 | Creator/Jumbo/Wing |
-| Giannis Antetokounmpo | MIL | PF | Force + Heliocentric, Pressure, All-Around, Playmaking | Ecosystem 50%, Anchor 43%, Finisher 7% | **Screener Slashing Ecosystem/Anchor** | Screener: bileşik %80 persantil, grup içi z=+1.8; Slashing: bileşik %81 persantil, grup içi z=+1.4 — VERİ YOK: Gravity | isim %90, Screener %80, Slashing %95 | ⚠ ilk iki arketip arası <10 puan | 9.5 | Downhill/Force/Two-Way |
-| Nikola Jokić | DEN | C | Ecosystem + Heliocentric, Pressure, Shotmaker, Three-Level | Anchor 63%, Ecosystem 37%, Finisher 0% | **Playmaking Anchor/Ecosystem** | Playmaking: bileşik %99 persantil, grup içi z=+2.3 | isim %45, Playmaking %100, Heliocentric %35 | ⚠ baskın arketip bootstrap'ta %45 tutarlı; kararsız sıfat düşürüldü: Heliocentric | 14.2 | Ecosystem/Point-Center |
-| Joel Embiid | PHI | C | Force + Pressure, Shotmaker, Stretch, Playmaking | Anchor 67%, Ecosystem 33%, Spacer 0% | **Three-Level Scoring Anchor/Ecosystem** | Three-Level: bileşik %98 persantil, grup içi z=+2.1; Scoring: bileşik %77 persantil, grup içi z=+1.6 — VERİ YOK: Gravity, Pick-and-Roll | isim %65, Three-Level %70, Scoring %70 | hayır | 4.9 |  |
-| Anthony Davis | WAS | PF | Force + All-Around | Anchor 65%, Ecosystem 28%, Finisher 6% | **Scoring Anchor** | Scoring: bileşik %83 persantil, grup içi z=+1.9 — VERİ YOK: Gravity | isim %70, Scoring %80 | ⚠ az dakika (<1000) | 2.4 |  |
-| Bam Adebayo | MIA | C | Force + Pressure, Three-Level, All-Around, Stretch | Anchor 46%, Ecosystem 36%, Finisher 17% | **Anchor/Ecosystem** | grup içinde belirgin sapma yok (yalın isim); VERİ YOK: Pick-and-Roll | isim %35, Pressure %40, Three-Level %40 | ⚠ baskın arketip bootstrap'ta %35 tutarlı; kararsız sıfat düşürüldü: Pressure, Three-Level | 2.0 | Big/Defensive/Hub |
-| Domantas Sabonis | SAC | C | Hub + Playmaking | Anchor 56%, Finisher 19%, Ecosystem 17% | **Playmaking Hustle Anchor** | Playmaking: bileşik %79 persantil, grup içi z=+1.5; Hustle: bileşik %83 persantil, grup içi z=+1.4 — VERİ YOK: Gravity, Pick-and-Roll | isim %75, Playmaking %95, Hustle %100 | ⚠ az dakika (<1000) | 0.6 |  |
-| Rudy Gobert | MIN | C | Anchor + All-Around | Anchor 55%, Finisher 44%, Spacer 1% | **Anchor/Finisher** | grup içinde belirgin sapma yok (yalın isim); VERİ YOK: Pick-and-Roll | isim %55, Rim Protecting %50 | ⚠ baskın arketip bootstrap'ta %55 tutarlı; kararsız sıfat düşürüldü: Rim Protecting | 1.0 | Anchor/Big/Rim Runner |
-| Evan Mobley | CLE | PF | Anchor + Pressure, All-Around, Stretch, Playmaking | Anchor 55%, Ecosystem 28%, Finisher 14% | **Anchor** | grup içinde belirgin sapma yok (yalın isim) | isim %80 | hayır | 3.0 | Anchor/Switchable/Two-Way |
-| Jarrett Allen | CLE | C | Rim Runner + Pressure, All-Around, Slashing | Anchor 50%, Finisher 40%, Ecosystem 10% | **Anchor/Finisher** | grup içinde belirgin sapma yok (yalın isim); VERİ YOK: Gravity, Pick-and-Roll | isim %55, Hustle %10 | ⚠ baskın arketip bootstrap'ta %55 tutarlı; ilk iki arketip arası <10 puan; kararsız sıfat düşürüldü: Hustle | 2.6 |  |
-| Alperen Sengun | HOU | C | Force + Pressure, All-Around, Playmaking | Anchor 53%, Ecosystem 39%, Finisher 8% | **Anchor/Ecosystem** | grup içinde belirgin sapma yok (yalın isim) | isim %45, Scoring %50, Heliocentric %30 | ⚠ baskın arketip bootstrap'ta %45 tutarlı; kararsız sıfat düşürüldü: Scoring, Heliocentric | 4.2 | Connector/Point-Center |
-| Karl-Anthony Towns | NYK | C | Force + Pressure, Three-Level, All-Around, Stretch | Anchor 55%, Ecosystem 25%, Finisher 20% | **Pressure Hustle Anchor** | Pressure: bileşik %81 persantil, grup içi z=+1.6; Hustle: bileşik %77 persantil, grup içi z=+1.1 | isim %65, Pressure %90, Hustle %90 | hayır | 3.3 | Big/Spacer/Stretch |
-| Chet Holmgren | OKC | PF | Anchor + Pressure, Stretch | Anchor 54%, Finisher 20%, Ecosystem 18% | **Anchor** | grup içinde belirgin sapma yok (yalın isim) | isim %65, Rim Protecting %50 | ⚠ kararsız sıfat düşürüldü: Rim Protecting | 4.2 | Anchor/Stretch/Two-Way |
-| Victor Wembanyama | SAS | C | Anchor + Pressure, Three-Level, All-Around, Gravity | Anchor 53%, Ecosystem 31%, Finisher 16% | **Gravity Three-Level Anchor/Ecosystem** | Gravity: bileşik %92 persantil, grup içi z=+1.9; Three-Level: bileşik %87 persantil, grup içi z=+1.7 | isim %65, Gravity %80, Three-Level %80 | hayır | 10.7 | Two-Way/Unicorn |
-| Clint Capela | HOU | C | Anchor + — | Anchor 50%, Finisher 49%, Ecosystem 2% | **Hustle Anchor/Finisher** | Hustle: bileşik %86 persantil, grup içi z=+1.6 — VERİ YOK: Pick-and-Roll | isim %55, Hustle %100, Rim Protecting %50 | ⚠ baskın arketip bootstrap'ta %55 tutarlı; ilk iki arketip arası <10 puan; kararsız sıfat düşürüldü: Rim Protecting; az dakika (<1000) | 0.4 |  |
-| Ivica Zubac | IND | C | Force + — | Anchor 72%, Finisher 20%, Ecosystem 8% | **Anchor** | grup içinde belirgin sapma yok (yalın isim); VERİ YOK: Gravity, Pick-and-Roll | isim %65 | hayır | -4.5 |  |
-| Nic Claxton | BKN | C | Connector + Pressure, All-Around, Playmaking | Anchor 45%, Finisher 30%, Ecosystem 25% | **Pressure Anchor** | Pressure: bileşik %79 persantil, grup içi z=+1.4 | isim %65, Pressure %95 | hayır | 0.9 |  |
-| Mitchell Robinson | NYK | C | Anchor + Slashing | Finisher 65%, Anchor 35%, Spacer 1% | **Hustle Finisher/Anchor** | Hustle: bileşik %84 persantil, grup içi z=+1.4 — VERİ YOK: Pick-and-Roll | isim %65, Hustle %100, Screener %35 | ⚠ kararsız sıfat düşürüldü: Screener | 3.5 |  |
-| Daniel Gafford | DAL | C | Anchor + — | Finisher 62%, Anchor 36%, Ecosystem 2% | **Rim Protecting Hustle Finisher/Anchor** | Rim Protecting: bileşik %96 persantil, grup içi z=+1.4; Hustle: bileşik %82 persantil, grup içi z=+1.4 — VERİ YOK: Gravity, Pick-and-Roll | isim %65, Rim Protecting %65, Hustle %100 | hayır | 0.7 |  |
-| Devin Booker | PHX | SG | Engine + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 75%, Spacer 14%, Anchor 12% | **Pressure Three-Level Ecosystem** | Pressure: bileşik %92 persantil, grup içi z=+1.4; Three-Level: bileşik %98 persantil, grup içi z=+1.3 | isim %100, Pressure %100, Three-Level %90 | hayır | 2.2 | Guard/Shotmaker/Three-Level |
-| James Harden | CLE | PG | Engine + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 77%, Spacer 12%, Anchor 8% | **Pressure Ecosystem** | Pressure: bileşik %94 persantil, grup içi z=+1.4 | isim %100, Pressure %100, Gravity %20 | ⚠ kararsız sıfat düşürüldü: Gravity | 4.0 | Engine/Pick-and-Roll |
-| Anthony Edwards | MIN | SG | Engine + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 72%, Spacer 15%, Anchor 14% | **Scoring Ecosystem** | Scoring: bileşik %97 persantil, grup içi z=+1.4 | isim %100, Scoring %100, Gravity %25 | ⚠ kararsız sıfat düşürüldü: Gravity | 4.5 | Downhill/Engine/Scoring |
-| LaMelo Ball | CHA | PG | Engine + Heliocentric, Three-Level, All-Around, Pick-and-Roll | Ecosystem 48%, Engine 46%, Anchor 7% | **Ecosystem/Engine** | grup içinde belirgin sapma yok (yalın isim) | isim %0, Pick-and-Roll %0, Playmaking %0 | ⚠ baskın arketip bootstrap'ta %0 tutarlı; ilk iki arketip arası <10 puan; kararsız sıfat düşürüldü: Pick-and-Roll, Playmaking | 4.7 |  |
-| Zion Williamson | NOP | PF | Force + Pressure, All-Around, Slashing | Ecosystem 48%, Finisher 37%, Anchor 16% | **Pressure Slashing Ecosystem/Finisher** | Pressure: bileşik %98 persantil, grup içi z=+1.7; Slashing: bileşik %77 persantil, grup içi z=+1.2 | isim %90, Pressure %100, Slashing %95 | hayır | 2.9 |  |
-| Desmond Bane | ORL | SG | Engine + Pressure, Shotmaker, Three-Level, All-Around | Ecosystem 50%, Finisher 18%, Spacer 18% | **Gravity Ecosystem** | Gravity: bileşik %93 persantil, grup içi z=+1.0 | isim %95, Gravity %100 | hayır | 1.4 |  |
-| Jalen Green | PHX | SG | Engine + Heliocentric, Shotmaker, Three-Level, Speed | Ecosystem 55%, Spacer 23%, Engine 22% | **Scoring Ecosystem** | Scoring: bileşik %96 persantil, grup içi z=+1.3 — VERİ YOK: Gravity | isim %50, Scoring %100, Pick-and-Roll %50 | ⚠ baskın arketip bootstrap'ta %50 tutarlı; kararsız sıfat düşürüldü: Pick-and-Roll; az dakika (<1000) | -1.1 |  |
-| Lonzo Ball | CLE | PG | Stopper + Playmaking | Engine 65%, Anchor 25%, Spacer 9% | **Hustle Stretch Engine** | Hustle: bileşik %83 persantil, grup içi z=+1.7; Stretch: bileşik %97 persantil, grup içi z=+1.5 — VERİ YOK: Gravity | isim %75, Hustle %100, Stretch %75 | ⚠ az dakika (<1000) | -1.1 |  |
+| Oyuncu | Takım | Poz | Bugün primary + modifier | Yeni karışım (top-3) | Tamlama (3. tur, canlı sıfatlar) | Kartta görünen alt küme mi? | Aktif-eşikli varyant | 2. tur tamlama | Gerekçe | Bootstrap sıklığı | Şüpheli mi | BPM | tags_xlsx |
+|---|---|---|---|---|---|---|---|---|---|---|---|--:|---|
+| Stephen Curry | GSW | PG | Engine + Heliocentric, Shotmaker, Three-Level, All-Around | Ecosystem 48%, Engine 31%, Spacer 16% | **Scoring Shotmaker Ecosystem/Engine** | evet | Scoring Shotmaker Ecosystem/Engine | Ecosystem/Engine | Scoring: bileşik %75 persantil, grup içi z=+1.2; Shotmaker: bileşik %86 persantil, grup içi z=+1.2 — VERİ YOK: Gravity | isim %40, Scoring %100, Shotmaker %95 | ⚠ baskın arketip bootstrap'ta %40 tutarlı | 5.4 | Engine/Gravity/Off-Ball |
+| Luka Dončić | LAL | PG | Ecosystem + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 76%, Anchor 17%, Engine 7% | **Three-Level Pick-and-Roll Ecosystem** | evet | Three-Level Pick-and-Roll Ecosystem | Point-of-Attack Scoring Ecosystem | Three-Level: bileşik %96 persantil, grup içi z=+1.7; Pick-and-Roll: bileşik %90 persantil, grup içi z=+1.6 | isim %100, Three-Level %100, Pick-and-Roll %100 | hayır | 9.3 | Engine/Heliocentric |
+| Shai Gilgeous-Alexander | OKC | PG | Engine + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 83%, Finisher 9%, Engine 5% | **Shotmaker Pick-and-Roll Ecosystem** | evet | Shotmaker Pick-and-Roll Ecosystem | Pressure Scoring Ecosystem | Shotmaker: bileşik %97 persantil, grup içi z=+1.9; Pick-and-Roll: bileşik %94 persantil, grup içi z=+1.9 | isim %95, Shotmaker %100, Pick-and-Roll %100 | hayır | 11.7 | Engine/Pressure/Scoring |
+| Jalen Brunson | NYK | PG | Engine + Heliocentric, Shotmaker, Three-Level, Gravity | Ecosystem 75%, Engine 14%, Spacer 11% | **Three-Level Pick-and-Roll Ecosystem** | evet | Three-Level Pick-and-Roll Ecosystem | Scoring Ecosystem | Three-Level: bileşik %92 persantil, grup içi z=+1.6; Pick-and-Roll: bileşik %88 persantil, grup içi z=+1.5 | isim %80, Three-Level %100, Pick-and-Roll %75 | hayır | 3.1 | Engine/Half-Court |
+| Tyrese Maxey | PHI | PG | Engine + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 69%, Engine 28%, Spacer 1% | **Three-Level 3-and-D Ecosystem** | evet | Three-Level 3-and-D Ecosystem | Ecosystem | Three-Level: bileşik %95 persantil, grup içi z=+1.7; 3-and-D: bileşik %75 persantil, grup içi z=+1.5 | isim %55, Three-Level %100, 3-and-D %60 | ⚠ baskın arketip bootstrap'ta %55 tutarlı | 5.4 | Guard/Scoring/Speed |
+| Donovan Mitchell | CLE | SG | Engine + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 69%, Engine 19%, Spacer 10% | **Three-Level Pick-and-Roll Ecosystem** | evet | Three-Level Pick-and-Roll Ecosystem | Scoring Gravity Ecosystem | Three-Level: bileşik %96 persantil, grup içi z=+1.7; Pick-and-Roll: bileşik %87 persantil, grup içi z=+1.5 | isim %85, Three-Level %100, Pick-and-Roll %90 | hayır | 5.1 | Engine/Pull-Up/Scoring |
+| Trae Young | WAS | PG | Engine + Pressure, Shotmaker, Three-Level, Pick-and-Roll | Ecosystem 66%, Engine 27%, Spacer 7% | **Pick-and-Roll Shotmaker Ecosystem** | evet | Pick-and-Roll Shotmaker Ecosystem | Pressure Ecosystem | Pick-and-Roll: bileşik %96 persantil, grup içi z=+1.9; Shotmaker: bileşik %85 persantil, grup içi z=+1.1 — VERİ YOK: Gravity | isim %60, Pick-and-Roll %100, Shotmaker %70 | ⚠ az dakika (<1000) | 5.6 |  |
+| Chris Paul | LAC | PG | Creator + Playmaking | Engine 40%, Ecosystem 40%, Spacer 11% | **Engine/Ecosystem** | evet | Engine/Ecosystem | Pick-and-Roll Playmaking Engine/Ecosystem | grup içinde belirgin sapma yok (yalın isim); VERİ YOK: Gravity | isim %60 | ⚠ ilk iki arketip arası <10 puan; az dakika (<1000) | -4.2 |  |
+| Jrue Holiday | POR | PG | Engine + Shotmaker, Three-Level, Playmaking | Ecosystem 51%, Engine 33%, Anchor 9% | **3-and-D Ecosystem/Engine** | evet | 3-and-D Ecosystem/Engine | Playmaking Ecosystem/Engine | 3-and-D: bileşik %77 persantil, grup içi z=+1.6 — VERİ YOK: Gravity | isim %25, 3-and-D %100 | ⚠ baskın arketip bootstrap'ta %25 tutarlı | 1.9 |  |
+| Derrick White | BOS | SG | Engine + All-Around, Pick-and-Roll, Playmaking | Ecosystem 43%, Engine 33%, Anchor 12% | **Ecosystem/Engine** | evet | Ecosystem/Engine | Ecosystem/Engine | grup içinde belirgin sapma yok (yalın isim) | isim %30 | ⚠ baskın arketip bootstrap'ta %30 tutarlı | 3.2 | 3-and-D/Guard/Two-Way |
+| Alex Caruso | OKC | SG | Stopper + — | Engine 42%, Finisher 26%, Spacer 22% | **Engine** | evet | Engine | Point-of-Attack Hustle Engine | grup içinde belirgin sapma yok (yalın isim); VERİ YOK: Gravity | isim %40 | ⚠ baskın arketip bootstrap'ta %40 tutarlı | 1.9 |  |
+| Dyson Daniels | ATL | SG | Connector + Speed, All-Around, Playmaking | Engine 38%, Finisher 36%, Ecosystem 23% | **Speed Playmaking Engine/Finisher** | evet | Speed Playmaking Engine/Finisher | Slashing Screener Engine/Finisher | Speed: bileşik %84 persantil, grup içi z=+1.5; Playmaking: bileşik %92 persantil, grup içi z=+1.3 | isim %70, Speed %100, Playmaking %85 | ⚠ ilk iki arketip arası <10 puan | 1.3 |  |
+| Cade Cunningham | DET | PG | Ecosystem + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 67%, Engine 17%, Anchor 10% | **All-Around Pick-and-Roll Ecosystem** | evet | All-Around Pick-and-Roll Ecosystem | Playmaking Ecosystem | All-Around: bileşik %83 persantil, grup içi z=+1.9; Pick-and-Roll: bileşik %83 persantil, grup içi z=+1.3 | isim %90, All-Around %100, Pick-and-Roll %75 | hayır | 6.3 | Initiator/Jumbo |
+| Darius Garland | LAC | PG | Engine + Heliocentric, Shotmaker, Three-Level, Pick-and-Roll | Ecosystem 57%, Engine 27%, Spacer 15% | **Pick-and-Roll Three-Level Ecosystem** | evet | Pick-and-Roll Three-Level Ecosystem | Scoring Ecosystem | Pick-and-Roll: bileşik %86 persantil, grup içi z=+1.4; Three-Level: bileşik %84 persantil, grup içi z=+1.2 — VERİ YOK: Gravity | isim %45, Pick-and-Roll %100, Three-Level %100 | ⚠ baskın arketip bootstrap'ta %45 tutarlı | 1.8 |  |
+| LeBron James | LAL | SF | Engine + Pressure, Shotmaker, All-Around, Playmaking | Ecosystem 60%, Anchor 36%, Finisher 2% | **All-Around Pressure Ecosystem/Anchor** | evet | All-Around Pressure Ecosystem/Anchor | Slashing Ecosystem/Anchor | All-Around: bileşik %79 persantil, grup içi z=+1.7; Pressure: bileşik %85 persantil, grup içi z=+1.2 | isim %100, All-Around %100, Pressure %85 | hayır | 3.5 | All-Around/Point-Forward |
+| Kevin Durant | HOU | SF | Ecosystem + Shotmaker, Three-Level, All-Around, Gravity | Ecosystem 55%, Anchor 32%, Spacer 13% | **Shotmaker Three-Level Ecosystem/Anchor** | evet | Shotmaker Three-Level Ecosystem/Anchor | Three-Level Gravity Ecosystem/Anchor | Shotmaker: bileşik %93 persantil, grup içi z=+1.7; Three-Level: bileşik %90 persantil, grup içi z=+1.5 | isim %100, Shotmaker %100, Three-Level %100 | hayır | 4.5 | Shotmaker/Three-Level |
+| Jayson Tatum | BOS | PF | Force + Heliocentric, Shotmaker, Three-Level, Stretch | Ecosystem 64%, Anchor 22%, Spacer 8% | **Three-Level Pick-and-Roll Ecosystem** | evet | Three-Level Pick-and-Roll Ecosystem | Scoring Ecosystem | Three-Level: bileşik %85 persantil, grup içi z=+1.3; Pick-and-Roll: bileşik %83 persantil, grup içi z=+1.2 — VERİ YOK: Gravity | isim %100, Three-Level %100, Pick-and-Roll %100 | ⚠ az dakika (<1000) | 4.8 | Scalable/Two-Way/Wing |
+| Jaylen Brown | BOS | SF | Engine + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 72%, Anchor 22%, Spacer 4% | **Shotmaker Three-Level Ecosystem** | evet | Shotmaker Three-Level Ecosystem | Scoring Three-Level Ecosystem | Shotmaker: bileşik %89 persantil, grup içi z=+1.4; Three-Level: bileşik %84 persantil, grup içi z=+1.2 | isim %100, Shotmaker %100, Three-Level %95 | hayır | 3.3 | Slashing/Two-Way/Wing |
+| Kawhi Leonard | LAC | SF | Engine + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 67%, Finisher 14%, Anchor 11% | **Shotmaker Three-Level Ecosystem** | evet | Shotmaker Three-Level Ecosystem | Scoring Gravity Ecosystem | Shotmaker: bileşik %93 persantil, grup içi z=+1.7; Three-Level: bileşik %94 persantil, grup içi z=+1.6 | isim %100, Shotmaker %100, Three-Level %100 | hayır | 8.0 | Shotmaker/Two-Way |
+| Mikal Bridges | NYK | SF | Stopper + Three-Level, Speed, All-Around, Playmaking | Engine 34%, Spacer 24%, Finisher 16% | **Speed Three-Level Engine** | evet | Speed Three-Level Engine | Three-Level Speed Engine | Speed: bileşik %91 persantil, grup içi z=+1.9; Three-Level: bileşik %77 persantil, grup içi z=+1.8 | isim %75, Speed %95, Three-Level %100 | hayır | 2.7 |  |
+| OG Anunoby | NYK | PF | Stopper + All-Around, Stretch | Spacer 28%, Finisher 28%, Anchor 21% | **Stretch 3-and-D Spacer** | evet | Stretch 3-and-D Spacer | Spacer | Stretch: bileşik %79 persantil, grup içi z=+2.7; 3-and-D: bileşik %80 persantil, grup içi z=+1.7 | isim %55, Stretch %100, 3-and-D %100 | ⚠ baskın arketip bootstrap'ta %55 tutarlı; ilk iki arketip arası <10 puan | 2.0 | 3-and-D/Two-Way/Wing |
+| Jalen Williams | OKC | SG | Engine + Pressure, Shotmaker, All-Around, Pick-and-Roll | Ecosystem 60%, Finisher 23%, Engine 17% | **Pick-and-Roll Pressure Ecosystem** | evet | Pick-and-Roll Pressure Ecosystem | Slashing Ecosystem | Pick-and-Roll: bileşik %84 persantil, grup içi z=+1.3; Pressure: bileşik %83 persantil, grup içi z=+1.1 — VERİ YOK: Gravity | isim %50, Pick-and-Roll %100, Pressure %100 | ⚠ baskın arketip bootstrap'ta %50 tutarlı; az dakika (<1000) | 2.1 | Two-Way/Wing |
+| Franz Wagner | ORL | SF | Engine + Pressure, Shotmaker, Speed, All-Around | Ecosystem 54%, Finisher 39%, Anchor 5% | **Speed Pressure Ecosystem/Finisher** | evet | Speed Pressure Ecosystem/Finisher | Slashing Pressure Ecosystem/Finisher | Speed: bileşik %88 persantil, grup içi z=+2.1; Pressure: bileşik %85 persantil, grup içi z=+1.2 — VERİ YOK: Gravity | isim %90, Speed %100, Pressure %100 | hayır | 2.5 | Creator/Downhill/Wing |
+| Brandon Ingram | TOR | SF | Engine + Shotmaker, Three-Level, All-Around, Gravity | Ecosystem 53%, Anchor 25%, Spacer 22% | **Shotmaker Three-Level Ecosystem** | evet | Shotmaker Three-Level Ecosystem | Three-Level Ecosystem | Shotmaker: bileşik %88 persantil, grup içi z=+1.3; Three-Level: bileşik %80 persantil, grup içi z=+1.0 | isim %100, Shotmaker %100, Three-Level %80 | hayır | 0.5 |  |
+| DeMar DeRozan | SAC | PF | Creator + Shotmaker, All-Around, Gravity, Playmaking | Ecosystem 60%, Spacer 26%, Anchor 13% | **Shotmaker Ecosystem** | evet | Shotmaker Ecosystem | Three-Level Pressure Ecosystem | Shotmaker: bileşik %89 persantil, grup içi z=+1.4 | isim %100, Shotmaker %100 | hayır | -0.1 |  |
+| Jaden McDaniels | MIN | PF | Stopper + All-Around, Stretch | Finisher 36%, Ecosystem 30%, Spacer 25% | **Shotmaker Finisher/Ecosystem** | hayır | Finisher/Ecosystem | Three-Level Finisher/Ecosystem | Shotmaker: bileşik %76 persantil, grup içi z=+2.1 | isim %80, Shotmaker %90 | ⚠ ilk iki arketip arası <10 puan | -0.3 |  |
+| Klay Thompson | DAL | SF | Spacer + Gravity | Spacer 75%, Ecosystem 12%, Anchor 9% | **Gravity Spacer** | evet | Gravity Spacer | Gravity Spacer | Gravity: bileşik %98 persantil, grup içi z=+1.6 | isim %90, Gravity %100 | hayır | -1.4 |  |
+| Scottie Barnes | TOR | PF | Force + Shotmaker, All-Around, Playmaking | Ecosystem 37%, Anchor 31%, Finisher 23% | **All-Around Ecosystem/Anchor** | evet | All-Around Ecosystem/Anchor | Ecosystem/Anchor | All-Around: bileşik %90 persantil, grup içi z=+2.2 | isim %40, All-Around %100 | ⚠ baskın arketip bootstrap'ta %40 tutarlı; ilk iki arketip arası <10 puan | 4.2 | Connector/Two-Way |
+| Cooper Flagg | DAL | SF | Force + Heliocentric, Pressure, Shotmaker, All-Around | Ecosystem 65%, Finisher 21%, Anchor 10% | **All-Around Ecosystem** | evet | All-Around Ecosystem | Slashing Scoring Ecosystem | All-Around: bileşik %88 persantil, grup içi z=+2.2 | isim %90, All-Around %100 | hayır | 1.4 |  |
+| Michael Porter Jr. | BKN | SF | Force + Three-Level, All-Around | Anchor 39%, Ecosystem 30%, Spacer 28% | **Three-Level Scoring Anchor/Ecosystem** | evet | Three-Level Scoring Anchor/Ecosystem | Anchor/Ecosystem | Three-Level: bileşik %90 persantil, grup içi z=+2.2; Scoring: bileşik %76 persantil, grup içi z=+1.4 — VERİ YOK: Gravity | isim %35, Three-Level %100, Scoring %80 | ⚠ baskın arketip bootstrap'ta %35 tutarlı; ilk iki arketip arası <10 puan | 3.0 |  |
+| Aaron Gordon | DEN | PF | Force + Three-Level, Stretch, Slashing | Anchor 49%, Ecosystem 36%, Spacer 15% | **Slashing Anchor/Ecosystem** | evet | Slashing Anchor/Ecosystem | Anchor/Ecosystem | Slashing: bileşik %83 persantil, grup içi z=+1.5 — VERİ YOK: Gravity | isim %25, Three-Level %35, Slashing %100 | ⚠ baskın arketip bootstrap'ta %25 tutarlı; kararsız sıfat düşürüldü: Three-Level | 1.7 |  |
+| Draymond Green | GSW | PF | Connector + All-Around, Stretch, Playmaking | Anchor 57%, Engine 41%, Spacer 0% | **Playmaking Anchor/Engine** | evet | Playmaking Anchor/Engine | Playmaking Stretch Anchor/Engine | Playmaking: bileşik %90 persantil, grup içi z=+1.8 | isim %90, Playmaking %100 | hayır | -1.4 |  |
+| Pascal Siakam | IND | PF | Force + Pressure, Shotmaker, Three-Level, All-Around | Ecosystem 49%, Anchor 33%, Finisher 14% | **Ecosystem/Anchor** | evet | Ecosystem/Anchor | Ecosystem/Anchor | grup içinde belirgin sapma yok (yalın isim) | isim %70 | hayır | 0.7 | Forward/Two-Way/Versatile |
+| Paolo Banchero | ORL | PF | Ecosystem + Heliocentric, Pressure, All-Around, Stretch | Ecosystem 56%, Anchor 43%, Finisher 0% | **Pressure Ecosystem/Anchor** | evet | Pressure Ecosystem/Anchor | Pressure Ecosystem/Anchor | Pressure: bileşik %88 persantil, grup içi z=+1.4 | isim %100, Pressure %100 | hayır | 1.4 | Creator/Jumbo/Wing |
+| Giannis Antetokounmpo | MIL | PF | Force + Heliocentric, Pressure, All-Around, Playmaking | Ecosystem 50%, Anchor 43%, Finisher 7% | **Pressure Ecosystem/Anchor** | evet | Pressure Ecosystem/Anchor | Screener Slashing Ecosystem/Anchor | Pressure: bileşik %89 persantil, grup içi z=+1.4 — VERİ YOK: Gravity | isim %90, Pressure %95 | ⚠ ilk iki arketip arası <10 puan | 9.5 | Downhill/Force/Two-Way |
+| Nikola Jokić | DEN | C | Ecosystem + Heliocentric, Pressure, Shotmaker, Three-Level | Anchor 63%, Ecosystem 37%, Finisher 0% | **All-Around Anchor/Ecosystem** | evet | All-Around Anchor/Ecosystem | Playmaking Anchor/Ecosystem | All-Around: bileşik %87 persantil, grup içi z=+2.3 | isim %45, All-Around %100, Playmaking %50 | ⚠ baskın arketip bootstrap'ta %45 tutarlı; kararsız sıfat düşürüldü: Playmaking | 14.2 | Ecosystem/Point-Center |
+| Joel Embiid | PHI | C | Force + Pressure, Shotmaker, Stretch, Playmaking | Anchor 67%, Ecosystem 33%, Spacer 0% | **Shotmaker Heliocentric Anchor/Ecosystem** | hayır | Shotmaker Anchor/Ecosystem | Three-Level Scoring Anchor/Ecosystem | Shotmaker: bileşik %85 persantil, grup içi z=+2.1; Heliocentric: bileşik %90 persantil, grup içi z=+1.7 — VERİ YOK: Gravity | isim %65, Shotmaker %100, Heliocentric %70 | hayır | 4.9 |  |
+| Anthony Davis | WAS | PF | Force + All-Around | Anchor 65%, Ecosystem 28%, Finisher 6% | **Shotmaker Heliocentric Anchor** | hayır | Anchor | Scoring Anchor | Shotmaker: bileşik %77 persantil, grup içi z=+1.6; Heliocentric: bileşik %89 persantil, grup içi z=+1.6 — VERİ YOK: Gravity | isim %70, Shotmaker %80, Heliocentric %80 | ⚠ az dakika (<1000) | 2.4 |  |
+| Bam Adebayo | MIA | C | Force + Pressure, Three-Level, All-Around, Stretch | Anchor 46%, Ecosystem 36%, Finisher 17% | **All-Around Anchor/Ecosystem** | evet | All-Around Anchor/Ecosystem | Anchor/Ecosystem | All-Around: bileşik %78 persantil, grup içi z=+1.9 | isim %35, All-Around %100, Three-Level %40 | ⚠ baskın arketip bootstrap'ta %35 tutarlı; kararsız sıfat düşürüldü: Three-Level | 2.0 | Big/Defensive/Hub |
+| Domantas Sabonis | SAC | C | Hub + Playmaking | Anchor 56%, Finisher 19%, Ecosystem 17% | **Playmaking Heliocentric Anchor** | hayır | Playmaking Anchor | Playmaking Hustle Anchor | Playmaking: bileşik %80 persantil, grup içi z=+1.3; Heliocentric: bileşik %77 persantil, grup içi z=+1.1 — VERİ YOK: Gravity | isim %75, Playmaking %100, Heliocentric %90 | ⚠ az dakika (<1000) | 0.6 |  |
+| Rudy Gobert | MIN | C | Anchor + All-Around | Anchor 55%, Finisher 44%, Spacer 1% | **Anchor/Finisher** | evet | Anchor/Finisher | Anchor/Finisher | grup içinde belirgin sapma yok (yalın isim) | isim %55 | ⚠ baskın arketip bootstrap'ta %55 tutarlı | 1.0 | Anchor/Big/Rim Runner |
+| Evan Mobley | CLE | PF | Anchor + Pressure, All-Around, Stretch, Playmaking | Anchor 55%, Ecosystem 28%, Finisher 14% | **Pressure Playmaking Anchor** | evet | Pressure Playmaking Anchor | Anchor | Pressure: bileşik %78 persantil, grup içi z=+1.3; Playmaking: bileşik %78 persantil, grup içi z=+1.2 | isim %80, Pressure %65, Playmaking %65 | hayır | 3.0 | Anchor/Switchable/Two-Way |
+| Jarrett Allen | CLE | C | Rim Runner + Pressure, All-Around, Slashing | Anchor 50%, Finisher 40%, Ecosystem 10% | **Pressure Slashing Anchor/Finisher** | evet | Pressure Slashing Anchor/Finisher | Anchor/Finisher | Pressure: bileşik %78 persantil, grup içi z=+1.3; Slashing: bileşik %78 persantil, grup içi z=+1.2 — VERİ YOK: Gravity | isim %55, Pressure %100, Slashing %100 | ⚠ baskın arketip bootstrap'ta %55 tutarlı; ilk iki arketip arası <10 puan | 2.6 |  |
+| Alperen Sengun | HOU | C | Force + Pressure, All-Around, Playmaking | Anchor 53%, Ecosystem 39%, Finisher 8% | **All-Around Anchor/Ecosystem** | evet | All-Around Playmaking Anchor/Ecosystem | Anchor/Ecosystem | All-Around: bileşik %88 persantil, grup içi z=+2.4 | isim %45, All-Around %100, Playmaking %50 | ⚠ baskın arketip bootstrap'ta %45 tutarlı; kararsız sıfat düşürüldü: Playmaking | 4.2 | Connector/Point-Center |
+| Karl-Anthony Towns | NYK | C | Force + Pressure, Three-Level, All-Around, Stretch | Anchor 55%, Ecosystem 25%, Finisher 20% | **Pressure Scoring Anchor** | evet | Pressure Scoring Anchor | Pressure Hustle Anchor | Pressure: bileşik %81 persantil, grup içi z=+1.5; Scoring: bileşik %75 persantil, grup içi z=+1.4 | isim %65, Pressure %85, Scoring %90 | hayır | 3.3 | Big/Spacer/Stretch |
+| Chet Holmgren | OKC | PF | Anchor + Pressure, Stretch | Anchor 54%, Finisher 20%, Ecosystem 18% | **Scoring Pressure Anchor** | evet | Scoring Pressure Anchor | Anchor | Scoring: bileşik %80 persantil, grup içi z=+1.7; Pressure: bileşik %80 persantil, grup içi z=+1.5 | isim %65, Scoring %100, Pressure %95 | hayır | 4.2 | Anchor/Stretch/Two-Way |
+| Victor Wembanyama | SAS | C | Anchor + Pressure, Three-Level, All-Around, Gravity | Anchor 53%, Ecosystem 31%, Finisher 16% | **Three-Level Gravity Anchor/Ecosystem** | evet | Three-Level Gravity Anchor/Ecosystem | Gravity Three-Level Anchor/Ecosystem | Three-Level: bileşik %83 persantil, grup içi z=+2.0; Gravity: bileşik %92 persantil, grup içi z=+1.9 | isim %65, Three-Level %80, Gravity %65 | hayır | 10.7 | Two-Way/Unicorn |
+| Clint Capela | HOU | C | Anchor + — | Anchor 50%, Finisher 49%, Ecosystem 2% | **Anchor/Finisher** | evet | Anchor/Finisher | Hustle Anchor/Finisher | grup içinde belirgin sapma yok (yalın isim) | isim %55 | ⚠ baskın arketip bootstrap'ta %55 tutarlı; ilk iki arketip arası <10 puan; az dakika (<1000) | 0.4 |  |
+| Ivica Zubac | IND | C | Force + — | Anchor 72%, Finisher 20%, Ecosystem 8% | **Slashing Anchor** | hayır | Anchor | Anchor | Slashing: bileşik %75 persantil, grup içi z=+1.1 — VERİ YOK: Gravity | isim %65, Slashing %80 | hayır | -4.5 |  |
+| Nic Claxton | BKN | C | Connector + Pressure, All-Around, Playmaking | Anchor 45%, Finisher 30%, Ecosystem 25% | **Pressure Playmaking Anchor** | evet | Pressure Playmaking Anchor | Pressure Anchor | Pressure: bileşik %78 persantil, grup içi z=+1.4; Playmaking: bileşik %78 persantil, grup içi z=+1.2 | isim %65, Pressure %95, Playmaking %95 | hayır | 0.9 |  |
+| Mitchell Robinson | NYK | C | Anchor + Slashing | Finisher 65%, Anchor 35%, Spacer 1% | **Slashing Finisher/Anchor** | evet | Slashing Finisher/Anchor | Hustle Finisher/Anchor | Slashing: bileşik %91 persantil, grup içi z=+2.1 | isim %65, Slashing %100 | hayır | 3.5 |  |
+| Daniel Gafford | DAL | C | Anchor + — | Finisher 62%, Anchor 36%, Ecosystem 2% | **Finisher/Anchor** | evet | Finisher/Anchor | Rim Protecting Hustle Finisher/Anchor | grup içinde belirgin sapma yok (yalın isim); VERİ YOK: Gravity | isim %65 | hayır | 0.7 |  |
+| Devin Booker | PHX | SG | Engine + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 75%, Spacer 14%, Anchor 12% | **Shotmaker Pressure Ecosystem** | evet | Shotmaker Pressure Ecosystem | Pressure Three-Level Ecosystem | Shotmaker: bileşik %89 persantil, grup içi z=+1.4; Pressure: bileşik %86 persantil, grup içi z=+1.3 | isim %100, Shotmaker %100, Pressure %100 | hayır | 2.2 | Guard/Shotmaker/Three-Level |
+| James Harden | CLE | PG | Engine + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 77%, Spacer 12%, Anchor 8% | **Gravity Ecosystem** | evet | Gravity Ecosystem | Pressure Ecosystem | Gravity: bileşik %97 persantil, grup içi z=+1.2 | isim %100, Gravity %90, Three-Level %45 | ⚠ kararsız sıfat düşürüldü: Three-Level | 4.0 | Engine/Pick-and-Roll |
+| Anthony Edwards | MIN | SG | Engine + Heliocentric, Pressure, Shotmaker, Three-Level | Ecosystem 72%, Spacer 15%, Anchor 14% | **All-Around Three-Level Ecosystem** | evet | All-Around Three-Level Ecosystem | Scoring Ecosystem | All-Around: bileşik %77 persantil, grup içi z=+1.6; Three-Level: bileşik %93 persantil, grup içi z=+1.6 | isim %100, All-Around %60, Three-Level %75 | hayır | 4.5 | Downhill/Engine/Scoring |
+| LaMelo Ball | CHA | PG | Engine + Heliocentric, Three-Level, All-Around, Pick-and-Roll | Ecosystem 48%, Engine 46%, Anchor 7% | **Ecosystem/Engine** | evet | Ecosystem/Engine | Ecosystem/Engine | grup içinde belirgin sapma yok (yalın isim) | isim %0, Pick-and-Roll %15 | ⚠ baskın arketip bootstrap'ta %0 tutarlı; ilk iki arketip arası <10 puan; kararsız sıfat düşürüldü: Pick-and-Roll | 4.7 |  |
+| Zion Williamson | NOP | PF | Force + Pressure, All-Around, Slashing | Ecosystem 48%, Finisher 37%, Anchor 16% | **Slashing Pressure Ecosystem/Finisher** | evet | Slashing Pressure Ecosystem/Finisher | Pressure Slashing Ecosystem/Finisher | Slashing: bileşik %79 persantil, grup içi z=+2.1; Pressure: bileşik %90 persantil, grup içi z=+1.5 | isim %90, Slashing %90, Pressure %100 | hayır | 2.9 |  |
+| Desmond Bane | ORL | SG | Engine + Pressure, Shotmaker, Three-Level, All-Around | Ecosystem 50%, Finisher 18%, Spacer 18% | **Three-Level Gravity Ecosystem** | evet | Three-Level Gravity Ecosystem | Gravity Ecosystem | Three-Level: bileşik %87 persantil, grup içi z=+1.3; Gravity: bileşik %93 persantil, grup içi z=+1.0 | isim %95, Three-Level %100, Gravity %100 | hayır | 1.4 |  |
+| Jalen Green | PHX | SG | Engine + Heliocentric, Shotmaker, Three-Level, Speed | Ecosystem 55%, Spacer 23%, Engine 22% | **Speed Three-Level Ecosystem** | evet | Speed Three-Level Ecosystem | Scoring Ecosystem | Speed: bileşik %79 persantil, grup içi z=+1.6; Three-Level: bileşik %81 persantil, grup içi z=+1.1 — VERİ YOK: Gravity | isim %50, Speed %60, Three-Level %100 | ⚠ baskın arketip bootstrap'ta %50 tutarlı; az dakika (<1000) | -1.1 |  |
+| Lonzo Ball | CLE | PG | Stopper + Playmaking | Engine 65%, Anchor 25%, Spacer 9% | **Engine** | evet | Engine | Hustle Stretch Engine | grup içinde belirgin sapma yok (yalın isim); VERİ YOK: Gravity | isim %75 | ⚠ az dakika (<1000) | -1.1 |  |
 
-## 5b. İkinci tur ölçümleri
+## 5b. Sıfat kaynağı ve ölçümler (3. tur: sıfatlar CANLI özellikler, puan = canlı score_<modifier>)
 
-**Gravity eksikliğinin nedeni:** NBA.com GravityLeaders yalnız NİTELİKLİ oyuncuları döndürüyor (≈GP ≥ 58 = takım maçlarının %70'i). Havuzda veri olan 232 oyuncunun en düşük GP'si 58; veri OLMAYAN 111 havuz oyuncusunun en yüksek GP'si 57; GP≥58 olup verisi eksik: 0, GP<58 olup verisi dolu: 0. Yani dakika/isim-ID eşleşmesi değil, MAÇ SAYISI filtresi (Curry 43 maç). Endpoint'te nitelik parametresi yok → doldurulamaz; tabloda 'VERİ YOK' yazılır (≠ 'belirgin sapma yok').
+**Gravity eksikliğinin nedeni:** NBA.com GravityLeaders yalnız NİTELİKLİ oyuncuları döndürüyor (≈GP ≥ 58). Havuzda veri olan 232 oyuncunun en düşük GP'si 58; veri OLMAYAN 111 havuz oyuncusunun en yüksek GP'si 57; GP≥58 olup verisi eksik: 0, GP<58 olup verisi dolu: 0. Maç sayısı filtresi; doldurulamaz. NOT: canlı `score_Gravity` veri yoksa nötr 0.50 doldurur; burada NaN ('VERİ YOK') yapılır, canlı motorun kendisi değişmedi.
 
-**Sıfat başına bootstrap kararlılığı** (aday sayısı, kalan, ortalama sıklık):
+**Sıfat başına bootstrap kararlılığı** (canlı sıfatlar; aday sayısı, ≥%60 kalan, ortalama sıklık). `main` = z + lig tabanı; `active` = + canlı percentile_threshold:
+
+*main*:
 
 | Sıfat | Aday | Kalan | Ort. sıklık |
 |---|--:|--:|--:|
-| Stretch | 63 | 19 | 0.47 |
-| Speed | 59 | 46 | 0.82 |
-| Three-Level | 59 | 49 | 0.82 |
-| Hustle | 53 | 51 | 0.96 |
-| Point-of-Attack | 48 | 47 | 0.96 |
-| Pressure | 46 | 40 | 0.88 |
-| Rim Protecting | 40 | 13 | 0.54 |
-| Slashing | 34 | 34 | 0.98 |
-| Scoring | 34 | 23 | 0.69 |
-| Screener | 27 | 8 | 0.47 |
-| Playmaking | 25 | 19 | 0.68 |
-| Gravity | 24 | 20 | 0.83 |
-| Pick-and-Roll | 22 | 13 | 0.69 |
-| Heliocentric | 8 | 3 | 0.53 |
+| Speed | 46 | 43 | 0.93 |
+| Slashing | 36 | 36 | 0.97 |
+| Three-Level | 34 | 29 | 0.85 |
+| Pick-and-Roll | 29 | 27 | 0.91 |
+| Pressure | 27 | 26 | 0.93 |
+| 3-and-D | 24 | 23 | 0.95 |
+| Shotmaker | 23 | 22 | 0.92 |
+| Playmaking | 17 | 12 | 0.7 |
+| Gravity | 16 | 15 | 0.89 |
+| Scoring | 13 | 13 | 0.95 |
+| Heliocentric | 12 | 5 | 0.47 |
+| All-Around | 12 | 12 | 0.97 |
+| Stretch | 10 | 10 | 0.99 |
 
-**Lig persantili tabanı duyarlılığı** (bileşik ≥ taban şartı; grup-içi z≥1.0 ve grup ort. <0.70 kuralları aynen):
+*active*:
 
-| Taban | Sıfat alan oyuncu % | Ort. sıfat | AD | Curry | LeBron | Durant | Draymond |
-|--:|--:|--:|---|---|---|---|---|
-| 0.0 | 85 | 1.4 | Scoring Heliocentric Anchor | Screener Stretch Ecosystem/Engine | Slashing Ecosystem/Anchor | Three-Level Gravity Ecosystem/Anchor | Playmaking Stretch Anchor/Engine |
-| 0.7 | 80 | 1.29 | Scoring Anchor | Ecosystem/Engine | Slashing Ecosystem/Anchor | Three-Level Gravity Ecosystem/Anchor | Playmaking Stretch Anchor/Engine |
-| 0.75 | 76 | 1.17 | Scoring Anchor | Ecosystem/Engine | Slashing Ecosystem/Anchor | Three-Level Gravity Ecosystem/Anchor | Playmaking Stretch Anchor/Engine |
-| 0.8 | 69 | 1.0 | Scoring Anchor | Ecosystem/Engine | Ecosystem/Anchor | Three-Level Gravity Ecosystem/Anchor | Playmaking Stretch Anchor/Engine |
+| Sıfat | Aday | Kalan | Ort. sıklık |
+|---|--:|--:|--:|
+| Speed | 42 | 40 | 0.95 |
+| Three-Level | 34 | 29 | 0.85 |
+| Slashing | 30 | 30 | 1.0 |
+| Pick-and-Roll | 29 | 27 | 0.91 |
+| Pressure | 26 | 26 | 0.97 |
+| 3-and-D | 24 | 23 | 0.95 |
+| Shotmaker | 20 | 19 | 0.92 |
+| Playmaking | 18 | 13 | 0.7 |
+| Gravity | 13 | 13 | 0.92 |
+| Scoring | 13 | 13 | 0.97 |
+| All-Around | 12 | 12 | 0.97 |
+| Stretch | 10 | 10 | 0.99 |
 
-Varsayılan taban (kodda `ADJ_MIN_PCT`): **0.75**.
+**Taban ve canlı-eşik duyarlılığı** (grup-içi z≥1.0 ve grup ort. <0.70 kuralları aynen):
 
-**Savunma sıfatları** (Point-of-Attack: çalma+deflection+charge; Rim Protecting: blok+rim contest oranı+contest; Hustle: loose ball+box-out):
+| Kural | Sıfat alan oyuncu % | Ort. sıfat | AD | Curry | LeBron | Durant | Draymond |
+|---|--:|--:|---|---|---|---|---|
+| tabansız | 64 | 1.04 | All-Around Shotmaker Anchor | Slashing 3-and-D Ecosystem/Engine | All-Around Pressure Ecosystem/Anchor | Shotmaker Three-Level Ecosystem/Anchor | Playmaking Stretch Anchor/Engine |
+| aktif | 46 | 0.69 | All-Around Anchor | 3-and-D Scoring Ecosystem/Engine | All-Around Pressure Ecosystem/Anchor | Shotmaker Three-Level Ecosystem/Anchor | Playmaking Anchor/Engine |
+| taban 0.7 | 54 | 0.82 | All-Around Shotmaker Anchor | 3-and-D Scoring Ecosystem/Engine | All-Around Pressure Ecosystem/Anchor | Shotmaker Three-Level Ecosystem/Anchor | Playmaking Anchor/Engine |
+| taban 0.7 + aktif | 42 | 0.61 | All-Around Anchor | 3-and-D Scoring Ecosystem/Engine | All-Around Pressure Ecosystem/Anchor | Shotmaker Three-Level Ecosystem/Anchor | Playmaking Anchor/Engine |
+| taban 0.75 | 44 | 0.64 | Shotmaker Heliocentric Anchor | Scoring Shotmaker Ecosystem/Engine | All-Around Pressure Ecosystem/Anchor | Shotmaker Three-Level Ecosystem/Anchor | Playmaking Anchor/Engine |
+| taban 0.75 + aktif | 40 | 0.58 | Anchor | Scoring Shotmaker Ecosystem/Engine | All-Around Pressure Ecosystem/Anchor | Shotmaker Three-Level Ecosystem/Anchor | Playmaking Anchor/Engine |
+| taban 0.8 | 32 | 0.45 | Heliocentric Anchor | Shotmaker Ecosystem/Engine | Pressure Ecosystem/Anchor | Shotmaker Three-Level Ecosystem/Anchor | Playmaking Anchor/Engine |
+| taban 0.8 + aktif | 31 | 0.42 | Anchor | Shotmaker Ecosystem/Engine | Pressure Ecosystem/Anchor | Shotmaker Three-Level Ecosystem/Anchor | Playmaking Anchor/Engine |
 
-- Point-of-Attack: {'candidates': 48, 'kept': 47, 'mean_freq': 0.96}
-- Rim Protecting: {'candidates': 40, 'kept': 13, 'mean_freq': 0.54}
-- Hustle: {'candidates': 53, 'kept': 51, 'mean_freq': 0.96}
+Varsayılan taban (kodda `ADJ_MIN_PCT`): **0.75** (canlı skora uygulanır; skor 0–1 persantil-bileşiği).
 
-Adı geçen savunmacılar:
+**'min' modlu / düşük dağılımlı özelliklerde kural davranışı** (aday = grup-içi z + grup tanımı filtresinden geçen oyuncu sayısı, sıfat başına):
 
-- Alex Caruso: **Point-of-Attack Hustle Engine**; savunma bileşikleri {'Point-of-Attack': 0.93, 'Rim Protecting': 0.31, 'Hustle': 0.8}; kararsız diye düşen: []
-- Dyson Daniels: **Slashing Screener Engine/Finisher**; savunma bileşikleri {'Point-of-Attack': 0.85, 'Rim Protecting': 0.43, 'Hustle': 0.62}; kararsız diye düşen: []
-- OG Anunoby: **Spacer**; savunma bileşikleri {'Point-of-Attack': 0.74, 'Rim Protecting': 0.6, 'Hustle': 0.71}; kararsız diye düşen: []
-- Jaden McDaniels: **Three-Level Finisher/Ecosystem**; savunma bileşikleri {'Point-of-Attack': 0.49, 'Rim Protecting': 0.71, 'Hustle': 0.43}; kararsız diye düşen: []
-- Mikal Bridges: **Three-Level Speed Engine**; savunma bileşikleri {'Point-of-Attack': 0.55, 'Rim Protecting': 0.67, 'Hustle': 0.46}; kararsız diye düşen: []
-- Rudy Gobert: **Anchor/Finisher**; savunma bileşikleri {'Point-of-Attack': 0.32, 'Rim Protecting': 0.95, 'Hustle': 0.48}; kararsız diye düşen: ['Rim Protecting']
-- Evan Mobley: **Anchor**; savunma bileşikleri {'Point-of-Attack': 0.2, 'Rim Protecting': 0.91, 'Hustle': 0.52}; kararsız diye düşen: []
+| Sıfat | mod | canlı eşik | skor q50 / q90 / max | skor ≥0.75 | skor ≥ canlı eşik | aday: yalnız z | + taban 0.75 | + canlı eşik |
+|---|---|--:|---|--:|--:|--:|--:|--:|
+| Three-Level | min | 0.72 | 0.42 / 0.78 / 0.96 | 49 | 56 | 67 | 39 | 42 |
+| All-Around | min | 0.45 | 0.37 / 0.64 / 0.9 | 13 | 132 | 85 | 13 | 85 |
+| Stretch | — | 0.76 | 0.22 / 0.7 / 0.81 | 13 | 13 | 72 | 13 | 13 |
+| Scoring | — | 0.75 | 0.59 / 0.72 / 0.83 | 16 | 16 | 64 | 17 | 17 |
+
+→ 'min' modunda skor bileşen persantillerinin EN DÜŞÜĞÜdür, dağılımı aşağı kayar (All-Around q90 0.64, Three-Level 0.78). Global 0.75 tabanı All-Around'u fiilen kapatır (85 aday → 13; canlı eşik 0.45 ile 85); Three-Level'da canlı eşik (0.72) ile 0.75 tabanı yakın (67 → 39; canlı eşik 0.72 ile 42). Tabansız kural ('yalnız z') 'min' modlu sıfatlarda zayıf oyunculara da sıfat verir (ör. All-Around z-adayı 85 oyuncu, canlıda aktif 132). Öneri: taban yerine her sıfatın KENDİ canlı eşiğini şart yap (ayrı sıfat başına ölçek).
+
+**3-and-D ve savunmacı kimliği** (canlı 3-and-D + canlı sıfatlarla; savunma sıfatları ayrı öneridir):
+
+- Alex Caruso: **Engine** (aktif-eşikli: Engine); score_3-and-D=0.62 (canlıda aktif: hayır)
+- Dyson Daniels: **Speed Playmaking Engine/Finisher** (aktif-eşikli: Speed Playmaking Engine/Finisher); score_3-and-D=0.46 (canlıda aktif: hayır)
+- OG Anunoby: **Stretch 3-and-D Spacer** (aktif-eşikli: Stretch 3-and-D Spacer); score_3-and-D=0.8 (canlıda aktif: evet)
+- Jaden McDaniels: **Shotmaker Finisher/Ecosystem** (aktif-eşikli: Finisher/Ecosystem); score_3-and-D=0.72 (canlıda aktif: hayır)
+- Mikal Bridges: **Speed Three-Level Engine** (aktif-eşikli: Speed Three-Level Engine); score_3-and-D=0.72 (canlıda aktif: hayır)
+- Rudy Gobert: **Anchor/Finisher** (aktif-eşikli: Anchor/Finisher); score_3-and-D=0.32 (canlıda aktif: hayır)
+- Evan Mobley: **Pressure Playmaking Anchor** (aktif-eşikli: Pressure Playmaking Anchor); score_3-and-D=0.43 (canlıda aktif: hayır)
+
+## 5c. Öneri sıfatları (CANLIDA YOK — ana tabloya girmez)
+
+Screener (perde koyan), Point-of-Attack (çalma+deflection+charge), Rim Protecting (blok+rim contest), Hustle (loose ball+box-out): tarz özelliklerinden; canlı liste dışı. Bootstrap kararlılığı:
+
+| Sıfat | Aday | Kalan | Ort. sıklık |
+|---|--:|--:|--:|
+| Hustle | 54 | 52 | 0.96 |
+| Point-of-Attack | 53 | 53 | 0.98 |
+| Rim Protecting | 41 | 14 | 0.54 |
+| Screener | 29 | 11 | 0.5 |
+
+Adı geçen oyuncularda öneri sıfat bileşikleri (persantil) ve tabanı + z + kararlılığı geçenler:
+
+- Alex Caruso: bileşikler {'Screener': 0.75, 'Point-of-Attack': 0.93, 'Rim Protecting': 0.31, 'Hustle': 0.8}; öneri sıfatı: ['Point-of-Attack', 'Hustle']
+- Dyson Daniels: bileşikler {'Screener': 0.81, 'Point-of-Attack': 0.85, 'Rim Protecting': 0.43, 'Hustle': 0.62}; öneri sıfatı: ['Screener', 'Point-of-Attack']
+- OG Anunoby: bileşikler {'Screener': 0.26, 'Point-of-Attack': 0.74, 'Rim Protecting': 0.6, 'Hustle': 0.71}; öneri sıfatı: —
+- Jaden McDaniels: bileşikler {'Screener': 0.21, 'Point-of-Attack': 0.49, 'Rim Protecting': 0.71, 'Hustle': 0.43}; öneri sıfatı: —
+- Mikal Bridges: bileşikler {'Screener': 0.23, 'Point-of-Attack': 0.55, 'Rim Protecting': 0.67, 'Hustle': 0.46}; öneri sıfatı: —
+- Rudy Gobert: bileşikler {'Screener': 0.96, 'Point-of-Attack': 0.32, 'Rim Protecting': 0.95, 'Hustle': 0.48}; öneri sıfatı: —
+- Evan Mobley: bileşikler {'Screener': 0.82, 'Point-of-Attack': 0.2, 'Rim Protecting': 0.91, 'Hustle': 0.52}; öneri sıfatı: —
+
+Öneri sıfatları oyuncu bazında (60 tablo):
+
+| Oyuncu | Öneri sıfat | Bootstrap |
+|---|---|---|
+| Luka Dončić | Point-of-Attack | {'Point-of-Attack': 1.0} |
+| Tyrese Maxey | Point-of-Attack | {'Point-of-Attack': 0.65} |
+| Alex Caruso | Point-of-Attack, Hustle | {'Point-of-Attack': 1.0, 'Hustle': 1.0} |
+| Dyson Daniels | Screener, Point-of-Attack | {'Screener': 0.75, 'Point-of-Attack': 1.0} |
+| Giannis Antetokounmpo | Screener | {'Screener': 0.9} |
+| Domantas Sabonis | Hustle | {'Hustle': 1.0} |
+| Karl-Anthony Towns | Hustle | {'Hustle': 0.9} |
+| Victor Wembanyama | Rim Protecting | {'Rim Protecting': 0.6} |
+| Clint Capela | Hustle | {'Hustle': 1.0, 'Rim Protecting': 0.5} |
+| Mitchell Robinson | Hustle | {'Hustle': 1.0, 'Screener': 0.35} |
+| Daniel Gafford | Rim Protecting, Hustle | {'Rim Protecting': 0.65, 'Hustle': 1.0} |
+| Lonzo Ball | Hustle | {'Hustle': 1.0} |
 
 **Boy-kilo varyantları** (model ve K sabit; boy+kilo hata ağırlığı 1.0 / 0.5 / 0 = çıkarılmış):
 

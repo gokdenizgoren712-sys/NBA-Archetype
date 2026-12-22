@@ -173,12 +173,19 @@ def run(season: str, fast: bool = False, seed: int = 0, seasons: list[str] | Non
     rep["model"] = {"kind": kind, "K": K, "archetypes": desc}
     # tamlama (+ bootstrap kararlılığı)
     raw_full = av.style_features(d)
-    comp = av.adjective_composites(raw_full, d, pm)
-    labels = av.make_labels(Wall, comp, noun_of)
+    comp = av.live_modifier_scores(d, live.reset_index())                 # canlı score_<modifier> (tek kaynak)
+    comp_prop = av.proposal_composites(raw_full, d, pm)                     # canlıda olmayan öneri sıfatları
+    # varyantlar: main = grup-içi z + lig tabanı; active = + canlı percentile_threshold; prop = öneri sıfatları (ayrı bölüm)
+    VAR = {"main": dict(comp=comp, active=None), "active": dict(comp=comp, active=av.LIVE_ACTIVE_THR),
+           "prop": dict(comp=comp_prop, active=None)}
+    def mk(Wm, v):
+        return av.make_labels(Wm, VAR[v]["comp"], noun_of, active_thr=VAR[v]["active"])
+    labs = {v: mk(Wall, v) for v in VAR}
+    labels = labs["main"]
     B = 6 if fast else 20
     rng = np.random.default_rng(seed + 99)
     Pn = P.to_numpy(float)
-    freq_adj = [{} for _ in range(len(d))]; freq_noun = np.zeros(len(d)); cnt = 0
+    freq_adj = {v: [{} for _ in range(len(d))] for v in VAR}; freq_noun = np.zeros(len(d)); cnt = 0
     base_prof = model.profiles(X, model.weights(X))
     for b in range(B):
         idx = rng.integers(0, X.shape[0], X.shape[0])
@@ -186,29 +193,33 @@ def run(season: str, fast: bool = False, seed: int = 0, seasons: list[str] | Non
         Wb = np.full((len(d), K), np.nan); Wb[plm] = mb.weights(Pn[plm])
         perm, _ = av.match_archetypes(base_prof, mb.profiles(X, mb.weights(X)))
         Wb = Wb[:, perm]
-        lb = av.make_labels(Wb, comp, noun_of)
-        for i, (l0, l1) in enumerate(zip(labels, lb)):
-            if l0["label"] is None:
-                continue
-            for a in l0["adjectives"]:
-                freq_adj[i][a] = freq_adj[i].get(a, 0) + int(a in l1["adjectives"])
-            freq_noun[i] += int(l1["noun"] == l0["noun"])
+        for v in VAR:
+            lb = mk(Wb, v)
+            for i, (l0, l1) in enumerate(zip(labs[v], lb)):
+                if l0["label"] is None:
+                    continue
+                for a_ in l0["adjectives"]:
+                    freq_adj[v][i][a_] = freq_adj[v][i].get(a_, 0) + int(a_ in l1["adjectives"])
+                if v == "main":
+                    freq_noun[i] += int(l1["noun"] == l0["noun"])
         cnt += 1
     kept = dropped = 0
-    for i, l in enumerate(labels):
-        if l["label"] is None:
-            continue
-        keep = [a for a in l["adjectives"] if freq_adj[i].get(a, 0) / cnt >= av.ADJ_MIN_FREQ]
-        l["adj_dropped"] = [a for a in l["adjectives"] if a not in keep]
-        dropped += len(l["adjectives"]) - len(keep); kept += len(keep)
-        l["adj_freq"] = {a: round(freq_adj[i].get(a, 0) / cnt, 2) for a in l["adjectives"]}
-        l["noun_freq"] = round(float(freq_noun[i] / cnt), 2)
-        l["adjectives"] = keep
-        l["detail"] = [x for x in l["detail"] if x["adj"] in keep]
-        base = l["noun"] if l["second"] is None else f"{l['noun']}/{l['second']}"
-        l["label"] = " ".join(keep + [base])
+    for v in VAR:
+        for i, l in enumerate(labs[v]):
+            if l["label"] is None:
+                continue
+            keep = [a_ for a_ in l["adjectives"] if freq_adj[v][i].get(a_, 0) / cnt >= av.ADJ_MIN_FREQ]
+            l["adj_dropped"] = [a_ for a_ in l["adjectives"] if a_ not in keep]
+            if v == "main":
+                dropped += len(l["adjectives"]) - len(keep); kept += len(keep)
+            l["adj_freq"] = {a_: round(freq_adj[v][i].get(a_, 0) / cnt, 2) for a_ in l["adjectives"]}
+            l["noun_freq"] = round(float(freq_noun[i] / cnt), 2)
+            l["adjectives"] = keep
+            l["detail"] = [x for x in l["detail"] if x["adj"] in keep]
+            base = l["noun"] if l["second"] is None else f"{l['noun']}/{l['second']}"
+            l["label"] = " ".join(keep + [base])
     pl_mask = np.array([l["label"] is not None for l in labels])
-    rep["round2"] = second_round(d, P, pm, plm, X, Wall, model, noun_of, comp, labels, kind, K, seed, base_prof)
+    rep["round2"] = second_round(d, P, pm, plm, X, Wall, model, noun_of, comp, labels, kind, K, seed, base_prof, comp_prop=comp_prop, labs=labs, freq_adj=freq_adj, cnt=cnt)
     rep["adjective_stability"] = {"bootstraps": cnt, "adjective_slots_kept": kept, "dropped_unstable": dropped,
                                   "mean_noun_freq": round(float(freq_noun[pl_mask].mean() / cnt), 3),
                                   "share_with_adjective": round(float(np.mean([bool(l["adjectives"]) for l in labels if l["label"]])), 3),
@@ -225,6 +236,10 @@ def run(season: str, fast: bool = False, seed: int = 0, seasons: list[str] | Non
     except Exception:                                    # noqa: BLE001
         pass
     from signatures import COMPONENT_SIGNATURES as CS
+    try:
+        r2map = json.loads((ROOT / "docs" / "reports" / "e1-r2-tamlama.json").read_text(encoding="utf-8"))
+    except Exception:                                    # noqa: BLE001
+        r2map = {}
     for nm in RECOGNIZED:
         i = norm.get(_norm(nm))
         if i is None or labels[i]["label"] is None:
@@ -237,7 +252,7 @@ def run(season: str, fast: bool = False, seed: int = 0, seasons: list[str] | Non
         old_p = lr["primary_arch"].iloc[0] if len(lr) else None
         mods = [m for m in CS if CS[m]["type"] == "modifier" and len(lr) and f"score_{m}" in lr.columns and float(lr[f"score_{m}"].iloc[0]) >= CS[m]["percentile_threshold"]]
         mix = sorted([(noun_of[k + 1], Wall[i, k]) for k in range(K)], key=lambda x: -x[1])[:3]
-        lab = labels[i]
+        lab = labels[i]; la = labs["active"][i]; lp_ = labs["prop"][i]
         reason = "; ".join(f"{x['adj']}: bileşik %{int(x['pct']*100)} persantil, grup içi z={x['z']:+.1f}" for x in lab["detail"])
         if not reason:
             reason = "grup içinde belirgin sapma yok (yalın isim)"
@@ -255,6 +270,8 @@ def run(season: str, fast: bool = False, seed: int = 0, seasons: list[str] | Non
             sus.append("az dakika (<1000)")
         table.append({"player": d.loc[i, "PLAYER_NAME"], "team": d.loc[i, "TEAM_ABBREVIATION"], "suspect": "; ".join(sus) or None, "boot": boot, "pos": pos, "old_primary": old_p, "old_modifiers": mods[:4],
                       "mix": [(n, round(float(w), 2)) for n, w in mix], "proposed": lab["label"], "reason": reason,
+                      "proposed_active": la["label"], "in_card": all(a_ in [m for m in av.LIVE_MODIFIERS if len(lr) and float(lr[f"score_{m}"].iloc[0]) >= av.LIVE_ACTIVE_THR[m]] for a_ in lab["adjectives"]),
+                      "proposal_adj": lp_["adjectives"], "proposal_adj_freq": lp_.get("adj_freq"), "r2": r2map.get(d.loc[i, "PLAYER_NAME"]),
                       "quality_BPM": None if pd.isna(qual[i]) else round(float(qual[i]), 1),
                       "tags_xlsx": "/".join(sorted(gt.get(d.loc[i, "PLAYER_NAME"], []))) or None})
     rep["table60"] = table
@@ -276,45 +293,66 @@ def run(season: str, fast: bool = False, seed: int = 0, seasons: list[str] | Non
     return rep
 
 
-def second_round(d, P, pm, plm, X, Wall, model, noun_of, comp, labels, kind, K, seed, base_prof) -> dict:
-    """İkinci tur ölçümleri (dispatcher 12:55): sıfat persantil tabanı, sıfat-başına kararlılık, savunma sıfatları, boy-kilo varyantları."""
+from signatures import COMPONENT_SIGNATURES as _CSIG                      # noqa: E402
+_CS_MODE = {k: v.get('mode') for k, v in _CSIG.items()}
+
+
+def second_round(d, P, pm, plm, X, Wall, model, noun_of, comp, labels, kind, K, seed, base_prof, comp_prop=None, labs=None, freq_adj=None, cnt=1) -> dict:
+    """İkinci/üçüncü tur ölçümleri: canlı sıfat kararlılığı, taban duyarlılığı, 'min' modlu özellikler, 3-and-D, öneri sıfatları, boy-kilo."""
     out: dict = {}
-    placed = np.array([l["label"] is not None for l in labels])
-    # (a) sıfat başına kararlılık (bootstrap, filtre ÖNCESİ adaylar)
-    per = {}
-    for l in labels:
-        for a, f in (l.get("adj_freq") or {}).items():
-            e = per.setdefault(a, {"candidates": 0, "kept": 0, "freq_sum": 0.0})
-            e["candidates"] += 1; e["freq_sum"] += f; e["kept"] += int(a in l["adjectives"])
-    out["adjective_stability"] = {a: {"candidates": e["candidates"], "kept": e["kept"], "mean_freq": round(e["freq_sum"] / e["candidates"], 2)}
-                                  for a, e in sorted(per.items(), key=lambda x: -x[1]["candidates"])}
-    # (b) persantil tabanı duyarlılığı (bootstrap'sız, baz model)
     names = d["PLAYER_NAME"].tolist()
     ix = {_norm(n): i for i, n in enumerate(names)}
+    # (a) sıfat başına kararlılık (filtre ÖNCESİ adaylar) — canlı (main), canlı+aktif, öneri
+    out["adjective_stability"] = {}
+    for v in ("main", "active", "prop"):
+        per = {}
+        for l in labs[v]:
+            for a, f in (l.get("adj_freq") or {}).items():
+                e = per.setdefault(a, {"candidates": 0, "kept": 0, "freq_sum": 0.0})
+                e["candidates"] += 1; e["freq_sum"] += f; e["kept"] += int(f >= av.ADJ_MIN_FREQ)
+        out["adjective_stability"][v] = {a: {"candidates": e["candidates"], "kept": e["kept"], "mean_freq": round(e["freq_sum"] / e["candidates"], 2)}
+                                         for a, e in sorted(per.items(), key=lambda x: -x[1]["candidates"])}
+    # (b) taban duyarlılığı (bootstrap'sız)
     probe = ["Anthony Davis", "Stephen Curry", "LeBron James", "Kevin Durant", "Draymond Green"]
     sens = {}
     for fl in (0.0, 0.70, 0.75, 0.80):
-        lb = av.make_labels(Wall, comp, noun_of, min_pct=fl)
-        have = [bool(l["adjectives"]) for l in lb if l["label"]]
-        cnts = {}
-        for l in lb:
-            for a in l["adjectives"] or []:
-                cnts[a] = cnts.get(a, 0) + 1
-        sens[str(fl)] = {"share_with_adjective": round(float(np.mean(have)), 3),
+        for tag, thr in (("tabansız" if fl == 0 else f"taban {fl}", None), (("aktif" if fl == 0 else f"taban {fl} + aktif"), av.LIVE_ACTIVE_THR)):
+            lb = av.make_labels(Wall, comp, noun_of, min_pct=fl, active_thr=thr)
+            have = [bool(l["adjectives"]) for l in lb if l["label"]]
+            cnts = {}
+            for l in lb:
+                for a in l["adjectives"] or []:
+                    cnts[a] = cnts.get(a, 0) + 1
+            sens[tag] = {"share_with_adjective": round(float(np.mean(have)), 3),
                          "mean_adjectives": round(float(np.mean([len(l["adjectives"]) for l in lb if l["label"]])), 2),
                          "by_adjective": dict(sorted(cnts.items(), key=lambda x: -x[1])),
                          "probe": {n: (lb[ix[_norm(n)]]["label"] if _norm(n) in ix else None) for n in probe}}
     out["floor_sensitivity"] = sens
-    # (c) savunma sıfatları: aday sayıları + adı geçen oyuncular
-    dnames = ["Alex Caruso", "Dyson Daniels", "OG Anunoby", "Jaden McDaniels", "Mikal Bridges", "Herb Jones", "Rudy Gobert", "Evan Mobley"]
+    # (b2) 'min' modlu özellikler (Three-Level, All-Around) ve skor dağılımı: tabansız / taban / aktif aday sayıları
+    mm = {}
+    for a in ("Three-Level", "All-Around", "Stretch", "Scoring"):
+        sc = comp[a].to_numpy(float)
+        row = {"min_mode": _CS_MODE.get(a), "live_threshold": av.LIVE_ACTIVE_THR[a],
+               "score_q50": round(float(np.nanquantile(sc[pm], .5)), 2), "score_q90": round(float(np.nanquantile(sc[pm], .9)), 2),
+               "score_max": round(float(np.nanmax(sc[pm])), 2), "n_score_ge_floor_0.75": int((sc[pm] >= 0.75).sum()), "n_score_ge_active": int((sc[pm] >= av.LIVE_ACTIVE_THR[a]).sum())}
+        for tag, kw in (("z_only", dict(min_pct=0.0)), ("floor_0.75", dict()), ("active", dict(min_pct=0.0, active_thr=av.LIVE_ACTIVE_THR))):
+            lb = av.make_labels(Wall, comp[[a]], noun_of, max_adj=5, **kw)
+            row[f"n_{tag}"] = int(sum(a in l["adjectives"] for l in lb))
+        mm[a] = row
+    out["min_mode"] = mm
+    # (c) 3-and-D: savunmacı kimliği canlı sıfatla ne alıyor
+    wanted = ["Alex Caruso", "Dyson Daniels", "OG Anunoby", "Jaden McDaniels", "Mikal Bridges", "Herb Jones", "Rudy Gobert", "Evan Mobley"]
     dq = {}
-    for n in dnames:
+    for n in wanted:
         i = ix.get(_norm(n))
         if i is None or labels[i]["label"] is None:
             continue
-        dq[n] = {"label": labels[i]["label"], "defense_composites": {a: (None if np.isnan(comp.loc[i, a]) else round(float(comp.loc[i, a]), 2)) for a in av.DEFENSIVE_ADJ},
-                 "dropped": labels[i].get("adj_dropped", [])}
-    out["defense"] = {"named": dq, "assigned": {a: out["adjective_stability"].get(a) for a in av.DEFENSIVE_ADJ}}
+        dq[n] = {"label": labels[i]["label"], "label_active": labs["active"][i]["label"],
+                 "score_3and_D": None if np.isnan(comp.loc[i, "3-and-D"]) else round(float(comp.loc[i, "3-and-D"]), 2),
+                 "3and_D_active": bool(comp.loc[i, "3-and-D"] >= av.LIVE_ACTIVE_THR["3-and-D"]),
+                 "proposal_composites": {a: (None if np.isnan(comp_prop.loc[i, a]) else round(float(comp_prop.loc[i, a]), 2)) for a in av.PROPOSED_ADJ},
+                 "proposal_adj": labs["prop"][i]["adjectives"], "dropped": labs["main"][i].get("adj_dropped", [])}
+    out["defense"] = {"named": dq}
     # (d) boy-kilo varyantları (K ve model sabit; hata ağırlığı M ile): 1.0 / 0.5 / 0 (çıkarılmış)
     feats = list(P.columns)
     hw = [feats.index(c) for c in ("height", "weight") if c in feats]
@@ -409,29 +447,47 @@ def to_markdown(r: dict) -> str:
           f"{ast['bootstraps']} bootstrap yeniden-öğrenme: ortalama isim (baskın arketip) tutarlılığı **{ast['mean_noun_freq']}**; sıfat verilen oyuncu oranı {ast['share_with_adjective']}; melez (2. arketip >%30) oranı {ast['share_hybrid']}; kararlı olmadığı için düşürülen sıfat sayısı {ast['dropped_unstable']} (kalan {ast['adjective_slots_kept']}). Eşik: bootstrap'ta ≥%{int(av.ADJ_MIN_FREQ*100)} aynı çıkmayan sıfat verilmez.", "",
           "## 5. 60 tanınan oyuncu: bugün vs yeni karışım", "",
           "Kalite sütunu (BPM) tarz modeline girmez, yalnız bilgi. `tags_xlsx` yalnız göz kontrolü için.", "",
-          "| Oyuncu | Takım | Poz | Bugün primary + modifier | Yeni karışım (top-3) | Önerilen tamlama | Gerekçe | Bootstrap sıklığı | Şüpheli mi | BPM | tags_xlsx |", "|---|---|---|---|---|---|---|---|---|--:|---|"]
+          "| Oyuncu | Takım | Poz | Bugün primary + modifier | Yeni karışım (top-3) | Tamlama (3. tur, canlı sıfatlar) | Kartta görünen alt küme mi? | Aktif-eşikli varyant | 2. tur tamlama | Gerekçe | Bootstrap sıklığı | Şüpheli mi | BPM | tags_xlsx |", "|---|---|---|---|---|---|---|---|---|---|---|---|--:|---|"]
     for t in r["table60"]:
-        L.append(f"| {t['player']} | {t['team']} | {t['pos']} | {t['old_primary']} + {', '.join(t['old_modifiers']) or '—'} | " + ", ".join(f"{n} {int(w*100)}%" for n, w in t["mix"]) + f" | **{t['proposed']}** | {t['reason']} | {t['boot']} | {'⚠ ' + t['suspect'] if t['suspect'] else 'hayır'} | {t['quality_BPM']} | {t['tags_xlsx'] or ''} |")
+        L.append(f"| {t['player']} | {t['team']} | {t['pos']} | {t['old_primary']} + {', '.join(t['old_modifiers']) or '—'} | " + ", ".join(f"{n} {int(w*100)}%" for n, w in t["mix"]) + f" | **{t['proposed']}** | {'evet' if t['in_card'] else 'hayır'} | {t['proposed_active']} | {t['r2'] or '—'} | {t['reason']} | {t['boot']} | {'⚠ ' + t['suspect'] if t['suspect'] else 'hayır'} | {t['quality_BPM']} | {t['tags_xlsx'] or ''} |")
     r2 = r.get("round2")
     if r2:
         gc = r.get("gravity_cause", {})
-        L += ["", "## 5b. İkinci tur ölçümleri", "",
-              f"**Gravity eksikliğinin nedeni:** NBA.com GravityLeaders yalnız NİTELİKLİ oyuncuları döndürüyor (≈GP ≥ 58 = takım maçlarının %70'i). Havuzda veri olan {gc.get('pool_with')} oyuncunun en düşük GP'si {gc.get('min_GP_with_data')}; veri OLMAYAN {gc.get('pool_without')} havuz oyuncusunun en yüksek GP'si {gc.get('max_GP_without_data_in_pool')}; GP≥58 olup verisi eksik: {gc.get('pool_gp_ge_58_missing')}, GP<58 olup verisi dolu: {gc.get('pool_gp_lt_58_with_data')}. Yani dakika/isim-ID eşleşmesi değil, MAÇ SAYISI filtresi (Curry 43 maç). Endpoint'te nitelik parametresi yok → doldurulamaz; tabloda 'VERİ YOK' yazılır (≠ 'belirgin sapma yok').", "",
-              "**Sıfat başına bootstrap kararlılığı** (aday sayısı, kalan, ortalama sıklık):", "", "| Sıfat | Aday | Kalan | Ort. sıklık |", "|---|--:|--:|--:|"]
-        for a, e in r2["adjective_stability"].items():
-            L.append(f"| {a} | {e['candidates']} | {e['kept']} | {e['mean_freq']} |")
-        L += ["", "**Lig persantili tabanı duyarlılığı** (bileşik ≥ taban şartı; grup-içi z≥1.0 ve grup ort. <0.70 kuralları aynen):", "",
-              "| Taban | Sıfat alan oyuncu % | Ort. sıfat | AD | Curry | LeBron | Durant | Draymond |", "|--:|--:|--:|---|---|---|---|---|"]
+        L += ["", "## 5b. Sıfat kaynağı ve ölçümler (3. tur: sıfatlar CANLI özellikler, puan = canlı score_<modifier>)", "",
+              f"**Gravity eksikliğinin nedeni:** NBA.com GravityLeaders yalnız NİTELİKLİ oyuncuları döndürüyor (≈GP ≥ 58). Havuzda veri olan {gc.get('pool_with')} oyuncunun en düşük GP'si {gc.get('min_GP_with_data')}; veri OLMAYAN {gc.get('pool_without')} havuz oyuncusunun en yüksek GP'si {gc.get('max_GP_without_data_in_pool')}; GP≥58 olup verisi eksik: {gc.get('pool_gp_ge_58_missing')}, GP<58 olup verisi dolu: {gc.get('pool_gp_lt_58_with_data')}. Maç sayısı filtresi; doldurulamaz. NOT: canlı `score_Gravity` veri yoksa nötr 0.50 doldurur; burada NaN ('VERİ YOK') yapılır, canlı motorun kendisi değişmedi.", "",
+              "**Sıfat başına bootstrap kararlılığı** (canlı sıfatlar; aday sayısı, ≥%60 kalan, ortalama sıklık). `main` = z + lig tabanı; `active` = + canlı percentile_threshold:", ""]
+        for v in ("main", "active"):
+            L += [f"*{v}*:", "", "| Sıfat | Aday | Kalan | Ort. sıklık |", "|---|--:|--:|--:|"]
+            for a, e in r2["adjective_stability"][v].items():
+                L.append(f"| {a} | {e['candidates']} | {e['kept']} | {e['mean_freq']} |")
+            L.append("")
+        L += ["**Taban ve canlı-eşik duyarlılığı** (grup-içi z≥1.0 ve grup ort. <0.70 kuralları aynen):", "",
+              "| Kural | Sıfat alan oyuncu % | Ort. sıfat | AD | Curry | LeBron | Durant | Draymond |", "|---|--:|--:|---|---|---|---|---|"]
         for fl, e in r2["floor_sensitivity"].items():
             pr = e["probe"]
             L.append(f"| {fl} | {int(e['share_with_adjective']*100)} | {e['mean_adjectives']} | {pr.get('Anthony Davis')} | {pr.get('Stephen Curry')} | {pr.get('LeBron James')} | {pr.get('Kevin Durant')} | {pr.get('Draymond Green')} |")
-        L += ["", f"Varsayılan taban (kodda `ADJ_MIN_PCT`): **{av.ADJ_MIN_PCT}**.", "",
-              "**Savunma sıfatları** (Point-of-Attack: çalma+deflection+charge; Rim Protecting: blok+rim contest oranı+contest; Hustle: loose ball+box-out):", ""]
-        for a, e in r2["defense"]["assigned"].items():
-            L.append(f"- {a}: {e}")
-        L += ["", "Adı geçen savunmacılar:", ""]
+        L += ["", f"Varsayılan taban (kodda `ADJ_MIN_PCT`): **{av.ADJ_MIN_PCT}** (canlı skora uygulanır; skor 0–1 persantil-bileşiği).", "",
+              "**'min' modlu / düşük dağılımlı özelliklerde kural davranışı** (aday = grup-içi z + grup tanımı filtresinden geçen oyuncu sayısı, sıfat başına):", "",
+              "| Sıfat | mod | canlı eşik | skor q50 / q90 / max | skor ≥0.75 | skor ≥ canlı eşik | aday: yalnız z | + taban 0.75 | + canlı eşik |", "|---|---|--:|---|--:|--:|--:|--:|--:|"]
+        for a, e in r2["min_mode"].items():
+            L.append(f"| {a} | {e['min_mode'] or '—'} | {e['live_threshold']} | {e['score_q50']} / {e['score_q90']} / {e['score_max']} | {e['n_score_ge_floor_0.75']} | {e['n_score_ge_active']} | {e['n_z_only']} | {e['n_floor_0.75']} | {e['n_active']} |")
+        mmr = r2["min_mode"]
+        L += ["", f"→ 'min' modunda skor bileşen persantillerinin EN DÜŞÜĞÜdür, dağılımı aşağı kayar (All-Around q90 {mmr['All-Around']['score_q90']}, Three-Level {mmr['Three-Level']['score_q90']}). Global 0.75 tabanı All-Around'u fiilen kapatır ({mmr['All-Around']['n_z_only']} aday → {mmr['All-Around']['n_floor_0.75']}; canlı eşik 0.45 ile {mmr['All-Around']['n_active']}); Three-Level'da canlı eşik (0.72) ile 0.75 tabanı yakın ({mmr['Three-Level']['n_z_only']} → {mmr['Three-Level']['n_floor_0.75']}; canlı eşik 0.72 ile {mmr['Three-Level']['n_active']}). Tabansız kural ('yalnız z') 'min' modlu sıfatlarda zayıf oyunculara da sıfat verir (ör. All-Around z-adayı {mmr['All-Around']['n_z_only']} oyuncu, canlıda aktif {mmr['All-Around']['n_score_ge_active']}). Öneri: taban yerine her sıfatın KENDİ canlı eşiğini şart yap (ayrı sıfat başına ölçek).", "",
+              "**3-and-D ve savunmacı kimliği** (canlı 3-and-D + canlı sıfatlarla; savunma sıfatları ayrı öneridir):", ""]
         for n, e in r2["defense"]["named"].items():
-            L.append(f"- {n}: **{e['label']}**; savunma bileşikleri {e['defense_composites']}; kararsız diye düşen: {e['dropped']}")
+            L.append(f"- {n}: **{e['label']}** (aktif-eşikli: {e['label_active']}); score_3-and-D={e['score_3and_D']} (canlıda aktif: {'evet' if e['3and_D_active'] else 'hayır'})")
+        L += ["", "## 5c. Öneri sıfatları (CANLIDA YOK — ana tabloya girmez)", "",
+              "Screener (perde koyan), Point-of-Attack (çalma+deflection+charge), Rim Protecting (blok+rim contest), Hustle (loose ball+box-out): tarz özelliklerinden; canlı liste dışı. Bootstrap kararlılığı:", "",
+              "| Sıfat | Aday | Kalan | Ort. sıklık |", "|---|--:|--:|--:|"]
+        for a, e in r2["adjective_stability"]["prop"].items():
+            L.append(f"| {a} | {e['candidates']} | {e['kept']} | {e['mean_freq']} |")
+        L += ["", "Adı geçen oyuncularda öneri sıfat bileşikleri (persantil) ve tabanı + z + kararlılığı geçenler:", ""]
+        for n, e in r2["defense"]["named"].items():
+            L.append(f"- {n}: bileşikler {e['proposal_composites']}; öneri sıfatı: {e['proposal_adj'] or '—'}")
+        L += ["", "Öneri sıfatları oyuncu bazında (60 tablo):", "", "| Oyuncu | Öneri sıfat | Bootstrap |", "|---|---|---|"]
+        for t in r["table60"]:
+            if t["proposal_adj"]:
+                L.append(f"| {t['player']} | {', '.join(t['proposal_adj'])} | {t['proposal_adj_freq']} |")
         L += ["", "**Boy-kilo varyantları** (model ve K sabit; boy+kilo hata ağırlığı 1.0 / 0.5 / 0 = çıkarılmış):", "",
               "| Ağırlık | Baza eşleşme kosinüsü | Kanat/forvet (SF+PF) Anchor payı ort. | Anchor baskın kanat sayısı / n | Karışım kararlılığı (boot) | Baskın sayıları |", "|--:|--:|--:|--:|--:|---|"]
         for sc, e in r2["height_weight_variants"].items():

@@ -128,8 +128,8 @@ def test_tamlama_kurallari():
 def test_sifat_bilesikleri_eksik_sutunla_calisir():
     d = pd.DataFrame({"MIN": [30.0] * 50, "GP": [60] * 50})
     raw = av.style_features(d)                                     # hiç sütun yok → hepsi NaN
-    comp = av.adjective_composites(raw, d, np.ones(50, bool))
-    assert set(comp.columns) == set(av.ADJECTIVES) and len(comp) == 50
+    comp = av.proposal_composites(raw, d, np.ones(50, bool))
+    assert set(comp.columns) == set(av.PROPOSED_ADJ) and len(comp) == 50
 
 
 def test_lineup_validation_sentetik_sinyali_yakalar():
@@ -172,7 +172,23 @@ def test_persantil_tabani_ve_veri_yok():
     assert lab[2]["missing"] == ["Gravity"] and lab[3]["missing"] == []
 
 
-def test_pnr_ikiye_ayrildi_ve_savunma_sifatlari_var():
-    assert "Screener" in av.ADJECTIVES and "Pick-and-Roll" in av.ADJECTIVES
-    assert av.ADJECTIVES["Screener"]["feat"] == ["screen_pm"] and av.ADJECTIVES["Pick-and-Roll"]["opt"] == ["PNR_BH_POSS_PCT"]
-    assert set(av.DEFENSIVE_ADJ) <= set(av.ADJECTIVES) and len(av.DEFENSIVE_ADJ) >= 2
+def test_canli_siffat_kaynagi_ve_ek_kurallar():
+    from signatures import MODIFIER_TAGS
+    assert list(av.LIVE_MODIFIERS) == list(MODIFIER_TAGS) and "3-and-D" in av.LIVE_MODIFIERS
+    assert set(av.PROPOSED_ADJ).isdisjoint(av.LIVE_MODIFIERS)                 # öneriler canlı listede yok
+    assert not any(t[0].startswith("score_") for t in av.STYLE)                    # canlı puanlar tarz modeline girmez
+    live = pd.DataFrame({"PLAYER_ID": [1, 2], **{f"score_{m}": [0.5, 0.9] for m in av.LIVE_MODIFIERS}})
+    d = pd.DataFrame({"PLAYER_ID": [1, 2], "AVGGRAVITYSCORE": [np.nan, 1.0]})
+    c = av.live_modifier_scores(d, live)
+    assert list(c.columns) == list(av.LIVE_MODIFIERS) and np.isnan(c.loc[0, "Gravity"]) and c.loc[1, "Gravity"] == 0.9
+
+
+def test_aktif_esik_varyanti():
+    n = 60
+    rng = np.random.default_rng(2)
+    W = np.ones((n, 1))
+    comp = pd.DataFrame({"Gravity": rng.normal(0.4, 0.03, n)})
+    comp.loc[0, "Gravity"] = 0.80                                    # z büyük, taban 0.75 geçer, canlı eşik 0.86'yı geçmez
+    base = av.make_labels(W, comp, {1: "Engine"})
+    act = av.make_labels(W, comp, {1: "Engine"}, active_thr={"Gravity": 0.86})
+    assert base[0]["adjectives"] == ["Gravity"] and act[0]["adjectives"] == []

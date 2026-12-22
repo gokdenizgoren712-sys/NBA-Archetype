@@ -35,5 +35,12 @@ Kapsam: PROTOTİP + rapor. **Canlıda hiçbir şey değişmez** (primary_arch, s
 - **Boy-kilo:** ağırlık 1.0→0.5→0 yapılınca kanat/forvetlerde Anchor payı 0.229→0.226→0.223: A2'ye kanat payı boydan değil post teması + ribaund + box-out'tan geliyor. Boy-kilo çıkarmak Durant/LeBron/MPJ/Gordon'u değiştirmiyor.
 - **Bootstrap sıklığı** tabloda sütun (isim + her sıfat).
 
+## Üçüncü tur (2026-12-22 13:04, Gökdeniz düzeltmesi) — sıfatlar CANLI özellikler
+- `ADJECTIVES` kaldırıldı. Sıfat = canlı `MODIFIER_TAGS` (13 özellik: Heliocentric, Pressure, Shotmaker, Three-Level, Scoring, Speed, All-Around, Gravity, Stretch, Slashing, Pick-and-Roll, 3-and-D, Playmaking); puan = `player_scores` içindeki canlı `score_<modifier>` (tanım kopyalanmaz, pozisyon maskesi ve 'min' modu dahil). Tarz modeline girmez (testle kilitli). Canlı `score_Gravity` veri yokken nötr 0.50 doldurur; raporda NaN ('VERİ YOK').
+- Seçim kuralı aynı (grup-içi z≥1.0, taban 0.75, grup tanımı elenir, bootstrap ≥%60, ≤2). Ek varyant: canlı `percentile_threshold` şartı ("aktif-eşikli") → tamlamadaki sıfat kartta görünen özelliklerin alt kümesi. Tabloda "Kartta görünen alt küme mi?" + aktif-eşikli varyant sütunu.
+- 'min' modlu özellikler: All-Around'da 0.75 tabanı adayları 85→13'e düşürüyor (canlı eşik 0.45 → 85); Three-Level'da 67→39 (canlı eşik 42). Taban yerine sıfat başına canlı eşik daha doğru.
+- Canlıda olmayan Screener/Point-of-Attack/Rim Protecting/Hustle ana tablodan çıktı, rapor §5c "öneri".
+- 2. tur tamlama sütunu yan yana (`docs/reports/e1-r2-tamlama.json` kayıt).
+
 ## Devir notu
 Prototip tamam (kod+test+rapor). Açık: (1) volume'da çok sezonlu koşu (sezonlar arası tutarlılık, Gravity sezon kapsamı); (2) model seçimi (NMF K=5 vs AA) ve ad kararı Gökdeniz'de; (3) tamlama sıfatlarının kararlılığı sezonlar arasında doğrulanmadı; (4) canlıya geçiş yok — §Geçiş listesi yalnız liste.

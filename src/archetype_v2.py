@@ -454,25 +454,24 @@ def nearest_nouns(W: np.ndarray, score_df: pd.DataFrame, nouns: list[str], min_c
 # ── SIFAT + İSİM tamlaması ───────────────────────────────────────────────────
 
 # sıfat = (özellik, işaret) bileşenleri + opsiyonel ham sütunlar (eksik olabilir; mevcutların ortalaması)
-ADJECTIVES = {
-    # hücum
-    "Gravity":         {"feat": [], "opt": ["AVGGRAVITYSCORE", "AVGOFFBALLPERIMETERGRAVITYSCORE"]},   # yalnız opsiyonel (NBA.com niteliği: GP≥~58)
-    "Pressure":        {"feat": ["fta_rate", "drive_share", "ft_pts"], "opt": []},
-    "Heliocentric":    {"feat": ["usg", "top_pm", "sec_touch"], "opt": []},
-    "Three-Level":     {"feat": ["_balance"], "opt": []},
-    "Pick-and-Roll":   {"feat": [], "opt": ["PNR_BH_POSS_PCT"]},          # top taşıyan (handler): PnR hacmi
-    "Screener":        {"feat": ["screen_pm"], "opt": []},                # perde koyan
-    "Slashing":        {"feat": ["drive_share", "paint_pts", "fb_pts"], "opt": []},
-    "Stretch":         {"feat": ["p3_share", "cs_share"], "opt": []},
-    "Playmaking":      {"feat": ["ast_pct", "pot_ast_pm", "passes_pm"], "opt": []},
-    "Scoring":         {"feat": ["fga_pm", "unast"], "opt": []},
-    "Speed":           {"feat": ["speed_off", "dist_off_pm", "fb_pts"], "opt": []},
-    # savunma (sayısal üretimden; şema/eşleşme verisi yok — kararlılığı raporda ölçülür)
+# 3. tur (Gökdeniz düzeltmesi): sıfatlar CANLI özelliklerdir (config/signatures.py MODIFIER_TAGS); puan = canlı motorun
+# score_<modifier> değeri (build_score_table çıktısı, pozisyon maskesi ve 'min' modu dahil) — burada TANIM KOPYALANMAZ.
+# Bu puanlar tarz modeline GİRMEZ (STYLE'da yok; testle kilitli).
+import sys as _sys                                                                     # noqa: E402
+from pathlib import Path as _Path                                                      # noqa: E402
+_cfg = str(_Path(__file__).resolve().parent.parent / "config")
+if _cfg not in _sys.path:
+    _sys.path.insert(0, _cfg)
+from signatures import COMPONENT_SIGNATURES as _CS, MODIFIER_TAGS as LIVE_MODIFIERS   # noqa: E402
+LIVE_ACTIVE_THR = {m: float(_CS[m]["percentile_threshold"]) for m in LIVE_MODIFIERS}
+
+# Canlıda OLMAYAN öneri sıfatları (ayrı bölümde raporlanır, ana tabloya girmez): bizim tarz özelliklerinden.
+PROPOSED_ADJ = {
+    "Screener":        {"feat": ["screen_pm"], "opt": []},
     "Point-of-Attack": {"feat": ["stl_pm", "defl_pm", "charges_pm"], "opt": []},
     "Rim Protecting":  {"feat": ["blk_pm", "contest_rim", "contest_pm"], "opt": []},
     "Hustle":          {"feat": ["loose_def_pm", "boxout_pm"], "opt": []},
 }
-DEFENSIVE_ADJ = ("Point-of-Attack", "Rim Protecting", "Hustle")
 ADJ_MIN_Z = 1.0              # grup içi sapma eşiği (z)
 ADJ_MAX_GROUP_MEAN = 0.70    # grubun ortalama persantili bundan yüksekse bu özellik grubun TANIMIDIR → sıfat olamaz
 HYBRID_MIN = 0.30            # 2. arketip ağırlığı
@@ -480,14 +479,14 @@ ADJ_MIN_PCT = 0.75           # sıfat bileşiğinin LİG persantili tabanı (gru
 ADJ_MIN_FREQ = 0.60          # bootstrap/sezon kararlılığı: bu sıklığın altında sıfat verilmez
 
 
-def adjective_composites(raw_full: pd.DataFrame, d: pd.DataFrame, ref_mask: np.ndarray) -> pd.DataFrame:
-    """Sıfat bileşik persantilleri (oyuncu × sıfat). Dengeli şut dağılımı (Three-Level): 3P/orta/boya paylarının entropisi."""
+def proposal_composites(raw_full: pd.DataFrame, d: pd.DataFrame, ref_mask: np.ndarray) -> pd.DataFrame:
+    """ÖNERİ sıfatları (PROPOSED_ADJ; canlıda yok) için bileşik persantiller (oyuncu × sıfat)."""
     feats = raw_full.copy()
     sh = np.vstack([feats["p3_share"].fillna(0.33), feats["mid_pts"].fillna(0.2), feats["paint_pts"].fillna(0.4)]).T
     sh = sh / (sh.sum(1, keepdims=True) + 1e-9)
     feats["_balance"] = -(sh * np.log(sh + 1e-9)).sum(1)
     cols = {}
-    for adj, spec in ADJECTIVES.items():
+    for adj, spec in PROPOSED_ADJ.items():
         parts = []
         for f in spec["feat"]:
             parts.append(to_percentile(feats[[f]], feats[ref_mask][[f]])[f].to_numpy(float))
@@ -507,7 +506,19 @@ def adjective_composites(raw_full: pd.DataFrame, d: pd.DataFrame, ref_mask: np.n
     return pd.DataFrame(cols, index=d.index)
 
 
-def make_labels(W: np.ndarray, comp: pd.DataFrame, noun_of: dict[int, str], max_adj: int = 2, min_pct: float | None = None) -> list[dict]:
+def live_modifier_scores(d: pd.DataFrame, live: pd.DataFrame) -> pd.DataFrame:
+    """Canlı motorun score_<modifier> değerleri (tek kaynak), d satırlarına PLAYER_ID ile hizalı.
+    Gravity: canlı skor veri yoksa nötr 0.50 doldurur → burada NaN (VERİ YOK) yapılır."""
+    lv = live.drop_duplicates("PLAYER_ID").set_index("PLAYER_ID")
+    out = lv.reindex(d["PLAYER_ID"].astype(int).to_numpy())[[f"score_{m}" for m in LIVE_MODIFIERS]]
+    out.columns = list(LIVE_MODIFIERS)
+    out.index = d.index
+    if "AVGGRAVITYSCORE" in d.columns:
+        out.loc[d["AVGGRAVITYSCORE"].isna(), "Gravity"] = np.nan
+    return out
+
+
+def make_labels(W: np.ndarray, comp: pd.DataFrame, noun_of: dict[int, str], max_adj: int = 2, min_pct: float | None = None, active_thr: dict | None = None) -> list[dict]:
     """Oyuncu başına tamlama: İSİM = baskın arketip, SIFAT = grup-içi belirgin sapma (lig geneline göre DEĞİL),
     grubun tanımı olan özellik sıfat olamaz, 2. arketip > %30 → melez, en fazla `max_adj` sıfat."""
     n, K = W.shape
@@ -538,6 +549,8 @@ def make_labels(W: np.ndarray, comp: pd.DataFrame, noun_of: dict[int, str], max_
         for j, a in enumerate(adjs):
             x = C[i, j]
             if np.isnan(x) or np.isnan(gm[k, j]) or gm[k, j] > ADJ_MAX_GROUP_MEAN or x < floor:
+                continue
+            if active_thr is not None and x < active_thr.get(a, 0.0):      # canlıda 'aktif' değilse kartta görünmez
                 continue
             z = (x - gm[k, j]) / gs[k, j]
             if z >= ADJ_MIN_Z:
