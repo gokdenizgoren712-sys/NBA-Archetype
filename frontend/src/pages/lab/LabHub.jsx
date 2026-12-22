@@ -12,6 +12,7 @@ import SignatureMovesPage from "./SignatureMovesPage";
 import ShotMapPage from "./ShotMapPage";
 import NemesisPage from "./NemesisPage";
 import ShotQualityPage from "./ShotQualityPage";
+import RapmPage from "./RapmPage";
 import FreeThrowsPage from "./FreeThrowsPage";
 import "../history/history.css";
 
@@ -26,11 +27,12 @@ export const LAB_TABS = [
   { key: "shot-map", path: "/basketball/lab/shot-map", label: "Shot Map" },
   { key: "nemesis", path: "/basketball/lab/nemesis", label: "Nemesis" },
   { key: "shot-quality", path: "/basketball/lab/shot-quality", label: "Shot Quality" },
+  { key: "rapm", path: "/basketball/lab/rapm", label: "RAPM" },
   { key: "free-throws", path: "/basketball/lab/free-throws", label: "Free Throws" },
 ];
 const LAB_TITLE = "Lab";
 const PAGES = { lineups: LineupsPage, "duos-trios": DuosTriosPage, "on-off": OnOffPage, "closing-lineups": ClosingLineupsPage, "archetype-fit": ArchetypeFitPage,
-  "assist-network": AssistNetworkPage, "signature-moves": SignatureMovesPage, "shot-map": ShotMapPage, nemesis: NemesisPage, "free-throws": FreeThrowsPage, "shot-quality": ShotQualityPage };
+  "assist-network": AssistNetworkPage, "signature-moves": SignatureMovesPage, "shot-map": ShotMapPage, nemesis: NemesisPage, "free-throws": FreeThrowsPage, "shot-quality": ShotQualityPage, rapm: RapmPage };
 
 /* Lab: oyun-içi (play-by-play) türetilmiş ölçümler. Her sekme kendi URL'sini korur. */
 export default function LabHub() {

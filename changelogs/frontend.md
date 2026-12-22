@@ -14,6 +14,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ### Eklendi
 - **Lab → Shot Quality** (`/basketball/lab/shot-quality`): sezon liderleri (PoE/100, toplam PoE, en kolay/en zor şut diyeti, en az şut filtresi) ve oyuncu görünümü (xPts/şut, lige göre şut zorluğu, PoE yüzdelik dilimi, şut türü kırılımı). PoE/100 her zaman `± SE` ile gösterilir; fark 2·SE içindeyse soluk ("hata payının içinde") çizilir, kesinmiş gibi sunulmaz. TR/EN.
 - **Shot Map → "vs expected points" renk seçeneği**: kutular `xpts_diff` (şut başına beklenen sayıya göre fark) ile renklenir; 8 şutun altındaki kutular soluk çizilir (1 şutta ±1.9 normal), üzerine gelince "az şut — güvenilir değil" notu çıkar. Seçici yalnız `xpts_diff` alanı olan yanıtlarda görünür. TR/EN.
+- **Lab → RAPM** (`/basketball/lab/rapm`): sezon liderleri (takım, arketip, en az pozisyon, RAPM / hücum / savunma sıralaması) ve oyuncu görünümü (tüm sezonları). Model uyumu (CV R²) notla gösterilir; veri yokken (503 `history.no_data`) mevcut "veri hazır değil" durumu çıkar. Sezon listesi `/api/history/seasons` → `rapm`. TR/EN. **Canlı veriyle henüz doğrulanmadı** (yalnız mock).
 - **Oyuncu kartında kanıt rozeti**: skor yanıtındaki `evidence` (low/med/high) radar sekmesinde küçük, sakin bir rozet olarak gösterilir; `low` için "Sınırlı dakika" açıklaması çıkar. Alan API yanıtında yoksa (şu an `/players/{name}/scores` döndürmüyor) ya da bilinmeyen değerse rozet hiç görünmez. TR/EN.
 
 ## v2.13.0 — 2026-12-21 (main'e çıktı)

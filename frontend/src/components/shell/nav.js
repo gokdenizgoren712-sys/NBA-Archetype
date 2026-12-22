@@ -185,6 +185,7 @@ export const CRUMBS = [
   [/^\/basketball\/history\/time-machine$/,  ["History", "Time Machine"]],
   [/^\/basketball\/lab\/free-throws$/,       ["Lab", "Free Throws"]],
   [/^\/basketball\/lab\/shot-quality$/,      ["Lab", "Shot Quality"]],
+  [/^\/basketball\/lab\/rapm$/,              ["Lab", "RAPM"]],
   [/^\/basketball\/glossary$/,        ["About", "Glossary"]],
   [/^\/basketball\/about$/,           ["About", "Methodology"]],
   [/^\/basketball\/fantasy$/,             ["Fantasy"]],

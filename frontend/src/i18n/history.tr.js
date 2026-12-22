@@ -304,4 +304,6 @@ export const historyTr = {
   "hi.tm.no_arch": "Bu sezon için arketip rozetleri yok.",
   "nav.shot_quality": "Şut Kalitesi",
   "ex.t.shot_quality": "Şut Kalitesi",
+  "nav.rapm": "RAPM",
+  "ex.t.rapm": "RAPM",
 };
