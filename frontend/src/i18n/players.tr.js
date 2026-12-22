@@ -195,4 +195,6 @@ export const playersTr = {
   "card.ev_low_hint": "Sınırlı dakika — bu skora temkinli yaklaşın.",
   "card.ev_med_hint": "Orta düzeyde dakika — skor görece sağlam.",
   "card.ev_high_hint": "Bol dakika — skor iyi desteklenmiş.",
+  "card.est_mark": "tahmini",
+  "card.est_note": "NBA.com bu oyuncu için 2025-26 Gravity değeri yayımlamıyor. Bu bizim tahminimiz.",
 };
