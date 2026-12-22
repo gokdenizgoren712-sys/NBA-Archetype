@@ -78,6 +78,16 @@ def refresh(force: bool = False, now: datetime | None = None, fetch=None, sleep:
             (out / "gravity_history" / gh.MEASURE).write_text(_json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
         except Exception as exc:                          # noqa: BLE001
             print(f"[gravity-history] measure failed: {exc}", flush=True)
+        try:                                              # tahmin modeli: 2025-26'da eğit, güncel sezonun listelenenlerinde sına (yalnız rapor)
+            import json as _json
+            from src import gravity_impact
+            cur = next((q for q in (out / f"{season}__merged_bref.parquet", season_data.DATA / f"{season}__merged_bref.parquet") if q.exists()), None)
+            trn = next((q for q in (out / "2025-26__merged_bref.parquet", season_data.DATA / "2025-26__merged_bref.parquet") if q.exists()), None)
+            if cur is not None and trn is not None and season != "2025-26":
+                rep = gravity_impact.current_report(trn, cur)
+                (out / "gravity_history" / "_predict_current.json").write_text(_json.dumps(rep, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+        except Exception as exc:                          # noqa: BLE001
+            print(f"[gravity-history] predict check failed: {exc}", flush=True)
         errors = [r for r in rows if r["status"] == "error"]            # yeniden denenecekler; error_final denemesi bitmiş (iş başarısız sayılmaz)
         ok = not errors
         note = "; ".join(f"{r['season']}: {r['error']}" for r in errors)[:500]
@@ -100,6 +110,11 @@ def health() -> dict:
         measure = _json.loads((folder / gh.MEASURE).read_text(encoding="utf-8"))
     except Exception:                                      # noqa: BLE001
         pass
+    predict_current = None
+    try:
+        predict_current = _json.loads((folder / "_predict_current.json").read_text(encoding="utf-8"))
+    except Exception:                                      # noqa: BLE001
+        pass
     last_seen = None
     try:
         import pandas as _pd
@@ -107,7 +122,7 @@ def health() -> dict:
         last_seen = {"players": int(len(ls)), "latest_seen_on": str(ls["SEEN_ON"].max()), "seasons": sorted(ls["SEASON"].unique().tolist())}
     except Exception:                                      # noqa: BLE001
         pass
-    return {"state": "idle" if rows else "not_run", "seasons": rows, "measure": measure, "last_seen": last_seen}
+    return {"state": "idle" if rows else "not_run", "seasons": rows, "measure": measure, "last_seen": last_seen, "predict_current": predict_current}
 
 
 def start_now() -> bool:

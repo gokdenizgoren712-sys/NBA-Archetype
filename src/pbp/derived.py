@@ -166,6 +166,12 @@ def needs_rebuild(pbp_dir: Path | str) -> str | None:
         prog = rapm_progress(pbp_dir, out)
         if prog["pending"]:
             return f"rapm incomplete ({prog['done']}/{prog['total']})"
+        try:
+            from . import rotation_audit
+            if rotation_audit.pending(pbp_dir):
+                return "rotation audit pending"            # RAPM bitti; rotasyon dakika kuralı ölçümü (kural değişmez) henüz yok
+        except Exception:                                  # noqa: BLE001
+            pass
     return None
 
 
@@ -545,6 +551,11 @@ def _season_obs(pbp_dir: Path, season: str, out: Path, store, timing: dict | Non
     return obs
 
 
+def _read_games(out: Path):
+    p = out / "_all__games.parquet"
+    return pd.read_parquet(p) if p.exists() else None
+
+
 def rapm_progress(pbp_dir: Path | str, out_dir: Path | str | None = None) -> dict:
     """RAPM ilerlemesi: {"done": biten sezon, "total": rotasyonlu sezon, "pending": [...]}. Biten = bu RAPM_VERSION ile üretilmiş
     ya da kullanılamaz diye atlanmış (tekrar denenmez). sync-health pbp.derived ve needs_rebuild bunu okur."""
@@ -641,6 +652,12 @@ def build_rapm(pbp_dir: Path | str, out_dir: Path | str | None = None, seasons: 
         tm["total_ms"] = int((time.time() - ts) * 1000)
         stats[s] = {"lam": res["lam"], "prior_scale": res["prior_scale"], "cv_mse": res["cv_mse"], "null_mse": res["null_mse"],
                     "r2": res["r2"], "players": int(len(fr)), "obs": res["n_obs"], "games": int(obs["game_id"].nunique()), "ms": tm}
+        try:                                                  # takvim maçının kaçı neden dışarıda (yalnız sqlite; ucuz)
+            from . import coverage as _cov
+            gm = _read_games(out)
+            stats[s]["coverage"] = _cov.season_coverage(store, s, gm)
+        except Exception as exc:                          # noqa: BLE001
+            stats[s]["coverage"] = {"error": f"{type(exc).__name__}: {exc}"}
         beat(s, "write")
         t = time.time()
         checkpoint()                                        # sezon biter bitmez diske (atomik); yeniden başlama buradan sürer
