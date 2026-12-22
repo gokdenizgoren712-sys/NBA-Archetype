@@ -241,6 +241,7 @@ def seasons():
     """Türetilmiş sezon listeleri (sezon seçiciler yalnız dolu sezonları göstersin): F1..F4 + arketip sezonları."""
     f1 = _meta()
     f2, f3, f4 = _meta_json("_f2_meta.json"), _meta_json("_f3_meta.json"), _meta_json("_f4_meta.json")
+    rp = _meta_json("_rapm_meta.json")
     f1_seasons: list[str] = []
     p = _dir() / "_all__games.parquet"
     if p.exists():
@@ -249,7 +250,7 @@ def seasons():
             f1_seasons = sorted({str(x) for x in d["SEASON"].dropna() if str(x)})
     return {"f1": f1_seasons, "f2": sorted(f2.get("seasons_built", [])), "f3": sorted(f3.get("seasons_built", [])),
             "f3_archetypes": sorted(f3.get("archetype_seasons", [])), "f4": sorted(f4.get("seasons_built", [])),
-            "f4_archetypes": sorted(f4.get("archetype_seasons", [])),
+            "f4_archetypes": sorted(f4.get("archetype_seasons", [])), "rapm": sorted(rp.get("seasons_built", [])),
             "latest": (f1_seasons or [f1.get("last_season")])[-1], "first": (f1_seasons or [f1.get("first_season")])[0]}
 
 
@@ -944,3 +945,46 @@ def time_machine_matchup(a: str = Query(..., description="FRANCHISE:SEASON"), b:
     return {"a": {"franchise": fa, "season": sa, "elo": float(ea[col])}, "b": {"franchise": fb, "season": sb, "elo": float(eb[col])},
             "rating": rating, "p_a_game": round(p, 4), "p_a_series": round(hist.series_win_prob(p, best_of), 4), "best_of": best_of,
             "cross_era": sa != sb, "note": TM_NOTE}
+
+
+# ── B3: RAPM ────────────────────────────────────────────────────────────────
+
+def _rapm_meta() -> dict:
+    return _json_file("_rapm_meta.json")
+
+
+@router.get("/rapm")
+def rapm(season: str | None = Query(None, pattern=r"^\d{4}-\d{2}$"), player: str | None = Query(None, min_length=2, max_length=60),
+         team: str | None = Query(None, max_length=4), archetype: str | None = Query(None, max_length=40),
+         min_poss: float = Query(1500, ge=0, description="hücum topu eşiği (≈ yarım sezon rotasyon oyuncusu)"),
+         sort: str = Query("rapm", pattern="^(rapm|o|d)$"), limit: int = Query(25, ge=1, le=300)):
+    """RAPM (hücum O / savunma D ayrı; birim: 100 top başına lig ortalamasına göre sayı, D pozitif = iyi savunma).
+    Liste modu: sezon (varsayılan en yeni) sıralaması. `player=` verilirse o oyuncunun tüm sezonları (season= ile tek sezon).
+    Ridge + geçen sezon prior'u; `fit` alanı λ, prior ölçeği ve CV R²'yi verir (düşük R² = gürültülü sezon)."""
+    meta = _rapm_meta()
+    built = sorted(meta.get("seasons_built") or [])
+    if not built:
+        raise api_error(503, "history.no_data", "History data is not built yet — try again later")
+    d = _load("rapm")
+    col = {"rapm": "RAPM", "o": "O", "d": "D"}[sort]
+    if player:
+        q = player.strip().casefold()
+        m = d[d["name"].fillna("").str.casefold().str.contains(q, regex=False)]
+        if season:
+            m = m[m["season"] == season]
+        if m.empty:
+            raise api_error(404, "history.player_not_found", "Player not found")
+        m = m.sort_values(["person_id", "season"], ascending=[True, False]).head(limit)
+        return {"player": player, "rows": _records(m[["season", "person_id", "name", "team", "poss_off", "poss_def", "O", "D", "RAPM", "rank"]]),
+                "fit": {s: meta["stats"].get(s) for s in sorted(set(m["season"]))}}
+    s = season or built[-1]
+    if s not in built:
+        raise api_error(404, "history.season_not_found", "No RAPM data for this season")
+    d = d[(d["season"] == s) & (d["poss_off"] >= min_poss)].copy()
+    d = _team_filter(d, team)
+    amap = common.load_archetype_map(s)
+    d["archetype"] = d["person_id"].map(amap)
+    if archetype:
+        d = d[d["archetype"].fillna("").str.casefold() == archetype.casefold()]
+    d = d.sort_values(col, ascending=False).head(limit)
+    return {"season": s, "fit": meta["stats"].get(s), "players": _records(d[["rank", "person_id", "name", "team", "archetype", "poss_off", "poss_def", "O", "D", "RAPM"]])}

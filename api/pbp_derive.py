@@ -95,6 +95,11 @@ def run_once() -> dict:
             summary["f3"] = derived.build_f3(pbp_dir(), seasons=seasons[-1:] or None)
         except Exception as exc:                          # noqa: BLE001
             summary["f3"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        try:                                              # B3 RAPM (F3'ün yazdığı gözlemlerden): aynı kural, ayrı hata raporu
+            seasons = derived.pbp_seasons(pbp_dir())
+            summary["rapm"] = derived.build_rapm(pbp_dir(), seasons=seasons[-1:] or None)
+        except Exception as exc:                          # noqa: BLE001
+            summary["rapm"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
         from . import pbp_history as history
         history.invalidate()
     except Exception as exc:                            # noqa: BLE001
