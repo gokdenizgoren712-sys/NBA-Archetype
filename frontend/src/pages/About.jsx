@@ -14,6 +14,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.15.10", date: "December 2026",
+    label: "Data",
+    items: ["The daily season update now records where player positions came from, so gaps in the source data are easier to spot"],
+  },
+  {
     version: "v2.15.9", date: "December 2026",
     label: "Data",
     items: [

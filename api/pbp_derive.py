@@ -242,6 +242,7 @@ def _coverage_cached(ttl: float = 120.0) -> dict:
         allc = coverage.all_seasons(Store(pbp_dir()), gm)
         v = {k: {"schedule": c.get("schedule_games"), "used": c.get("used_games"), "pct": c.get("used_pct_of_schedule"),
                  "accepted_by_minutes_rule": c.get("accepted_by_minutes_rule"),
+                 **({k: c[k] for k in ("schedule_source", "not_in_games_frame_n", "not_in_games_frame", "not_in_games_frame_by_prefix", "used_not_in_team_log_n", "used_not_in_team_log") if k in c}),
                  "why": dict(list((c.get("excluded_by_reason") or {}).items())[:4]), "systematic": c.get("systematic")}
              for k, c in allc.items()}
     except Exception as exc:                               # noqa: BLE001

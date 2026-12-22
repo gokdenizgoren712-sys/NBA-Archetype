@@ -59,7 +59,12 @@ def _short_err(exc: BaseException) -> str:
     return msg[:160]
 
 
-def _step_status(out: Path, name: str, ok: bool, err: str | None = None, skipped: str | None = None) -> None:
+def _pick_raw(season, dirs):
+    from src.archetype_v2_multi import pick_raw
+    return pick_raw(season, dirs)
+
+
+def _step_status(out: Path, name: str, ok: bool, err: str | None = None, skipped: str | None = None, **info) -> None:
     """predict_current / e1_multi son çalışma zamanı ve (varsa) kısa hata: health'te görünür (yalnız sunucu logu yetmiyor)."""
     import json as _json
     folder = Path(out) / "gravity_history"
@@ -67,7 +72,7 @@ def _step_status(out: Path, name: str, ok: bool, err: str | None = None, skipped
         folder.mkdir(parents=True, exist_ok=True)
         p = folder / "_steps.json"
         cur = _json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
-        cur[name] = {"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "ok": bool(ok), "error": err, "skipped": skipped}
+        cur[name] = {"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "ok": bool(ok), "error": err, "skipped": skipped, **info}
         p.write_text(_json.dumps(cur, ensure_ascii=False), encoding="utf-8")
     except Exception:                                      # noqa: BLE001
         pass
@@ -103,14 +108,14 @@ def refresh(force: bool = False, now: datetime | None = None, fetch=None, sleep:
         try:                                              # tahmin modeli: 2025-26'da eğit, güncel sezonun listelenenlerinde sına (yalnız rapor)
             import json as _json
             from src import gravity_impact
-            cur = next((q for q in (out / f"{season}__merged_bref.parquet", season_data.DATA / f"{season}__merged_bref.parquet") if q.exists()), None)
+            cur, raw_info = _pick_raw(season, [out, season_data.DATA])
             trn = next((q for q in (out / "2025-26__merged_bref.parquet", season_data.DATA / "2025-26__merged_bref.parquet") if q.exists()), None)
             if cur is not None and trn is not None and season != "2025-26":
                 rep = gravity_impact.current_report(trn, cur)
                 (out / "gravity_history" / "_predict_current.json").write_text(_json.dumps(rep, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-                _step_status(out, "predict_current", True)
+                _step_status(out, "predict_current", True, **raw_info)
             else:
-                _step_status(out, "predict_current", True, skipped="current season is the training season" if season == "2025-26" else "raw table missing")
+                _step_status(out, "predict_current", True, skipped="current season is the training season" if season == "2025-26" else "raw table missing", **raw_info)
         except Exception as exc:                          # noqa: BLE001
             print(f"[gravity-history] predict check failed: {exc}", flush=True)
             _step_status(out, "predict_current", False, _short_err(exc))
@@ -121,7 +126,12 @@ def refresh(force: bool = False, now: datetime | None = None, fetch=None, sleep:
             rep = e1m.run_multi(e1m.season_list("2013-14:" + season), dirs)
             (out / "archetype_v2").mkdir(exist_ok=True)
             (out / "archetype_v2" / "_multi.json").write_text(_json.dumps(rep, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-            _step_status(out, "e1_multi", True)
+            raws = {}
+            for sn in e1m.season_list("2013-14:" + season):
+                q, ri = _pick_raw(sn, dirs)
+                if q is not None:
+                    raws[sn] = ri["raw_file"]
+            _step_status(out, "e1_multi", True, raw_files=raws, raw_missing=[sn for sn in e1m.season_list("2013-14:" + season) if sn not in raws][:30])
         except Exception as exc:                          # noqa: BLE001
             print(f"[gravity-history] e1 multi failed: {exc}", flush=True)
             _step_status(out, "e1_multi", False, _short_err(exc))

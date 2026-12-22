@@ -30,12 +30,28 @@ def season_list(spec: str) -> list[str]:
     return [s for s in spec.split(",") if s]
 
 
-def find_raw(season: str, dirs: list[Path]) -> Path | None:
+def pick_raw(season: str, dirs: list[Path]) -> tuple[Path | None, dict]:
+    """Sezonun ham tablosu: volume'daki/repodaki merged_bref ve merged'den DAHA YENİ olanı (eşitse merged_bref). B-Ref düşünce eski
+    merged_bref yerinde kalabildiği için yalnız 'var mı' değil 'hangisi taze' bakılır. Kullanılan dosya ve gerekçe info'da."""
+    cands = []
     for base in dirs:
-        for n in (f"{season}__merged_bref.parquet", f"{season}__merged.parquet"):
-            if (Path(base) / n).exists():
-                return Path(base) / n
-    return None
+        for kind in ("merged_bref", "merged"):
+            q = Path(base) / f"{season}__{kind}.parquet"
+            if q.exists():
+                cands.append((q.stat().st_mtime + (1e-3 if kind == "merged_bref" else 0.0), kind, q))
+    if not cands:
+        return None, {"raw_file": None}
+    cands.sort(reverse=True)
+    _, kind, q = cands[0]
+    info = {"raw_file": q.name, "raw_kind": kind}
+    other = [c for c in cands if c[1] != kind]
+    if kind == "merged" and any(c[1] == "merged_bref" for c in cands):
+        info["note"] = "merged_bref bayat (merged daha yeni); ham tablo kullanıldı"
+    return q, info
+
+
+def find_raw(season: str, dirs: list[Path]) -> Path | None:
+    return pick_raw(season, dirs)[0]
 
 
 def availability(seasons: list[str], dirs: list[Path]) -> dict:

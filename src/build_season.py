@@ -29,9 +29,34 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUT_KINDS = ("player_scores", "merged_bref", "versatility", "team_standings")
+OUTPUT_KINDS = ("player_scores", "merged", "merged_bref", "versatility", "team_standings")      # merged: ham birleşik tablo B-Ref düşse bile volume'a yazılır
 # Sezon başı (Ekim sonu) bile ~400+ oyuncu oynamış olur; bunun altı = eksik çekim.
 MIN_PLAYERS = 300
+
+
+def mask_text(text: str, limit: int = 260) -> str:
+    """Sağlık çıktısı için: dosya yolu ve uzun anahtar benzeri dizgiler maskelenir, uzunluk sınırlanır."""
+    import re
+    msg = re.sub(r"(/[\w.\-@]+){2,}", "<yol>", str(text))
+    msg = re.sub(r"[A-Za-z0-9_\-]{32,}", "<gizli>", msg)
+    return msg[:limit]
+
+
+def mask_error(exc: BaseException) -> str:
+    """Kısa hata metni: tür + (varsa) HTTP durumu."""
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    return (f"[HTTP {status}] " if status else "") + mask_text(f"{type(exc).__name__}: {exc}")
+
+
+def bref_stage_of(exc: BaseException) -> str:
+    """B-Ref hatasının hangi aşamada olduğu (ek istek atmadan, traceback'ten): positions | advanced | merge."""
+    import traceback
+    names = [f.name for f in traceback.extract_tb(exc.__traceback__)]
+    if "fetch_bref_positions" in names:
+        return "positions"
+    if "fetch_bref_advanced" in names:
+        return "advanced"
+    return "merge"
 
 
 def build(season: str, work: Path, out: Path) -> dict:
@@ -61,11 +86,13 @@ def build(season: str, work: Path, out: Path) -> dict:
     # B-Ref yalnızca pozisyon + gerçek BPM'i düzeltir; çekilemezse (429, sayfa
     # değişikliği) sezon yine üretilir: build_score_table nba_api pozisyonuna ve
     # compute_bpm proxy'sine düşer. Not özet satırına yazılır.
-    bref_error = None
+    bref_error, bref_stage, bref_http = None, "ok", None
     try:
         bref = merge_bref_positions(season)
     except Exception as exc:                       # noqa: BLE001
-        bref_error = f"{type(exc).__name__}: {exc}"[:300]
+        bref_error = mask_error(exc)
+        bref_stage = bref_stage_of(exc)
+        bref_http = getattr(getattr(exc, "response", None), "status_code", None)
         bref = merged
     scores = build_score_table(season)
     if len(scores) < MIN_PLAYERS:
@@ -76,6 +103,29 @@ def build(season: str, work: Path, out: Path) -> dict:
     if "PLAYER_ID" in bref.columns and "bref_pos_raw" in bref.columns:
         vers_in = scores.merge(bref[["PLAYER_ID", "bref_pos_raw"]], on="PLAYER_ID", how="left")
     compute_versatility(vers_in).to_parquet(work / f"{season}__versatility.parquet")
+
+    # Pozisyon kaynağı: bu sezon B-Ref eşleşen kaç oyuncu, kalanı nba_api çıkarımı. Yalnız sayım; puana dokunmaz.
+    n_total = int(len(scores))
+    n_bref = int(bref["bref_pos"].notna().sum()) if "bref_pos" in bref.columns else 0
+    position_source = {"bref": n_bref, "nba_api": n_total - n_bref if n_bref <= n_total else 0,
+                       "label": "bref" if n_bref and n_bref >= 0.9 * n_total else ("mixed" if n_bref else "nba_api")}
+    position_counts = scores["POSITION"].fillna("?").astype(str).value_counts().to_dict() if "POSITION" in scores.columns else None
+    # Yedek pozisyon kuralının 'ya olsaydı' raporu (yalnız rapor; puan tablosu DEĞİŞMEZ): volume'a position_fallback/{sezon}.json
+    fallback_report = None
+    try:
+        import position_fallback as pf
+        real = None
+        if "bref_pos" in bref.columns and "PLAYER_ID" in bref.columns:
+            real = bref.dropna(subset=["bref_pos"]).set_index(bref.dropna(subset=["bref_pos"])["PLAYER_ID"].astype(int))["bref_pos"]
+        rep = pf.whatif(season, work, scores, merged, [out, ROOT / "data"], real_bref=real)
+        (out / "position_fallback").mkdir(parents=True, exist_ok=True)
+        (out / "position_fallback" / f"{season}.json").write_text(json.dumps(rep, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+        fallback_report = {k: rep[k] for k in ("players", "with_history", "without_history", "position_changed", "arch_changed", "overall_changed",
+                                               "overall_mean_abs_delta", "history_seasons") if k in rep}
+        if "accuracy_vs_real_bref" in rep:
+            fallback_report["accuracy_vs_real_bref"] = rep["accuracy_vs_real_bref"]
+    except Exception as exc:                       # noqa: BLE001
+        fallback_report = {"error": mask_error(exc)}
 
     # Takım rekorları (Predictions takım-galibiyet ağırlığı + konferans): best-effort; çekilemezse dosya yazılmaz, eski dosya
     # yerinde kalır, Predictions nötr ağırlık + mesaj gösterir (sezon üretimi bundan ASLA düşmez).
@@ -104,8 +154,15 @@ def build(season: str, work: Path, out: Path) -> dict:
         "season": season,
         "players": int(len(scores)),
         "ranked": int(scores["overall_score"].notna().sum()) if "overall_score" in scores.columns else None,
-        "bref_matched": int(bref["bref_pos"].notna().sum()) if "bref_pos" in bref.columns else None,
+        "bref_matched": n_bref if "bref_pos" in bref.columns else None,
         "bref_error": bref_error,
+        "bref_stage": bref_stage,
+        "bref_http_status": bref_http,
+        "position_source": position_source,
+        "position_counts": position_counts,
+        "position_fallback_report": fallback_report,
+        "merged_written": bool((work / f"{season}__merged.parquet").exists()),
+        "merged_columns": int(len(merged.columns)),
         "standings_error": standings_error,
         "gravity_seen": gravity_seen,
         "seconds": round(time.time() - started, 1),

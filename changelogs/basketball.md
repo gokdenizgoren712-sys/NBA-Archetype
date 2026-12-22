@@ -11,6 +11,15 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.15.10 — 2026-12-22 (main'e çıktı)
+
+### Eklendi
+- **B-Ref düşünce görünürlük (Aşama 1, puanları değiştirmez):** `sync-health providers.nba_season.build` artık son turun `bref_error` (maskeli, HTTP durumuyla), `bref_stage` (positions/advanced/merge), `bref_matched`, `standings_error`, `position_source` (bref/nba_api sayısı), `position_counts`, `merged_written` ve bitiş zamanını verir (`api/nba_season_sync.health`, volume'da `_nba_season_last.json`). Ham birleşik tablo `{sezon}__merged.parquet` artık B-Ref düşse bile volume'a yazılır; `predict_current` ve `e1_multi` ham tablo seçerken merged_bref ile merged'den DAHA YENİSİNİ kullanır ve hangi dosyayı kullandığını adım durumunda yazar (`raw_file`, `raw_files`). Yedek pozisyon kuralının (son bilinen B-Ref pozisyonu, PLAYER_ID ile) 'ya olsaydı' raporu her turda `season_data/position_fallback/{sezon}.json`'a ve özet olarak sağlığa yazılır; kural HENÜZ puana BAĞLI DEĞİL (`src/position_fallback.py`).
+- **Genel puana savunma denemesi (yalnız rapor, canlıya bağlı değil):** `src/overall_defense_trial.py` — 4 seçenek (arketip savunma sinyali, DBPM, ikisinin karışımı, geçen sezon D-RAPM'i); ağırlık ve ridge yalnız önceki sezon geçişlerinden, sezon-bırak sinyalle, ileri zincirde ölçüldü (RAPM'le RAPM sızıntısı açıkça belirtildi). Öneri A+B w=0,4: savunma yordaması r² 0,036→0,102, toplam RAPM +0,019, hücum yordaması 0,307→0,226. Rapor: docs/reports/overall-savunma-denemesi.{md,json}.
+
+### Düzeltildi
+- **RAPM kapsam paydası:** türetilmiş maç tablosu ev/deplasman eşleşmeyen maçı eliyordu, bu yüzden 2024-25'te `used_games` (1313) `schedule_games`'i (1309) aşıyordu. Payda artık ham takım maç kaydındaki ayrık maç sayısı (fark `schedule_source: team_log`, `not_in_games_frame*` ile görünür); izlenip ham kayıtta olmayan maç `used_not_in_team_log*` ile ayrı bildirilir. Hiçbir maç RAPM'e eklenip çıkarılmadı.
+
 ## v2.15.9 — 2026-12-22 (main'e çıktı)
 
 ### Eklendi
