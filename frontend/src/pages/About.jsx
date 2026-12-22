@@ -14,6 +14,14 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.15.9", date: "December 2026",
+    label: "Data",
+    items: [
+      "Stephen Curry has the Gravity trait for 2025-26, marked as our estimate because NBA.com doesn't list a value for him",
+      "Player cards from past NBA seasons now show the player's active traits",
+    ],
+  },
+  {
     version: "v2.15.8", date: "December 2026",
     label: "Data",
     items: ["Adjusted plus-minus (RAPM) for 2003-04 to 2006-07 is being recalculated with about 2,400 more games"],
