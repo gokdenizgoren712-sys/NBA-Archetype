@@ -9,6 +9,17 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.15.6 — 2026-12-22
+
+### basketball
+- Eklendi: `/api/history/rapm` `fit` içinde `schedule_games`, `used_games`, `used_pct`.
+- Eklendi: C1 raporu (`docs/reports/c1-rapm-tahmin.md`): arketip skorlarından sonraki sezon RAPM tahmini. Yalnız rapor.
+- Eklendi: arketip v2 çok sezonlu koşusu, sunucuda (`gravity_history.e1_multi`). Yalnız rapor.
+
+### frontend
+- Düzeltildi: RAPM lider tablosunda sıra 1..N; eksik kapsamlı sezonlarda "Based on X of Y games" notu.
+- Değişti: telefonda alt çubuk tek satır (~110 px → 44 px).
+
 ## v2.15.5 — 2026-12-22
 
 ### basketball
