@@ -242,3 +242,17 @@ def test_gercek_player_scores_pozisyon_kisa_kod(path):
     d = pd.read_parquet(path, columns=["POSITION"])
     bad = sorted(set(d["POSITION"].dropna().astype(str)) - set(score_compat.POS5_CODES))
     assert not bad, f"{path.name}: kısa kod olmayan POSITION {bad}"
+
+
+def test_evidence_rozeti(season_dir):
+    """A3: evidence = dakikaya göre low/med/high; 'low' ⇔ overall_score hesaplanmadı; dakika arttıkça düşmez."""
+    df = synth()
+    df["GP"] = np.where(np.arange(len(df)) % 3 == 0, 82, 40)
+    df["MIN"] = np.tile([8.0, 18.0, 30.0], len(df))[:len(df)]
+    out = _table(season_dir, df)
+    assert set(out["evidence"]) <= {"low", "med", "high"}
+    assert ((out["evidence"] == "low") == out["overall_score"].isna()).all()
+    rank = {"low": 0, "med": 1, "high": 2}
+    o = out.sort_values("eff_games")
+    r = o["evidence"].map(rank).to_numpy()
+    assert (np.diff(r) >= 0).all()

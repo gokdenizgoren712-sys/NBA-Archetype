@@ -433,6 +433,9 @@ def build_score_table(season: str = "2025-26", league: str = "nba") -> pd.DataFr
         if "GP" in out.columns and "MIN" in out.columns:
             eff_games = out["GP"].fillna(0) * out["MIN"].fillna(0)   # toplam dakika
             out["eff_games"] = eff_games.round(1)
+            # Kanıt rozeti (A3): yalnız GÖSTERİM, skoru değiştirmez. low = overall hesaplanmayan (eşik altı), med = kısmi güven
+            # bandı (eşik..tam güven), high = tam güven. Ölçüm: docs/reports/a3-shrinkage.md (ek büzme yordamayı iyileştirmedi).
+            out["evidence"] = np.select([eff_games < 700 * _season_frac, eff_games < 1400 * _season_frac], ["low", "med"], "high")
             raw_overall = raw_overall.where(eff_games >= EFF_GAMES_THRESHOLD, other=float("nan"))
         elif "GP" in out.columns:
             raw_overall = raw_overall.where(out["GP"].fillna(0) >= 35, other=float("nan"))
