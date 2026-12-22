@@ -9,6 +9,16 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.15.9 — 2026-12-22
+
+### basketball
+- Eklendi: 2025-26'da NBA.com Gravity listesinde olmayan ve P ≥ 0,80 kuralını geçen oyuncuya (şu an yalnız Curry) tahmini Gravity özelliği; `estimated_modifiers` ile işaretli. Overall, arketipler, imzalar ve eşikler değişmedi.
+- Eklendi: `/api/historical/{sezon}/player/{ad}/scores` zengin sezonlarda `modifier_scores` ve `active_modifiers` döner.
+
+### frontend
+- Eklendi: oyuncu kartının Mods sekmesinde tahmini özelliğin yanında "est." / "tahmini" işareti ve açıklaması.
+- Güvenlik: `es-toolkit` 1.47.1 → 1.54.0 (GHSA-mc5p-3gj7-h877; recharts üzerinden gelen dolaylı bağımlılık).
+
 ## v2.15.8 — 2026-12-22
 
 ### basketball

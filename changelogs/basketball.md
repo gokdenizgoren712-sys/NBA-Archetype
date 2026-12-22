@@ -11,6 +11,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.15.9 — 2026-12-22 (main'e çıktı)
+
+### Eklendi
+- **2025-26 tahmini Gravity özelliği (onaylı, dar kapsam):** NBA.com Gravity listesinde olmayan ve P(eşik) ≥ 0,80 kuralını geçen oyuncu (şu an 1) Gravity özelliğini alır; `estimated_modifiers: ["Gravity"]` / `gravity_estimated` işaretiyle ayrı görünür, `active_modifiers` ve `modifier=Gravity` filtresi bulur. Tahmin parquet'e yazılmaz (`data/2025-26__gravity_estimates.json`, API okurken kaplar); gerçek NBA değeri varsa kaplanmaz; overall/primary_arch ve diğer oyuncular değişmez (tüm tablo önce/sonra testli). Tarihsel zengin sezon /scores artık `modifier_scores`/`active_modifiers` da döner. Duo +0,011…+0,024, beşli +0,008. 2026-27 bağlı değil. Rapor: docs/reports/gravity-canli-2025-26.md. Kod: src/gravity_estimate.py.
+
 ## v2.15.8 — 2026-12-22 (main'e çıktı)
 
 ### Eklendi

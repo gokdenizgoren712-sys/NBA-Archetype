@@ -238,6 +238,16 @@ const ALL_FIELDS = ["name", "photo", "arch", "rating", "pts", "reb", "ast", "tea
    PTS/REB/AST yerine OFF/DEF/CHEM, nadirlik çerçevesi, ≤2 rozet (+N), maaş. Verilmezse kart AYNEN eskisi gibi (Players/Compare/Profil değişmez).
    hidden: true (tüm alanlar) veya alan listesi (name, photo, arch, rating, pts, reb, ast, team, toppct) —
    gizli alanın verisi DOM'a hiç yazılmaz (sızıntı yok); API göndermediyse kart zaten boş görünür. */
+/* Tahmini özellik işareti (örn. 2025-26 Gravity): renge/hover'a bağlı değil — görünür metin + dokunma/klavye ile açılan açıklama. */
+export function EstimatedMark({ open, onToggle }) {
+  const { t } = useLang();
+  return (
+    <button type="button" className="pcard-est" aria-expanded={open} onClick={(e) => { e.stopPropagation(); onToggle(); }} title={t("card.est_note")}>
+      {t("card.est_mark")}
+    </button>
+  );
+}
+
 /* Kanıt rozeti (A3): API `evidence` alanı yoksa ya da bilinmeyen değerse hiç görünmez; yalnız gösterim, skoru değiştirmez. */
 function EvidenceBadge({ level: raw }) {
   const { t } = useLang();
@@ -368,6 +378,8 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
       ? [...(detail?.prospect ? [["prospect", t("card.tab_prospect")]] : []), ["radar", t("card.tab_radar")], ["scores", t("card.tab_archs")]]
       : [["prospect", t("card.tab_prospect")], ["radar", t("card.tab_radar")], ["scores", t("card.tab_archs")]];
 
+  const estMods = Array.isArray(detail?.estimated_modifiers) ? detail.estimated_modifiers : [];   // alan yoksa (eski yanıt) boş
+  const [estOpen, setEstOpen] = useState(false);
   const sortedMods = detail?.active_modifiers?.length
     ? [...detail.active_modifiers].sort((a, b) => (detail.modifier_scores?.[b] || 0) - (detail.modifier_scores?.[a] || 0))
     : [];
@@ -516,13 +528,14 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
                         <>
                           <div className="pcard-section-lbl">{t("card.active_mods")}</div>
                           <div className="pcard-chip-row">
-                            {sortedMods.map(m => <span key={m} className="pcard-chip" lang="en">{tl(m)}</span>)}
+                            {sortedMods.map(m => <span key={m} className="pcard-chip" lang="en">{tl(m)}{estMods.includes(m) && <> <EstimatedMark open={estOpen} onToggle={() => setEstOpen(o => !o)} /></>}</span>)}
                           </div>
+                          {estOpen && sortedMods.some(m => estMods.includes(m)) && <p className="pcard-est-note" role="note">{t("card.est_note")}</p>}
                           {sortedMods.map(m => {
                             const v = Math.round((detail.modifier_scores?.[m] || 0) * 100);
                             return (
                               <div key={m} className="pcard-arch-item">
-                                <span className="lbl" lang="en">{tl(m)}</span>
+                                <span className="lbl" lang="en">{tl(m)}{estMods.includes(m) && <><br /><EstimatedMark open={estOpen} onToggle={() => setEstOpen(o => !o)} /></>}</span>
                                 <div className="pcard-arch-track"><div style={{ width: `${v}%` }} /></div>
                                 <span className="val">{v}</span>
                               </div>
