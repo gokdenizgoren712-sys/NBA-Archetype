@@ -9,6 +9,14 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.15.3 — 2026-12-22
+
+### basketball
+- Eklendi: listede görülen her oyuncunun son Gravity değeri volume'da birikir (`gravity_last_seen`); puana bağlı değil.
+- Eklendi: geçmiş sezon Gravity ölçümü sunucuda hesaplanır, sync-health `gravity_history.measure`.
+- Eklendi: RAPM kalp atışı (`rapm_progress.heartbeat`); fit en çok 4 BLAS iş parçacığı kullanır.
+- Değişti: arketip v2 prototipinde sıfatlar canlı özellik eşiklerini kullanır (yalnız rapor).
+
 ## v2.15.2 — 2026-12-22
 
 ### basketball
