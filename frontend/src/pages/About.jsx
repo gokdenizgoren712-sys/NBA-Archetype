@@ -14,6 +14,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.15.3", date: "December 2026",
+    label: "Data",
+    items: ["Official Gravity values are now kept on record even if a player later drops off the league list"],
+  },
+  {
     version: "v2.15.2", date: "December 2026",
     label: "Data",
     items: ["The server now checks which past seasons have official Gravity data, a first step for players missing it"],

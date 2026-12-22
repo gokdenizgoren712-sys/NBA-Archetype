@@ -66,6 +66,12 @@ def refresh(force: bool = False, now: datetime | None = None, fetch=None, sleep:
         out = Path(season_data.SEASON_DIR)
         summary = gh.run(gh.seasons_before(season), out, fetch=fetch, sleep=sleep)
         rows = gh.digest(summary)
+        try:                                              # ölçüm sunucuda, çekim bittikten sonra; yalnız toplu sonuç saklanır
+            import json as _json
+            result = gh.measure(out, search=[season_data.DATA])
+            (out / "gravity_history" / gh.MEASURE).write_text(_json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+        except Exception as exc:                          # noqa: BLE001
+            print(f"[gravity-history] measure failed: {exc}", flush=True)
         errors = [r for r in rows if r["status"] == "error"]
         ok = not errors
         note = "; ".join(f"{r['season']}: {r['error']}" for r in errors)[:500]
@@ -82,7 +88,20 @@ def health() -> dict:
     from src import gravity_history as gh
     folder = Path(season_data.SEASON_DIR) / "gravity_history"
     rows = gh.digest(gh._load_summary(folder)) if folder.exists() else []
-    return {"state": "idle" if rows else "not_run", "seasons": rows}
+    measure = None
+    try:
+        import json as _json
+        measure = _json.loads((folder / gh.MEASURE).read_text(encoding="utf-8"))
+    except Exception:                                      # noqa: BLE001
+        pass
+    last_seen = None
+    try:
+        import pandas as _pd
+        ls = _pd.read_parquet(Path(season_data.SEASON_DIR) / "gravity_last_seen.parquet")
+        last_seen = {"players": int(len(ls)), "latest_seen_on": str(ls["SEEN_ON"].max()), "seasons": sorted(ls["SEASON"].unique().tolist())}
+    except Exception:                                      # noqa: BLE001
+        pass
+    return {"state": "idle" if rows else "not_run", "seasons": rows, "measure": measure, "last_seen": last_seen}
 
 
 def start_now() -> bool:

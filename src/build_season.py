@@ -50,6 +50,14 @@ def build(season: str, work: Path, out: Path) -> dict:
     if len(merged) < MIN_PLAYERS:
         raise RuntimeError(f"stats.nba.com returned only {len(merged)} players for {season}")
 
+    # Gravity: listede görülen oyuncunun SON değerini (tarih, GP, sezon) volume'da biriktir; puana bağlı değil, best-effort.
+    gravity_seen = None
+    try:
+        from gravity_last_seen import accumulate
+        gravity_seen = accumulate(merged, season, out)
+    except Exception as exc:                       # noqa: BLE001
+        gravity_seen = {"error": f"{type(exc).__name__}: {exc}"[:200]}
+
     # B-Ref yalnızca pozisyon + gerçek BPM'i düzeltir; çekilemezse (429, sayfa
     # değişikliği) sezon yine üretilir: build_score_table nba_api pozisyonuna ve
     # compute_bpm proxy'sine düşer. Not özet satırına yazılır.
@@ -99,6 +107,7 @@ def build(season: str, work: Path, out: Path) -> dict:
         "bref_matched": int(bref["bref_pos"].notna().sum()) if "bref_pos" in bref.columns else None,
         "bref_error": bref_error,
         "standings_error": standings_error,
+        "gravity_seen": gravity_seen,
         "seconds": round(time.time() - started, 1),
         "out": str(out),
         "pandas": pd.__version__,
