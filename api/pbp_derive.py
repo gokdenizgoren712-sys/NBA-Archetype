@@ -160,11 +160,12 @@ def health() -> dict:
         import os
         out["rapm_progress"]["cpu_count"] = os.cpu_count()
         out["rapm_progress"]["effective_cpus"] = derived.effective_cpus()
+        out["rapm_progress"]["blas_now"] = derived.blas_info()           # sınırsız (süreç geneli) mevcut thread sayıları
         hb = derived._read_json(derived_dir() / derived.HEARTBEAT_FILE)
         if hb:                                             # kalp atışı: koşu bitmeden de hangi adımda olduğu görünsün
             import time as _t
             now = _t.time()
-            out["rapm_progress"]["heartbeat"] = {**{k: hb.get(k) for k in ("season", "step", "games_done", "games_total", "obs_rows")},
+            out["rapm_progress"]["heartbeat"] = {**{k: hb.get(k) for k in ("season", "step", "games_done", "games_total", "obs_rows", "fit_combo", "fit_combos")},
                 "run_started_at": datetime.fromtimestamp(hb["run_started_at"], timezone.utc).isoformat(timespec="seconds") if hb.get("run_started_at") else None,
                 "run_elapsed_s": round(now - hb["run_started_at"]) if hb.get("run_started_at") else None,
                 "step_elapsed_s": round(now - hb["step_started_at"]) if hb.get("step_started_at") else None,
