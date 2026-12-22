@@ -152,6 +152,8 @@ def test_needs_rebuild_f3(built):
     derived.build_f3(raw, arch_loader=lambda s: arch)
     derived.build_f4(raw, arch_loader=lambda s: arch)
     (derived.derived_dir(raw) / "_meta.json").write_text(f'{{"version": "{derived.DERIVE_VERSION}"}}')
+    assert derived.needs_rebuild(raw) == "rapm missing or stale"      # B3: F3 tamam ama RAPM henüz yok
+    derived.build_rapm(raw)
     assert derived.needs_rebuild(raw) is None
     (derived.derived_dir(raw) / "_f3_meta.json").unlink()
     assert derived.needs_rebuild(raw) == "f3 missing or stale"
@@ -192,3 +194,37 @@ def test_api_f3(client):
     assert "rank_correlation_with_hand_matrix" in fit
     tf = client.get("/api/history/archetype-fit?kind=trio&min_poss=0").json()
     assert tf["trios"]
+
+
+def test_build_rapm_ve_api(built, monkeypatch):
+    """F3'ün yazdığı gözlemlerden RAPM türetilir; 1 maçlık veride CV atlanır (r2 None) ama bozulmaz."""
+    from fastapi.testclient import TestClient
+
+    from api import main, pbp_derive, pbp_history
+    from src.pbp import common
+    raw, arch = built
+    derived.build_f1(raw) if list(raw.glob("*gamelog_team*")) else None
+    derived.build_f3(raw, arch_loader=lambda s: arch)
+    r = derived.build_rapm(raw)
+    assert r["ok"] and r["seasons"] == 1
+    out = derived.derived_dir(raw)
+    assert (out / "2024-25__rapm_obs.parquet").exists() and (out / "_all__rapm.parquet").exists()
+    meta = derived._read_json(out / "_rapm_meta.json")
+    assert meta["seasons_built"] == ["2024-25"] and meta["stats"]["2024-25"]["r2"] is None
+    df = pd.read_parquet(out / "_all__rapm.parquet")
+    assert len(df) >= 10 and np.allclose(df["RAPM"], df["O"] + df["D"], atol=2e-3)
+    # F3 yeniden koşunca (obs dosyası var) RAPM ikinci koşuda aynı sonucu verir; yalnız-son-sezon yolu mevcut dosyayı korur
+    r2 = derived.build_rapm(raw, seasons=["2024-25"])
+    assert r2["ok"] and r2["full"] is False
+    monkeypatch.setattr(pbp_derive, "pbp_dir", lambda: raw)
+    monkeypatch.setattr(common, "load_archetype_map", lambda season, read=None: arch)
+    pbp_history.invalidate()
+    c = TestClient(main.app)
+    j = c.get("/api/history/rapm?min_poss=0").json()
+    assert j["season"] == "2024-25" and len(j["players"]) >= 10 and j["fit"]["lam"] == 2000.0
+    assert {"O", "D", "RAPM", "archetype"} <= set(j["players"][0])
+    assert c.get("/api/history/rapm?season=2024-25&min_poss=0&sort=d&limit=3").json()["players"][0]["D"] >= \
+        c.get("/api/history/rapm?season=2024-25&min_poss=0&sort=d&limit=3").json()["players"][-1]["D"]
+    assert c.get("/api/history/rapm?season=1999-00").json()["code"] == "history.season_not_found"
+    assert c.get("/api/history/rapm?player=zzzz").json()["code"] == "history.player_not_found"
+    assert "2024-25" in c.get("/api/history/seasons").json()["rapm"]
