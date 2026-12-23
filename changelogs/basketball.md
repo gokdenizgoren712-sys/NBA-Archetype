@@ -11,6 +11,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **Arketip v2 eski sezon doğrulama adımı (yalnız rapor, canlıya bağlı DEĞİL):** `src/archetype_v2_validate.py`. Ham tarihsel tablolar (`raw_history/`) tamamlanan sezonlar için sunucuda hesaplanır, `archetype_v2/_era_validation.json`'a yazılır ve `sync-health` → `raw_history.validation`'dan okunur (ham dosyalar inmediği için özet burada). İçerik: özellik kapsamı (≥%90; eksikler maskelenir), grup payları (ölçüt %10-%40), 17/35 özellikli yerleştirmenin tam yerleştirmeyle baskın-grup uyumu (ölçüt ≥%85), ardışık sezon tutarlılığı (yan yana bugünkü `primary_arch`), ~60 tanınan oyuncunun sezon sezon "SIFAT + İSİM" etiketi (Gravity eski sezonda yok). Ölçülmeyenler raporda yazılı (bootstrap, sıfat sezon kararlılığı). Yalnız tamamlanan sezon kümesi değişince çalışır. Plan: docs/plans/arketip-v2-gecis.md §4.
+
 ## v2.15.11 — 2026-12-23 (main'e çıktı)
 
 ### Eklendi
