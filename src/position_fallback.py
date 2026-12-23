@@ -9,6 +9,7 @@ Bu modül puan tablosunu DEĞİŞTİRMEZ: `last_known()` kuralı, `whatif()` ise
 B-Ref engeli dolanılmaz: bu modül hiçbir şey çekmez, yalnız diskteki dosyaları okur."""
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import sys
@@ -20,6 +21,12 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 _FILE = re.compile(r"^(\d{4}-\d{2})__merged_bref\.parquet$")
 POS5 = ("PG", "SG", "SF", "PF", "C")
+ENV_FLAG = "POSITION_FALLBACK_ENABLED"
+
+
+def enabled() -> bool:
+    """Varsayılan KAPALI (Gökdeniz onayı bekleniyor). Açılırsa build_season B-Ref pozisyonu olmayan oyuncuya geçen sezonun gerçek B-Ref pozisyonunu verir."""
+    return os.environ.get(ENV_FLAG, "").strip().lower() in ("1", "true", "yes", "on")
 
 
 def season_before(season: str) -> str:
@@ -119,4 +126,35 @@ def whatif(season: str, work: Path, live: pd.DataFrame, raw: pd.DataFrame, dirs:
                                         "fallback_equals_real": int((m.loc[known, "POSITION_fb"] == rb[known]).sum()),
                                         "fallback_equals_real_among_with_history": int((m.loc[known & m["has_history"], "POSITION_fb"] == rb[known & m["has_history"]]).sum()),
                                         "with_history_compared": int((known & m["has_history"]).sum())}
+    return out
+
+
+def apply_previous(df: pd.DataFrame, season: str, dirs: list[Path]) -> tuple[pd.DataFrame, dict]:
+    """B-Ref pozisyonu OLMAYAN oyuncuya geçen sezonlardan bilinen en son B-Ref pozisyonunu yazar (yalnız PLAYER_ID eşleşmesi).
+    Ekler: bref_pos (yoksa oluşturur), bref_pos_source = "bref" | "previous_bref" | NaN, bref_pos_from = pozisyonun geldiği sezon.
+    Gerçek B-Ref pozisyonu ASLA ezilmez. Döner (yeni df, {bref, previous_bref, no_position, from_seasons})."""
+    d = df.copy()
+    d["bref_pos"] = d["bref_pos"].astype(object) if "bref_pos" in d.columns else pd.Series([None] * len(d), index=d.index, dtype=object)   # tümü NaN float olmasın
+    has = d["bref_pos"].notna()
+    d["bref_pos_source"] = pd.Series(np.where(has, "bref", None), index=d.index, dtype=object)
+    d["bref_pos_from"] = pd.Series(np.where(has, season, None), index=d.index, dtype=object)
+    lk = last_known(dirs, season)
+    mp = dict(zip(lk["PLAYER_ID"].astype(int), zip(lk["bref_pos"], lk["from_season"])))
+    need = d["bref_pos"].isna() & d["PLAYER_ID"].astype(int).isin(mp)
+    if need.any():
+        got = d.loc[need, "PLAYER_ID"].astype(int).map(mp)
+        d.loc[need, "bref_pos"] = [g[0] for g in got]
+        d.loc[need, "bref_pos_source"] = "previous_bref"
+        d.loc[need, "bref_pos_from"] = [g[1] for g in got]
+    info = {"bref": int((d["bref_pos_source"] == "bref").sum()), "previous_bref": int(need.sum()),
+            "no_position": int(d["bref_pos"].isna().sum()), "from_seasons": sorted({g[1] for g in map(mp.get, d.loc[need, "PLAYER_ID"].astype(int))}) if need.any() else []}
+    return d, info
+
+
+def changed_rows(rep: dict, limit: int = 40) -> list[dict]:
+    """whatif raporunun ilk `limit` satırından YALNIZ pozisyonu ya da arketipi değişenler (sync-health için kısa)."""
+    out = []
+    for r in (rep.get("top") or [])[:limit]:
+        if r.get("pos") != r.get("pos_fb") or r.get("arch") != r.get("arch_fb"):
+            out.append({"name": r["name"], "pos": [r["pos"], r["pos_fb"]], "arch": [r["arch"], r["arch_fb"]], "overall": [r["overall"], r["overall_fb"]]})
     return out
