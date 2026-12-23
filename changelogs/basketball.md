@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.15.13 — 2026-12-23 (main'e çıktı)
+
 ### Düzeltildi
 - **Arketip v2 doğrulaması web sürecinden ayrıldı:** artık `python -m src.archetype_v2_validate` ayrı süreçte (`subprocess`, zaman aşımı 30 dk, çocuk `nice 10`, tek BLAS iş parçacığı: OMP/OPENBLAS/MKL=1) koşar; web sürecinin GIL/CPU'sunu tutmaz. Sonuç ve status dosyası atomik yazılır (tmp + replace); çocuk hata verir/zaman aşımına uğrarsa önceki sağlam sonuç silinmez, hata `status.error`'a yazılır, 6 saat kuralı ve kilit aynı. `status`'a `seconds` ve `peak_mb` eklendi. Yerel ölçüm (12 sezon, tam boy 582×301 tablo): ~28 sn, en yüksek bellek ~239 MB.
 

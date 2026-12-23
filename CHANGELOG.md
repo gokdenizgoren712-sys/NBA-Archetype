@@ -9,6 +9,12 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.15.13 — 2026-12-23
+
+### basketball
+- Eklendi: arketip v2 ölçümleri (sıfat seçimi, şansa göre düzeltilmiş kararlılık, bootstrap, 1996-2012 eğrisi, savunma puanı katkıları). Yalnız rapor.
+- Değişti: eski sezon doğrulaması web sürecinden ayrı, düşük öncelikli bir süreçte koşar.
+
 ## v2.15.12 — 2026-12-23
 
 ### basketball
