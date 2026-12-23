@@ -14,6 +14,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.15.14", date: "December 2026",
+    label: "Under the hood",
+    items: ["More background checks on past seasons. Nothing changes on player pages"],
+  },
+  {
     version: "v2.15.13", date: "December 2026",
     label: "Under the hood",
     items: ["Background checks on past seasons now run separately, so they don't slow the site down"],

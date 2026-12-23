@@ -14,9 +14,10 @@ import pandas as pd
 
 from src import archetype_v2 as av
 
-RULES = ("z", "pct", "rarity", "hyst")
+RULES = ("z", "pct", "rarity", "hyst", "combo")
 RULE_NOTE = {"z": "bugünkü kural: grup-içi z büyükten küçüğe", "pct": "oyuncunun kendi yüzdeliği büyükten küçüğe",
-             "rarity": "z × (1 − sıfatın havuzdaki aday payı): yaygın sıfat geriye", "hyst": "z + 0.5 (geçen sezon aynı sıfat etiketliyse): histerezis"}
+             "rarity": "z × (1 − sıfatın havuzdaki aday payı): yaygın sıfat geriye", "hyst": "z + 0.5 (geçen sezon aynı sıfat etiketliyse): histerezis",
+             "combo": "kendi yüzdeliği + 0.05 histerezis (zincirleme kendi etiketimiz) + All-Around yalnız başka aday yoksa"}
 
 
 def _groups(noun_names: dict[int, str]) -> dict[int, str]:
@@ -29,7 +30,7 @@ def _label_rule(S: dict, rule: str, noun_of: dict, freq: dict | None, prior: dic
     W = S["W"][rows]
     comp = S["comp"].iloc[rows].reset_index(drop=True)
     pr = None
-    if rule == "hyst":
+    if rule in ("hyst", "combo"):
         pr = [(prior or {}).get(int(S["ids"][r]), set()) for r in rows]
     return rows, av.make_labels(W, comp, noun_of, rank=rule, freq=freq, prior=pr)
 
@@ -240,4 +241,21 @@ def defense_trajectory(frames: dict[str, pd.DataFrame], names: list[str] | None 
     out["position_mask"] = {"pg_sg_separating_features": [f.replace("score_", "") for f in sep_feats],
                             "note": "Savunma puanı lig-geneli sıralamadır; POSITION yalnız NOUN_POSITION_MASK üzerinden skorlara girer. PG↔SG ayrımı yalnız bu özellikleri etkiler; en kötü durum (skor 1.0'a çıksa) sinyal üst sınırı aşağıda.",
                             "upper_bound_by_player": ub}
+    return out
+
+
+def chain_labels(seasons: list[dict], noun_of: dict, rule: str = "combo", hybrid_margin: float | None = 0.05) -> dict:
+    """Sezonları sırayla etiketle; histerezis ÖNCEKİ SEZONUN KENDİ ÜRETTİĞİMİZ etiketinden (zincir). {sezon: {oyuncu_id: {label, share, hybrid}}}."""
+    out, prior = {}, {}
+    for S in sorted(seasons, key=lambda x: x["season"]):
+        rows = np.where(S["pooled"] & ~np.isnan(S["W"]).any(1))[0]
+        pr = [prior.get(int(S["ids"][r]), set()) for r in rows]
+        labs = av.make_labels(S["W"][rows], S["comp"].iloc[rows].reset_index(drop=True), noun_of, rank=rule, prior=pr, hybrid_margin=hybrid_margin)
+        cur, nxt = {}, {}
+        for r, l in zip(rows, labs):
+            i = int(S["ids"][r])
+            cur[i] = {"label": l["label"], "share": round(float(S["W"][r].max()), 2), "hybrid": l["second"] is not None}
+            nxt[i] = set(l["adjectives"])
+        out[S["season"]] = cur
+        prior = nxt
     return out

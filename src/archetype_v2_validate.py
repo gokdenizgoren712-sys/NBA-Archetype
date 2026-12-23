@@ -29,9 +29,10 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(ROOT / "config")]
 from src import archetype_v2 as av                                  # noqa: E402
 from src import archetype_v2_era as era                             # noqa: E402
 from src import archetype_v2_analysis as an                         # noqa: E402
+from src import archetype_v2_pooled as pl                           # noqa: E402
 from src import raw_history as rh                                   # noqa: E402
 
-VALIDATION_VERSION = 3          # hesap/ölçüt/oyuncu listesi değişince artır: sunucudaki eski sonuç yeniden hesaplanır
+VALIDATION_VERSION = 4          # hesap/ölçüt/oyuncu listesi değişince artır: sunucudaki eski sonuç yeniden hesaplanır
 FULL = av.feature_names("full")
 COV_MIN = 0.90
 GROUPS = era.GROUP_NAMES
@@ -177,6 +178,74 @@ def analysis(keep: dict, boot: dict, curves: dict, out: Path, data_dir: Path) ->
     return res
 
 
+def pooled_stage(keep: dict, sp, res: dict, budget: float = 1080.0) -> dict:
+    """Ortak uzay (docs/plans/arketip-v2-gecis.md): 42 özelliği tam sezonların havuzundan öğrenilen K=5 + K=4..7 ölçü tablosu; mevcut ölçüler yan yana."""
+    full = {s: {"P": v["P"], "pool": v["pool"], "ids": v["ids"], "avail": v["avail"]} for s, v in keep.items() if len(v["avail"]) == len(FULL) and int(v["pool"].sum()) >= 100}
+    if len(full) < 3:
+        return {"summary": {"status": "too_few_full_seasons", "full_seasons": sorted(full)}}
+    pool = pl.stack(full, FULL)
+    ktab = pl.k_table(pool, budget=budget)
+    base = pl.fit_pooled(pool, 5)
+    perm, cosv, mapping = pl.align_to(sp.model, base, pool["X"], GROUPS)
+    Wp = {}
+    for s, v in keep.items():
+        rows = np.where(v["place"])[0]
+        W = np.full_like(v["W"], np.nan)
+        if len(v["avail"]) >= 12 and len(rows):
+            W[rows] = pl.weights_masked(base, v["P"], FULL, v["avail"], rows)[:, perm]
+        Wp[s] = W
+    Sp = []
+    shares_ok, share_min, share_max = [], 1.0, 0.0
+    for s, v in keep.items():
+        pm = v["pool"] & ~np.isnan(Wp[s]).any(1)
+        if pm.sum() >= 50:
+            sh = np.bincount(Wp[s][pm].argmax(1), minlength=5) / pm.sum()
+            shares_ok.append(bool(sh.min() >= 0.10 and sh.max() <= 0.40)); share_min = min(share_min, float(sh.min())); share_max = max(share_max, float(sh.max()))
+        if v.get("comp") is not None:
+            Sp.append(dict(ids=v["ids"], W=Wp[s], comp=v["comp"], pooled=pm, arch=v["arch"], season=s))
+    cur_ok = [i.get("group_share_ok") for i in res["seasons"].values() if i.get("status") == "ok"]
+    kap = an.kappa_study(Sp, GROUPS) if Sp else {}
+    cur_kap = (res.get("analysis") or {}).get("kappa", {}).get("pooled")
+    era_cols = {"1996+": era.ERAS["1996+"], "2013+": era.ERAS["2013+"]}
+    ea, Wfull, pmask = pl.era_agreement(base, perm, full, FULL, era_cols)
+    ageem, amb = {}, {}
+    for e, per in ea.items():
+        ss = [s for s in per if s != "2025-26"]
+        cur = [res["seasons"][s]["era_shift_vs_full_placement"][e] for s in ss if (res["seasons"].get(s, {}).get("era_shift_vs_full_placement") or {}).get(e)]
+        ageem[e] = {"seasons": len(ss), "pooled_ridge_mean": round(float(np.mean([per[s]["ridge"] for s in ss])), 3) if ss else None, "pooled_ridge_min": round(float(np.min([per[s]["ridge"] for s in ss])), 3) if ss else None,
+                    "pooled_masked_mean": round(float(np.mean([per[s]["masked"] for s in ss])), 3) if ss else None,
+                    "pooled_seasons_below_.85": [s for s in ss if per[s]["ridge"] < 0.85],
+                    "current_ridge_mean": round(float(np.mean([c["ridge_same_dominant"] for c in cur if "ridge_same_dominant" in c])), 3) if cur else None,
+                    "current_masked_mean": round(float(np.mean([c["masked_same_dominant"] for c in cur])), 3) if cur else None}
+        if ss:
+            amb[e] = pl.ambiguity(np.vstack([per[s]["_Wr"] for s in ss]), np.vstack([per[s]["_tru"] for s in ss]))
+    chg = {}
+    cur25, new25 = keep.get("2025-26"), Wp.get("2025-26")
+    if cur25 is not None and new25 is not None:
+        ok = cur25["pooled"] & ~np.isnan(new25).any(1) & ~np.isnan(cur25["W"]).any(1)
+        a, b = cur25["W"][ok].argmax(1), new25[ok].argmax(1)
+        nm = np.array(cur25["names"])[ok] if cur25["names"] else None
+        want = {norm_name(n): n for n in RECOGNIZED}
+        known = [{"player": want[norm_name(n)], "now": GROUPS[int(x) + 1], "pooled": GROUPS[int(y) + 1]} for n, x, y in zip(nm, a, b) if x != y and norm_name(n) in want] if nm is not None else []
+        chg = {"players": int(ok.sum()), "changed": int((a != b).sum()), "changed_share": round(float((a != b).mean()), 3), "known_names_changed": known[:30]}
+    chain_now = an.chain_labels(Sp, GROUPS, rule="combo", hybrid_margin=pl.AMBIG) if Sp else {}
+    want = {norm_name(n): n for n in RECOGNIZED}
+    table: dict[str, dict] = {}
+    for s, v in keep.items():
+        for n, nm in enumerate(v["names"]):
+            key = norm_name(nm)
+            if key in want and int(v["ids"][n]) in chain_now.get(s, {}):
+                c = dict(chain_now[s][int(v["ids"][n])])
+                cur = (res.get("players") or {}).get(want[key], {}).get(s)
+                c["label_now"] = cur["label"] if isinstance(cur, dict) else None
+                table.setdefault(want[key], {})[s] = c
+    summary = {"full_seasons": sorted(full), "k_table": ktab, "chosen_K": 5, "chosen_K_note": "K=5 yayımlanan karardır; tablo karşılaştırma içindir, K sonuca bakarak seçilmedi",
+               "alignment": {"mean_profile_cosine_to_current": round(cosv, 3), "pooled_column_for_group": mapping},
+               "group_share": {"seasons_ok_pooled": f"{sum(shares_ok)}/{len(shares_ok)}", "seasons_ok_current": f"{sum(1 for x in cur_ok if x)}/{len(cur_ok)}", "min_share": round(share_min, 3), "max_share": round(share_max, 3)},
+               "kappa": {"pooled_space": kap.get("pooled"), "current_space": cur_kap}, "era_agreement": ageem, "ambiguity_pg_05": amb, "changes_2025_26": chg}
+    return {"summary": summary, "adjectives_pooled": an.adjective_study(Sp, GROUPS) if Sp else None, "players_v2": table}
+
+
 def validate(out: Path, data_dir: Path | None = None, seasons: list[str] | None = None) -> dict:
     out = Path(out)
     data_dir = Path(data_dir or ROOT / "data")
@@ -249,7 +318,7 @@ def validate(out: Path, data_dir: Path | None = None, seasons: list[str] | None 
             except Exception as exc:                            # noqa: BLE001
                 info["labels_error"] = f"{type(exc).__name__}: {exc}"[:160]
         keep[s] = {"ids": d["PLAYER_ID"].astype(int).to_numpy(), "W": W, "pooled": pooled, "arch": arch_map, "names": d["PLAYER_NAME"].tolist() if "PLAYER_NAME" in d.columns else [],
-                   "labels": labels, "comp": comp, "season": s}
+                   "labels": labels, "comp": comp, "season": s, "P": P, "pool": pool, "place": place, "avail": avail}
         res["seasons"][s] = info
     # ardışık sezon tutarlılığı (+ bugünkü primary_arch ile yan yana)
     order = [s for s in sorted(keep)]
@@ -284,6 +353,13 @@ def validate(out: Path, data_dir: Path | None = None, seasons: list[str] | None 
     res["players"] = table
     ok_shift = [v.get("ridge_ok") for i in res["seasons"].values() for v in (i.get("era_shift_vs_full_placement") or {}).values() if v.get("ridge_ok") is not None]
     res["analysis"] = analysis(keep, boot, curves, out, data_dir)
+    try:
+        ps = pooled_stage(keep, sp, res)
+        res["analysis"]["pooled_space"] = ps.pop("summary")
+        res["analysis"]["adjectives_pooled"] = ps.pop("adjectives_pooled", None)
+        res["players_v2"] = ps.pop("players_v2", None)
+    except Exception as exc:                                    # noqa: BLE001
+        res["analysis"]["pooled_space"] = {"error": f"{type(exc).__name__}: {exc}"[:200]}
     res["summary"] = {"seasons_validated": len([s for s in res["seasons"] if res["seasons"][s].get("status") == "ok" and s != "2025-26"]),
                       "group_share_ok_all": all(i.get("group_share_ok") for i in res["seasons"].values() if i.get("status") == "ok") if res["seasons"] else None,
                       "era_shift_ok_all": (all(ok_shift) if ok_shift else None), "consecutive_not_worse_all": (all(p["v2_not_worse"] for p in pairs if p["v2_not_worse"] is not None) if pairs else None),
