@@ -175,7 +175,8 @@ def _validation_health(out: Path) -> dict | None:
             return {"status": st} if st else None
         return {"status": st, "summary": v.get("summary"), "criteria": v.get("criteria"), "seasons_complete": v.get("seasons_complete"), "not_measured": v.get("not_measured"),
                 "version": v.get("version"), "seasons": v.get("seasons"), "consecutive": v.get("consecutive"),
-                "players_found": len(v.get("players") or {}), "players_at": "GET /api/admin/raw-history/validation"}
+                "players_found": len(v.get("players") or {}), "players_at": "GET /api/rankit/sync-health?detail=era_players",
+                "analysis": _analysis_compact(v.get("analysis"))}
     except Exception:                                          # noqa: BLE001
         return None
 
@@ -193,6 +194,27 @@ def health() -> dict:
     if not (out / rh.FOLDER).exists():
         state = "not_run"
     return {"enabled": True, "state": state, "waiting_until": wait, "requests_left": left, **d, "validation": _validation_health(out)}
+
+
+def _analysis_compact(a: dict | None) -> dict | None:
+    """sync-health için kısa özet (tam çıktı ?detail=era_analysis); <60 KB sınırı testle kilitli."""
+    if not a:
+        return None
+    k = a.get("kappa") or {}
+    d = a.get("defense") or {}
+    shai = (d.get("players") or {}).get("Shai Gilgeous-Alexander") or {}
+    return {"adjectives": a.get("adjectives"), "kappa": {"pooled": k.get("pooled"), "noun_to_group": k.get("noun_to_group"), "note": k.get("note"), "error": k.get("error")},
+            "bootstrap_dominant": a.get("bootstrap_dominant"), "margin_curve_1996_17_features": a.get("margin_curve_1996_17_features"), "era_pbp": a.get("era_pbp"),
+            "defense": {"coverage": d.get("coverage"), "shai_rank_by_season": {sn: [e.get("rank"), e.get("of"), e.get("pos"), e.get("gp")] for sn, e in shai.items()},
+                        "delta_latest_shai": ((d.get("delta_latest") or {}).get("players") or {}).get("Shai Gilgeous-Alexander"), "delta_latest_seasons": [(d.get("delta_latest") or {}).get("from"), (d.get("delta_latest") or {}).get("to")],
+                        "position_mask": d.get("position_mask"), "error": d.get("error")},
+            "detail": "GET /api/rankit/sync-health?detail=era_analysis (tam: sıfat/kappa çiftleri/5 oyuncu savunma yörüngesi)"}
+
+
+def era_analysis() -> dict | None:
+    from src import archetype_v2_validate as v2v
+    v = v2v.read_stored(Path(season_data.SEASON_DIR)) if enabled() else None
+    return (v or {}).get("analysis")
 
 
 def era_players() -> list[dict]:

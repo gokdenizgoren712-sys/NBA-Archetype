@@ -518,9 +518,13 @@ def live_modifier_scores(d: pd.DataFrame, live: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def make_labels(W: np.ndarray, comp: pd.DataFrame, noun_of: dict[int, str], max_adj: int = 2, min_pct: float | None = None, active_thr: dict | None | str = "live") -> list[dict]:
+def make_labels(W: np.ndarray, comp: pd.DataFrame, noun_of: dict[int, str], max_adj: int = 2, min_pct: float | None = None, active_thr: dict | None | str = "live",
+                rank: str = "z", freq: dict | None = None, prior: list | None = None) -> list[dict]:
     """Oyuncu başına tamlama: İSİM = baskın arketip, SIFAT = grup-içi belirgin sapma (lig geneline göre DEĞİL),
-    grubun tanımı olan özellik sıfat olamaz, 2. arketip > %30 → melez, en fazla `max_adj` sıfat."""
+    grubun tanımı olan özellik sıfat olamaz, 2. arketip > %30 → melez, en fazla `max_adj` sıfat.
+    ADAY kümesi (tanım + canlı eşikler + z≥ADJ_MIN_Z) her `rank` seçiminde AYNI; yalnız hangi `max_adj` adayın hangi sırayla yazıldığı değişir:
+    rank="z" (varsayılan, bugünkü kural) | "pct" (oyuncunun kendi yüzdeliği) | "rarity" (z × (1−yaygınlık), freq={sıfat: aday payı}) |
+    "hyst" (z + 0.5 · geçen sezon aday/etiketiydiyse; prior=[oyuncu başına küme])."""
     n, K = W.shape
     dom = np.argmax(W, axis=1)
     C = comp.to_numpy(float)
@@ -558,11 +562,19 @@ def make_labels(W: np.ndarray, comp: pd.DataFrame, noun_of: dict[int, str], max_
                 continue
             z = (x - gm[k, j]) / gs[k, j]
             if z >= ADJ_MIN_Z:
-                cand.append((z, a, float(x)))
+                if rank == "pct":
+                    key = float(x)
+                elif rank == "rarity":
+                    key = z * (1.0 - float((freq or {}).get(a, 0.0)))
+                elif rank == "hyst":
+                    key = z + (0.5 if prior is not None and a in prior[i] else 0.0)
+                else:
+                    key = z
+                cand.append((key, a, float(x), z))
         cand.sort(reverse=True)
-        adj = [a for _, a, _ in cand[:max_adj]]
+        adj = [a for _, a, _, _ in cand[:max_adj]]
         missing = [a for j, a in enumerate(adjs) if np.isnan(C[i, j])]            # veri yok (≠ "belirgin sapma yok")
-        detail = [{"adj": a, "z": round(float(z), 2), "pct": round(x, 2)} for z, a, x in cand[:max_adj]]
+        detail = [{"adj": a, "z": round(float(z), 2), "pct": round(x, 2)} for _, a, x, z in cand[:max_adj]]
         order = np.argsort(-W[i])
         second = int(order[1]) if K > 1 and W[i, order[1]] >= HYBRID_MIN else None
         noun = noun_of.get(k + 1, f"A{k+1}")

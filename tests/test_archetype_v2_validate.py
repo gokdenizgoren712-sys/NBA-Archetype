@@ -199,3 +199,24 @@ def test_sync_health_detail_era_players(srv):
     assert {x["season"] for x in rows} >= {"2024-25", "2025-26"} and all(x["label"] for x in rows)
     r.pop("era_players")
     assert r.keys() == base.keys()
+
+
+def test_analiz_health_kucuk_ve_detail_era_analysis(srv):
+    from fastapi.testclient import TestClient
+    from api.main import app
+    out, calls = srv
+    rhs.validate_if_needed()
+    st = v2v.read_stored(out)
+    a = st["analysis"]
+    assert st["version"] == 3 and set(a) >= {"adjectives", "kappa", "bootstrap_dominant", "margin_curve_1996_17_features", "defense", "era_pbp"}
+    assert not any(isinstance(v, dict) and v.get("error") for v in a.values()), {k: v.get("error") for k, v in a.items() if isinstance(v, dict)}
+    h = rhs._validation_health(out)
+    assert h["analysis"]["adjectives"]["rules"]["z"]["pairs"] > 0 and h["analysis"]["defense"]["shai_rank_by_season"]
+    assert len(json.dumps(h, default=str).encode()) < 60_000
+    c = TestClient(app)
+    base = c.get("/api/rankit/sync-health").json()
+    assert "era_analysis" not in base and len(json.dumps(base["raw_history"], default=str).encode()) < 60_000
+    r = c.get("/api/rankit/sync-health?detail=era_analysis").json()
+    assert r["era_analysis"]["kappa"]["pairs"] and "players" in r["era_analysis"]["defense"]
+    r.pop("era_analysis")
+    assert r.keys() == base.keys()

@@ -11,6 +11,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **Arketip v2 doğrulamasına ek analizler (yalnız rapor; canlı tanım/eşik/formül DEĞİŞMEZ; `VALIDATION_VERSION=3`):** (1) sıfat SEÇİM kuralı karşılaştırması tüm havuzda (aday kümesi sabit; bugünkü z sırası | kendi yüzdeliği | yaygınlığa göre ağırlıklı | geçen sezonla histerezis): boş kalan oran, sıfat yaygınlığı, ardışık sezon kararlılığı, "All-Around" seçilince kaybedilenler; (2) şansa göre düzeltilmiş (Cohen kappa) ardışık sezon uyumu, 12 noun'un 5 gruba indirgenmiş kıyası; (3) sezon başına bootstrap baskın-grup tutarlılığı (ölçüt ≥0.69); (4) 17 özellikle "yalnız net baskınlıkta etiketle" kapsam/uyum eğrisi + era_pbp varlığı; (5) savunma puanı (sinyal A) sezon sezon sıra + katkı katkı açıklama, son iki sezon farkı, PG↔SG pozisyon maskesinin üst sınırı. `make_labels` yeni isteğe bağlı `rank/freq/prior` (varsayılan davranış aynı). sync-health `raw_history.validation.analysis` kısa özet; tam çıktı `?detail=era_analysis`.
+
 ## v2.15.12 — 2026-12-23 (main'e çıktı)
 
 ### Eklendi

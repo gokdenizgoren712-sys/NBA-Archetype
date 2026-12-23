@@ -913,12 +913,12 @@ def rankit_sync_health(detail: str | None = None):
         except Exception as exc:  # noqa: BLE001
             raw_history = {"state": "error", "error": f"{type(exc).__name__}: {exc}"[:300]}
         resp = {"providers": out, "catalog": totals, "pbp": pbp, "gravity_history": gravity_history, "raw_history": raw_history}
-        if detail == "era_players":                       # bilinmeyen detail değeri yok sayılır; parametresiz yanıt değişmez
+        if detail in ("era_players", "era_analysis"):    # bilinmeyen detail değeri yok sayılır; parametresiz yanıt değişmez
             try:
-                from .raw_history_sync import era_players as _era_players
-                resp["era_players"] = _era_players()
+                from . import raw_history_sync as _rhs
+                resp[detail] = _rhs.era_players() if detail == "era_players" else _rhs.era_analysis()
             except Exception as exc:  # noqa: BLE001
-                resp["era_players"] = {"error": f"{type(exc).__name__}"}
+                resp[detail] = {"error": f"{type(exc).__name__}"}
         return resp
 
 
