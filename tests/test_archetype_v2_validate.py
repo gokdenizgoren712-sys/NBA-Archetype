@@ -75,13 +75,21 @@ def test_validation_yok_iken_health_none(tmp_path):
 
 @pytest.fixture()
 def srv(fake_out, tmp_path, monkeypatch):
+    """Doğrulama AYRI süreçte koşar; testte süreç yerine süreç-içi sahte çalıştırıcı (çocuk kodunun kendisi gerçek: v2v.run_and_store)."""
+    import types
     from api import db, season_data as sd
     monkeypatch.setenv("RAW_HISTORY_BACKFILL", "1")
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "t.db"); db.init_db()
     monkeypatch.setattr(sd, "SEASON_DIR", fake_out)
     calls = []
     real = v2v.run_and_store
-    monkeypatch.setattr(v2v, "run_and_store", lambda out, **kw: calls.append(1) or real(out))
+
+    def runner(cmd, **kw):
+        calls.append(kw)
+        out = Path(cmd[cmd.index("--out") + 1])
+        summ = real(out)
+        return types.SimpleNamespace(returncode=0, stderr="", stdout=json.dumps({"ok": True, "summary": summ, "seconds": 1.5, "peak_mb": 200.0}))
+    monkeypatch.setattr(rhs, "VALIDATION_RUNNER", runner)
     return fake_out, calls
 
 
@@ -89,11 +97,11 @@ def test_refresh_icinde_dogrulama_calisir_ve_tekrar_etmez(srv):
     out, calls = srv
     boom = lambda s, t: (_ for _ in ()).throw(ValueError("yanıt tablo değil"))      # noqa: E731
     rhs.refresh(fetch=boom, sleep=0, max_requests=3)
-    assert calls == [1]
+    assert len(calls) == 1
     h = rhs._validation_health(out)
     assert h and h["status"]["ok"] is True and h["summary"]["players_found"] > 0 and h["players_found"] > 0 and "players" not in h
     rhs.refresh(force=True, fetch=boom, sleep=0, max_requests=3)                   # bekleme: istek yok, sonuç güncel → tekrar yok
-    assert calls == [1]
+    assert len(calls) == 1
 
 
 def _complete_all(out):
@@ -111,9 +119,9 @@ def test_cekim_bitmisken_sonuc_yoksa_bir_kez_calisir(srv):
         f = out / rh.FOLDER / s; f.mkdir(parents=True, exist_ok=True)
         (f / rh.MANIFEST).write_text(json.dumps({"tables": {t: {"status": "ok"} for t in rh.TABLE_NAMES}}), encoding="utf-8")
     assert rhs.refresh(fetch=lambda s, t: 1 / 0, sleep=0) is None    # pending yok → refresh doğrulamaya düşer
-    assert calls == [1]
+    assert len(calls) == 1
     rhs.refresh(force=True, fetch=lambda s, t: 1 / 0, sleep=0)
-    assert calls == [1]
+    assert len(calls) == 1
 
 
 def test_bekleme_sirasinda_calisir(srv):
@@ -128,30 +136,76 @@ def test_bekleme_sirasinda_calisir(srv):
     if not rh.waiting_until(out):
         pytest.skip("bekleme biçimi bu sürümde farklı")
     assert rhs.refresh(fetch=lambda s, t: 1 / 0, sleep=0) is None
-    assert calls == [1]
+    assert len(calls) == 1
 
 
 def test_surum_degisince_yeniden_hesaplanir(srv, monkeypatch):
     out, calls = srv
-    assert rhs.validate_if_needed() is True and calls == [1]
-    assert rhs.validate_if_needed() is False and calls == [1]
+    assert rhs.validate_if_needed() is True and len(calls) == 1
+    assert rhs.validate_if_needed() is False and len(calls) == 1
     monkeypatch.setattr(v2v, "VALIDATION_VERSION", v2v.VALIDATION_VERSION + 1)
-    assert rhs.validate_if_needed() is True and calls == [1, 1]
+    assert rhs.validate_if_needed() is True and len(calls) == 2
 
 
 def test_hata_sonrasi_6_saat_bekler(srv, monkeypatch):
     out, calls = srv
-    def bad(o, **kw):
-        calls.append(1); raise RuntimeError("hesap patladı")
-    monkeypatch.setattr(v2v, "run_and_store", bad)
-    assert rhs.validate_if_needed() is False and calls == [1]
-    assert rhs._validation_health(out)["status"]["ok"] is False
-    assert rhs.validate_if_needed() is False and calls == [1]       # 6 saat dolmadı
-    import json as _j
+    import types
+    good = rhs.VALIDATION_RUNNER
+    assert rhs.validate_if_needed() is True and len(calls) == 1
+    prev = (out / "archetype_v2" / "_era_validation.json").read_bytes()
+    monkeypatch.setattr(v2v, "VALIDATION_VERSION", v2v.VALIDATION_VERSION + 1)            # yeniden hesap gerekir
+    bad = lambda cmd, **kw: (calls.append(kw), types.SimpleNamespace(returncode=1, stderr="Traceback boom", stdout=""))[1]      # noqa: E731
+    monkeypatch.setattr(rhs, "VALIDATION_RUNNER", bad)
+    assert rhs.validate_if_needed() is False and len(calls) == 2
+    st = rhs._validation_health(out)["status"]
+    assert st["ok"] is False and "boom" in st["error"]
+    assert (out / "archetype_v2" / "_era_validation.json").read_bytes() == prev            # önceki sağlam sonuç silinmedi
+    assert rhs.validate_if_needed() is False and len(calls) == 2                           # 6 saat dolmadı
     sf = out / "archetype_v2" / "_era_validation_status.json"
-    d = _j.loads(sf.read_text()); d["at"] = "2020-01-01T00:00:00Z"; sf.write_text(_j.dumps(d))
-    rhs.validate_if_needed()
-    assert calls == [1, 1]                                           # 6 saat geçti → yeniden denendi
+    d = json.loads(sf.read_text()); d["at"] = "2020-01-01T00:00:00Z"; sf.write_text(json.dumps(d))
+    monkeypatch.setattr(rhs, "VALIDATION_RUNNER", good)
+    assert rhs.validate_if_needed() is True and len(calls) == 3                             # 6 saat geçti → yeniden denendi
+
+
+def test_zaman_asimi_ve_env(srv, monkeypatch):
+    import subprocess
+    out, calls = srv
+    seen = {}
+
+    def slow(cmd, **kw):
+        seen.update(kw); seen["cmd"] = cmd
+        raise subprocess.TimeoutExpired(cmd, kw["timeout"])
+    monkeypatch.setattr(rhs, "VALIDATION_RUNNER", slow)
+    assert rhs.validate_if_needed() is False
+    assert seen["timeout"] == rhs.VALIDATION_TIMEOUT_SECONDS == 1800
+    assert seen["env"]["OMP_NUM_THREADS"] == "1" and seen["env"]["OPENBLAS_NUM_THREADS"] == "1" and seen["cmd"][1:3] == ["-m", "src.archetype_v2_validate"]
+    assert "timed out" in rhs._validation_health(out)["status"]["error"]
+    assert v2v.read_stored(out) is None                                                     # sonuç yok, yarım dosya da yok
+    assert not list((out / "archetype_v2").glob("*.tmp"))
+
+
+def test_gercek_alt_surec_status_seconds_peak(fake_out, tmp_path, monkeypatch):
+    """Çalıştırıcı enjekte edilmeden GERÇEK subprocess: sonuç atomik yazılır, status'ta seconds/peak_mb, çocuk nice=10."""
+    from api import db, season_data as sd
+    monkeypatch.setenv("RAW_HISTORY_BACKFILL", "1")
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "t.db"); db.init_db()
+    monkeypatch.setattr(sd, "SEASON_DIR", fake_out)
+    monkeypatch.setattr(rhs, "VALIDATION_RUNNER", None)
+    assert rhs.validate_if_needed() is True
+    assert v2v.read_stored(fake_out)["version"] == v2v.VALIDATION_VERSION
+    assert not list((fake_out / "archetype_v2").glob("*.tmp"))
+    st = json.loads((fake_out / "archetype_v2" / "_era_validation_status.json").read_text())
+    assert st["ok"] is True and st["seconds"] > 0 and st["peak_mb"] > 50
+
+
+def test_run_and_store_hata_onceki_sonucu_korur(fake_out, monkeypatch):
+    v2v.run_and_store(fake_out, seasons=["2024-25"])
+    f = fake_out / "archetype_v2" / "_era_validation.json"
+    prev = f.read_bytes()
+    monkeypatch.setattr(v2v, "validate", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("hesap patladı")))
+    with pytest.raises(RuntimeError):
+        v2v.run_and_store(fake_out)
+    assert f.read_bytes() == prev and not list(f.parent.glob("*.tmp"))
 
 
 def test_health_boyutu_kucuk(srv):
@@ -198,4 +252,25 @@ def test_sync_health_detail_era_players(srv):
     assert rows and set(rows[0]) == {"player", "season", "label", "share"}
     assert {x["season"] for x in rows} >= {"2024-25", "2025-26"} and all(x["label"] for x in rows)
     r.pop("era_players")
+    assert r.keys() == base.keys()
+
+
+def test_analiz_health_kucuk_ve_detail_era_analysis(srv):
+    from fastapi.testclient import TestClient
+    from api.main import app
+    out, calls = srv
+    rhs.validate_if_needed()
+    st = v2v.read_stored(out)
+    a = st["analysis"]
+    assert st["version"] == 3 and set(a) >= {"adjectives", "kappa", "bootstrap_dominant", "margin_curve_1996_17_features", "defense", "era_pbp"}
+    assert not any(isinstance(v, dict) and v.get("error") for v in a.values()), {k: v.get("error") for k, v in a.items() if isinstance(v, dict)}
+    h = rhs._validation_health(out)
+    assert h["analysis"]["adjectives"]["rules"]["z"]["pairs"] > 0 and h["analysis"]["defense"]["shai_rank_by_season"]
+    assert len(json.dumps(h, default=str).encode()) < 60_000
+    c = TestClient(app)
+    base = c.get("/api/rankit/sync-health").json()
+    assert "era_analysis" not in base and len(json.dumps(base["raw_history"], default=str).encode()) < 60_000
+    r = c.get("/api/rankit/sync-health?detail=era_analysis").json()
+    assert r["era_analysis"]["kappa"]["pairs"] and "players" in r["era_analysis"]["defense"]
+    r.pop("era_analysis")
     assert r.keys() == base.keys()
