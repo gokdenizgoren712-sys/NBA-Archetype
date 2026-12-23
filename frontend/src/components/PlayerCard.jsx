@@ -249,7 +249,7 @@ export function EstimatedMark({ open, onToggle }) {
 }
 
 /* Savunma puanı: genel puandan ayrı küçük satır; alan yoksa/null+başka neden → hiç görünmez. */
-function DefenseRow({ detail }) {
+export function DefenseRow({ detail }) {
   const { t, fmtNumber } = useLang();
   const v = defenseView(detail);
   if (!v) return null;
