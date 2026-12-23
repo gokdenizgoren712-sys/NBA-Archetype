@@ -519,12 +519,14 @@ def live_modifier_scores(d: pd.DataFrame, live: pd.DataFrame) -> pd.DataFrame:
 
 
 def make_labels(W: np.ndarray, comp: pd.DataFrame, noun_of: dict[int, str], max_adj: int = 2, min_pct: float | None = None, active_thr: dict | None | str = "live",
-                rank: str = "z", freq: dict | None = None, prior: list | None = None) -> list[dict]:
+                rank: str = "z", freq: dict | None = None, prior: list | None = None, hybrid_margin: float | None = None) -> list[dict]:
     """Oyuncu başına tamlama: İSİM = baskın arketip, SIFAT = grup-içi belirgin sapma (lig geneline göre DEĞİL),
     grubun tanımı olan özellik sıfat olamaz, 2. arketip > %30 → melez, en fazla `max_adj` sıfat.
     ADAY kümesi (tanım + canlı eşikler + z≥ADJ_MIN_Z) her `rank` seçiminde AYNI; yalnız hangi `max_adj` adayın hangi sırayla yazıldığı değişir:
     rank="z" (varsayılan, bugünkü kural) | "pct" (oyuncunun kendi yüzdeliği) | "rarity" (z × (1−yaygınlık), freq={sıfat: aday payı}) |
-    "hyst" (z + 0.5 · geçen sezon aday/etiketiydiyse; prior=[oyuncu başına küme])."""
+    "hyst" (z + 0.5 · geçen sezon aday/etiketiydiyse; prior=[oyuncu başına küme]) |
+    "combo" (kendi yüzdeliği + 0.05 · geçen sezon etiketiydiyse; All-Around yalnız başka aday yoksa).
+    hybrid_margin: verilirse ilk iki grup payı farkı bundan KÜÇÜKSE (belirsiz) 2. pay HYBRID_MIN'in altında olsa da iki adlı melez yazılır."""
     n, K = W.shape
     dom = np.argmax(W, axis=1)
     C = comp.to_numpy(float)
@@ -568,15 +570,21 @@ def make_labels(W: np.ndarray, comp: pd.DataFrame, noun_of: dict[int, str], max_
                     key = z * (1.0 - float((freq or {}).get(a, 0.0)))
                 elif rank == "hyst":
                     key = z + (0.5 if prior is not None and a in prior[i] else 0.0)
+                elif rank == "combo":
+                    key = float(x) + (0.05 if prior is not None and a in prior[i] else 0.0)
                 else:
                     key = z
                 cand.append((key, a, float(x), z))
+        if rank == "combo":
+            others = [c for c in cand if c[1] != "All-Around"]
+            if others:
+                cand = others                                  # All-Around yalnız başka aday yoksa
         cand.sort(reverse=True)
         adj = [a for _, a, _, _ in cand[:max_adj]]
         missing = [a for j, a in enumerate(adjs) if np.isnan(C[i, j])]            # veri yok (≠ "belirgin sapma yok")
         detail = [{"adj": a, "z": round(float(z), 2), "pct": round(x, 2)} for _, a, x, z in cand[:max_adj]]
         order = np.argsort(-W[i])
-        second = int(order[1]) if K > 1 and W[i, order[1]] >= HYBRID_MIN else None
+        second = int(order[1]) if K > 1 and (W[i, order[1]] >= HYBRID_MIN or (hybrid_margin is not None and W[i, order[0]] - W[i, order[1]] < hybrid_margin)) else None
         noun = noun_of.get(k + 1, f"A{k+1}")
         base = noun if second is None else f"{noun}/{noun_of.get(second + 1, f'A{second+1}')}"
         labels.append({"label": " ".join(adj + [base]), "noun": noun, "adjectives": adj, "detail": detail, "missing": missing,

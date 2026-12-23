@@ -249,7 +249,7 @@ def test_sync_health_detail_era_players(srv):
     assert c.get("/api/rankit/sync-health?detail=bilinmeyen").json().keys() == base.keys()
     r = c.get("/api/rankit/sync-health?detail=era_players").json()
     rows = r["era_players"]
-    assert rows and set(rows[0]) == {"player", "season", "label", "share"}
+    assert rows and set(rows[0]) == {"player", "season", "label", "share", "label_now", "hybrid"}
     assert {x["season"] for x in rows} >= {"2024-25", "2025-26"} and all(x["label"] for x in rows)
     r.pop("era_players")
     assert r.keys() == base.keys()
@@ -262,7 +262,7 @@ def test_analiz_health_kucuk_ve_detail_era_analysis(srv):
     rhs.validate_if_needed()
     st = v2v.read_stored(out)
     a = st["analysis"]
-    assert st["version"] == 3 and set(a) >= {"adjectives", "kappa", "bootstrap_dominant", "margin_curve_1996_17_features", "defense", "era_pbp"}
+    assert st["version"] == v2v.VALIDATION_VERSION and set(a) >= {"adjectives", "kappa", "bootstrap_dominant", "margin_curve_1996_17_features", "defense", "era_pbp"}
     assert not any(isinstance(v, dict) and v.get("error") for v in a.values()), {k: v.get("error") for k, v in a.items() if isinstance(v, dict)}
     h = rhs._validation_health(out)
     assert h["analysis"]["adjectives"]["rules"]["z"]["pairs"] > 0 and h["analysis"]["defense"]["shai_rank_by_season"]
@@ -310,3 +310,42 @@ def test_era_pbp_reads_the_store_next_to_the_season_files(tmp_path, monkeypatch)
     (tmp_path / "pbp").mkdir()
     era.server_pbp_report(tmp_path)
     assert seen == [None, tmp_path / "pbp"]
+
+
+def test_ortak_uzay_entegrasyon(tmp_path, monkeypatch):
+    """4 tam sezon (2025-26 + 3 gürültülü kopya): pooled_stage çalışır, hata yutulmaz; era_players yeni alanlarla; health <60 KB."""
+    import numpy as np
+    from api import db, season_data as sd
+    from src import archetype_v2_pooled as pl
+    monkeypatch.setenv("RAW_HISTORY_BACKFILL", "1")
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "t.db"); db.init_db()
+    monkeypatch.setattr(sd, "SEASON_DIR", tmp_path)
+    d = pd.read_parquet(ROOT / "data" / "2025-26__merged_bref.parquet")
+    rng = np.random.default_rng(5)
+    num = [c for c in ("PTS", "AST", "REB", "STL", "BLK", "FGA", "USG_PCT") if c in d.columns]
+    for s in ("2022-23", "2023-24", "2024-25"):
+        f = tmp_path / rh.FOLDER / s; f.mkdir(parents=True)
+        x = d.copy()
+        for c in num:
+            x[c] = pd.to_numeric(x[c], errors="coerce") * rng.normal(1, 0.03, len(x))
+        x.to_parquet(f / "Base.parquet")
+        (f / rh.MANIFEST).write_text(json.dumps({"tables": {t: {"status": "ok"} for t in rh.TABLE_NAMES}}), encoding="utf-8")
+        shutil.copy(ROOT / "data" / "2025-26__player_scores.parquet", tmp_path / f"{s}__player_scores.parquet")
+    real = pl.k_table
+    monkeypatch.setattr(pl, "k_table", lambda pool, **kw: real(pool, ks=(5,), n_boot=2, folds=3, budget=kw.get("budget", 60)))
+    res = v2v.validate(tmp_path, seasons=["2022-23", "2023-24", "2024-25"])
+    ps = res["analysis"]["pooled_space"]
+    assert "error" not in ps and ps["chosen_K"] == 5 and set(ps["k_table"]["by_K"]) == {"5"}
+    assert ps["alignment"]["mean_profile_cosine_to_current"] > 0.7 and ps["changes_2025_26"]["players"] > 100
+    assert ps["era_agreement"]["1996+"]["seasons"] == 3 and ps["ambiguity_pg_05"]["1996+"]["ambiguous_share"] > 0
+    assert ps["kappa"]["pooled_space"]["v2_5"]["kappa"] > 0 and res["analysis"]["adjectives_pooled"]["rules"]["combo"]["pairs"] > 0
+    pv = res["players_v2"]
+    assert pv and all(set(c) >= {"label", "share", "hybrid", "label_now"} for by in pv.values() for c in by.values())
+    v2v._store(tmp_path, res)
+    h = rhs._validation_health(tmp_path)
+    assert h["analysis"]["pooled_space"]["k_table"]["by_K"]["5"]["bootstrap_dominant"]["n"] == 2
+    assert len(json.dumps(h, default=str).encode()) < 60_000
+    from fastapi.testclient import TestClient
+    from api.main import app
+    rows = TestClient(app).get("/api/rankit/sync-health?detail=era_players").json()["era_players"]
+    assert rows and set(rows[0]) == {"player", "season", "label", "share", "label_now", "hybrid"}
