@@ -44,3 +44,14 @@ Kapsam: PROTOTİP + rapor. **Canlıda hiçbir şey değişmez** (primary_arch, s
 
 ## Devir notu
 Prototip tamam (kod+test+rapor). Açık: (1) volume'da çok sezonlu koşu (sezonlar arası tutarlılık, Gravity sezon kapsamı); (2) model seçimi (NMF K=5 vs AA) ve ad kararı Gökdeniz'de; (3) tamlama sıfatlarının kararlılığı sezonlar arasında doğrulanmadı; (4) canlıya geçiş yok — §Geçiş listesi yalnız liste.
+
+## Canlıya geçiş sırası (Gökdeniz, 2026-12-23)
+
+**Karar:** bütün hazırlık bitmeden yeni gruplama canlıya ÇIKMAZ. Karar anı gelince dispatcher her şeyi baştan, sade dille anlatır (yapı nasıl çalışıyor,
+kimin etiketi nasıl değişiyor, sonuçlar, riskler, verilecek kararlar); Gökdeniz ondan sonra karar verir, sonra canlıya çıkılır.
+
+1. 2013-14…2024-25 ham verisi sunucuda toplanır (v2.15.11 işi; `sync-health` → `raw_history`).
+2. Yapı gerçek eski sezonlarda sınanır, oyuncu tablosu yenilenir.
+3. Geçiş planı hazırlanır: `docs/plans/arketip-v2-gecis.md` (Basketball).
+4. Baştan anlatım + karar: grup adları (öneri: Engine, Force, Connector, Spacer, Finisher), eski sezonlar, geçiş biçimi.
+5. Onaydan sonra: önce kartta bugünkü arketipin yanında, sonra asıl etiket.
