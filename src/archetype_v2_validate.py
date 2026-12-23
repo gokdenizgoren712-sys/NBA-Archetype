@@ -15,6 +15,7 @@ Bootstrap baskın-grup tutarlılığı ve sıfat sezonlar arası kararlılığı
 from __future__ import annotations
 
 import json
+import os
 import sys
 import unicodedata
 from pathlib import Path
@@ -262,8 +263,53 @@ def run_and_store(out: Path, **kw) -> dict:
     res = validate(out, **kw)
     folder = Path(out) / "archetype_v2"
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "_era_validation.json").write_text(json.dumps(res, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    tmp = folder / "_era_validation.json.tmp"                  # atomik: yarım JSON okunmaz, hata olursa önceki sağlam sonuç kalır
+    try:
+        tmp.write_text(json.dumps(res, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+        os.replace(tmp, folder / "_era_validation.json")
+    finally:
+        tmp.unlink(missing_ok=True)
     return res["summary"]
+
+
+def main(argv=None) -> int:
+    """Ayrı süreç girişi (api/raw_history_sync): python -m src.archetype_v2_validate --out DIR [--data-dir DIR] [--seasons a,b].
+    Son stdout satırı JSON: {ok, summary|error, seconds, peak_mb}."""
+    import argparse
+    import resource
+    import time
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--data-dir", default=None)
+    ap.add_argument("--seasons", default=None)
+    a = ap.parse_args(argv)
+    t = time.time()
+    try:
+        os.nice(10)                                             # canlı siteyi yavaşlatmasın
+    except Exception:                                           # noqa: BLE001
+        pass
+    try:
+        kw = {"data_dir": Path(a.data_dir)} if a.data_dir else {}
+        if a.seasons:
+            kw["seasons"] = a.seasons.split(",")
+        summary = run_and_store(Path(a.out), **kw)
+        msg = {"ok": True, "summary": summary}
+        code = 0
+    except Exception as exc:                                    # noqa: BLE001
+        msg = {"ok": False, "error": f"{type(exc).__name__}: {exc}"[:300]}
+        code = 1
+    msg["seconds"] = round(time.time() - t, 1)
+    try:
+        msg["nice"] = os.nice(0)
+    except Exception:                                           # noqa: BLE001
+        pass
+    msg["peak_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 0)      # Linux: KB
+    print(json.dumps(msg, default=str), flush=True)
+    return code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
 
 
 def read_stored(out: Path) -> dict | None:

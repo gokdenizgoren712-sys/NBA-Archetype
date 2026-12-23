@@ -11,6 +11,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Düzeltildi
+- **Arketip v2 doğrulaması web sürecinden ayrıldı:** artık `python -m src.archetype_v2_validate` ayrı süreçte (`subprocess`, zaman aşımı 30 dk, çocuk `nice 10`, tek BLAS iş parçacığı: OMP/OPENBLAS/MKL=1) koşar; web sürecinin GIL/CPU'sunu tutmaz. Sonuç ve status dosyası atomik yazılır (tmp + replace); çocuk hata verir/zaman aşımına uğrarsa önceki sağlam sonuç silinmez, hata `status.error`'a yazılır, 6 saat kuralı ve kilit aynı. `status`'a `seconds` ve `peak_mb` eklendi. Yerel ölçüm (12 sezon, tam boy 582×301 tablo): ~28 sn, en yüksek bellek ~239 MB.
+
 ### Eklendi
 - **Arketip v2 doğrulamasına ek analizler (yalnız rapor; canlı tanım/eşik/formül DEĞİŞMEZ; `VALIDATION_VERSION=3`):** (1) sıfat SEÇİM kuralı karşılaştırması tüm havuzda (aday kümesi sabit; bugünkü z sırası | kendi yüzdeliği | yaygınlığa göre ağırlıklı | geçen sezonla histerezis): boş kalan oran, sıfat yaygınlığı, ardışık sezon kararlılığı, "All-Around" seçilince kaybedilenler; (2) şansa göre düzeltilmiş (Cohen kappa) ardışık sezon uyumu, 12 noun'un 5 gruba indirgenmiş kıyası; (3) sezon başına bootstrap baskın-grup tutarlılığı (ölçüt ≥0.69); (4) 17 özellikle "yalnız net baskınlıkta etiketle" kapsam/uyum eğrisi + era_pbp varlığı; (5) savunma puanı (sinyal A) sezon sezon sıra + katkı katkı açıklama, son iki sezon farkı, PG↔SG pozisyon maskesinin üst sınırı. `make_labels` yeni isteğe bağlı `rank/freq/prior` (varsayılan davranış aynı). sync-health `raw_history.validation.analysis` kısa özet; tam çıktı `?detail=era_analysis`.
 
