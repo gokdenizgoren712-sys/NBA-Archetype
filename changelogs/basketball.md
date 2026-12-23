@@ -11,6 +11,15 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **`GET /api/rankit/sync-health?detail=era_players`:** ~60 tanınan oyuncunun sezon sezon arketip v2 etiketi `[{player, season, label, share}]` olarak ayrıca döner (admin token gerekmez; başka veri yok). Parametresiz ve bilinmeyen `detail` değerinde yanıt aynı. Oyuncu hücresi artık `{label, share}` (VALIDATION_VERSION=2: sunucu eski sonucu yeniden hesaplar).
+
+### Düzeltildi
+- **Arketip v2 doğrulaması çekim bitmiş/bekliyorken de çalışır:** doğrulama ayrı fonksiyona alındı (`validate_if_needed`), işçi her uyanışta (çekim yapılmasa da) bakar; ilk bakış 15 dk sonra (çekim gecikmesi 55 dk aynı). Gerekir: tamamlanmış sezon var ve (sonuç yok | sezon kümesi değişti | `VALIDATION_VERSION` değişti). Hata sonrası en erken 6 saat sonra yeniden. sync-health `raw_history.validation` küçüldü (oyuncu tablosu yalnız sayı; tam çıktı `GET /api/admin/raw-history/validation`, admin).
+
+### Eklendi
+- **Arketip v2 eski sezon doğrulama adımı (yalnız rapor, canlıya bağlı DEĞİL):** `src/archetype_v2_validate.py`. Ham tarihsel tablolar (`raw_history/`) tamamlanan sezonlar için sunucuda hesaplanır, `archetype_v2/_era_validation.json`'a yazılır ve `sync-health` → `raw_history.validation`'dan okunur (ham dosyalar inmediği için özet burada). İçerik: özellik kapsamı (≥%90; eksikler maskelenir), grup payları (ölçüt %10-%40), 17/35 özellikli yerleştirmenin tam yerleştirmeyle baskın-grup uyumu (ölçüt ≥%85), ardışık sezon tutarlılığı (yan yana bugünkü `primary_arch`), ~60 tanınan oyuncunun sezon sezon "SIFAT + İSİM" etiketi (Gravity eski sezonda yok). Ölçülmeyenler raporda yazılı (bootstrap, sıfat sezon kararlılığı). Yalnız tamamlanan sezon kümesi değişince çalışır. Plan: docs/plans/arketip-v2-gecis.md §4.
+
 ## v2.15.11 — 2026-12-23 (main'e çıktı)
 
 ### Eklendi
