@@ -222,6 +222,17 @@ def health() -> dict:
     return {"enabled": True, "state": state, "waiting_until": wait, "requests_left": left, **d, "validation": _validation_health(out)}
 
 
+def _pooled_compact(p: dict | None) -> dict | None:
+    if not p or p.get("error") or p.get("status"):
+        return p
+    k = p.get("k_table") or {}
+    return {**{x: p.get(x) for x in ("full_seasons", "chosen_K", "chosen_K_note", "alignment", "group_share", "kappa", "era_agreement", "ambiguity_pg_05")},
+            "k_table": {"criterion": k.get("criterion"), "rows": k.get("rows"), "players": k.get("players"), "n_boot": k.get("n_boot"), "seconds": k.get("seconds"), "truncated": k.get("truncated"),
+                        "by_K": {K: {"bootstrap_dominant": v["bootstrap_dominant"], "profile_cosine": v["profile_cosine"], "heldout_gain": v["heldout_gain"],
+                                     "leave_season_out": {x: v["leave_season_out"].get(x) for x in ("mean", "min", "ok")}} for K, v in (k.get("by_K") or {}).items()}},
+            "changes_2025_26": {**{x: (p.get("changes_2025_26") or {}).get(x) for x in ("players", "changed", "changed_share")}, "known_names_changed": ((p.get("changes_2025_26") or {}).get("known_names_changed") or [])[:30]}}
+
+
 def _analysis_compact(a: dict | None) -> dict | None:
     """sync-health için kısa özet (tam çıktı ?detail=era_analysis); <60 KB sınırı testle kilitli."""
     if not a:
@@ -230,6 +241,7 @@ def _analysis_compact(a: dict | None) -> dict | None:
     d = a.get("defense") or {}
     shai = (d.get("players") or {}).get("Shai Gilgeous-Alexander") or {}
     return {"adjectives": a.get("adjectives"), "kappa": {"pooled": k.get("pooled"), "noun_to_group": k.get("noun_to_group"), "note": k.get("note"), "error": k.get("error")},
+            "pooled_space": _pooled_compact(a.get("pooled_space")), "adjectives_pooled": (a.get("adjectives_pooled") or {}).get("rules"),
             "bootstrap_dominant": a.get("bootstrap_dominant"), "margin_curve_1996_17_features": a.get("margin_curve_1996_17_features"), "era_pbp": a.get("era_pbp"),
             "defense": {"coverage": d.get("coverage"), "shai_rank_by_season": {sn: [e.get("rank"), e.get("of"), e.get("pos"), e.get("gp")] for sn, e in shai.items()},
                         "delta_latest_shai": ((d.get("delta_latest") or {}).get("players") or {}).get("Shai Gilgeous-Alexander"), "delta_latest_seasons": [(d.get("delta_latest") or {}).get("from"), (d.get("delta_latest") or {}).get("to")],
@@ -244,14 +256,16 @@ def era_analysis() -> dict | None:
 
 
 def era_players() -> list[dict]:
-    """~60 tanınan oyuncunun sezon sezon v2 etiketi: yalnız {player, season, label, share} (sync-health?detail=era_players)."""
+    """~60 tanınan oyuncunun sezon sezon v2 etiketi (YENİ kurallar: ortak uzay + pct+histerezis+All-Around kuralı + belirsizde iki adlı melez);
+    label_now = bugünkü uzay/kural. Yalnız {player, season, label, share, label_now, hybrid} (sync-health?detail=era_players)."""
     from src import archetype_v2_validate as v2v
     v = v2v.read_stored(Path(season_data.SEASON_DIR)) if enabled() else None
+    table = (v or {}).get("players_v2") or (v or {}).get("players") or {}
     rows = []
-    for name, by in ((v or {}).get("players") or {}).items():
+    for name, by in table.items():
         for season, cell in sorted(by.items(), reverse=True):
             if isinstance(cell, dict) and cell.get("label"):
-                rows.append({"player": name, "season": season, "label": cell["label"], "share": cell.get("share")})
+                rows.append({"player": name, "season": season, "label": cell["label"], "share": cell.get("share"), "label_now": cell.get("label_now"), "hybrid": cell.get("hybrid")})
     return rows
 
 
