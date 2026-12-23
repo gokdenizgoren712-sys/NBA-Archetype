@@ -14,6 +14,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.15.12", date: "December 2026",
+    label: "Players",
+    items: ["The defense score now also appears on the player page, next to the summary"],
+  },
+  {
     version: "v2.15.11", date: "December 2026",
     label: "Players",
     items: [
