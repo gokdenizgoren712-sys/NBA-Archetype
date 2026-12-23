@@ -162,7 +162,7 @@ def test_health_boyutu_kucuk(srv):
     base = fat["seasons"]["2024-25"]
     for y in range(2013, 2024):                                      # 12 sezonluk gerçek boyutu simüle et
         fat["seasons"][f"{y}-{(y+1)%100:02d}"] = base
-    fat["players"] = {f"Oyuncu {i}": {f"{y}-{(y+1)%100:02d}": "Scoring Three-Level Ecosystem/Engine (62%)" for y in range(2013, 2025)} for i in range(60)}
+    fat["players"] = {f"Oyuncu {i}": {f"{y}-{(y+1)%100:02d}": {"label": "Scoring Three-Level Ecosystem/Engine", "share": 0.62} for y in range(2013, 2025)} for i in range(60)}
     (out / "archetype_v2" / "_era_validation.json").write_text(_j.dumps(fat), encoding="utf-8")
     h = _j.dumps(rhs._validation_health(out), default=str)
     assert len(h.encode()) < 60_000, len(h)
@@ -182,3 +182,20 @@ def test_admin_ucu_tam_cikti_verir_ve_admin_ister(srv):
     finally:
         app.dependency_overrides.pop(require_admin, None)
     assert r.status_code == 200 and r.json()["players"] and r.json()["version"] == v2v.VALIDATION_VERSION
+
+
+def test_sync_health_detail_era_players(srv):
+    from fastapi.testclient import TestClient
+    from api.main import app
+    out, calls = srv
+    rhs.validate_if_needed()
+    c = TestClient(app)
+    base = c.get("/api/rankit/sync-health").json()
+    assert "era_players" not in base
+    assert c.get("/api/rankit/sync-health?detail=bilinmeyen").json().keys() == base.keys()
+    r = c.get("/api/rankit/sync-health?detail=era_players").json()
+    rows = r["era_players"]
+    assert rows and set(rows[0]) == {"player", "season", "label", "share"}
+    assert {x["season"] for x in rows} >= {"2024-25", "2025-26"} and all(x["label"] for x in rows)
+    r.pop("era_players")
+    assert r.keys() == base.keys()

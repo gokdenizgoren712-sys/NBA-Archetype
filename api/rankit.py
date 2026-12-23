@@ -853,7 +853,7 @@ def rankit_home(
 
 
 @router.get("/sync-health")
-def rankit_sync_health():
+def rankit_sync_health(detail: str | None = None):
     """Katalog senkronizasyonunun dışarıdan görünen tek sağlık göstergesi.
 
     Sağlayıcı başına EN SON çalışma ve EN SON BAŞARILI çalışma ayrı ayrı
@@ -912,7 +912,14 @@ def rankit_sync_health():
             raw_history = _rh_health()
         except Exception as exc:  # noqa: BLE001
             raw_history = {"state": "error", "error": f"{type(exc).__name__}: {exc}"[:300]}
-        return {"providers": out, "catalog": totals, "pbp": pbp, "gravity_history": gravity_history, "raw_history": raw_history}
+        resp = {"providers": out, "catalog": totals, "pbp": pbp, "gravity_history": gravity_history, "raw_history": raw_history}
+        if detail == "era_players":                       # bilinmeyen detail değeri yok sayılır; parametresiz yanıt değişmez
+            try:
+                from .raw_history_sync import era_players as _era_players
+                resp["era_players"] = _era_players()
+            except Exception as exc:  # noqa: BLE001
+                resp["era_players"] = {"error": f"{type(exc).__name__}"}
+        return resp
 
 
 _ADMIN_SYNC_LOCK = threading.Lock()

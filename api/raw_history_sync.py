@@ -195,6 +195,18 @@ def health() -> dict:
     return {"enabled": True, "state": state, "waiting_until": wait, "requests_left": left, **d, "validation": _validation_health(out)}
 
 
+def era_players() -> list[dict]:
+    """~60 tanınan oyuncunun sezon sezon v2 etiketi: yalnız {player, season, label, share} (sync-health?detail=era_players)."""
+    from src import archetype_v2_validate as v2v
+    v = v2v.read_stored(Path(season_data.SEASON_DIR)) if enabled() else None
+    rows = []
+    for name, by in ((v or {}).get("players") or {}).items():
+        for season, cell in sorted(by.items(), reverse=True):
+            if isinstance(cell, dict) and cell.get("label"):
+                rows.append({"player": name, "season": season, "label": cell["label"], "share": cell.get("share")})
+    return rows
+
+
 def start_now() -> bool:
     if not enabled() or _lock.locked():
         return False

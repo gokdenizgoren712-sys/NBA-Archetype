@@ -29,7 +29,7 @@ from src import archetype_v2 as av                                  # noqa: E402
 from src import archetype_v2_era as era                             # noqa: E402
 from src import raw_history as rh                                   # noqa: E402
 
-VALIDATION_VERSION = 1          # hesap/ölçüt/oyuncu listesi değişince artır: sunucudaki eski sonuç yeniden hesaplanır
+VALIDATION_VERSION = 2          # hesap/ölçüt/oyuncu listesi değişince artır: sunucudaki eski sonuç yeniden hesaplanır
 FULL = av.feature_names("full")
 COV_MIN = 0.90
 GROUPS = era.GROUP_NAMES
@@ -99,8 +99,8 @@ def _norm_rows(M: np.ndarray) -> np.ndarray:
     return M / (M.sum(1, keepdims=True) + 1e-12)
 
 
-def _label_cell(lab: dict, w: float | None) -> str | None:
-    return None if not lab or not lab.get("label") else (lab["label"] + (f" ({round(100 * w)}%)" if w is not None else ""))
+def _label_cell(lab: dict, w: float | None) -> dict | None:
+    return None if not lab or not lab.get("label") else {"label": lab["label"], "share": None if w is None else round(float(w), 2)}
 
 
 def validate(out: Path, data_dir: Path | None = None, seasons: list[str] | None = None) -> dict:
