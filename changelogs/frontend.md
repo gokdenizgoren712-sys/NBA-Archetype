@@ -11,6 +11,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.15.12 — 2026-12-23 (main'e çıktı)
+
+### Eklendi
+- **Oyuncu sayfasında ayrı "Defense" bloğu**: karttaki satırla aynı bileşen (`DefenseRow`, `defenseView`) oyuncu sayfasında (`/basketball/players/{ad}`) açıklama kutusunun altında, RATING/RANK/GAMES üçlüsünün dışında ayrı küçük blok olarak gösterilir; alan yoksa blok hiç görünmez. TR/EN.
+
 ## v2.15.11 — 2026-12-23 (main'e çıktı)
 
 ### Eklendi

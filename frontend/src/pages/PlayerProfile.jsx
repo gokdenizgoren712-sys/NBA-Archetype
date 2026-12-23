@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { api } from "../api";
 import { SEO } from "../hooks/useSEO";
-import PlayerCard from "../components/PlayerCard";
+import PlayerCard, { DefenseRow } from "../components/PlayerCard";
 import { useAuth } from "../contexts/AuthContext";
 import { EmptyState } from "../components/states/States";
 import { Button } from "../components/ui";
@@ -250,6 +250,8 @@ export default function PlayerProfile() {
                     </div>
                   </div>
                 )}
+                {/* Savunma puanı: genel puandan AYRI blok (RATING/RANK/GAMES üçlüsünün dışında); alan yoksa DefenseRow null döner */}
+                <div className="pp-def"><DefenseRow detail={detail} /></div>
                 {awards.length > 0 && (
                   <div className="pp-awards">
                     {awards.map(a => <span key={a.key} style={{ "--c": a.c }}>{a.l}</span>)}

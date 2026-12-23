@@ -23,6 +23,8 @@ PROVIDER = "raw_history"
 MAX_REQUESTS_PER_RUN = 40
 RUN_GAP_MINUTES = 60
 STARTUP_DELAY_SECONDS = 55 * 60
+VALIDATION_STARTUP_SECONDS = 15 * 60       # doğrulama çekimi beklemez
+VALIDATION_RETRY_HOURS = 6                 # hata sonrası en erken yeniden deneme
 POLL_SECONDS = 30 * 60
 FLAG = "RAW_HISTORY_BACKFILL"
 
@@ -52,6 +54,69 @@ def _mark(ok: bool, note: str) -> None:
                  last_error=? WHERE job_name=?""", (int(ok), note[:1000], JOB_NAME))
 
 
+def validation_needed(out: Path) -> str | None:
+    """Doğrulama gerekiyorsa nedeni, değilse None. Gerekir: tamamlanmış sezon var VE (sonuç yok | sezon kümesi değişti | rapor sürümü eski);
+    son deneme hata verdiyse VALIDATION_RETRY_HOURS dolmadan yeniden denenmez."""
+    import json as _json
+    from src import archetype_v2_validate as v2v
+    from src import raw_history as rh
+    done = sorted(s for s in rh.seasons() if rh.season_complete(out, s))
+    if not done:
+        return None
+    try:
+        st = _json.loads((Path(out) / "archetype_v2" / "_era_validation_status.json").read_text(encoding="utf-8"))
+    except Exception:                                      # noqa: BLE001
+        st = None
+    if st and not st.get("ok"):
+        try:
+            at = datetime.strptime(st["at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+            if (datetime.now(timezone.utc) - at).total_seconds() < VALIDATION_RETRY_HOURS * 3600:
+                return None
+        except Exception:                                  # noqa: BLE001
+            pass
+    prev = v2v.read_stored(out)
+    if prev is None:
+        return "no_result"
+    if prev.get("version") != v2v.VALIDATION_VERSION:
+        return "version_changed"
+    if sorted(prev.get("seasons_complete") or []) != done:
+        return "seasons_changed"
+    return None
+
+
+def _validate_locked(out: Path) -> bool:
+    """Kilit ELİNDEYKEN çağrılır. Gerekiyorsa hesaplar; hata yutulmaz, status dosyasına yazılır. True = çalıştı."""
+    from src import archetype_v2_validate as v2v
+    from src import raw_history as rh
+    try:
+        why = validation_needed(out)
+        if not why:
+            return False
+        v2v.run_and_store(out)
+        _validation_status(out, True)
+        print(f"[raw-history] validation ok ({why})", flush=True)
+        return True
+    except Exception as exc:                               # noqa: BLE001
+        print(f"[raw-history] validation failed: {exc}", flush=True)
+        _validation_status(out, False, rh.short_err(exc))
+        return False
+
+
+def validate_if_needed() -> bool:
+    """Çekimden bağımsız doğrulama (işçi her uyanışta çağırır). Aynı kilit; meşgulse atlar. Bayrak kapalıysa hiçbir şey yapmaz."""
+    if not enabled():
+        return False
+    out = Path(season_data.SEASON_DIR)
+    if not (out / "raw_history").exists():
+        return False
+    if not nba_season_sync.take("raw_history"):
+        return False
+    try:
+        return _validate_locked(out)
+    finally:
+        nba_season_sync.drop()
+
+
 def refresh(force: bool = False, fetch=None, sleep: float = 1.5, max_requests: int = MAX_REQUESTS_PER_RUN) -> dict | None:
     """Bayrak kapalıysa HİÇBİR ŞEY yapmaz (klasör da oluşturmaz)."""
     from src import raw_history as rh
@@ -59,9 +124,8 @@ def refresh(force: bool = False, fetch=None, sleep: float = 1.5, max_requests: i
     if not enabled():
         return None
     out = Path(season_data.SEASON_DIR)
-    if not rh.pending(out):
-        return None
-    if rh.waiting_until(out):                              # hata/ret sonrası uzun bekleme: force da atlayamaz
+    if not rh.pending(out) or rh.waiting_until(out):       # çekim bitti ya da bekliyor (force da atlayamaz): doğrulama yine de gerekebilir
+        validate_if_needed()
         return None
     try:
         from . import pbp_derive
@@ -78,12 +142,42 @@ def refresh(force: bool = False, fetch=None, sleep: float = 1.5, max_requests: i
         summary = rh.run(out, fetch=fetch, sleep=sleep, max_requests=max_requests)
         halted = summary.get("halted")
         note = f"{halted['season']} {halted['table']}: {halted['kind']} {halted['error']}"[:300] if halted else ""
+        _validate_locked(out)
         _record_run(PROVIDER, "2013-14:2024-25", not halted, {"players": summary["requests"]}, note, int((time.time() - started) * 1000))
         _mark(not halted, note)
         print(f"[raw-history] {summary['requests']} istek, kalan {summary['remaining']}" + (f", DURDU: {note}" if halted else ""), flush=True)
         return summary
     finally:
         nba_season_sync.drop()
+
+
+def _validation_status(out: Path, ok: bool, err: str | None = None) -> None:
+    import json as _json
+    try:
+        folder = Path(out) / "archetype_v2"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "_era_validation_status.json").write_text(_json.dumps({"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "ok": ok, "error": err}), encoding="utf-8")
+    except Exception:                                          # noqa: BLE001
+        pass
+
+
+def _validation_health(out: Path) -> dict | None:
+    import json as _json
+    try:
+        from src import archetype_v2_validate as v2v
+        v = v2v.read_stored(out)
+        st = None
+        try:
+            st = _json.loads((Path(out) / "archetype_v2" / "_era_validation_status.json").read_text(encoding="utf-8"))
+        except Exception:                                      # noqa: BLE001
+            pass
+        if v is None:
+            return {"status": st} if st else None
+        return {"status": st, "summary": v.get("summary"), "criteria": v.get("criteria"), "seasons_complete": v.get("seasons_complete"), "not_measured": v.get("not_measured"),
+                "version": v.get("version"), "seasons": v.get("seasons"), "consecutive": v.get("consecutive"),
+                "players_found": len(v.get("players") or {}), "players_at": "GET /api/admin/raw-history/validation"}
+    except Exception:                                          # noqa: BLE001
+        return None
 
 
 def health() -> dict:
@@ -98,7 +192,19 @@ def health() -> dict:
     state = "done" if left == 0 else ("waiting" if wait else ("running" if _lock.locked() and nba_season_sync.lock_owner() == "raw_history" else "idle"))
     if not (out / rh.FOLDER).exists():
         state = "not_run"
-    return {"enabled": True, "state": state, "waiting_until": wait, "requests_left": left, **d}
+    return {"enabled": True, "state": state, "waiting_until": wait, "requests_left": left, **d, "validation": _validation_health(out)}
+
+
+def era_players() -> list[dict]:
+    """~60 tanınan oyuncunun sezon sezon v2 etiketi: yalnız {player, season, label, share} (sync-health?detail=era_players)."""
+    from src import archetype_v2_validate as v2v
+    v = v2v.read_stored(Path(season_data.SEASON_DIR)) if enabled() else None
+    rows = []
+    for name, by in ((v or {}).get("players") or {}).items():
+        for season, cell in sorted(by.items(), reverse=True):
+            if isinstance(cell, dict) and cell.get("label"):
+                rows.append({"player": name, "season": season, "label": cell["label"], "share": cell.get("share")})
+    return rows
 
 
 def start_now() -> bool:
@@ -109,10 +215,16 @@ def start_now() -> bool:
 
 
 def _worker() -> None:
-    time.sleep(STARTUP_DELAY_SECONDS)
+    time.sleep(VALIDATION_STARTUP_SECONDS)
+    try:
+        validate_if_needed()                               # çekim gecikmesini beklemeden
+    except Exception as exc:                               # noqa: BLE001
+        print(f"[raw-history] validation failed: {exc}", flush=True)
+    time.sleep(max(STARTUP_DELAY_SECONDS - VALIDATION_STARTUP_SECONDS, 0))
     while True:
         try:
             refresh()
+            validate_if_needed()                           # çekim yapılmasa da (tur atlandı/bitti/bekliyor)
         except Exception as exc:                           # noqa: BLE001
             print(f"[raw-history] failed: {exc}", flush=True)
         time.sleep(POLL_SECONDS)
