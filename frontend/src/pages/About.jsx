@@ -14,6 +14,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.15.13", date: "December 2026",
+    label: "Under the hood",
+    items: ["Background checks on past seasons now run separately, so they don't slow the site down"],
+  },
+  {
     version: "v2.15.12", date: "December 2026",
     label: "Players",
     items: ["The defense score now also appears on the player page, next to the summary"],

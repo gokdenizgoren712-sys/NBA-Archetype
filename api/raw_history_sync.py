@@ -9,7 +9,10 @@ Varsayılan AÇIK (Gökdeniz onayı 2026-12-23). RAW_HISTORY_BACKFILL=0 kapatır
 """
 from __future__ import annotations
 
+import json
 import os
+import subprocess
+import sys
 import threading
 import time
 from datetime import datetime, timezone
@@ -25,6 +28,9 @@ RUN_GAP_MINUTES = 60
 STARTUP_DELAY_SECONDS = 55 * 60
 VALIDATION_STARTUP_SECONDS = 15 * 60       # doğrulama çekimi beklemez
 VALIDATION_RETRY_HOURS = 6                 # hata sonrası en erken yeniden deneme
+VALIDATION_TIMEOUT_SECONDS = 30 * 60       # ayrı süreç; aşılırsa öldürülür, önceki sağlam sonuç kalır
+VALIDATION_RUNNER = None                   # testlerde subprocess.run yerine geçer
+ROOT = Path(__file__).resolve().parent.parent
 POLL_SECONDS = 30 * 60
 FLAG = "RAW_HISTORY_BACKFILL"
 
@@ -84,25 +90,44 @@ def validation_needed(out: Path) -> str | None:
     return None
 
 
-def _validate_locked(out: Path) -> bool:
-    """Kilit ELİNDEYKEN çağrılır. Gerekiyorsa hesaplar; hata yutulmaz, status dosyasına yazılır. True = çalıştı."""
-    from src import archetype_v2_validate as v2v
-    from src import raw_history as rh
+def _run_validation_process(out: Path, runner=None) -> dict:
+    """Doğrulamayı AYRI süreçte koşar (web sürecinin GIL'ini/CPU'sunu tutmasın): düşük öncelik (çocuk kendi nice'ını 10 yapar; çok iş parçacıklı süreçte preexec_fn kullanılmaz), tek BLAS iş parçacığı, zaman aşımı.
+    Döner {ok, summary|error, seconds, peak_mb}; sonucu çocuk atomik yazar, hata/zaman aşımında önceki sağlam sonuç dokunulmaz."""
+    runner = runner or VALIDATION_RUNNER or subprocess.run
+    env = {**os.environ, **{k: "1" for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")}}
+    started = time.time()
+    try:
+        proc = runner([sys.executable, "-m", "src.archetype_v2_validate", "--out", str(out)], capture_output=True, text=True,
+                      timeout=VALIDATION_TIMEOUT_SECONDS, cwd=str(ROOT), env=env)
+        lines = [ln for ln in (proc.stdout or "").splitlines() if ln.strip().startswith("{")]
+        res = json.loads(lines[-1]) if lines else {"ok": False, "error": f"no summary (exit {proc.returncode}): {(proc.stderr or '')[-300:]}"}
+        if proc.returncode != 0 and res.get("ok"):
+            res = {"ok": False, "error": f"exit {proc.returncode}"}
+    except subprocess.TimeoutExpired:
+        res = {"ok": False, "error": f"timed out after {VALIDATION_TIMEOUT_SECONDS // 60} min"}
+    except Exception as exc:                               # noqa: BLE001
+        res = {"ok": False, "error": f"{type(exc).__name__}: {exc}"[:300]}
+    res.setdefault("seconds", round(time.time() - started, 1))
+    return res
+
+
+def _validate_locked(out: Path, runner=None) -> bool:
+    """Kilit ELİNDEYKEN çağrılır. Gerekiyorsa AYRI süreçte hesaplar; hata yutulmaz, status dosyasına (seconds/peak_mb dahil) yazılır. True = çalıştı."""
     try:
         why = validation_needed(out)
         if not why:
             return False
-        v2v.run_and_store(out)
-        _validation_status(out, True)
-        print(f"[raw-history] validation ok ({why})", flush=True)
-        return True
+        res = _run_validation_process(out, runner)
+        _validation_status(out, bool(res.get("ok")), None if res.get("ok") else str(res.get("error"))[:300], seconds=res.get("seconds"), peak_mb=res.get("peak_mb"))
+        print(f"[raw-history] validation {'ok' if res.get('ok') else 'FAILED'} ({why}) {res.get('seconds')}s" + ("" if res.get("ok") else f": {res.get('error')}"), flush=True)
+        return bool(res.get("ok"))
     except Exception as exc:                               # noqa: BLE001
         print(f"[raw-history] validation failed: {exc}", flush=True)
-        _validation_status(out, False, rh.short_err(exc))
+        _validation_status(out, False, f"{type(exc).__name__}: {exc}"[:300])
         return False
 
 
-def validate_if_needed() -> bool:
+def validate_if_needed(runner=None) -> bool:
     """Çekimden bağımsız doğrulama (işçi her uyanışta çağırır). Aynı kilit; meşgulse atlar. Bayrak kapalıysa hiçbir şey yapmaz."""
     if not enabled():
         return False
@@ -112,7 +137,7 @@ def validate_if_needed() -> bool:
     if not nba_season_sync.take("raw_history"):
         return False
     try:
-        return _validate_locked(out)
+        return _validate_locked(out, runner)
     finally:
         nba_season_sync.drop()
 
@@ -151,18 +176,19 @@ def refresh(force: bool = False, fetch=None, sleep: float = 1.5, max_requests: i
         nba_season_sync.drop()
 
 
-def _validation_status(out: Path, ok: bool, err: str | None = None) -> None:
-    import json as _json
+def _validation_status(out: Path, ok: bool, err: str | None = None, seconds=None, peak_mb=None) -> None:
     try:
         folder = Path(out) / "archetype_v2"
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / "_era_validation_status.json").write_text(_json.dumps({"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "ok": ok, "error": err}), encoding="utf-8")
+        tmp = folder / "_era_validation_status.json.tmp"
+        tmp.write_text(json.dumps({"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "ok": ok, "error": err, "seconds": seconds, "peak_mb": peak_mb}), encoding="utf-8")
+        os.replace(tmp, folder / "_era_validation_status.json")
     except Exception:                                          # noqa: BLE001
         pass
 
 
 def _validation_health(out: Path) -> dict | None:
-    import json as _json
+    _json = json
     try:
         from src import archetype_v2_validate as v2v
         v = v2v.read_stored(out)
@@ -175,7 +201,8 @@ def _validation_health(out: Path) -> dict | None:
             return {"status": st} if st else None
         return {"status": st, "summary": v.get("summary"), "criteria": v.get("criteria"), "seasons_complete": v.get("seasons_complete"), "not_measured": v.get("not_measured"),
                 "version": v.get("version"), "seasons": v.get("seasons"), "consecutive": v.get("consecutive"),
-                "players_found": len(v.get("players") or {}), "players_at": "GET /api/admin/raw-history/validation"}
+                "players_found": len(v.get("players") or {}), "players_at": "GET /api/rankit/sync-health?detail=era_players",
+                "analysis": _analysis_compact(v.get("analysis"))}
     except Exception:                                          # noqa: BLE001
         return None
 
@@ -193,6 +220,27 @@ def health() -> dict:
     if not (out / rh.FOLDER).exists():
         state = "not_run"
     return {"enabled": True, "state": state, "waiting_until": wait, "requests_left": left, **d, "validation": _validation_health(out)}
+
+
+def _analysis_compact(a: dict | None) -> dict | None:
+    """sync-health için kısa özet (tam çıktı ?detail=era_analysis); <60 KB sınırı testle kilitli."""
+    if not a:
+        return None
+    k = a.get("kappa") or {}
+    d = a.get("defense") or {}
+    shai = (d.get("players") or {}).get("Shai Gilgeous-Alexander") or {}
+    return {"adjectives": a.get("adjectives"), "kappa": {"pooled": k.get("pooled"), "noun_to_group": k.get("noun_to_group"), "note": k.get("note"), "error": k.get("error")},
+            "bootstrap_dominant": a.get("bootstrap_dominant"), "margin_curve_1996_17_features": a.get("margin_curve_1996_17_features"), "era_pbp": a.get("era_pbp"),
+            "defense": {"coverage": d.get("coverage"), "shai_rank_by_season": {sn: [e.get("rank"), e.get("of"), e.get("pos"), e.get("gp")] for sn, e in shai.items()},
+                        "delta_latest_shai": ((d.get("delta_latest") or {}).get("players") or {}).get("Shai Gilgeous-Alexander"), "delta_latest_seasons": [(d.get("delta_latest") or {}).get("from"), (d.get("delta_latest") or {}).get("to")],
+                        "position_mask": d.get("position_mask"), "error": d.get("error")},
+            "detail": "GET /api/rankit/sync-health?detail=era_analysis (tam: sıfat/kappa çiftleri/5 oyuncu savunma yörüngesi)"}
+
+
+def era_analysis() -> dict | None:
+    from src import archetype_v2_validate as v2v
+    v = v2v.read_stored(Path(season_data.SEASON_DIR)) if enabled() else None
+    return (v or {}).get("analysis")
 
 
 def era_players() -> list[dict]:

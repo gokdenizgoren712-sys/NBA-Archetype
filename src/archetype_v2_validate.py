@@ -15,6 +15,7 @@ Bootstrap baskın-grup tutarlılığı ve sıfat sezonlar arası kararlılığı
 from __future__ import annotations
 
 import json
+import os
 import sys
 import unicodedata
 from pathlib import Path
@@ -27,9 +28,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(ROOT / "config")]
 from src import archetype_v2 as av                                  # noqa: E402
 from src import archetype_v2_era as era                             # noqa: E402
+from src import archetype_v2_analysis as an                         # noqa: E402
 from src import raw_history as rh                                   # noqa: E402
 
-VALIDATION_VERSION = 2          # hesap/ölçüt/oyuncu listesi değişince artır: sunucudaki eski sonuç yeniden hesaplanır
+VALIDATION_VERSION = 3          # hesap/ölçüt/oyuncu listesi değişince artır: sunucudaki eski sonuç yeniden hesaplanır
 FULL = av.feature_names("full")
 COV_MIN = 0.90
 GROUPS = era.GROUP_NAMES
@@ -103,6 +105,78 @@ def _label_cell(lab: dict, w: float | None) -> dict | None:
     return None if not lab or not lab.get("label") else {"label": lab["label"], "share": None if w is None else round(float(w), 2)}
 
 
+def _scored_frames(out: Path, data_dir: Path) -> dict[str, pd.DataFrame]:
+    frames = {}
+    for base in (Path(data_dir), Path(out)):                     # sunucu volume'u (out) aynı sezonda önceliklidir
+        for p in sorted(base.glob("????-??__player_scores.parquet")):
+            try:
+                frames[p.name[:7]] = pd.read_parquet(p)
+            except Exception:                                    # noqa: BLE001
+                pass
+    return frames
+
+
+def _era_pbp_summary(out: Path) -> dict:
+    try:
+        e = json.loads((Path(out) / "archetype_v2" / "_era_pbp.json").read_text(encoding="utf-8"))
+        return {"present": True, **{k: e.get(k) for k in ("n", "note", "pbp_features", "1996+", "2013+", "coverage") if k in e}}
+    except Exception:                                            # noqa: BLE001
+        return {"present": False, "note": "henüz hesaplanmadı"}
+
+
+def _store(out: Path, res: dict) -> None:
+    """Atomik yazım: yarım JSON okunmaz, hata olursa önceki sağlam sonuç kalır."""
+    folder = Path(out) / "archetype_v2"
+    folder.mkdir(parents=True, exist_ok=True)
+    tmp = folder / "_era_validation.json.tmp"
+    try:
+        tmp.write_text(json.dumps(res, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+        os.replace(tmp, folder / "_era_validation.json")
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def add_era_pbp(out: Path) -> None:
+    """pbp katkısı: gravity_history turu başarılı bitince 30 gün beklediği için ölçüm burada, ANA SONUÇ YAZILDIKTAN SONRA koşar
+    (bellek/hata sorunu ana sonucu götürmez). Hata sonuca yazılır."""
+    if (Path(out) / "archetype_v2" / "_era_pbp.json").exists():
+        return
+    try:
+        rep = era.server_pbp_report(Path(out))
+        info = {"present": False, "skipped": rep["skipped"]} if rep.get("skipped") else _era_pbp_summary(out)
+    except Exception as exc:                                     # noqa: BLE001
+        info = {"present": False, "error": f"{type(exc).__name__}"}
+    res = read_stored(out)
+    if res:
+        res.setdefault("analysis", {})["era_pbp"] = info
+        _store(out, res)
+
+
+def analysis(keep: dict, boot: dict, curves: dict, out: Path, data_dir: Path) -> dict:
+    """Ek analizler (docs/plans/arketip-v2-gecis.md): sıfat seçim kuralı, kappa, bootstrap, net-baskınlık eğrisi, savunma puanı açıklaması."""
+    res: dict = {}
+    S = [dict(ids=v["ids"], W=v["W"], comp=v["comp"], pooled=v["pooled"], arch=v["arch"], season=v["season"]) for v in keep.values() if v.get("comp") is not None]
+    for name, fn in (("adjectives", lambda: an.adjective_study(S, GROUPS)), ("kappa", lambda: an.kappa_study(S, GROUPS))):
+        try:
+            res[name] = fn() if len(S) >= 1 else {"status": "no_labelled_seasons"}
+        except Exception as exc:                                 # noqa: BLE001
+            res[name] = {"error": f"{type(exc).__name__}: {exc}"[:160]}
+    res["bootstrap_dominant"] = {"criterion": 0.69, "seasons": boot}
+    ok = [v["consistency"] for v in boot.values() if "consistency" in v]
+    res["bootstrap_dominant"]["mean"] = round(float(np.mean(ok)), 3) if ok else None
+    res["bootstrap_dominant"]["seasons_below"] = [k for k, v in boot.items() if v.get("ok") is False]
+    cs = list(curves.values())
+    res["margin_curve_1996_17_features"] = {"seasons": len(cs), "columns": "[kapsam, baskın-grup uyumu] pay farkı eşiğine göre",
+                                            "mean": {t: [round(float(np.mean([c[t][0] for c in cs])), 3), round(float(np.mean([c[t][1] for c in cs if c[t][1] is not None])), 3)] for t in cs[0]} if cs else None,
+                                            "by_season": {k: {t: v[t] for t in ("0.00", "0.10", "0.20")} for k, v in curves.items()}}
+    try:
+        res["defense"] = an.defense_trajectory(_scored_frames(out, data_dir))
+    except Exception as exc:                                     # noqa: BLE001
+        res["defense"] = {"error": f"{type(exc).__name__}: {exc}"[:160]}
+    res["era_pbp"] = _era_pbp_summary(out)
+    return res
+
+
 def validate(out: Path, data_dir: Path | None = None, seasons: list[str] | None = None) -> dict:
     out = Path(out)
     data_dir = Path(data_dir or ROOT / "data")
@@ -112,6 +186,8 @@ def validate(out: Path, data_dir: Path | None = None, seasons: list[str] | None 
     todo = [s for s in (seasons or sorted(rh.seasons())) if rh.season_complete(out, s)]
     res = {"version": VALIDATION_VERSION, "criteria": CRITERIA, "groups": GROUPS, "seasons_complete": todo, "seasons": {}, "not_measured": ["bootstrap baskın-grup tutarlılığı", "sıfatların sezonlar arası kararlılığı", "K seçimi sezon başına"]}
     keep: dict[str, dict] = {}
+    boot: dict[str, dict] = {}
+    curves: dict[str, dict] = {}
     for s in todo + ["2025-26"]:
         d = d25 if s == "2025-26" else build_merged(s, out)
         if d is None:
@@ -135,6 +211,8 @@ def validate(out: Path, data_dir: Path | None = None, seasons: list[str] | None 
                 Wm = weights_masked(sp, P, sub, np.where(pooled)[0])
                 row = {"features": len(sub), "masked_same_dominant": round(float((Wm.argmax(1) == W[pooled].argmax(1)).mean()), 3)}
                 if Wr is not None:
+                    if e == "1996+":
+                        curves[s] = an.margin_curve(Wr, W[pooled])
                     row["ridge_same_dominant"] = round(float((Wr.argmax(1) == W[pooled].argmax(1)).mean()), 3)
                     row["ridge_ok"] = row["ridge_same_dominant"] >= CRITERIA["era_shift_same_dominant_min"]
                 shift[e] = row
@@ -148,6 +226,11 @@ def validate(out: Path, data_dir: Path | None = None, seasons: list[str] | None 
             info["profile_match_cosine"] = round(av.match_archetypes(ref, Pm)[1], 3)
         except Exception as exc:                                # noqa: BLE001
             info["profile_match_cosine"] = None
+        if len(avail) >= 12 and pool.sum() >= 100:
+            try:
+                boot[s] = an.bootstrap_dominant(P[avail].to_numpy(float)[pool], n_boot=6)
+            except Exception as exc:                            # noqa: BLE001
+                boot[s] = {"error": f"{type(exc).__name__}: {exc}"[:120]}
         live = None
         for base in (out, data_dir):
             q = Path(base) / f"{s}__player_scores.parquet"
@@ -155,6 +238,7 @@ def validate(out: Path, data_dir: Path | None = None, seasons: list[str] | None 
                 live = pd.read_parquet(q)
                 break
         labels = None
+        comp = None
         arch_map = {}
         if live is not None:
             try:
@@ -165,7 +249,7 @@ def validate(out: Path, data_dir: Path | None = None, seasons: list[str] | None 
             except Exception as exc:                            # noqa: BLE001
                 info["labels_error"] = f"{type(exc).__name__}: {exc}"[:160]
         keep[s] = {"ids": d["PLAYER_ID"].astype(int).to_numpy(), "W": W, "pooled": pooled, "arch": arch_map, "names": d["PLAYER_NAME"].tolist() if "PLAYER_NAME" in d.columns else [],
-                   "labels": labels}
+                   "labels": labels, "comp": comp, "season": s}
         res["seasons"][s] = info
     # ardışık sezon tutarlılığı (+ bugünkü primary_arch ile yan yana)
     order = [s for s in sorted(keep)]
@@ -199,6 +283,7 @@ def validate(out: Path, data_dir: Path | None = None, seasons: list[str] | None 
                 table.setdefault(want[key], {})[s] = _label_cell(K["labels"][n], w)
     res["players"] = table
     ok_shift = [v.get("ridge_ok") for i in res["seasons"].values() for v in (i.get("era_shift_vs_full_placement") or {}).values() if v.get("ridge_ok") is not None]
+    res["analysis"] = analysis(keep, boot, curves, out, data_dir)
     res["summary"] = {"seasons_validated": len([s for s in res["seasons"] if res["seasons"][s].get("status") == "ok" and s != "2025-26"]),
                       "group_share_ok_all": all(i.get("group_share_ok") for i in res["seasons"].values() if i.get("status") == "ok") if res["seasons"] else None,
                       "era_shift_ok_all": (all(ok_shift) if ok_shift else None), "consecutive_not_worse_all": (all(p["v2_not_worse"] for p in pairs if p["v2_not_worse"] is not None) if pairs else None),
@@ -208,10 +293,45 @@ def validate(out: Path, data_dir: Path | None = None, seasons: list[str] | None 
 
 def run_and_store(out: Path, **kw) -> dict:
     res = validate(out, **kw)
-    folder = Path(out) / "archetype_v2"
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "_era_validation.json").write_text(json.dumps(res, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    _store(out, res)
     return res["summary"]
+
+
+def main(argv=None) -> int:
+    """Ayrı süreç girişi (api/raw_history_sync): python -m src.archetype_v2_validate --out DIR [--data-dir DIR] [--seasons a,b].
+    Son stdout satırı JSON: {ok, summary|error, seconds, peak_mb}."""
+    import argparse
+    import resource
+    import time
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--data-dir", default=None)
+    ap.add_argument("--seasons", default=None)
+    a = ap.parse_args(argv)
+    t = time.time()
+    try:
+        os.nice(10)                                             # canlı siteyi yavaşlatmasın
+    except Exception:                                           # noqa: BLE001
+        pass
+    try:
+        kw = {"data_dir": Path(a.data_dir)} if a.data_dir else {}
+        if a.seasons:
+            kw["seasons"] = a.seasons.split(",")
+        summary = run_and_store(Path(a.out), **kw)
+        add_era_pbp(Path(a.out))
+        msg = {"ok": True, "summary": summary}
+        code = 0
+    except Exception as exc:                                    # noqa: BLE001
+        msg = {"ok": False, "error": f"{type(exc).__name__}: {exc}"[:300]}
+        code = 1
+    msg["seconds"] = round(time.time() - t, 1)
+    try:
+        msg["nice"] = os.nice(0)
+    except Exception:                                           # noqa: BLE001
+        pass
+    msg["peak_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 0)      # Linux: KB
+    print(json.dumps(msg, default=str), flush=True)
+    return code
 
 
 def read_stored(out: Path) -> dict | None:
@@ -219,3 +339,7 @@ def read_stored(out: Path) -> dict | None:
         return json.loads((Path(out) / "archetype_v2" / "_era_validation.json").read_text(encoding="utf-8"))
     except Exception:                                       # noqa: BLE001
         return None
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
