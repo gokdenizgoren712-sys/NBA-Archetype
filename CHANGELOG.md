@@ -9,6 +9,11 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.15.14 — 2026-12-23
+
+### basketball
+- Eklendi: arketip v2 grupları tek sezon yerine tam verili bütün sezonlardan birlikte öğrenilip ölçülür (grup sayısı 4-7 karşılaştırması, yeni sıfat seçim kuralı, iki grup arasında kalan oyuncular). Yalnız rapor.
+
 ## v2.15.13 — 2026-12-23
 
 ### basketball

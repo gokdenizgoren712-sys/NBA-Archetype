@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.15.14 — 2026-12-23 (main'e çıktı)
+
 ### Eklendi
 - **Arketip v2 ORTAK UZAY çalışması (yalnız rapor; canlı tanım/eşik/formül DEĞİŞMEZ; `VALIDATION_VERSION=4`, aynı ayrı süreçte):** gruplar yalnız 2025-26'dan değil, 42 özelliği tam sezonların havuzundan öğrenilir (yüzdelik sezon içinde, sezonlar eşit ağırlık; oyuncu bazlı küme-bootstrap). K=4..7 ölçü tablosu (bootstrap baskın-grup tutarlılığı ≥.69, profil kosinüsü, oyuncu bazlı ayrılmış kümede yeniden kurma hatası, bir sezon dışarıda bırakma); K sonuca bakarak seçilmez, yayımlanan K=5 kalır. Ortak uzayla kappa, grup payları, 1996+/2013+ uyumu (ridge sezon-dışarıda) bugünkü uzayla yan yana; 2025-26'da baskın grubu değişen oyuncular. Sıfat: yeni `combo` kuralı (kendi yüzdeliği + zincirleme histerezis + All-Around yalnız başka aday yoksa). Belirsiz oyuncu (pay farkı <.05): iki adlı melez; kapsam ve "gerçek baskın yazılan iki addan biri" oranı. `?detail=era_players` artık yeni kurallarla (`label`, `share`, `hybrid`) + bugünkü etiket (`label_now`). Süre bütçesi (k_table 360 sn) aşılırsa `truncated` yazar. `make_labels` yeni isteğe bağlı `rank="combo"`, `hybrid_margin` (varsayılan davranış aynı).
 

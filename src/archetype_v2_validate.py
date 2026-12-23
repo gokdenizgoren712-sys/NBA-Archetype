@@ -178,7 +178,7 @@ def analysis(keep: dict, boot: dict, curves: dict, out: Path, data_dir: Path) ->
     return res
 
 
-def pooled_stage(keep: dict, sp, res: dict, budget: float = 360.0) -> dict:
+def pooled_stage(keep: dict, sp, res: dict, budget: float = 1080.0) -> dict:
     """Ortak uzay (docs/plans/arketip-v2-gecis.md): 42 özelliği tam sezonların havuzundan öğrenilen K=5 + K=4..7 ölçü tablosu; mevcut ölçüler yan yana."""
     full = {s: {"P": v["P"], "pool": v["pool"], "ids": v["ids"], "avail": v["avail"]} for s, v in keep.items() if len(v["avail"]) == len(FULL) and int(v["pool"].sum()) >= 100}
     if len(full) < 3:
