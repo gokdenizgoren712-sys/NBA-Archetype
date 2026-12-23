@@ -11,7 +11,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
-## v2.15.9 — 2026-12-22 (main'e çıktı)
+## v2.15.11 — 2026-12-23 (main'e çıktı)
 
 ### Eklendi
 - **Yedek pozisyon kuralı build_season'a bağlandı (BAYRAK KAPALI: `POSITION_FALLBACK_ENABLED=1`) + B-Ref 403 beklemesi:** bayrak açılınca B-Ref pozisyonu olmayan oyuncuya geçen sezonlardaki gerçek B-Ref pozisyonu yazılır (yalnız PLAYER_ID; gerçek pozisyon ezilmez; yeni gelenler nba_api çıkarımında kalır). `position_source.previous_bref` ayrı sayılır, `merged_bref` dosyasında `bref_pos_source`/`bref_pos_from` ile işaretlenir. sync-health `nba_season.build.position_fallback_report.top_changed`: 'ya olsaydı' ilk 40'tan yalnız pozisyonu/arketipi değişenler. B-Ref 403 verirse volume'a `bref_block.json` yazılır ve 7 gün B-Ref'e istek atılmaz (`bref_block` sync-health'te; aşama `blocked_wait`). Savunma puanı: `previous_bref` pozisyonu B-Ref sayılır.
@@ -20,8 +20,25 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - **Savunma puanı 2. tur (yalnız rapor, canlı DEĞİŞMEZ):** `docs/reports/savunma-puani.md` içine 'A ana aday' bölümü: A'ya DBPM karıştırmanın katkısı yok (AB−A −0.012), A BPM bileşenleri olmadan aynı (sıralama korelasyonu 0.989), DEF_RATING ekleyince sezon dışı r² +0.057 (takıma bağlı olduğu için eklenmedi), B-Ref'siz kurulu tabloda A düşmüyor (pozisyon-içi sıra güvenilmez), ilk 30 / pozisyon başına ilk 5 / altı oyuncunun sırası. `src/defense_score_report.py` yeni işlevler.
 - **Arketip v2 dönem raporu (yalnız rapor, canlı DEĞİŞMEZ):** `src/archetype_v2_era.py` + `docs/reports/arketip-v2-donemler.{md,json}`: yayımlanan K=5 uzayı 1983+/1996+/2013+/2015+ özellik kümeleriyle yerleştirilince baskın grup doğruluğu (%83/%85/%92/%93), grup başına doğruluk, 13 sıfatın hangi dönemde hesaplanabildiği, dönem kayması kontrolleri ve ham tablo üretim planı (çekim başlatılmadı). pbp'den ek özellik kümesi + gravity_history zincirine `era_pbp` raporlama adımı (depo yoksa atlar, klasör oluşturmaz; sonuç sync-health `steps.era_pbp` ve `archetype_v2/_era_pbp.json`).
 - **Savunma puanı (hazırlık, KAPALI):** ayrı 0-100 puan (`src/defense_score.py`, katsayılar `data/defense_score_v1.json`, üretim `python -m src.defense_score --train`): arketip savunma sinyali + DBPM karışımı, yalnız yeterli dakikası olan oyuncular arasında sezon içi persantil; `defense_score` (tümüne göre), `defense_score_pos` (pozisyon içi), `defense_confidence`, `defense_note` (low_minutes / proxy_dbpm / no_dbpm). Alanlar `DEFENSE_SCORE_ENABLED=1` bayrağıyla açılır; kapalıyken yanıtlarda hiç yok. Gerçek B-Ref DBPM yoksa (proxy) puan üretilmez. overall, overall_pct, tier, primary_arch ve sıralamalar değişmez (testle kilitli). Rapor: `docs/reports/savunma-puani.{md,json}`.
+
+### Değişti
+- **Üç özellik AÇILDI (Gökdeniz onayı 2026-12-23):** yedek pozisyon kuralı, savunma puanı ve geçmiş sezon ham tablo çekimi artık varsayılan açık. Kapatma: `POSITION_FALLBACK_ENABLED=0`, `DEFENSE_SCORE_ENABLED=0`, `RAW_HISTORY_BACKFILL=0`. Son tur yedek kuralsız üretildiyse sunucu açılışta sezonu bir kez yeniden üretir.
+
+### Düzeltildi
+- **Sezon başında boş kalan hesaplar:** `/api/role-stats` 500 veriyor, kadro önerileri boş geliyordu; sabit 35 (duo/benzer oyuncu: 20) maç eşiği artık sezonun ilerleyişine göre küçülür (`score_compat.scaled_min_gp`). Tamamlanmış sezonda eşik aynı.
+
+## v2.15.10 — 2026-12-22 (main'e çıktı)
+
+### Eklendi
 - **B-Ref düşünce görünürlük (Aşama 1, puanları değiştirmez):** `sync-health providers.nba_season.build` artık son turun `bref_error` (maskeli, HTTP durumuyla), `bref_stage` (positions/advanced/merge), `bref_matched`, `standings_error`, `position_source` (bref/nba_api sayısı), `position_counts`, `merged_written` ve bitiş zamanını verir (`api/nba_season_sync.health`, volume'da `_nba_season_last.json`). Ham birleşik tablo `{sezon}__merged.parquet` artık B-Ref düşse bile volume'a yazılır; `predict_current` ve `e1_multi` ham tablo seçerken merged_bref ile merged'den DAHA YENİSİNİ kullanır ve hangi dosyayı kullandığını adım durumunda yazar (`raw_file`, `raw_files`). Yedek pozisyon kuralının (son bilinen B-Ref pozisyonu, PLAYER_ID ile) 'ya olsaydı' raporu her turda `season_data/position_fallback/{sezon}.json`'a ve özet olarak sağlığa yazılır; kural HENÜZ puana BAĞLI DEĞİL (`src/position_fallback.py`).
 - **Genel puana savunma denemesi (yalnız rapor, canlıya bağlı değil):** `src/overall_defense_trial.py` — 4 seçenek (arketip savunma sinyali, DBPM, ikisinin karışımı, geçen sezon D-RAPM'i); ağırlık ve ridge yalnız önceki sezon geçişlerinden, sezon-bırak sinyalle, ileri zincirde ölçüldü (RAPM'le RAPM sızıntısı açıkça belirtildi). Öneri A+B w=0,4: savunma yordaması r² 0,036→0,102, toplam RAPM +0,019, hücum yordaması 0,307→0,226. Rapor: docs/reports/overall-savunma-denemesi.{md,json}.
+
+### Düzeltildi
+- **RAPM kapsam paydası:** türetilmiş maç tablosu ev/deplasman eşleşmeyen maçı eliyordu, bu yüzden 2024-25'te `used_games` (1313) `schedule_games`'i (1309) aşıyordu. Payda artık ham takım maç kaydındaki ayrık maç sayısı (fark `schedule_source: team_log`, `not_in_games_frame*` ile görünür); izlenip ham kayıtta olmayan maç `used_not_in_team_log*` ile ayrı bildirilir. Hiçbir maç RAPM'e eklenip çıkarılmadı.
+
+## v2.15.9 — 2026-12-22 (main'e çıktı)
+
+### Eklendi
 - **2025-26 tahmini Gravity özelliği (onaylı, dar kapsam):** NBA.com Gravity listesinde olmayan ve P(eşik) ≥ 0,80 kuralını geçen oyuncu (şu an 1) Gravity özelliğini alır; `estimated_modifiers: ["Gravity"]` / `gravity_estimated` işaretiyle ayrı görünür, `active_modifiers` ve `modifier=Gravity` filtresi bulur. Tahmin parquet'e yazılmaz (`data/2025-26__gravity_estimates.json`, API okurken kaplar); gerçek NBA değeri varsa kaplanmaz; overall/primary_arch ve diğer oyuncular değişmez (tüm tablo önce/sonra testli). Tarihsel zengin sezon /scores artık `modifier_scores`/`active_modifiers` da döner. Duo +0,011…+0,024, beşli +0,008. 2026-27 bağlı değil. Rapor: docs/reports/gravity-canli-2025-26.md. Kod: src/gravity_estimate.py.
 
 ## v2.15.8 — 2026-12-22 (main'e çıktı)
@@ -30,7 +47,6 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - **Dakika uyuşmazlığı kabul kuralı (RAPM/F3 maç seçimi):** `src/pbp/minutes_rule.py` — rotasyonu YALNIZ dakika yüzünden `mismatch` olan (notta başka kural yok) ve pbp'si `done` olan maç; sahada hep 5 kişi + takım oranı 0,99–1,01 + sahada-olmayana yazılan olay yok (olaysız maç kabul edilmez) + en büyük fark ≤ 2,5 dk ise RAPM/F3'e girer. Simülasyon (`rotation_study`) ile üretim AYNI `accept_game` fonksiyonunu kullanır. Saklanan doğrulama durumu ve `RULES_VERSION` değişmez; kabul okuma anında uygulanır, sonuç `derived/{sezon}__minutes_rule.json`'da önbelleklenir. Etkilenen sezonların F3'ü yeniden üretilir, RAPM ilk etkilenen sezondan itibaren prior zinciri boyunca yeniden fit edilir (gözlemler önbellekte; yeniden çekim yok). Kapsam: `accepted_by_minutes_rule` sezon başına ayrı, `used_games` yeni sayıyı verir; `/api/history/rapm` fit alanında ve `sync-health pbp.derived` (`minutes_rule`, `rapm_progress.coverage`) görünür. Zincir yarıda kesilirse (son etkilenen sezondan sonra bile) kalan sezonlar sonraki turda tamamlanır.
 
 ### Düzeltildi
-- **RAPM kapsam paydası:** türetilmiş maç tablosu ev/deplasman eşleşmeyen maçı eliyordu, bu yüzden 2024-25'te `used_games` (1313) `schedule_games`'i (1309) aşıyordu. Payda artık ham takım maç kaydındaki ayrık maç sayısı (fark `schedule_source: team_log`, `not_in_games_frame*` ile görünür); izlenip ham kayıtta olmayan maç `used_not_in_team_log*` ile ayrı bildirilir. Hiçbir maç RAPM'e eklenip çıkarılmadı.
 - **gravity_history sağlık:** `predict_current` ve `e1_multi` adımlarının son çalışma zamanı ve kısa hata metni artık `sync-health gravity_history.steps` altında (dosya yolu/anahtar benzeri dizgi maskelenir); adım atlandıysa nedeni `skipped`.
 
 ## v2.15.7 — 2026-12-22 (main'e çıktı)

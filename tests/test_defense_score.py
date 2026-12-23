@@ -98,7 +98,7 @@ def test_position_is_bref_follows_the_source(tmp_path):
 
 @needs
 def test_flag_off_changes_nothing_and_on_never_touches_overall(monkeypatch):
-    monkeypatch.delenv("DEFENSE_SCORE_ENABLED", raising=False)
+    monkeypatch.setenv("DEFENSE_SCORE_ENABLED", "0")
     c, m = _client()
     off = m._load_scores_for_season("2025-26").copy()
     assert not [x for x in off.columns if x.startswith("defense_")]       # kapalı: yeni sütun yok
@@ -123,7 +123,7 @@ def test_flag_off_changes_nothing_and_on_never_touches_overall(monkeypatch):
     if m.season_data.current_season() == "2025-26":                          # yerel/test: güncel sezon = 2025-26 → /players ve liste de alan taşır
         lst = c.get("/api/players?search=Wembanyama").json()["players"][0]
         assert lst["defense_score"] >= 98
-        monkeypatch.delenv("DEFENSE_SCORE_ENABLED")
+        monkeypatch.setenv("DEFENSE_SCORE_ENABLED", "0")
         m._load_scores.cache_clear(); m._load_scores_for_season.cache_clear()
         assert "defense_score" not in c.get("/api/players?search=Wembanyama").json()["players"][0]
     m._load_scores.cache_clear(); m._load_scores_for_season.cache_clear()
@@ -161,7 +161,7 @@ def test_api_on_a_bref_less_proxy_season_gives_early_season_scores_without_posit
     df.to_parquet(vol / "2099-00__player_scores.parquet")
     pd.DataFrame({"PLAYER_ID": df["PLAYER_ID"]}).to_parquet(vol / "2099-00__merged.parquet")            # B-Ref sütunları yok
     monkeypatch.setattr(sd, "SEASON_DIR", vol); sd.invalidate()
-    monkeypatch.delenv("DEFENSE_SCORE_ENABLED", raising=False)
+    monkeypatch.setenv("DEFENSE_SCORE_ENABLED", "0")
     c, m = _client()
     off = c.get("/api/historical/2099-00/player/Victor Wembanyama/scores").json()
     assert not [k for k in off if k.startswith("defense_")]
@@ -172,3 +172,8 @@ def test_api_on_a_bref_less_proxy_season_gives_early_season_scores_without_posit
     assert on["defense_score_pos"] is None and on["defense_pos_note"] == "position_not_bref"
     assert {k: v for k, v in on.items() if not k.startswith("defense_")} == {k: v for k, v in off.items() if not k.startswith("defense_")}   # overall/arketip/skorlar aynı
     m._load_scores.cache_clear(); m._load_scores_for_season.cache_clear(); sd.invalidate()
+
+
+def test_defense_score_is_on_by_default(monkeypatch):
+    monkeypatch.delenv("DEFENSE_SCORE_ENABLED", raising=False)
+    assert ds.enabled()

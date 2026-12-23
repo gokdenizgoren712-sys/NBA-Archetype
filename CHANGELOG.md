@@ -9,6 +9,27 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.15.11 — 2026-12-23
+
+### basketball
+- Eklendi: ayrı savunma puanı (0-100, sezon içi yüzdelik). Genel puan ve hesabı değişmedi.
+- Değişti: Basketball-Reference pozisyonu alınamayınca oyuncunun geçen sezonki gerçek pozisyonu kullanılır. 2026-27'de bazı oyuncuların pozisyonu, arketipi ve genel puanı bu yüzden değişir; imzalar ve eşikler aynı.
+- Eklendi: 2013-14…2024-25 ham tablolarını sunucuda yavaşça toplayan iş (ayrı klasör, canlı sayfaları etkilemez).
+- Eklendi: Basketball-Reference 403 dönerse 7 gün istek atılmaz.
+- Eklendi: arketip v2 dönem raporu (yalnız rapor).
+- Düzeltildi: sezon başında kadro önerileri boş geliyor, rol grafiği hata veriyordu; maç eşiği artık sezonun ilerleyişine göre ölçeklenir.
+
+### frontend
+- Eklendi: oyuncu kartında ayrı "Defense" satırı.
+
+## v2.15.10 — 2026-12-22
+
+### basketball
+- Eklendi: `sync-health providers.nba_season.build`: Basketball-Reference hatası, pozisyon kaynağı ve sayıları. Puanlar değişmedi.
+- Eklendi: güncel sezonun ham tablosu B-Ref düşse bile saklanır; yedek pozisyon kuralının "ya olsaydı" raporu sunucuda üretilir (kural canlıya bağlı değil).
+- Eklendi: genel puana savunma denemesi raporu (yalnız rapor).
+- Düzeltildi: RAPM maç kapsamında payda ham maç kaydından alınır (2024-25'te %100'ü aşıyordu).
+
 ## v2.15.9 — 2026-12-22
 
 ### basketball

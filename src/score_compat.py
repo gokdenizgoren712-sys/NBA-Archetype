@@ -113,6 +113,15 @@ def evidence_labels(total_minutes, season_frac: float = 1.0):
     return pd.Series(lab, index=getattr(total_minutes, "index", None)) if hasattr(total_minutes, "index") else lab
 
 
+def scaled_min_gp(df: pd.DataFrame, full: int) -> int:
+    """Tam sezon için yazılmış maç eşiği (`full`), sezonun ilerleyişine göre küçülür (lider GP/82, alt sınır 0.15; evidence ile aynı oran).
+    Sabit eşik sezon başında havuzu tamamen boşaltıyordu. Lider 82 maça gelince eşik `full` olur; 76+ maçta (tamamlanmış sezon) da `full` kalır."""
+    if "GP" not in df.columns or not df["GP"].notna().any():
+        return full
+    top = float(df["GP"].max())
+    return full if top >= 76 else max(1, int(np.ceil(full * max(0.15, top / 82.0))))
+
+
 def evidence_from_frame(df: pd.DataFrame):
     """GP×MIN'den evidence türetir (sezon oranı = lider GP/82, build_score_table ile aynı). GP/MIN yoksa None."""
     if "GP" not in df.columns or "MIN" not in df.columns or not df["GP"].notna().any():

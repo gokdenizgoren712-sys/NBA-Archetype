@@ -139,7 +139,7 @@ def build(season: str, work: Path, out: Path) -> dict:
             if bref_http == 403 or "403" in str(exc)[:200]:
                 block = bref_block_write(out, 403)
             bref = merged
-    # Yedek pozisyon kuralı (BAYRAK: POSITION_FALLBACK_ENABLED=1, varsayılan KAPALI): B-Ref pozisyonu olmayana geçen sezonun gerçek B-Ref pozisyonu.
+    # Yedek pozisyon kuralı (varsayılan AÇIK; POSITION_FALLBACK_ENABLED=0 kapatır): B-Ref pozisyonu olmayana geçen sezonun gerçek B-Ref pozisyonu.
     previous_info = None
     try:
         import position_fallback as _pf

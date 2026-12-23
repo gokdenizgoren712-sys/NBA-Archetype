@@ -678,7 +678,7 @@ def _load_scores_cached(season: str, path: str, _mtime: float) -> pd.DataFrame:
 
 
 def _with_defense_score(df: pd.DataFrame, season: str) -> pd.DataFrame:
-    """Savunma puanı alanları (defense_score, defense_score_pos, defense_confidence, defense_note, defense_pos_note). DEFENSE_SCORE_ENABLED kapalıyken df AYNEN döner
+    """Savunma puanı alanları (defense_score, defense_score_pos, defense_confidence, defense_note, defense_pos_note). DEFENSE_SCORE_ENABLED=0 iken df AYNEN döner
     (yeni sütun yok, yanıtlar değişmez). overall/tier/primary_arch'a dokunmaz. Bkz. src/defense_score.py."""
     try:
         from defense_score import apply_fields
@@ -960,8 +960,8 @@ def _load_duo_compat_for(key: tuple) -> pd.DataFrame:
     if p.exists():
         return pd.read_parquet(p)
     scores = _load_scores()
-    from score_compat import duo_compatibility
-    return duo_compatibility(scores, affinity_matrix=_affinity_or_none(), min_games=20)
+    from score_compat import duo_compatibility, scaled_min_gp
+    return duo_compatibility(scores, affinity_matrix=_affinity_or_none(), min_games=scaled_min_gp(scores, 20))
 
 
 def _load_lineup_compat() -> pd.DataFrame:
@@ -971,8 +971,8 @@ def _load_lineup_compat() -> pd.DataFrame:
 @lru_cache(maxsize=2)
 def _load_lineup_compat_for(key: tuple) -> pd.DataFrame:
     scores = _load_scores()
-    from score_compat import top_lineup_combos
-    return top_lineup_combos(scores, top_n=3000, min_gp=35, min_mpg=22.0, pool_size=40,
+    from score_compat import top_lineup_combos, scaled_min_gp
+    return top_lineup_combos(scores, top_n=3000, min_gp=scaled_min_gp(scores, 35), min_mpg=22.0, pool_size=40,
                              affinity_matrix=_affinity_or_none())
 
 
@@ -983,9 +983,9 @@ def _load_lineup_compat_positional() -> pd.DataFrame:
 @lru_cache(maxsize=2)
 def _load_lineup_compat_positional_for(key: tuple) -> pd.DataFrame:
     scores = _load_scores()
-    from score_compat import top_lineup_combos_positional
+    from score_compat import top_lineup_combos_positional, scaled_min_gp
     # top_n=50: greedy inline tüm 248K üzerinde çalışıyor, 50 unique lineup döner
-    return top_lineup_combos_positional(scores, top_n=50, min_gp=35, min_mpg=22.0, pool_per_pos=12,
+    return top_lineup_combos_positional(scores, top_n=50, min_gp=scaled_min_gp(scores, 35), min_mpg=22.0, pool_per_pos=12,
                                         affinity_matrix=_affinity_or_none())
 
 
@@ -1929,9 +1929,10 @@ def _load_role_stats_for(key: tuple) -> dict:
     (bkz. _load_duo_compat/_load_lineup_compat) buraya da uygulandı.
     """
     from roles import ROLE_SLOTS, compute_role_vec
+    from score_compat import scaled_min_gp
     season = key[0]
     df = _load_scores()
-    qualified = df[df["GP"].fillna(0) >= 35].copy().reset_index(drop=True)
+    qualified = df[df["GP"].fillna(0) >= scaled_min_gp(df, 35)].copy().reset_index(drop=True)
 
     # NET_RATING için merged dosyasına bak
     merged_p = season_data.season_file(season, "merged_bref")
@@ -3348,7 +3349,7 @@ except Exception as _e:
     print(f"[startup] G-League season sync failed to start: {_e}", flush=True)
 
 try:
-    from .raw_history_sync import start_raw_history_sync as _start_raw_history_sync   # geçmiş ham tablolar (bayrak RAW_HISTORY_BACKFILL=1, varsayılan kapalı)
+    from .raw_history_sync import start_raw_history_sync as _start_raw_history_sync   # geçmiş ham tablolar (varsayılan açık; RAW_HISTORY_BACKFILL=0 kapatır)
     _start_raw_history_sync()
 except Exception as _e:
     print(f"[startup] Raw history sync failed to start: {_e}", flush=True)
@@ -4801,11 +4802,11 @@ def trigger_gravity_history(user=Depends(require_admin)):
 
 @app.post("/api/admin/trigger-raw-history")
 def trigger_raw_history(user=Depends(require_admin)):
-    """Geçmiş sezon ham tablolarının bir turunu hemen çalıştır (api/raw_history_sync.py; yalnız RAW_HISTORY_BACKFILL=1 iken;
+    """Geçmiş sezon ham tablolarının bir turunu hemen çalıştır (api/raw_history_sync.py; RAW_HISTORY_BACKFILL=0 iken çalışmaz;
     hata/ret sonrası bekleme süresi atlanmaz). İlerleme /api/rankit/sync-health → raw_history."""
     from .raw_history_sync import start_now, enabled
     if not enabled():
-        return {"ok": False, "reason": "disabled (RAW_HISTORY_BACKFILL is not 1)"}
+        return {"ok": False, "reason": "disabled (RAW_HISTORY_BACKFILL=0)"}
     if not start_now():
         return {"ok": False, "reason": "already running"}
     logging.warning("ADMIN AUDIT: user %s started a raw history fetch round", user["sub"])

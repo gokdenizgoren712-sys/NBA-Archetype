@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""SAVUNMA PUANI (ayrı bir puan; overall/tier/primary_arch/sıralamalara DOKUNMAZ). API alanları bayrakla KAPALI gelir (DEFENSE_SCORE_ENABLED=1).
+"""SAVUNMA PUANI (ayrı bir puan; overall/tier/primary_arch/sıralamalara DOKUNMAZ). API alanları AÇIK (Gökdeniz onayı 2026-12-23); DEFENSE_SCORE_ENABLED=0 kapatır.
 
 Tanım (sezon içi 0-100 persantil), 2. tur kararı: SİNYAL YALNIZ A.
   A = 25 arketip skorundan ridge ile öğrenilmiş 'sonraki sezon D-RAPM' tahmini (RAPM özellik DEĞİL). DBPM/B-Ref KARIŞMAZ (AB karşılaştırma
@@ -37,7 +37,7 @@ API_FIELDS = ("defense_score", "defense_score_pos", "defense_confidence", "defen
 
 
 def enabled() -> bool:
-    return os.environ.get("DEFENSE_SCORE_ENABLED", "").strip().lower() in ("1", "true", "yes", "on")
+    return os.environ.get("DEFENSE_SCORE_ENABLED", "1").strip().lower() not in ("0", "false", "no", "off")
 
 
 def feature_cols(df: pd.DataFrame) -> list[str]:

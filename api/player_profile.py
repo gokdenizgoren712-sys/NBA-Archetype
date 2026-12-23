@@ -50,7 +50,8 @@ def _num(v, nd: int = 1):
 
 
 def _peers(df: pd.DataFrame, row: pd.Series) -> pd.DataFrame:
-    base = df[(df["GP"] >= PEER_MIN_GP) & (df["MIN"] >= PEER_MIN_MPG)]
+    from score_compat import scaled_min_gp
+    base = df[(df["GP"] >= scaled_min_gp(df, PEER_MIN_GP)) & (df["MIN"] >= PEER_MIN_MPG)]
     pos = row.get("POS5")
     same = base[base["POS5"] == pos] if pos and "POS5" in base.columns else base
     return same if len(same) >= 25 else base

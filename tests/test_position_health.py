@@ -53,6 +53,7 @@ def test_masking_and_stage_detection():
 
 @needs_data
 def test_build_with_bref_down_reports_everything_and_writes_raw_table(tmp_path, monkeypatch):
+    monkeypatch.setenv("POSITION_FALLBACK_ENABLED", "0")                      # yedek kural kapalıyken ham durum
     import build_season
     import fetch_data, score_compat
     import fetch_bref_positions as fbp
@@ -225,7 +226,7 @@ def _build_env(tmp_path, monkeypatch, calls, drop_history=False):
 
 @needs_data
 def test_403_blocks_further_bref_requests_for_7_days_and_shows_in_summary(tmp_path, monkeypatch):
-    monkeypatch.delenv("POSITION_FALLBACK_ENABLED", raising=False)
+    monkeypatch.setenv("POSITION_FALLBACK_ENABLED", "0")
     calls = []
     bs, work, out = _build_env(tmp_path, monkeypatch, calls)
     s1 = bs.build("2026-27", work, out)
@@ -280,7 +281,6 @@ def test_apply_previous_never_overwrites_real_bref(tmp_path):
     d, info = pf.apply_previous(df, "2026-27", [tmp_path])
     assert d["bref_pos"].fillna("-").tolist() == ["SG", "C", "-"] and d["bref_pos_source"].fillna("-").tolist() == ["bref", "previous_bref", "-"]
     assert info == {"bref": 1, "previous_bref": 1, "no_position": 1, "from_seasons": ["2025-26"]}
-    assert not pf.enabled()
 
 
 def test_health_exposes_bref_block_and_top_changed(fresh_db, monkeypatch):
@@ -292,3 +292,19 @@ def test_health_exposes_bref_block_and_top_changed(fresh_db, monkeypatch):
     job.refresh(now=datetime(2026, 12, 2), runner=lambda cmd, **kw: types.SimpleNamespace(returncode=0, stdout=json.dumps(summary) + "\n", stderr=""))
     h = job.health()
     assert h["bref_block"]["until"] == "2026-12-30T00:00:00Z" and h["position_source"]["previous_bref"] == 400 and h["position_fallback_report"]["top_changed"][0]["name"] == "X"
+
+
+def test_fallback_is_on_by_default_and_forces_one_rebuild_after_release(fresh_db, monkeypatch):
+    from api import nba_season_sync as job, season_data as sd
+    from src import position_fallback as pf
+    monkeypatch.delenv("POSITION_FALLBACK_ENABLED", raising=False)
+    assert pf.enabled()
+    monkeypatch.setattr(sd, "SEASON_DIR", fresh_db / "vol")
+    assert not job.fallback_not_applied()                                  # hiç tur yok: normal akış
+    job._save_last("2026-27", True, {"position_source": {"nba_api": 501}})
+    assert job.fallback_not_applied()
+    monkeypatch.setenv("POSITION_FALLBACK_ENABLED", "0")
+    assert not pf.enabled() and not job.fallback_not_applied()
+    monkeypatch.delenv("POSITION_FALLBACK_ENABLED")
+    job._save_last("2026-27", True, {"position_source": {"nba_api": 73, "previous_bref": 428, "fallback_enabled": True}})
+    assert not job.fallback_not_applied()

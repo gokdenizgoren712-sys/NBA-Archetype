@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Yedek pozisyon kuralı (HAZIRLIK — varsayılan KAPALI; canlıya bağlanması için Gökdeniz onayı gerekir) ve 'ya olsaydı' raporu.
+"""Yedek pozisyon kuralı (CANLIDA, 2026-12-23 onayı; POSITION_FALLBACK_ENABLED=0 kapatır) ve 'ya olsaydı' raporu.
 
 Sorun (2026-12-22): B-Ref birleştirmesi sunucuda gerçekleşmeyince POSITION nba_api çıkarımına düşüyor (PG az, SF/PF fazla); POSITION noun
 maskesine girdiği için primary_arch da etkileniyor.
@@ -25,8 +25,8 @@ ENV_FLAG = "POSITION_FALLBACK_ENABLED"
 
 
 def enabled() -> bool:
-    """Varsayılan KAPALI (Gökdeniz onayı bekleniyor). Açılırsa build_season B-Ref pozisyonu olmayan oyuncuya geçen sezonun gerçek B-Ref pozisyonunu verir."""
-    return os.environ.get(ENV_FLAG, "").strip().lower() in ("1", "true", "yes", "on")
+    """Varsayılan AÇIK (Gökdeniz onayı 2026-12-23); POSITION_FALLBACK_ENABLED=0 kapatır. Açıkken build_season B-Ref pozisyonu olmayan oyuncuya geçen sezonun gerçek B-Ref pozisyonunu verir."""
+    return os.environ.get(ENV_FLAG, "1").strip().lower() not in ("0", "false", "no", "off")
 
 
 def season_before(season: str) -> str:
