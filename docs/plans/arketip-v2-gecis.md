@@ -92,7 +92,7 @@ Persantil sezon-içi sıra verdiği için ilk haftalarda küçük havuz + az dak
 |---|---|---|---|
 | Grup payları (her sezon) | hepsinde %10-40 | %10-40 | geçti |
 | 2013+ (35 özellik) uyum | .913-.961 | ≥ .85 | geçti |
-| 1996+ (17 özellik) uyum | .804-.890, ort .843; 13 sezonun 7'sinde < .85 | ≥ .85 | sınırda / geçmedi |
+| 1996+ (17 özellik) uyum | .804-.890, ort .843; 13 sezonun 8'inde < .85 (2013-14…2017-18, 2019-20, 2020-21, 2021-22) | ≥ .85 | sınırda / geçmedi |
 | Ardışık sezon aynı baskın grup | v2 .79, primary_arch (12) .62 | v2 daha kötü olmasın | geçti ama kıyas adil değil (5 sınıf) |
 | Şansa göre düzeltilmiş (kappa) | v2 .728, primary 12 .565, primary→5 indirgenmiş .636 | — | v2 adil kıyasta da önde |
 | Bootstrap baskın-grup tutarlılığı (tek sezon) | 13 sezonun 10'unda < .69; ort .669, en düşük .539 | ≥ .69 | geçmedi |
