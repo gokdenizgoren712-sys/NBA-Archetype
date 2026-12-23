@@ -249,11 +249,12 @@ def to_markdown(r: dict) -> str:
          "| Puan | D-RAPM açıklanan (r²) | Sıra korelasyonu | Toplam RAPM r² |", "|---|--:|--:|--:|"]
     for k, lab in (("B", "DBPM tek başına (taban)"), ("A", "A: arketip savunma sinyali"), ("AB", "AB: ikisinin karışımı (önerilen)"), ("OV", "Genel puan (şimdiki overall)"), ("C", "Geçen sezonun D-RAPM'i (yalnız bakmak için, sızıntılı)")):
         L.append(f"| {lab} | {r2[k]['D']:.3f} | {sp[k]:.3f} | {r2[k]['RAPM']:.3f} |")
+    pos_means = ", ".join(f"{k} {v['mean_D_actual']:+.2f}" for k, v in pos.items())      # ayrı satır: Python 3.11 iç içe aynı tırnağı kabul etmez
     L += ["", f"Fark ve %95 güven aralığı (oyuncu-sezon çiftlerinde bootstrap, D-RAPM r²): AB − DBPM = {g['AB-B']['mean']:+.3f} [{g['AB-B']['lo']:+.3f}, {g['AB-B']['hi']:+.3f}]; A − DBPM = {g['A-B']['mean']:+.3f} [{g['A-B']['lo']:+.3f}, {g['A-B']['hi']:+.3f}]; AB − A = {g['AB-A']['mean']:+.3f} [{g['AB-A']['lo']:+.3f}, {g['AB-A']['hi']:+.3f}].", "",
           "Sezon sezon (AB / A / DBPM, r²): " + "; ".join(f"{t} {v['AB']:.2f}/{v['A']:.2f}/{v['B']:.2f} (n={v['n']})" for t, v in m["per_season"].items()) + ".", "",
           "Uyarı: 'geçen sezonun D-RAPM'i' satırı sızıntılıdır (yayımlanan RAPM geçen sezonu başlangıç olarak kullanıp ona doğru küçülüyor), yalnız tavanı görmek için eklidir. RAPM'i olmayan oyuncuda kullanılamaz.", "",
           "## 2. Pozisyon yanlılığı: tüm oyunculara göre mi, pozisyon içi mi?", "",
-          f"Gerçek D-RAPM pozisyona göre farklı: ortalama {', '.join(f'{k} {v['mean_D_actual']:+.2f}' for k, v in pos.items())}. Yani pivotlar gerçekten daha iyi savunma yapıyor görünüyor. Pozisyon içi puan bu farkı siler (herkesin ortalaması ~53 olur); tüm-oyuncu puanı korur.", "",
+          f"Gerçek D-RAPM pozisyona göre farklı: ortalama {pos_means}. Yani pivotlar gerçekten daha iyi savunma yapıyor görünüyor. Pozisyon içi puan bu farkı siler (herkesin ortalaması ~53 olur); tüm-oyuncu puanı korur.", "",
           "| Pozisyon | n | Gerçek D-RAPM ort. | Ort. puan (tümü) | Ort. puan (poz. içi) | Hata ort. (tümü) | Hata ort. (poz. içi) | Poz. içi sıra korelasyonu |", "|---|--:|--:|--:|--:|--:|--:|--:|"]
     for k, v in pos.items():
         L.append(f"| {k} | {v['n']} | {v['mean_D_actual']:+.2f} | {v['mean_score_all']:.0f} | {v['mean_score_pos']:.0f} | {v['bias_all']:+.2f} | {v['bias_pos']:+.2f} | {v['spearman_within']:.2f} |")
