@@ -11,6 +11,22 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.15.11 — 2026-12-23 (main'e çıktı)
+
+### Eklendi
+- **Yedek pozisyon kuralı build_season'a bağlandı (BAYRAK KAPALI: `POSITION_FALLBACK_ENABLED=1`) + B-Ref 403 beklemesi:** bayrak açılınca B-Ref pozisyonu olmayan oyuncuya geçen sezonlardaki gerçek B-Ref pozisyonu yazılır (yalnız PLAYER_ID; gerçek pozisyon ezilmez; yeni gelenler nba_api çıkarımında kalır). `position_source.previous_bref` ayrı sayılır, `merged_bref` dosyasında `bref_pos_source`/`bref_pos_from` ile işaretlenir. sync-health `nba_season.build.position_fallback_report.top_changed`: 'ya olsaydı' ilk 40'tan yalnız pozisyonu/arketipi değişenler. B-Ref 403 verirse volume'a `bref_block.json` yazılır ve 7 gün B-Ref'e istek atılmaz (`bref_block` sync-health'te; aşama `blocked_wait`). Savunma puanı: `previous_bref` pozisyonu B-Ref sayılır.
+- **Savunma puanı yalnız A (bayrak hâlâ KAPALI):** `defense_score` artık yalnız arketip skorlarından öğrenilmiş sinyal (A, `data/defense_score_v2.json`, katsayılar aynı); DBPM/B-Ref şartı ve `DEFENSE_SCORE_ALLOW_PROXY` kalktı. Proxy/B-Ref'siz sezonda puan verilir (`defense_note=early_season`, güven en çok `med`). `defense_score_pos` yalnız pozisyonu B-Ref'ten gelen oyuncuda, değilse `null` + yeni alan `defense_pos_note`. AB karşılaştırma olarak yalnız rapor modülünde.
+- **Geçmiş sezon ham tablo toplama işi (BAYRAK KAPALI, canlıyı etkilemez):** `src/raw_history.py` + `api/raw_history_sync.py`. `RAW_HISTORY_BACKFILL=1` verilmedikçe işçi başlamaz, admin ucu (`POST /api/admin/trigger-raw-history`) çalışmaz, klasör oluşmaz. Açılınca 2024-25…2013-14 için sezon başına 16 tablo (Base/Advanced/Usage/Misc/Scoring, Hustle, 6 takip, Bios, PlayerIndex, 2 Synergy = 192 istek) `season_data/raw_history/{sezon}/` altına yazılır; nba_season ile aynı kilit, tur başına en çok 40 istek, kaldığı yerden devam, ilk hatada durur ve 6-48 saat bekler (force da atlamaz), boş/eksik kolonlu yanıt manifest'e kaydedilir, ilerleme `sync-health.raw_history`. Canlı sezon yükleyicileri bu dosyaları görmez (testle kilitli).
+- **Savunma puanı 2. tur (yalnız rapor, canlı DEĞİŞMEZ):** `docs/reports/savunma-puani.md` içine 'A ana aday' bölümü: A'ya DBPM karıştırmanın katkısı yok (AB−A −0.012), A BPM bileşenleri olmadan aynı (sıralama korelasyonu 0.989), DEF_RATING ekleyince sezon dışı r² +0.057 (takıma bağlı olduğu için eklenmedi), B-Ref'siz kurulu tabloda A düşmüyor (pozisyon-içi sıra güvenilmez), ilk 30 / pozisyon başına ilk 5 / altı oyuncunun sırası. `src/defense_score_report.py` yeni işlevler.
+- **Arketip v2 dönem raporu (yalnız rapor, canlı DEĞİŞMEZ):** `src/archetype_v2_era.py` + `docs/reports/arketip-v2-donemler.{md,json}`: yayımlanan K=5 uzayı 1983+/1996+/2013+/2015+ özellik kümeleriyle yerleştirilince baskın grup doğruluğu (%83/%85/%92/%93), grup başına doğruluk, 13 sıfatın hangi dönemde hesaplanabildiği, dönem kayması kontrolleri ve ham tablo üretim planı (çekim başlatılmadı). pbp'den ek özellik kümesi + gravity_history zincirine `era_pbp` raporlama adımı (depo yoksa atlar, klasör oluşturmaz; sonuç sync-health `steps.era_pbp` ve `archetype_v2/_era_pbp.json`).
+- **Savunma puanı (hazırlık, KAPALI):** ayrı 0-100 puan (`src/defense_score.py`, katsayılar `data/defense_score_v1.json`, üretim `python -m src.defense_score --train`): arketip savunma sinyali + DBPM karışımı, yalnız yeterli dakikası olan oyuncular arasında sezon içi persantil; `defense_score` (tümüne göre), `defense_score_pos` (pozisyon içi), `defense_confidence`, `defense_note` (low_minutes / proxy_dbpm / no_dbpm). Alanlar `DEFENSE_SCORE_ENABLED=1` bayrağıyla açılır; kapalıyken yanıtlarda hiç yok. Gerçek B-Ref DBPM yoksa (proxy) puan üretilmez. overall, overall_pct, tier, primary_arch ve sıralamalar değişmez (testle kilitli). Rapor: `docs/reports/savunma-puani.{md,json}`.
+
+### Değişti
+- **Üç özellik AÇILDI (Gökdeniz onayı 2026-12-23):** yedek pozisyon kuralı, savunma puanı ve geçmiş sezon ham tablo çekimi artık varsayılan açık. Kapatma: `POSITION_FALLBACK_ENABLED=0`, `DEFENSE_SCORE_ENABLED=0`, `RAW_HISTORY_BACKFILL=0`. Son tur yedek kuralsız üretildiyse sunucu açılışta sezonu bir kez yeniden üretir.
+
+### Düzeltildi
+- **Sezon başında boş kalan hesaplar:** `/api/role-stats` 500 veriyor, kadro önerileri boş geliyordu; sabit 35 (duo/benzer oyuncu: 20) maç eşiği artık sezonun ilerleyişine göre küçülür (`score_compat.scaled_min_gp`). Tamamlanmış sezonda eşik aynı.
+
 ## v2.15.10 — 2026-12-22 (main'e çıktı)
 
 ### Eklendi

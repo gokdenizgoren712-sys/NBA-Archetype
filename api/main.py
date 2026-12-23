@@ -674,7 +674,17 @@ def _load_scores_cached(season: str, path: str, _mtime: float) -> pd.DataFrame:
                 return "Role Player"
             df["overall_tier"] = df["overall_pct"].apply(_tier)
 
-    return _with_gravity_estimates(df, season)
+    return _with_defense_score(_with_gravity_estimates(df, season), season)
+
+
+def _with_defense_score(df: pd.DataFrame, season: str) -> pd.DataFrame:
+    """Savunma puanı alanları (defense_score, defense_score_pos, defense_confidence, defense_note, defense_pos_note). DEFENSE_SCORE_ENABLED=0 iken df AYNEN döner
+    (yeni sütun yok, yanıtlar değişmez). overall/tier/primary_arch'a dokunmaz. Bkz. src/defense_score.py."""
+    try:
+        from defense_score import apply_fields
+        return apply_fields(df, season, season_data.dirs())
+    except Exception:                                     # noqa: BLE001
+        return df
 
 
 def _with_gravity_estimates(df: pd.DataFrame, season: str) -> pd.DataFrame:
@@ -716,7 +726,7 @@ def _load_scores_for_season(season: str) -> pd.DataFrame | None:
                 if pct >= 0.50: return "Starter"
                 return "Role Player"
             df["overall_tier"] = df["overall_pct"].apply(_tier)
-    return _with_gravity_estimates(df, season)
+    return _with_defense_score(_with_gravity_estimates(df, season), season)
 
 
 # Eski çağıranlar (_auto_invalidate, apply-corrections, bakım modu) cache_clear() kullanıyor.
@@ -950,8 +960,8 @@ def _load_duo_compat_for(key: tuple) -> pd.DataFrame:
     if p.exists():
         return pd.read_parquet(p)
     scores = _load_scores()
-    from score_compat import duo_compatibility
-    return duo_compatibility(scores, affinity_matrix=_affinity_or_none(), min_games=20)
+    from score_compat import duo_compatibility, scaled_min_gp
+    return duo_compatibility(scores, affinity_matrix=_affinity_or_none(), min_games=scaled_min_gp(scores, 20))
 
 
 def _load_lineup_compat() -> pd.DataFrame:
@@ -961,8 +971,8 @@ def _load_lineup_compat() -> pd.DataFrame:
 @lru_cache(maxsize=2)
 def _load_lineup_compat_for(key: tuple) -> pd.DataFrame:
     scores = _load_scores()
-    from score_compat import top_lineup_combos
-    return top_lineup_combos(scores, top_n=3000, min_gp=35, min_mpg=22.0, pool_size=40,
+    from score_compat import top_lineup_combos, scaled_min_gp
+    return top_lineup_combos(scores, top_n=3000, min_gp=scaled_min_gp(scores, 35), min_mpg=22.0, pool_size=40,
                              affinity_matrix=_affinity_or_none())
 
 
@@ -973,9 +983,9 @@ def _load_lineup_compat_positional() -> pd.DataFrame:
 @lru_cache(maxsize=2)
 def _load_lineup_compat_positional_for(key: tuple) -> pd.DataFrame:
     scores = _load_scores()
-    from score_compat import top_lineup_combos_positional
+    from score_compat import top_lineup_combos_positional, scaled_min_gp
     # top_n=50: greedy inline tüm 248K üzerinde çalışıyor, 50 unique lineup döner
-    return top_lineup_combos_positional(scores, top_n=50, min_gp=35, min_mpg=22.0, pool_per_pos=12,
+    return top_lineup_combos_positional(scores, top_n=50, min_gp=scaled_min_gp(scores, 35), min_mpg=22.0, pool_per_pos=12,
                                         affinity_matrix=_affinity_or_none())
 
 
@@ -1444,6 +1454,8 @@ def get_player_scores(player_name: str):
         "modifier_scores": mod_scores,
         "active_modifiers": active_modifiers,
         "estimated_modifiers": list(row.get("estimated_modifiers") or []) if "estimated_modifiers" in row.index else [],
+        **({k: (None if pd.isna(row.get(k)) else (int(row[k]) if k.startswith("defense_score") else row[k])) for k in
+            ("defense_score", "defense_score_pos", "defense_confidence", "defense_note", "defense_pos_note") if k in row.index}),   # bayrak kapalıyken sütun yok → anahtar yok
         "role_scores":   role_scores,
         "confidence_margin": _confidence_margin(int(row.get("GP", 70)) if pd.notna(row.get("GP")) else 70),
         # UI v3 (B7/B13/B14): sıra, yaş, beşli sayısı, açıklama girdileri, son üç sezon — hepsi eklemeli alanlar
@@ -1917,9 +1929,10 @@ def _load_role_stats_for(key: tuple) -> dict:
     (bkz. _load_duo_compat/_load_lineup_compat) buraya da uygulandı.
     """
     from roles import ROLE_SLOTS, compute_role_vec
+    from score_compat import scaled_min_gp
     season = key[0]
     df = _load_scores()
-    qualified = df[df["GP"].fillna(0) >= 35].copy().reset_index(drop=True)
+    qualified = df[df["GP"].fillna(0) >= scaled_min_gp(df, 35)].copy().reset_index(drop=True)
 
     # NET_RATING için merged dosyasına bak
     merged_p = season_data.season_file(season, "merged_bref")
@@ -2062,6 +2075,7 @@ def get_historical(
     keep = [c for c in base_cols + extra if c in df.columns] + score_cols
     if "estimated_modifiers" in df.columns:               # tahmini özellik işareti (yalnız 2025-26'da dolu)
         keep += ["estimated_modifiers", "gravity_estimated"]
+    keep += [c for c in ("defense_score", "defense_score_pos", "defense_confidence", "defense_note", "defense_pos_note") if c in df.columns]
 
     total = len(df)
 
@@ -2775,6 +2789,9 @@ def get_historical_player_scores(season: str, player_name: str):
         result["modifier_scores"] = _ms
         result["active_modifiers"] = [m for m, v in _ms.items() if v >= _CS2.get(m, {}).get("percentile_threshold", 0.75)]
         result["estimated_modifiers"] = list(row.get("estimated_modifiers") or []) if "estimated_modifiers" in row.index else []
+        for _k in ("defense_score", "defense_score_pos", "defense_confidence", "defense_note", "defense_pos_note"):     # bayrak kapalıyken sütun yok → alan yok
+            if _k in row.index:
+                result[_k] = None if pd.isna(row.get(_k)) else (int(row[_k]) if _k.startswith("defense_score") else row[_k])
     return result
 
 
@@ -3330,6 +3347,12 @@ try:
     _start_gleague_season_sync()
 except Exception as _e:
     print(f"[startup] G-League season sync failed to start: {_e}", flush=True)
+
+try:
+    from .raw_history_sync import start_raw_history_sync as _start_raw_history_sync   # geçmiş ham tablolar (varsayılan açık; RAW_HISTORY_BACKFILL=0 kapatır)
+    _start_raw_history_sync()
+except Exception as _e:
+    print(f"[startup] Raw history sync failed to start: {_e}", flush=True)
 
 try:
     from .gravity_history_sync import start_gravity_history_sync as _start_gravity_history_sync   # geçmiş Gravity (ölçüm için veri toplama)
@@ -4774,6 +4797,19 @@ def trigger_gravity_history(user=Depends(require_admin)):
     if not start_now():
         return {"ok": False, "reason": "already running"}
     logging.warning("ADMIN AUDIT: user %s started a Gravity history fetch", user["sub"])
+    return {"ok": True}
+
+
+@app.post("/api/admin/trigger-raw-history")
+def trigger_raw_history(user=Depends(require_admin)):
+    """Geçmiş sezon ham tablolarının bir turunu hemen çalıştır (api/raw_history_sync.py; RAW_HISTORY_BACKFILL=0 iken çalışmaz;
+    hata/ret sonrası bekleme süresi atlanmaz). İlerleme /api/rankit/sync-health → raw_history."""
+    from .raw_history_sync import start_now, enabled
+    if not enabled():
+        return {"ok": False, "reason": "disabled (RAW_HISTORY_BACKFILL=0)"}
+    if not start_now():
+        return {"ok": False, "reason": "already running"}
+    logging.warning("ADMIN AUDIT: user %s started a raw history fetch round", user["sub"])
     return {"ok": True}
 
 

@@ -135,6 +135,14 @@ def refresh(force: bool = False, now: datetime | None = None, fetch=None, sleep:
         except Exception as exc:                          # noqa: BLE001
             print(f"[gravity-history] e1 multi failed: {exc}", flush=True)
             _step_status(out, "e1_multi", False, _short_err(exc))
+        try:                                              # arketip v2 dönem raporu: pbp'den ek özelliklerin doğruluk katkısı (yalnız rapor; depo yoksa atlanır)
+            from src import archetype_v2_era as era
+            rep = era.server_pbp_report(out)
+            gains = {e: rep[e].get("gain_same_dominant") for e in ("1996+", "2013+") if isinstance(rep.get(e), dict)}
+            _step_status(out, "era_pbp", True, skipped=rep.get("skipped"), n=rep.get("n"), gains=gains or None, coverage=rep.get("coverage"))
+        except Exception as exc:                          # noqa: BLE001
+            print(f"[gravity-history] era pbp failed: {exc}", flush=True)
+            _step_status(out, "era_pbp", False, _short_err(exc))
         errors = [r for r in rows if r["status"] == "error"]            # yeniden denenecekler; error_final denemesi bitmiş (iş başarısız sayılmaz)
         ok = not errors
         note = "; ".join(f"{r['season']}: {r['error']}" for r in errors)[:500]

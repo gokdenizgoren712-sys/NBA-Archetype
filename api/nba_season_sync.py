@@ -109,7 +109,7 @@ def _record(season: str, ok: bool, summary: dict, error: str, ms: int) -> None:
 
 LAST_FILE = "_nba_season_last.json"
 _HEALTH_KEYS = ("season", "ok", "players", "ranked", "seconds", "bref_error", "bref_stage", "bref_http_status", "bref_matched", "standings_error",
-                "position_source", "position_counts", "position_fallback_report", "merged_written", "merged_columns")
+                "position_source", "position_counts", "position_fallback_report", "bref_block", "merged_written", "merged_columns")
 
 
 def _save_last(season: str, ok: bool, summary: dict) -> None:
@@ -198,11 +198,23 @@ def is_running() -> bool:
     return _lock.locked()
 
 
+def fallback_not_applied() -> bool:
+    """Yedek pozisyon kuralı açık ama son başarılı tur onsuz mu üretildi (yeni sürümün ilk açılışı)? Öyleyse günlük tur beklenmez."""
+    try:
+        from src.position_fallback import enabled
+        last = health()
+        return bool(enabled() and last and last.get("ok") and not (last.get("position_source") or {}).get("fallback_enabled"))
+    except Exception:                          # noqa: BLE001
+        return False
+
+
 def _worker() -> None:
     time.sleep(STARTUP_DELAY_SECONDS)
+    first = True
     while True:
         try:
-            refresh()
+            force, first = first and fallback_not_applied(), False      # süreç başına en çok bir kez zorlanır
+            refresh(force=force)
         except Exception as exc:                  # noqa: BLE001
             print(f"[nba-season] failed: {exc}", flush=True)
         time.sleep(POLL_SECONDS)

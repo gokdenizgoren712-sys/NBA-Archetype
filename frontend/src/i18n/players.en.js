@@ -197,4 +197,10 @@ export const playersEn = {
   "card.ev_high_hint": "Plenty of minutes — the score is well supported.",
   "card.est_mark": "est.",
   "card.est_note": "NBA.com doesn't list a Gravity value for this player in 2025-26. This one is our estimate.",
+  "card.def_label": "Defense",
+  "card.def_among": "Among {pos}",
+  "card.def_among_any": "Among same position",
+  "card.def_early": "Early season",
+  "card.def_low_minutes": "Not enough minutes",
+  "card.def_note": "Percentile among this season's players. Separate from the overall rating.",
 };
