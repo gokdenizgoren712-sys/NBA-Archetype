@@ -11,10 +11,14 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
-## v2.15.9 — 2026-12-22 (main'e çıktı)
+## v2.15.11 — 2026-12-23 (main'e çıktı)
 
 ### Eklendi
 - **Oyuncu kartında ayrı "Defense" puanı satırı (hazırlık)**: `defense_score` (+ varsa `defense_score_pos` → "Among SG: 99", `early_season` → "Early season" etiketi, `low_minutes` → "Not enough minutes") genel puandan ayrı küçük satır olarak radar sekmesinde gösterilir; açıklama: "Percentile among this season's players. Separate from the overall rating." API bayrağı kapalıyken alan yanıtta yok → satır hiç görünmez (testli). Başka nedenle null ise de satır yok. TR/EN.
+
+## v2.15.9 — 2026-12-22 (main'e çıktı)
+
+### Eklendi
 - **"Tahmini" özellik işareti**: API `estimated_modifiers` içindeki özellik (2025-26 Gravity, şimdilik yalnız Curry) oyuncu kartının Mods sekmesinde etiketin ve çubuğun yanında "est." / "tahmini" işaretiyle gösterilir; işaret bir düğmedir (dokunma/klavye ile açılır, aria-expanded) ve açıklama metnini ("NBA.com doesn't list a Gravity value … our estimate.") gösterir. Alan yoksa (eski yanıt) hiçbir şey değişmez. TR/EN.
 
 ## v2.15.7 — 2026-12-22 (main'e çıktı)

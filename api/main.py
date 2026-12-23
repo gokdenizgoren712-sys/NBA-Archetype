@@ -678,7 +678,7 @@ def _load_scores_cached(season: str, path: str, _mtime: float) -> pd.DataFrame:
 
 
 def _with_defense_score(df: pd.DataFrame, season: str) -> pd.DataFrame:
-    """Savunma puanı alanları (defense_score, defense_score_pos, defense_confidence, defense_note, defense_pos_note). DEFENSE_SCORE_ENABLED kapalıyken df AYNEN döner
+    """Savunma puanı alanları (defense_score, defense_score_pos, defense_confidence, defense_note, defense_pos_note). DEFENSE_SCORE_ENABLED=0 iken df AYNEN döner
     (yeni sütun yok, yanıtlar değişmez). overall/tier/primary_arch'a dokunmaz. Bkz. src/defense_score.py."""
     try:
         from defense_score import apply_fields
@@ -3348,7 +3348,7 @@ except Exception as _e:
     print(f"[startup] G-League season sync failed to start: {_e}", flush=True)
 
 try:
-    from .raw_history_sync import start_raw_history_sync as _start_raw_history_sync   # geçmiş ham tablolar (bayrak RAW_HISTORY_BACKFILL=1, varsayılan kapalı)
+    from .raw_history_sync import start_raw_history_sync as _start_raw_history_sync   # geçmiş ham tablolar (varsayılan açık; RAW_HISTORY_BACKFILL=0 kapatır)
     _start_raw_history_sync()
 except Exception as _e:
     print(f"[startup] Raw history sync failed to start: {_e}", flush=True)
@@ -4801,11 +4801,11 @@ def trigger_gravity_history(user=Depends(require_admin)):
 
 @app.post("/api/admin/trigger-raw-history")
 def trigger_raw_history(user=Depends(require_admin)):
-    """Geçmiş sezon ham tablolarının bir turunu hemen çalıştır (api/raw_history_sync.py; yalnız RAW_HISTORY_BACKFILL=1 iken;
+    """Geçmiş sezon ham tablolarının bir turunu hemen çalıştır (api/raw_history_sync.py; RAW_HISTORY_BACKFILL=0 iken çalışmaz;
     hata/ret sonrası bekleme süresi atlanmaz). İlerleme /api/rankit/sync-health → raw_history."""
     from .raw_history_sync import start_now, enabled
     if not enabled():
-        return {"ok": False, "reason": "disabled (RAW_HISTORY_BACKFILL is not 1)"}
+        return {"ok": False, "reason": "disabled (RAW_HISTORY_BACKFILL=0)"}
     if not start_now():
         return {"ok": False, "reason": "already running"}
     logging.warning("ADMIN AUDIT: user %s started a raw history fetch round", user["sub"])

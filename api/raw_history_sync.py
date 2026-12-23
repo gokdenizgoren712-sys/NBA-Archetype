@@ -1,6 +1,6 @@
 """Geçmiş sezon HAM tablolarını (2013-14…2024-25) SUNUCUDA toplayan iş (yalnız arketip v2 ölçümü için; puanlara/canlı sayfalara DOKUNMAZ).
 
-BAYRAK KAPALI: RAW_HISTORY_BACKFILL=1 olmadan arka plan işçisi başlamaz, admin ucu çalışmaz, hiçbir klasör oluşmaz.
+Varsayılan AÇIK (Gökdeniz onayı 2026-12-23). RAW_HISTORY_BACKFILL=0 kapatır: işçi başlamaz, admin ucu çalışmaz, klasör oluşmaz.
 Çekirdek: src/raw_history.py. Çıktı: season_data.SEASON_DIR/raw_history/{sezon}/{tablo}.parquet (+ _manifest.json, _state.json).
 * nba_season_sync ile AYNI kilit; bekleyen pbp türetmesi varken öne geçmez.
 * Tur başına en çok MAX_REQUESTS_PER_RUN istek (nazik hız), turlar arası RUN_GAP_MINUTES; ilk hatada tur durur ve hata türüne göre
@@ -30,7 +30,7 @@ _lock = nba_season_sync._lock
 
 
 def enabled() -> bool:
-    return os.environ.get(FLAG, "").strip() == "1"
+    return os.environ.get(FLAG, "1").strip().lower() not in ("0", "false", "no", "off")
 
 
 def claim(force: bool = False) -> bool:

@@ -198,11 +198,23 @@ def is_running() -> bool:
     return _lock.locked()
 
 
+def fallback_not_applied() -> bool:
+    """Yedek pozisyon kuralı açık ama son başarılı tur onsuz mu üretildi (yeni sürümün ilk açılışı)? Öyleyse günlük tur beklenmez."""
+    try:
+        from src.position_fallback import enabled
+        last = health()
+        return bool(enabled() and last and last.get("ok") and not (last.get("position_source") or {}).get("fallback_enabled"))
+    except Exception:                          # noqa: BLE001
+        return False
+
+
 def _worker() -> None:
     time.sleep(STARTUP_DELAY_SECONDS)
+    first = True
     while True:
         try:
-            refresh()
+            force, first = first and fallback_not_applied(), False      # süreç başına en çok bir kez zorlanır
+            refresh(force=force)
         except Exception as exc:                  # noqa: BLE001
             print(f"[nba-season] failed: {exc}", flush=True)
         time.sleep(POLL_SECONDS)

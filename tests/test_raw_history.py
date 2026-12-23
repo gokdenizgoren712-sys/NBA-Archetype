@@ -86,7 +86,7 @@ def server(tmp_path, monkeypatch):
 
 def test_flag_off_does_nothing_and_creates_no_folder(server):
     job, vol, mp = server
-    mp.delenv(job.FLAG, raising=False)
+    mp.setenv(job.FLAG, "0")
     assert job.refresh(fetch=lambda s, t: (_ for _ in ()).throw(AssertionError("istek atılmamalı"))) is None
     assert job.health() == {"enabled": False, "state": "off"} and not (vol / "raw_history").exists() and job.start_now() is False
     job.start_raw_history_sync()                                                        # bayrak kapalı: işçi başlamaz (hata da vermez)
@@ -139,7 +139,7 @@ def test_sync_health_endpoint_exposes_raw_history(server):
     from api import rankit
     job, vol, mp = server
     app = FastAPI(); app.include_router(rankit.router)
-    mp.delenv(job.FLAG, raising=False)
+    mp.setenv(job.FLAG, "0")
     assert TestClient(app).get("/api/rankit/sync-health").json()["raw_history"] == {"enabled": False, "state": "off"}
     mp.setenv(job.FLAG, "1")
     body = TestClient(app).get("/api/rankit/sync-health").json()

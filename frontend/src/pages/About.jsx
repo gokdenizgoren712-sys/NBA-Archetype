@@ -14,6 +14,14 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.15.11", date: "December 2026",
+    label: "Players",
+    items: [
+      "New defense score on NBA player cards: a 0-100 percentile among this season's players, kept separate from the overall rating",
+      "Player positions for 2026-27 are more accurate, which also corrects the archetype of some players",
+    ],
+  },
+  {
     version: "v2.15.10", date: "December 2026",
     label: "Data",
     items: ["The daily season update now records where player positions came from, so gaps in the source data are easier to spot"],
