@@ -175,3 +175,15 @@ test("gamesNoteArgs: yalnız used_pct<90 ve alanlar varken not", () => {
   assert.deepEqual(gamesNoteArgs({ schedule_games: 1314, used_games: 534, used_pct: 40.6 }), { used: 534, total: 1314 });
   assert.equal(gamesNoteArgs(undefined), null);
 });
+
+import { defenseView } from "../src/lib/evidence.js";
+test("defenseView: bayrak kapalı/alan yok → satır yok; kurallar", () => {
+  assert.equal(defenseView({}), null);
+  assert.equal(defenseView(undefined), null);
+  assert.equal(defenseView({ defense_score: null, defense_note: "no_model" }), null);
+  assert.equal(defenseView({ defense_score: null, defense_note: null }), null);
+  assert.deepEqual(defenseView({ defense_score: 95, defense_score_pos: 99, defense_note: null }), { score: 95, pos: 99, early: false, lowMinutes: false });
+  assert.deepEqual(defenseView({ defense_score: 62, defense_score_pos: null, defense_pos_note: "position_not_bref" }), { score: 62, pos: null, early: false, lowMinutes: false });
+  assert.equal(defenseView({ defense_score: 40, defense_note: "early_season" }).early, true);
+  assert.deepEqual(defenseView({ defense_score: null, defense_note: "low_minutes" }), { score: null, pos: null, early: false, lowMinutes: true });
+});
