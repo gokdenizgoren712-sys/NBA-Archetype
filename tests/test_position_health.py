@@ -186,3 +186,109 @@ def test_whatif_measures_against_real_bref_and_leaves_live_untouched(tmp_path):
     assert a["fallback_equals_real_among_with_history"] == a["with_history_compared"] and a["fallback_equals_real"] > a["live_equals_real"]
     assert rep["position_changed"] > 0 and rep["position_dist"]["fallback"]["PG"] > rep["position_dist"]["live"]["PG"]
     assert not (work / "_posfb").exists()
+
+
+# ── Yedek pozisyon bağlantısı (bayrak) + 403 sonrası 7 gün bekleme ─────────────────────────────
+
+def _build_env(tmp_path, monkeypatch, calls, drop_history=False):
+    import build_season
+    import fetch_data, score_compat
+    import fetch_bref_positions as fbp
+    from nba_api.stats.endpoints import leaguestandingsv3
+    work, out = tmp_path / "work", tmp_path / "vol"
+
+    def fake_fetch(s, save=True):
+        df = pd.read_parquet(SRC).drop(columns=["bref_pos", "bref_pos_raw"], errors="ignore")
+        df.to_parquet(work / f"{s}__merged.parquet")
+        return df
+
+    class Resp:
+        status_code = 403
+
+    class Blocked(Exception):
+        response = Resp()
+
+    def fetch_bref_positions(*a, **k):
+        calls.append(1)
+        raise Blocked("blocked")
+
+    class NoStandings:
+        def __init__(self, **kw):
+            raise RuntimeError("offline")
+
+    monkeypatch.setattr(leaguestandingsv3, "LeagueStandingsV3", NoStandings)
+    monkeypatch.setattr(fetch_data, "fetch_full_season", fake_fetch)
+    monkeypatch.setattr(fbp, "merge_bref_positions", lambda s: fetch_bref_positions())
+    monkeypatch.setattr(score_compat, "SEASON_INPUT_DIR", work)
+    return build_season, work, out
+
+
+@needs_data
+def test_403_blocks_further_bref_requests_for_7_days_and_shows_in_summary(tmp_path, monkeypatch):
+    monkeypatch.delenv("POSITION_FALLBACK_ENABLED", raising=False)
+    calls = []
+    bs, work, out = _build_env(tmp_path, monkeypatch, calls)
+    s1 = bs.build("2026-27", work, out)
+    assert calls == [1] and s1["bref_http_status"] == 403 and s1["bref_block"]["status"] == 403 and s1["bref_block"]["days"] == 7
+    assert (out / "bref_block.json").exists() and s1["position_source"]["label"] == "nba_api" and "previous_bref" not in s1["position_source"]   # bayrak kapalı: eski davranış
+    s2 = bs.build("2026-27", work, out)                                          # bekleme sürüyor: B-Ref'e İSTEK YOK
+    assert calls == [1] and s2["bref_stage"] == "blocked_wait" and s2["bref_block"]["until"] == s1["bref_block"]["until"] and "not before" in s2["bref_error"]
+    rec = json.loads((out / "bref_block.json").read_text())
+    rec["until_ts"] = 1.0; (out / "bref_block.json").write_text(json.dumps(rec))     # süre doldu
+    s3 = bs.build("2026-27", work, out)
+    assert calls == [1, 1] and s3["bref_stage"] == "positions" and s3["bref_block"]["status"] == 403
+
+
+def test_bref_block_helpers(tmp_path):
+    import build_season as bs
+    assert bs.bref_block_read(tmp_path) is None
+    r = bs.bref_block_write(tmp_path, 403, now=1000.0)
+    assert bs.bref_block_read(tmp_path, now=1000.0 + 6.9 * 86400)["status"] == 403 and bs.bref_block_read(tmp_path, now=1000.0 + 7.01 * 86400) is None
+    assert set(bs.bref_block_public(r)) == {"status", "at", "until", "days"} and bs.bref_block_public(None) is None
+    bs.bref_block_clear(tmp_path); assert bs.bref_block_read(tmp_path, now=1001.0) is None
+
+
+@needs_data
+def test_flag_on_uses_previous_bref_marks_players_and_keeps_new_ones_null(tmp_path, monkeypatch):
+    monkeypatch.setenv("POSITION_FALLBACK_ENABLED", "1")
+    hist = tmp_path / "vol"; hist.mkdir()
+    raw = pd.read_parquet(SRC)
+    raw.iloc[:500].to_parquet(hist / "2025-26__merged_bref.parquet")                 # geçmişte 500 oyuncu var, kalanı yeni
+    calls = []
+    bs, work, out = _build_env(tmp_path, monkeypatch, calls)
+    s = bs.build("2026-27", work, out)
+    ps = s["position_source"]
+    assert "error" not in (s["position_fallback_report"] or {}) and ps["fallback_enabled"] and ps["previous_bref"] > 400 and ps["bref"] == 0 and ps["label"] == "mixed" and ps["previous_bref_from"] == ["2025-26"]
+    assert ps["previous_bref"] + ps["nba_api"] == s["players"]                           # yeni gelenler nba_api çıkarımında kalır
+    rep = s["position_fallback_report"]
+    assert rep["applied"] is True and len(rep["top_changed"]) <= 40 and all(r["pos"][0] != r["pos"][1] or r["arch"][0] != r["arch"][1] for r in rep["top_changed"])
+    mb = pd.read_parquet(out / "2026-27__merged_bref.parquet")
+    assert set(mb["bref_pos_source"].dropna()) == {"previous_bref"} and (mb["bref_pos_source"] == "previous_bref").sum() == ps["previous_bref"]
+    assert (mb.loc[mb["bref_pos_source"] == "previous_bref", "bref_pos_from"] == "2025-26").all() and mb.loc[mb["bref_pos_source"].isna(), "bref_pos"].isna().all()
+    live = pd.read_parquet(out / "2026-27__player_scores.parquet")
+    assert live["POSITION"].value_counts().get("PG", 0) > 40                              # nba_api'de PG ~11 idi: geçen sezonun B-Ref pozisyonu uygulandı
+    # savunma puanı: previous_bref pozisyonu B-Ref sayılır, yeni gelen null kalır
+    import defense_score as ds
+    pb = ds.position_is_bref(live, "2026-27", [out])
+    assert int(pb.sum()) == ps["previous_bref"]
+
+
+def test_apply_previous_never_overwrites_real_bref(tmp_path):
+    from src import position_fallback as pf
+    pd.DataFrame({"PLAYER_ID": [1, 2, 3], "bref_pos": ["PG", "C", "SF"]}).to_parquet(tmp_path / "2025-26__merged_bref.parquet")
+    df = pd.DataFrame({"PLAYER_ID": [1, 2, 4], "bref_pos": ["SG", None, None], "POSITION": ["G", "F", "C"]})
+    d, info = pf.apply_previous(df, "2026-27", [tmp_path])
+    assert d["bref_pos"].fillna("-").tolist() == ["SG", "C", "-"] and d["bref_pos_source"].fillna("-").tolist() == ["bref", "previous_bref", "-"]
+    assert info == {"bref": 1, "previous_bref": 1, "no_position": 1, "from_seasons": ["2025-26"]}
+    assert not pf.enabled()
+
+
+def test_health_exposes_bref_block_and_top_changed(fresh_db, monkeypatch):
+    from api import nba_season_sync as job, season_data as sd
+    monkeypatch.setattr(sd, "SEASON_DIR", fresh_db / "vol")
+    summary = {"ok": True, "players": 500, "bref_block": {"status": 403, "at": "2026-12-23T00:00:00Z", "until": "2026-12-30T00:00:00Z", "days": 7},
+               "position_source": {"bref": 0, "previous_bref": 400, "nba_api": 100, "label": "mixed"},
+               "position_fallback_report": {"top_changed": [{"name": "X", "pos": ["SF", "PG"], "arch": ["A", "B"], "overall": [1.0, 2.0]}]}}
+    job.refresh(now=datetime(2026, 12, 2), runner=lambda cmd, **kw: types.SimpleNamespace(returncode=0, stdout=json.dumps(summary) + "\n", stderr=""))
+    h = job.health()
+    assert h["bref_block"]["until"] == "2026-12-30T00:00:00Z" and h["position_source"]["previous_bref"] == 400 and h["position_fallback_report"]["top_changed"][0]["name"] == "X"
