@@ -83,3 +83,32 @@ Persantil sezon-içi sıra verdiği için ilk haftalarda küçük havuz + az dak
 8. **Hibrit (2. grup >%30)** gösterimi (%47.5 oyuncu): "Ecosystem / Engine" mı yoksa yalnız baskın ad mı.
 9. **Geçiş ölçütü** (§4): bu eşikler uygun mu?
 10. **Yedek pozisyon kuralı** (onaylandı) ve v2 geçişinin aynı sürümde ölçülmemesi; sürüm sırası.
+
+## 7. Ölçüm sonuçları (sunucu, 2013-14…2024-25 ham tablolar + 2025-26; v2.15.12-14; yeni ölçüm/eşik yok)
+
+Ölçütler §4'teki gibi, gevşetilmedi. Kaynak: sync-health `raw_history.validation` (+ `?detail=era_analysis`, `?detail=era_players`).
+
+| Ölçü | Sonuç | Ölçüt | Durum |
+|---|---|---|---|
+| Grup payları (her sezon) | hepsinde %10-40 | %10-40 | geçti |
+| 2013+ (35 özellik) uyum | .913-.961 | ≥ .85 | geçti |
+| 1996+ (17 özellik) uyum | .804-.890, ort .843; 13 sezonun 7'sinde < .85 | ≥ .85 | sınırda / geçmedi |
+| Ardışık sezon aynı baskın grup | v2 .79, primary_arch (12) .62 | v2 daha kötü olmasın | geçti ama kıyas adil değil (5 sınıf) |
+| Şansa göre düzeltilmiş (kappa) | v2 .728, primary 12 .565, primary→5 indirgenmiş .636 | — | v2 adil kıyasta da önde |
+| Bootstrap baskın-grup tutarlılığı (tek sezon) | 13 sezonun 10'unda < .69; ort .669, en düşük .539 | ≥ .69 | geçmedi |
+| Ortak uzay bootstrap (oyuncu-kümeli) | K=5 .636 · K=4 .686 · K=6 .555 · K=7 .519 | ≥ .69 | geçmedi (hiçbir K) |
+| Ortak uzay, sezon dışarıda | .705 | ≥ .69 | geçti |
+| Ortak uzay, ayrılmış kümede yeniden kurma kazancı (taban: ortalama) | .176 | — | zayıf |
+| Ortak uzay vs bugünkü uzay | 2025-26'da baskın grubu **%39** değişiyor; kappa .718 (bugünkü .728) | — | ortak uzay bir şey kazandırmıyor |
+| Pay farkı < .05 (belirsiz) | oyuncuların %21'i; ≥ .05'te uyum .917; belirsizde iki adlı etiketle (1996+) .938 | — | belirsizlik bu %21'de toplanıyor |
+| Maç olayları (pbp) katkısı | −.003 | — | yol kapandı |
+| Sıfat kararlılığı (ardışık, ikisi birden aynı) | bugünkü z-kuralı .41, histerezis .60, combo (yüzdelik+histerezis, All-Around ancak başka aday yoksa) .467; oyuncuların %48'i sıfatsız | — | zayıf |
+| All-Around | yüzdelik sıralamasıyla .14 → .11 | — | seçim kuralıyla azalıyor, kaybolmuyor |
+
+**Yorum (kısa):**
+- Gruplar bir **eğilim** olarak sağlam (kappa şansın çok üstünde, sezonlar arası ve dönemler arası makul), ama **tek başına sert etiket olacak kadar sağlam değil**: bootstrap ölçütü hem tek sezonda hem ortak uzayda geçilmedi, ortak uzay da bunu düzeltmedi (K=4 bile .686).
+- Belirsizlik rastgele değil, dar bir bölgede toplanıyor: pay farkı < .05 olan %21. Orada tek ad yerine iki adlı etiket yazmak 1996+ için uyumu .938'e çıkarıyor; net olanlarda uyum .917.
+- Sıfatlar grup adından daha zayıf halka: en iyi seçim kuralıyla bile iki sıfat ardışık sezonda yalnız %47-60 aynı kalıyor, oyuncuların yarısı sıfatsız.
+- Tanım ve eşikler (Gökdeniz'in canlı tanımları) bu ölçümlerde değiştirilmedi; ölçütler gevşetilmedi.
+
+**Karar Gökdeniz'de; bu bölüm bir öneri taşımıyor.** §6'daki 8 (melez gösterimi) ve 7 (sıfat kapsamı) kararları bu sayılara göre yeniden okunmalı; geçiş ölçütü (§6/9) şu an iki satırda (tek sezon bootstrap, ortak uzay bootstrap) sağlanmıyor. Sonrası için bekleniyor.
