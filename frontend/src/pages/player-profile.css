@@ -144,3 +144,10 @@
 .pp-fine { margin: 0; font-size: 12px; color: var(--text-muted); }
 .pp-cap { margin: 10px 0 0; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
 .pp-desc-h { margin: 0; font: 700 22px var(--font-logo); letter-spacing: .06em; text-transform: uppercase; color: var(--text-primary); }
+
+/* Savunma puanı bloğu (ayrı; içi boşsa yer kaplamaz) */
+.pp-def:empty { display: none; }
+.pp-def .pcard-def { margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--frame); border-radius: var(--radius-frame); background: var(--fill-1); }
+.pp-def .pcard-def-line { font-size: 13px; }
+.pp-def .pcard-def-val { font-size: 18px; }
+.pp-def .pcard-def-note { font-size: 12px; }

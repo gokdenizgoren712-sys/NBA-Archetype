@@ -14,6 +14,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## v2.15.11 — 2026-12-23 (main'e çıktı)
 
 ### Eklendi
+- **Oyuncu sayfasında ayrı "Defense" bloğu**: karttaki satırla aynı bileşen (`DefenseRow`, `defenseView`) oyuncu sayfasında (`/basketball/players/{ad}`) açıklama kutusunun altında, RATING/RANK/GAMES üçlüsünün dışında ayrı küçük blok olarak gösterilir; alan yoksa blok hiç görünmez. TR/EN.
 - **Oyuncu kartında ayrı "Defense" puanı satırı (hazırlık)**: `defense_score` (+ varsa `defense_score_pos` → "Among SG: 99", `early_season` → "Early season" etiketi, `low_minutes` → "Not enough minutes") genel puandan ayrı küçük satır olarak radar sekmesinde gösterilir; açıklama: "Percentile among this season's players. Separate from the overall rating." API bayrağı kapalıyken alan yanıtta yok → satır hiç görünmez (testli). Başka nedenle null ise de satır yok. TR/EN.
 
 ## v2.15.9 — 2026-12-22 (main'e çıktı)
