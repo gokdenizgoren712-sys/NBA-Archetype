@@ -116,6 +116,42 @@ def _scored_frames(out: Path, data_dir: Path) -> dict[str, pd.DataFrame]:
     return frames
 
 
+def _era_pbp_summary(out: Path) -> dict:
+    try:
+        e = json.loads((Path(out) / "archetype_v2" / "_era_pbp.json").read_text(encoding="utf-8"))
+        return {"present": True, **{k: e.get(k) for k in ("n", "note", "pbp_features", "1996+", "2013+", "coverage") if k in e}}
+    except Exception:                                            # noqa: BLE001
+        return {"present": False, "note": "henüz hesaplanmadı"}
+
+
+def _store(out: Path, res: dict) -> None:
+    """Atomik yazım: yarım JSON okunmaz, hata olursa önceki sağlam sonuç kalır."""
+    folder = Path(out) / "archetype_v2"
+    folder.mkdir(parents=True, exist_ok=True)
+    tmp = folder / "_era_validation.json.tmp"
+    try:
+        tmp.write_text(json.dumps(res, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+        os.replace(tmp, folder / "_era_validation.json")
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def add_era_pbp(out: Path) -> None:
+    """pbp katkısı: gravity_history turu başarılı bitince 30 gün beklediği için ölçüm burada, ANA SONUÇ YAZILDIKTAN SONRA koşar
+    (bellek/hata sorunu ana sonucu götürmez). Hata sonuca yazılır."""
+    if (Path(out) / "archetype_v2" / "_era_pbp.json").exists():
+        return
+    try:
+        rep = era.server_pbp_report(Path(out))
+        info = {"present": False, "skipped": rep["skipped"]} if rep.get("skipped") else _era_pbp_summary(out)
+    except Exception as exc:                                     # noqa: BLE001
+        info = {"present": False, "error": f"{type(exc).__name__}"}
+    res = read_stored(out)
+    if res:
+        res.setdefault("analysis", {})["era_pbp"] = info
+        _store(out, res)
+
+
 def analysis(keep: dict, boot: dict, curves: dict, out: Path, data_dir: Path) -> dict:
     """Ek analizler (docs/plans/arketip-v2-gecis.md): sıfat seçim kuralı, kappa, bootstrap, net-baskınlık eğrisi, savunma puanı açıklaması."""
     res: dict = {}
@@ -137,11 +173,7 @@ def analysis(keep: dict, boot: dict, curves: dict, out: Path, data_dir: Path) ->
         res["defense"] = an.defense_trajectory(_scored_frames(out, data_dir))
     except Exception as exc:                                     # noqa: BLE001
         res["defense"] = {"error": f"{type(exc).__name__}: {exc}"[:160]}
-    try:
-        e = json.loads((Path(out) / "archetype_v2" / "_era_pbp.json").read_text(encoding="utf-8"))
-        res["era_pbp"] = {"present": True, "scalars": {k: v for k, v in e.items() if isinstance(v, (int, float, str, bool))}, "keys": list(e)[:20]}
-    except Exception:                                            # noqa: BLE001
-        res["era_pbp"] = {"present": False, "note": "gravity_history'nin sıradaki turunda hesaplanır"}
+    res["era_pbp"] = _era_pbp_summary(out)
     return res
 
 
@@ -261,14 +293,7 @@ def validate(out: Path, data_dir: Path | None = None, seasons: list[str] | None 
 
 def run_and_store(out: Path, **kw) -> dict:
     res = validate(out, **kw)
-    folder = Path(out) / "archetype_v2"
-    folder.mkdir(parents=True, exist_ok=True)
-    tmp = folder / "_era_validation.json.tmp"                  # atomik: yarım JSON okunmaz, hata olursa önceki sağlam sonuç kalır
-    try:
-        tmp.write_text(json.dumps(res, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-        os.replace(tmp, folder / "_era_validation.json")
-    finally:
-        tmp.unlink(missing_ok=True)
+    _store(out, res)
     return res["summary"]
 
 
@@ -293,6 +318,7 @@ def main(argv=None) -> int:
         if a.seasons:
             kw["seasons"] = a.seasons.split(",")
         summary = run_and_store(Path(a.out), **kw)
+        add_era_pbp(Path(a.out))
         msg = {"ok": True, "summary": summary}
         code = 0
     except Exception as exc:                                    # noqa: BLE001
@@ -308,12 +334,12 @@ def main(argv=None) -> int:
     return code
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
-
-
 def read_stored(out: Path) -> dict | None:
     try:
         return json.loads((Path(out) / "archetype_v2" / "_era_validation.json").read_text(encoding="utf-8"))
     except Exception:                                       # noqa: BLE001
         return None
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -14,6 +14,7 @@ buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürü
 ### basketball
 - Eklendi: arketip v2 ölçümleri (sıfat seçimi, şansa göre düzeltilmiş kararlılık, bootstrap, 1996-2012 eğrisi, savunma puanı katkıları). Yalnız rapor.
 - Değişti: eski sezon doğrulaması web sürecinden ayrı, düşük öncelikli bir süreçte koşar.
+- Düzeltildi: maç olaylarının katkı ölçümü 30 gün beklemek yerine aynı doğrulama sürecinde koşar.
 
 ## v2.15.12 — 2026-12-23
 

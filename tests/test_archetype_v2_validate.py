@@ -274,3 +274,39 @@ def test_analiz_health_kucuk_ve_detail_era_analysis(srv):
     assert r["era_analysis"]["kappa"]["pairs"] and "players" in r["era_analysis"]["defense"]
     r.pop("era_analysis")
     assert r.keys() == base.keys()
+
+
+def test_era_pbp_runs_after_the_main_result_and_never_loses_it(tmp_path, monkeypatch):
+    from src import archetype_v2_validate as v2v
+    v2v._store(tmp_path, {"version": 3, "analysis": {"kappa": 1}})
+    monkeypatch.setattr(v2v.era, "server_pbp_report", lambda out: {"skipped": "depo yok"})
+    v2v.add_era_pbp(tmp_path)
+    assert v2v.read_stored(tmp_path)["analysis"] == {"kappa": 1, "era_pbp": {"present": False, "skipped": "depo yok"}}
+
+    def boom(out):
+        raise MemoryError("x")
+    monkeypatch.setattr(v2v.era, "server_pbp_report", boom)
+    v2v.add_era_pbp(tmp_path)
+    assert v2v.read_stored(tmp_path)["analysis"]["era_pbp"]["error"] == "MemoryError"
+
+    calls = []
+
+    def good(out):
+        calls.append(1)
+        rep = {"n": 200, "1996+": {"gain_same_dominant": 0.02}}
+        (out / "archetype_v2" / "_era_pbp.json").write_text(json.dumps(rep), encoding="utf-8")
+        return rep
+    monkeypatch.setattr(v2v.era, "server_pbp_report", good)
+    v2v.add_era_pbp(tmp_path); v2v.add_era_pbp(tmp_path)                    # ikinci çağrı yeniden hesaplamaz
+    got = v2v.read_stored(tmp_path)["analysis"]
+    assert calls == [1] and got["kappa"] == 1 and got["era_pbp"]["1996+"]["gain_same_dominant"] == 0.02
+
+
+def test_era_pbp_reads_the_store_next_to_the_season_files(tmp_path, monkeypatch):
+    from src import archetype_v2_era as era
+    seen = []
+    monkeypatch.setattr(era, "load_pbp_shots", lambda season, root=None: seen.append(root))
+    era.server_pbp_report(tmp_path)
+    (tmp_path / "pbp").mkdir()
+    era.server_pbp_report(tmp_path)
+    assert seen == [None, tmp_path / "pbp"]

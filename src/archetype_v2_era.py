@@ -342,6 +342,8 @@ def load_pbp_shots(season: str, pbp_root: Path | None = None) -> pd.DataFrame | 
 def server_pbp_report(out: Path, pbp_root: Path | None = None, season: str = "2025-26") -> dict:
     """Sunucu adımı (yalnız rapor): pbp depo varsa 2025-26 atışlarından ek özellikleri kurup doğruluk farkını ölçer; çıktı out/archetype_v2/_era_pbp.json.
     Depo yoksa atlanır (klasör OLUŞTURMAZ). Eksik veri uydurulmaz; dolu oranı (koordinat, alt tür) raporlanır."""
+    if pbp_root is None and (Path(out) / "pbp").exists():      # sunucuda depo SEASON_DIR/pbp altında (api/pbp_sync); PBP_DIR varsayılanı repo data/pbp
+        pbp_root = Path(out) / "pbp"
     shots = load_pbp_shots(season, pbp_root)
     if shots is None or shots.empty:
         return {"skipped": "pbp deposu yok ya da atış yok"}
