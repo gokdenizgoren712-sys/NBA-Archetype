@@ -165,4 +165,6 @@ def test_bref_failure_still_builds_the_season(tmp_path, monkeypatch):
     assert "429" in summary["bref_error"]
     assert (out / "2026-27__player_scores.parquet").exists()
     assert (out / "2026-27__versatility.parquet").exists()
-    assert not (out / "2026-27__merged_bref.parquet").exists()
+    # yedek pozisyon kuralı açık: dosya yazılır ama pozisyonların hepsi "geçen sezondan" işaretli (bu sezonun gerçek B-Ref'i gibi görünmez)
+    mb = pd.read_parquet(out / "2026-27__merged_bref.parquet")
+    assert set(mb["bref_pos_source"].dropna()) == {"previous_bref"} and summary["position_source"]["bref"] == 0
