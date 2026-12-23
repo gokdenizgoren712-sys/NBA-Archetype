@@ -17,6 +17,7 @@ buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürü
 - Eklendi: 2013-14…2024-25 ham tablolarını sunucuda yavaşça toplayan iş (ayrı klasör, canlı sayfaları etkilemez).
 - Eklendi: Basketball-Reference 403 dönerse 7 gün istek atılmaz.
 - Eklendi: arketip v2 dönem raporu (yalnız rapor).
+- Düzeltildi: sezon başında kadro önerileri boş geliyor, rol grafiği hata veriyordu; maç eşiği artık sezonun ilerleyişine göre ölçeklenir.
 
 ### frontend
 - Eklendi: oyuncu kartında ayrı "Defense" satırı.

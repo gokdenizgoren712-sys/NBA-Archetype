@@ -19,6 +19,7 @@ const CHANGELOG = [
     items: [
       "New defense score on NBA player cards: a 0-100 percentile among this season's players, kept separate from the overall rating",
       "Player positions for 2026-27 are more accurate, which also corrects the archetype of some players",
+      "Fixed lineup suggestions and the role impact chart staying empty early in the season",
     ],
   },
   {

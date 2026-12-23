@@ -24,6 +24,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ### Değişti
 - **Üç özellik AÇILDI (Gökdeniz onayı 2026-12-23):** yedek pozisyon kuralı, savunma puanı ve geçmiş sezon ham tablo çekimi artık varsayılan açık. Kapatma: `POSITION_FALLBACK_ENABLED=0`, `DEFENSE_SCORE_ENABLED=0`, `RAW_HISTORY_BACKFILL=0`. Son tur yedek kuralsız üretildiyse sunucu açılışta sezonu bir kez yeniden üretir.
 
+### Düzeltildi
+- **Sezon başında boş kalan hesaplar:** `/api/role-stats` 500 veriyor, kadro önerileri boş geliyordu; sabit 35 (duo/benzer oyuncu: 20) maç eşiği artık sezonun ilerleyişine göre küçülür (`score_compat.scaled_min_gp`). Tamamlanmış sezonda eşik aynı.
+
 ## v2.15.10 — 2026-12-22 (main'e çıktı)
 
 ### Eklendi
