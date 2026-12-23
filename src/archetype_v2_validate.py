@@ -29,6 +29,7 @@ from src import archetype_v2 as av                                  # noqa: E402
 from src import archetype_v2_era as era                             # noqa: E402
 from src import raw_history as rh                                   # noqa: E402
 
+VALIDATION_VERSION = 1          # hesap/ölçüt/oyuncu listesi değişince artır: sunucudaki eski sonuç yeniden hesaplanır
 FULL = av.feature_names("full")
 COV_MIN = 0.90
 GROUPS = era.GROUP_NAMES
@@ -109,7 +110,7 @@ def validate(out: Path, data_dir: Path | None = None, seasons: list[str] | None 
     sp, W25, P25, place25, pool25 = era.build_space(d25)
     ridges = {e: _ridge(P25, W25, pool25, era.ERAS[e]) for e in ("1996+", "2013+")}
     todo = [s for s in (seasons or sorted(rh.seasons())) if rh.season_complete(out, s)]
-    res = {"criteria": CRITERIA, "groups": GROUPS, "seasons_complete": todo, "seasons": {}, "not_measured": ["bootstrap baskın-grup tutarlılığı", "sıfatların sezonlar arası kararlılığı", "K seçimi sezon başına"]}
+    res = {"version": VALIDATION_VERSION, "criteria": CRITERIA, "groups": GROUPS, "seasons_complete": todo, "seasons": {}, "not_measured": ["bootstrap baskın-grup tutarlılığı", "sıfatların sezonlar arası kararlılığı", "K seçimi sezon başına"]}
     keep: dict[str, dict] = {}
     for s in todo + ["2025-26"]:
         d = d25 if s == "2025-26" else build_merged(s, out)

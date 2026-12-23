@@ -4800,6 +4800,15 @@ def trigger_gravity_history(user=Depends(require_admin)):
     return {"ok": True}
 
 
+@app.get("/api/admin/raw-history/validation")
+def raw_history_validation(user=Depends(require_admin)):
+    """Arketip v2 eski sezon doğrulamasının TAM çıktısı (oyuncu tablosu dahil); sync-health yalnız özeti taşır."""
+    from pathlib import Path as _P
+    from src import archetype_v2_validate as v2v
+    from . import season_data as _sd
+    return v2v.read_stored(_P(_sd.SEASON_DIR)) or {"ok": False, "reason": "no_result"}
+
+
 @app.post("/api/admin/trigger-raw-history")
 def trigger_raw_history(user=Depends(require_admin)):
     """Geçmiş sezon ham tablolarının bir turunu hemen çalıştır (api/raw_history_sync.py; RAW_HISTORY_BACKFILL=0 iken çalışmaz;
