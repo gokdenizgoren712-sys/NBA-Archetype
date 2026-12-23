@@ -1,0 +1,138 @@
+season,group,player_id,player,team,today,labeled,adj1,adj2,est,label_a,label_b,label_c,active_all
+2025-26,tanınan,201143,Al Horford,GSW,Anchor,Playmaking Anchor,Playmaking,,,Playmaking Anchor,Playmaking Anchor,Playmaking Anchor,All-Around|Playmaking
+2025-26,tanınan,1627936,Alex Caruso,OKC,Stopper,Stopper,,,,Stopper,Stopper,Stopper,
+2025-26,tanınan,203076,Anthony Davis,WAS,Force,Force,,,,Force,Force,Force,All-Around
+2025-26,tanınan,1630162,Anthony Edwards,MIN,Engine,Three-Level 3-and-D Engine,Three-Level,3-and-D,,Gravity Three-Level Engine,Gravity Scoring Engine,Three-Level 3-and-D Engine,Heliocentric|Pressure|Shotmaker|Three-Level|Scoring|All-Around|Gravity|Pick-and-Roll|3-and-D|Playmaking
+2025-26,tanınan,1628389,Bam Adebayo,MIA,Force,Pressure Three-Level Force,Pressure,Three-Level,,Pressure Three-Level Force,Pressure Three-Level Force,Pressure Three-Level Force,Pressure|Three-Level|All-Around
+2025-26,tanınan,201572,Brook Lopez,LAC,Anchor,Anchor,,,,Anchor,Anchor,Anchor,
+2025-26,tanınan,101108,Chris Paul,LAC,Creator,Creator,,,,Creator,Creator,Creator,Playmaking
+2025-26,tanınan,203991,Clint Capela,HOU,Anchor,Anchor,,,,Anchor,Anchor,Anchor,
+2025-26,tanınan,201599,DeAndre Jordan,NOP,Finisher,Slashing Finisher,Slashing,,,Slashing Finisher,Slashing Finisher,Slashing Finisher,Slashing
+2025-26,tanınan,201942,DeMar DeRozan,SAC,Creator,Shotmaker Gravity Creator,Shotmaker,Gravity,,Gravity Shotmaker Creator,Shotmaker Gravity Creator,Shotmaker Gravity Creator,Shotmaker|All-Around|Gravity|Playmaking
+2025-26,tanınan,1626164,Devin Booker,PHX,Engine,Shotmaker Gravity Engine,Shotmaker,Gravity,,Gravity Shotmaker Engine,Gravity Shotmaker Engine,Shotmaker Gravity Engine,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Pick-and-Roll|Playmaking
+2025-26,tanınan,1627734,Domantas Sabonis,SAC,Hub,Hub,,,,Hub,Hub,Hub,Playmaking
+2025-26,tanınan,1628378,Donovan Mitchell,CLE,Engine,Three-Level 3-and-D Engine,Three-Level,3-and-D,,Gravity Three-Level Engine,Three-Level Gravity Engine,Three-Level 3-and-D Engine,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Pick-and-Roll|3-and-D|Playmaking
+2025-26,tanınan,203110,Draymond Green,GSW,Connector,Playmaking Connector,Playmaking,,,Playmaking Connector,Playmaking Connector,Playmaking Connector,All-Around|Playmaking
+2025-26,tanınan,203507,Giannis Antetokounmpo,MIL,Force,Playmaking Pressure Force,Playmaking,Pressure,,Heliocentric Playmaking Force,Pressure Heliocentric Force,Playmaking Pressure Force,Heliocentric|Pressure|All-Around|Playmaking
+2025-26,tanınan,1629630,Ja Morant,MEM,Engine,Pressure Engine,Pressure,,,Pressure Engine,Pressure Engine,Pressure Engine,Heliocentric|Pressure|All-Around|Playmaking
+2025-26,tanınan,1628973,Jalen Brunson,NYK,Engine,Shotmaker Pick-and-Roll Engine,Shotmaker,Pick-and-Roll,,Gravity Three-Level Engine,Shotmaker Pick-and-Roll Engine,Shotmaker Pick-and-Roll Engine,Heliocentric|Shotmaker|Three-Level|Gravity|Pick-and-Roll|Playmaking
+2025-26,tanınan,201935,James Harden,CLE,Engine,Gravity Pressure Engine,Gravity,Pressure,,Gravity Shotmaker Engine,Gravity Three-Level Engine,Gravity Pressure Engine,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Pick-and-Roll|Playmaking
+2025-26,tanınan,1628369,Jayson Tatum,BOS,Force,Pick-and-Roll Three-Level Force,Pick-and-Roll,Three-Level,,Heliocentric Playmaking Force,Pick-and-Roll Heliocentric Force,Pick-and-Roll Three-Level Force,Heliocentric|Shotmaker|Three-Level|Pick-and-Roll|Playmaking
+2025-26,tanınan,203954,Joel Embiid,PHI,Force,Shotmaker Playmaking Force,Shotmaker,Playmaking,,Shotmaker Playmaking Force,Shotmaker Playmaking Force,Shotmaker Playmaking Force,Pressure|Shotmaker|Playmaking
+2025-26,tanınan,201950,Jrue Holiday,POR,Engine,3-and-D Three-Level Engine,3-and-D,Three-Level,,Shotmaker 3-and-D Engine,3-and-D Three-Level Engine,3-and-D Three-Level Engine,Shotmaker|Three-Level|3-and-D|Playmaking
+2025-26,tanınan,1626157,Karl-Anthony Towns,NYK,Force,Scoring Three-Level Force,Scoring,Three-Level,,Pressure Scoring Force,Scoring Pressure Force,Scoring Three-Level Force,Pressure|Three-Level|Scoring|All-Around
+2025-26,tanınan,202695,Kawhi Leonard,LAC,Engine,Shotmaker 3-and-D Engine,Shotmaker,3-and-D,,Gravity Three-Level Engine,Shotmaker Scoring Engine,Shotmaker 3-and-D Engine,Heliocentric|Pressure|Shotmaker|Three-Level|Scoring|All-Around|Gravity|Pick-and-Roll|3-and-D|Playmaking
+2025-26,tanınan,201142,Kevin Durant,HOU,Ecosystem,Gravity Scoring Ecosystem,Gravity,Scoring,,Gravity Scoring Ecosystem,Gravity Scoring Ecosystem,Gravity Scoring Ecosystem,Shotmaker|Three-Level|Scoring|All-Around|Gravity|Playmaking
+2025-26,tanınan,201567,Kevin Love,UTA,Connector,Connector,,,,Connector,Connector,Connector,
+2025-26,tanınan,202691,Klay Thompson,DAL,Spacer,Gravity Spacer,Gravity,,,Gravity Spacer,Gravity Spacer,Gravity Spacer,Gravity
+2025-26,tanınan,200768,Kyle Lowry,PHI,Spacer,Spacer,,,,Spacer,Spacer,Spacer,
+2025-26,tanınan,2544,LeBron James,LAL,Engine,Pressure Shotmaker Engine,Pressure,Shotmaker,,Pressure Shotmaker Engine,Pressure Shotmaker Engine,Pressure Shotmaker Engine,Pressure|Shotmaker|All-Around|Playmaking
+2025-26,tanınan,1629029,Luka Dončić,LAL,Ecosystem,Pick-and-Roll Gravity Ecosystem,Pick-and-Roll,Gravity,,Gravity Pick-and-Roll Ecosystem,Pick-and-Roll Gravity Ecosystem,Pick-and-Roll Gravity Ecosystem,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Pick-and-Roll|Playmaking
+2025-26,tanınan,201144,Mike Conley,MIN,Creator,Creator,,,,Creator,Creator,Creator,Playmaking
+2025-26,tanınan,203999,Nikola Jokić,DEN,Ecosystem,Stretch Ecosystem,Stretch,,,Stretch Ecosystem,Stretch Ecosystem,Stretch Ecosystem,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Stretch|Playmaking
+2025-26,tanınan,202331,Paul George,PHI,Stopper,Shotmaker Stretch Stopper,Shotmaker,Stretch,,3-and-D Shotmaker Stopper,Stretch Shotmaker Stopper,Shotmaker Stretch Stopper,Shotmaker|All-Around|Stretch|3-and-D|Playmaking
+2025-26,tanınan,203497,Rudy Gobert,MIN,Anchor,All-Around Anchor,All-Around,,,All-Around Anchor,All-Around Anchor,All-Around Anchor,All-Around
+2025-26,tanınan,201566,Russell Westbrook,SAC,Engine,Three-Level Engine,Three-Level,,,Three-Level Engine,Three-Level Engine,Three-Level Engine,Three-Level|Playmaking
+2025-26,tanınan,1628983,Shai Gilgeous-Alexander,OKC,Engine,Shotmaker Pick-and-Roll Engine,Shotmaker,Pick-and-Roll,,Gravity Shotmaker Engine,Shotmaker Pick-and-Roll Engine,Shotmaker Pick-and-Roll Engine,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Pick-and-Roll|Playmaking
+2025-26,tanınan,201939,Stephen Curry,GSW,Engine,3-and-D Gravity (est.) Engine,3-and-D,Gravity,Gravity,Gravity (est.) Shotmaker Engine,Gravity (est.) Scoring Engine,3-and-D Gravity (est.) Engine,Heliocentric|Shotmaker|Three-Level|Scoring|All-Around|Gravity|3-and-D|Playmaking
+2025-26,tanınan,203500,Steven Adams,HOU,Anchor,Anchor,,,,Anchor,Anchor,Anchor,
+2025-26,tanınan,1629027,Trae Young,WAS,Engine,Pick-and-Roll Shotmaker Engine,Pick-and-Roll,Shotmaker,,Pick-and-Roll Shotmaker Engine,Pick-and-Roll Shotmaker Engine,Pick-and-Roll Shotmaker Engine,Pressure|Shotmaker|Three-Level|Pick-and-Roll|Playmaking
+2025-26,tanınan,1641705,Victor Wembanyama,SAS,Anchor,Three-Level Gravity Anchor,Three-Level,Gravity,,Gravity Three-Level Anchor,Gravity Three-Level Anchor,Three-Level Gravity Anchor,Pressure|Three-Level|Scoring|All-Around|Gravity|Stretch
+2025-26,tanınan,1629627,Zion Williamson,NOP,Force,Pressure Slashing Force,Pressure,Slashing,,Pressure Slashing Force,Pressure Slashing Force,Pressure Slashing Force,Pressure|All-Around|Slashing
+2025-26,sıradan:Engine,1642849,Nolan Traore,BKN,Engine,Speed Engine,Speed,,,Speed Engine,Speed Engine,Speed Engine,Speed|Playmaking
+2025-26,sıradan:Engine,1642847,Jeremiah Fears,NOP,Engine,All-Around Engine,All-Around,,,All-Around Engine,All-Around Engine,All-Around Engine,All-Around|Playmaking
+2025-26,sıradan:Engine,1631213,Tyrese Martin,PHI,Engine,Engine,,,,Engine,Engine,Engine,
+2025-26,sıradan:Hub,1626171,Bobby Portis,MIL,Hub,Stretch Hub,Stretch,,,Stretch Hub,Stretch Hub,Stretch Hub,Stretch
+2025-26,sıradan:Hub,1641716,Jarace Walker,IND,Hub,Hub,,,,Hub,Hub,Hub,All-Around
+2025-26,sıradan:Connector,1628971,Bruce Brown,DEN,Connector,Connector,,,,Connector,Connector,Connector,
+2025-26,sıradan:Connector,1630549,Day'Ron Sharpe,BKN,Connector,Connector,,,,Connector,Connector,Connector,All-Around
+2025-26,sıradan:Connector,1642363,Nique Clifford,SAC,Connector,Speed Connector,Speed,,,Speed Connector,Speed Connector,Speed Connector,Speed|All-Around
+2025-26,sıradan:Creator,1626145,Tyus Jones,DEN,Creator,Creator,,,,Creator,Creator,Creator,
+2025-26,sıradan:Creator,1630570,Trendon Watford,PHI,Creator,Creator,,,,Creator,Creator,Creator,
+2025-26,sıradan:Creator,1628997,Caleb Martin,DAL,Creator,Creator,,,,Creator,Creator,Creator,
+2025-26,sıradan:Anchor,1629048,Goga Bitadze,ORL,Anchor,Slashing Anchor,Slashing,,,Slashing Anchor,Slashing Anchor,Slashing Anchor,Slashing
+2025-26,sıradan:Anchor,1631243,Mouhamed Gueye,ATL,Anchor,Anchor,,,,Anchor,Anchor,Anchor,
+2025-26,sıradan:Anchor,1642274,Yves Missi,NOP,Anchor,Anchor,,,,Anchor,Anchor,Anchor,
+2025-26,sıradan:Spacer,1641783,Tristan da Silva,ORL,Spacer,Speed Spacer,Speed,,,Speed Spacer,Speed Spacer,Speed Spacer,Speed|All-Around
+2025-26,sıradan:Spacer,1629013,Landry Shamet,NYK,Spacer,Speed Spacer,Speed,,,Speed Spacer,Speed Spacer,Speed Spacer,Speed
+2025-26,sıradan:Spacer,1642856,Egor Dëmin,BKN,Spacer,Playmaking Speed Spacer,Playmaking,Speed,,Speed Playmaking Spacer,Playmaking Speed Spacer,Playmaking Speed Spacer,Speed|All-Around|Playmaking
+2025-26,sıradan:Finisher,1631250,Pete Nance,MIL,Finisher,Finisher,,,,Finisher,Finisher,Finisher,
+2025-26,sıradan:Finisher,1628436,Luke Kornet,SAS,Finisher,Slashing Finisher,Slashing,,,Slashing Finisher,Slashing Finisher,Slashing Finisher,Slashing
+2025-26,sıradan:Finisher,1627824,Guerschon Yabusele,CHI,Finisher,Finisher,,,,Finisher,Finisher,Finisher,
+2025-26,sıradan:Force,1641713,GG Jackson,MEM,Force,Force,,,,Force,Force,Force,
+2025-26,sıradan:Force,1629640,Keldon Johnson,SAS,Force,Force,,,,Force,Force,Force,
+2025-26,sıradan:Force,1630173,Precious Achiuwa,SAC,Force,Force,,,,Force,Force,Force,
+2025-26,sıradan:Initiator,1642877,Micah Peavy,NOP,Initiator,Initiator,,,,Initiator,Initiator,Initiator,
+2025-26,sıradan:Stopper,1630696,Dru Smith,MIA,Stopper,Stopper,,,,Stopper,Stopper,Stopper,
+2025-26,sıradan:Stopper,1631222,Jake LaRavia,LAL,Stopper,All-Around Stopper,All-Around,,,All-Around Stopper,All-Around Stopper,All-Around Stopper,All-Around
+2025-26,sıradan:Stopper,1630598,Aaron Wiggins,OKC,Stopper,Speed Stopper,Speed,,,Speed Stopper,Speed Stopper,Speed Stopper,Speed|All-Around
+2025-26,sıradan:Rim Runner,1629020,Jarred Vanderbilt,LAL,Rim Runner,Rim Runner,,,,Rim Runner,Rim Runner,Rim Runner,
+2025-26,sıradan:Rim Runner,1631159,Leonard Miller,CHI,Rim Runner,Rim Runner,,,,Rim Runner,Rim Runner,Rim Runner,
+2025-26,sıradan:Rim Runner,1627751,Jakob Poeltl,TOR,Rim Runner,Slashing Rim Runner,Slashing,,,Slashing Rim Runner,Slashing Rim Runner,Slashing Rim Runner,All-Around|Slashing
+2026-27,tanınan,1641705,Victor Wembanyama,SAS,Anchor,Three-Level Shotmaker Anchor,Three-Level,Shotmaker,,Three-Level Shotmaker Anchor,Shotmaker Three-Level Anchor,Three-Level Shotmaker Anchor,Pressure|Shotmaker|Three-Level|Scoring|All-Around|Stretch
+2026-27,tanınan,1629029,Luka Dončić,LAL,Ecosystem,Gravity Pick-and-Roll Ecosystem,Gravity,Pick-and-Roll,,Gravity Pick-and-Roll Ecosystem,Gravity Pick-and-Roll Ecosystem,Gravity Pick-and-Roll Ecosystem,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Pick-and-Roll|3-and-D|Playmaking
+2026-27,tanınan,203999,Nikola Jokić,DEN,Connector,Playmaking Connector,Playmaking,,,Playmaking Connector,Playmaking Connector,Playmaking Connector,All-Around|Playmaking
+2026-27,tanınan,203507,Giannis Antetokounmpo,MIA,Force,Pressure Playmaking Force,Pressure,Playmaking,,Playmaking Pressure Force,Pressure Playmaking Force,Pressure Playmaking Force,Pressure|Shotmaker|All-Around|Playmaking
+2026-27,tanınan,1628369,Jayson Tatum,BOS,Force,Pick-and-Roll Three-Level Force,Pick-and-Roll,Three-Level,,Heliocentric Gravity Force,Pick-and-Roll Playmaking Force,Pick-and-Roll Three-Level Force,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Stretch|Pick-and-Roll|Playmaking
+2026-27,tanınan,201939,Stephen Curry,GSW,Engine,3-and-D Scoring Engine,3-and-D,Scoring,,Shotmaker Pick-and-Roll Engine,Scoring 3-and-D Engine,3-and-D Scoring Engine,Heliocentric|Pressure|Shotmaker|Three-Level|Scoring|Pick-and-Roll|3-and-D|Playmaking
+2026-27,tanınan,1628378,Donovan Mitchell,CLE,Engine,Three-Level Gravity Engine,Three-Level,Gravity,,Gravity Three-Level Engine,Three-Level Gravity Engine,Three-Level Gravity Engine,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Pick-and-Roll|Playmaking
+2026-27,tanınan,1628983,Shai Gilgeous-Alexander,OKC,Engine,Shotmaker Gravity Engine,Shotmaker,Gravity,,Gravity Shotmaker Engine,Shotmaker Gravity Engine,Shotmaker Gravity Engine,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Pick-and-Roll|Playmaking
+2026-27,tanınan,1628973,Jalen Brunson,NYK,Engine,Shotmaker Three-Level Engine,Shotmaker,Three-Level,,Gravity Three-Level Engine,Three-Level Shotmaker Engine,Shotmaker Three-Level Engine,Heliocentric|Shotmaker|Three-Level|All-Around|Gravity|Playmaking
+2026-27,tanınan,1626164,Devin Booker,PHX,Engine,Shotmaker Gravity Engine,Shotmaker,Gravity,,Gravity Shotmaker Engine,Shotmaker Gravity Engine,Shotmaker Gravity Engine,Heliocentric|Pressure|Shotmaker|Three-Level|Gravity|Pick-and-Roll|Playmaking
+2026-27,tanınan,2544,LeBron James,PHI,Ecosystem,Ecosystem,,,,Ecosystem,Ecosystem,Ecosystem,Three-Level|All-Around|Playmaking
+2026-27,tanınan,1629027,Trae Young,WAS,Engine,Pick-and-Roll Shotmaker Engine,Pick-and-Roll,Shotmaker,,Gravity Pick-and-Roll Engine,Pick-and-Roll Gravity Engine,Pick-and-Roll Shotmaker Engine,Pressure|Shotmaker|Gravity|Pick-and-Roll|Playmaking
+2026-27,tanınan,201935,James Harden,CLE,Engine,3-and-D Gravity Engine,3-and-D,Gravity,,Gravity Shotmaker Engine,3-and-D Gravity Engine,3-and-D Gravity Engine,Pressure|Shotmaker|All-Around|Gravity|3-and-D|Playmaking
+2026-27,tanınan,202681,Kyrie Irving,DAL,Engine,Gravity Three-Level Engine,Gravity,Three-Level,,Gravity Three-Level Engine,Gravity Three-Level Engine,Gravity Three-Level Engine,Shotmaker|Three-Level|All-Around|Gravity|Playmaking
+2026-27,tanınan,203081,Damian Lillard,POR,Engine,Pick-and-Roll Shotmaker Engine,Pick-and-Roll,Shotmaker,,Pick-and-Roll Shotmaker Engine,Pick-and-Roll Shotmaker Engine,Pick-and-Roll Shotmaker Engine,Pressure|Shotmaker|Pick-and-Roll|Playmaking
+2026-27,tanınan,203954,Joel Embiid,PHI,Force,Playmaking Pressure Force,Playmaking,Pressure,,Playmaking Pressure Force,Playmaking Pressure Force,Playmaking Pressure Force,Pressure|All-Around|Playmaking
+2026-27,tanınan,202331,Paul George,BOS,Stopper,Stretch Shotmaker Stopper,Stretch,Shotmaker,,Gravity 3-and-D Stopper,Stretch Shotmaker Stopper,Stretch Shotmaker Stopper,Shotmaker|All-Around|Gravity|Stretch|3-and-D
+2026-27,tanınan,1626157,Karl-Anthony Towns,NYK,Connector,Three-Level Pressure Connector,Three-Level,Pressure,,Three-Level Stretch Connector,Three-Level Pressure Connector,Three-Level Pressure Connector,Pressure|Three-Level|All-Around|Stretch|Playmaking
+2026-27,tanınan,1629630,Ja Morant,POR,Engine,Pick-and-Roll Three-Level Engine,Pick-and-Roll,Three-Level,,Pick-and-Roll Shotmaker Engine,Pick-and-Roll Three-Level Engine,Pick-and-Roll Three-Level Engine,Shotmaker|Three-Level|Pick-and-Roll|Playmaking
+2026-27,tanınan,1628389,Bam Adebayo,MIA,Force,Pressure Shotmaker Force,Pressure,Shotmaker,,Shotmaker Pressure Force,Shotmaker Pressure Force,Pressure Shotmaker Force,Pressure|Shotmaker|All-Around
+2026-27,tanınan,203076,Anthony Davis,WAS,Force,Scoring Shotmaker Force,Scoring,Shotmaker,,Shotmaker Scoring Force,Scoring Shotmaker Force,Scoring Shotmaker Force,Shotmaker|Scoring|All-Around
+2026-27,tanınan,201142,Kevin Durant,HOU,Force,Gravity Shotmaker Force,Gravity,Shotmaker,,Gravity Shotmaker Force,Gravity Shotmaker Force,Gravity Shotmaker Force,Pressure|Shotmaker|Three-Level|All-Around|Gravity
+2026-27,tanınan,201950,Jrue Holiday,POR,Engine,3-and-D Engine,3-and-D,,,3-and-D Engine,3-and-D Engine,3-and-D Engine,All-Around|3-and-D|Playmaking
+2026-27,tanınan,1629627,Zion Williamson,NOP,Force,Pressure Scoring Force,Pressure,Scoring,,Pressure Scoring Force,Scoring Pressure Force,Pressure Scoring Force,Pressure|Scoring|All-Around
+2026-27,tanınan,1627734,Domantas Sabonis,SAC,Hub,Hub,,,,Hub,Hub,Hub,Playmaking
+2026-27,tanınan,203497,Rudy Gobert,MIN,Anchor,All-Around Anchor,All-Around,,,All-Around Anchor,All-Around Anchor,All-Around Anchor,All-Around
+2026-27,tanınan,1627936,Alex Caruso,OKC,Stopper,3-and-D Stopper,3-and-D,,,3-and-D Stopper,3-and-D Stopper,3-and-D Stopper,All-Around|3-and-D
+2026-27,tanınan,201572,Brook Lopez,LAC,Anchor,Stretch Anchor,Stretch,,,Stretch Anchor,Stretch Anchor,Stretch Anchor,All-Around|Stretch
+2026-27,tanınan,202691,Klay Thompson,MIA,Spacer,Gravity Spacer,Gravity,,,Gravity Spacer,Gravity Spacer,Gravity Spacer,Gravity
+2026-27,tanınan,203110,Draymond Green,GSW,Connector,Playmaking Connector,Playmaking,,,Playmaking Connector,Playmaking Connector,Playmaking Connector,Playmaking
+2026-27,tanınan,201942,DeMar DeRozan,DEN,Creator,Creator,,,,Creator,Creator,Creator,
+2026-27,tanınan,201143,Al Horford,GSW,Anchor,Anchor,,,,Anchor,Anchor,Anchor,
+2026-27,tanınan,1630162,Anthony Edwards,MIN,Engine,3-and-D Three-Level Engine,3-and-D,Three-Level,,Three-Level Shotmaker Engine,3-and-D Three-Level Engine,3-and-D Three-Level Engine,Heliocentric|Shotmaker|Three-Level|Scoring|All-Around|3-and-D
+2026-27,tanınan,203991,Clint Capela,HOU,Rim Runner,Rim Runner,,,,Rim Runner,Rim Runner,Rim Runner,
+2026-27,tanınan,201599,DeAndre Jordan,NOP,Rim Runner,Rim Runner,,,,Rim Runner,Rim Runner,Rim Runner,
+2026-27,tanınan,202695,Kawhi Leonard,TOR,Stopper,Pressure Scoring Stopper,Pressure,Scoring,,Speed Three-Level Stopper,Pressure Scoring Stopper,Pressure Scoring Stopper,Pressure|Three-Level|Scoring|Speed|All-Around
+2026-27,tanınan,201144,Mike Conley,BOS,Creator,3-and-D Creator,3-and-D,,,3-and-D Creator,3-and-D Creator,3-and-D Creator,3-and-D|Playmaking
+2026-27,tanınan,203500,Steven Adams,HOU,Rim Runner,Rim Runner,,,,Rim Runner,Rim Runner,Rim Runner,
+2026-27,tanınan,1630169,Tyrese Haliburton,IND,Engine,Shotmaker Pick-and-Roll Engine,Shotmaker,Pick-and-Roll,,Pick-and-Roll Shotmaker Engine,Shotmaker Pick-and-Roll Engine,Shotmaker Pick-and-Roll Engine,Shotmaker|Three-Level|All-Around|Pick-and-Roll|Playmaking
+2026-27,sıradan:Engine,1630703,Scoot Henderson,POR,Engine,Engine,,,,Engine,Engine,Engine,
+2026-27,sıradan:Engine,1642856,Egor Dëmin,BKN,Engine,Speed Engine,Speed,,,Speed Engine,Speed Engine,Speed Engine,Speed
+2026-27,sıradan:Engine,1643415,Brayden Burries,MIL,Engine,Speed Engine,Speed,,,Speed Engine,Speed Engine,Speed Engine,Speed
+2026-27,sıradan:Connector,1627739,Kris Dunn,DEN,Connector,Playmaking Connector,Playmaking,,,Playmaking Connector,Playmaking Connector,Playmaking Connector,Playmaking
+2026-27,sıradan:Connector,1630549,Day'Ron Sharpe,BKN,Connector,Playmaking Connector,Playmaking,,,Playmaking Connector,Playmaking Connector,Playmaking Connector,All-Around|Playmaking
+2026-27,sıradan:Connector,1641842,Ronald Holland II,DET,Connector,Connector,,,,Connector,Connector,Connector,All-Around
+2026-27,sıradan:Creator,203924,Jerami Grant,MEM,Creator,Creator,,,,Creator,Creator,Creator,
+2026-27,sıradan:Creator,1629640,Keldon Johnson,SAS,Creator,Creator,,,,Creator,Creator,Creator,
+2026-27,sıradan:Creator,1642347,Jamal Shead,TOR,Creator,Creator,,,,Creator,Creator,Creator,Playmaking
+2026-27,sıradan:Anchor,1642274,Yves Missi,NOP,Anchor,Anchor,,,,Anchor,Anchor,Anchor,
+2026-27,sıradan:Anchor,1628964,Mo Bamba,UTA,Anchor,Anchor,,,,Anchor,Anchor,Anchor,
+2026-27,sıradan:Anchor,1629011,Mitchell Robinson,BOS,Anchor,Anchor,,,,Anchor,Anchor,Anchor,
+2026-27,sıradan:Spacer,1643417,Nate Ament,MIL,Spacer,Spacer,,,,Spacer,Spacer,Spacer,
+2026-27,sıradan:Spacer,1642267,Bub Carrington,WAS,Spacer,Spacer,,,,Spacer,Spacer,Spacer,
+2026-27,sıradan:Spacer,1642419,Jamison Battle,TOR,Spacer,Spacer,,,,Spacer,Spacer,Spacer,
+2026-27,sıradan:Finisher,1630573,Sam Hauser,BOS,Finisher,Speed 3-and-D Finisher,Speed,3-and-D,,Speed 3-and-D Finisher,Speed 3-and-D Finisher,Speed 3-and-D Finisher,Speed|3-and-D
+2026-27,sıradan:Finisher,1627780,Gary Payton II,GSW,Finisher,Slashing Finisher,Slashing,,,Slashing Finisher,Slashing Finisher,Slashing Finisher,Slashing
+2026-27,sıradan:Finisher,1641731,Bilal Coulibaly,WAS,Finisher,Finisher,,,,Finisher,Finisher,Finisher,
+2026-27,sıradan:Force,1627826,Ivica Zubac,IND,Force,Force,,,,Force,Force,Force,
+2026-27,sıradan:Force,1630173,Precious Achiuwa,SAC,Force,Force,,,,Force,Force,Force,
+2026-27,sıradan:Force,1642852,Derik Queen,NOP,Force,Pressure Force,Pressure,,,Pressure Force,Pressure Force,Pressure Force,Pressure|All-Around
+2026-27,sıradan:Initiator,1642868,Carter Bryant,SAS,Initiator,Initiator,,,,Initiator,Initiator,Initiator,
+2026-27,sıradan:Stopper,1642877,Micah Peavy,OKC,Stopper,Stopper,,,,Stopper,Stopper,Stopper,
+2026-27,sıradan:Stopper,1629006,Josh Okogie,UTA,Stopper,Stopper,,,,Stopper,Stopper,Stopper,
+2026-27,sıradan:Stopper,1631248,Baylor Scheierman,BOS,Stopper,3-and-D Stopper,3-and-D,,,3-and-D Stopper,3-and-D Stopper,3-and-D Stopper,3-and-D
+2026-27,sıradan:Rim Runner,1629048,Goga Bitadze,ORL,Rim Runner,Slashing Rim Runner,Slashing,,,Slashing Rim Runner,Slashing Rim Runner,Slashing Rim Runner,Slashing
+2026-27,sıradan:Rim Runner,1642863,Khaman Maluach,PHX,Rim Runner,Slashing Rim Runner,Slashing,,,Slashing Rim Runner,Slashing Rim Runner,Slashing Rim Runner,Slashing
+2026-27,sıradan:Rim Runner,1627751,Jakob Poeltl,TOR,Rim Runner,All-Around Rim Runner,All-Around,,,All-Around Rim Runner,All-Around Rim Runner,All-Around Rim Runner,All-Around
