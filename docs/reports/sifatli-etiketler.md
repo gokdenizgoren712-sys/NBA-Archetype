@@ -258,3 +258,276 @@ Sıradan: 14-26 dk, yeterli maç, deterministik karma sırası. (a)/(b) etiketle
 - **2025-26**: ortalama 12.5, %95 28, en uzun 32. En uzun 8: Three-Level Playmaking Connector (32); Pick-and-Roll Three-Level Engine (32); Three-Level Pick-and-Roll Engine (32); Three-Level Pick-and-Roll Engine (32); Pick-and-Roll Gravity Ecosystem (31); Pick-and-Roll Gravity Ecosystem (31); Pick-and-Roll Three-Level Force (31); Pick-and-Roll Shotmaker Engine (30)
 - **2026-27**: ortalama 12.6, %95 28, en uzun 32. En uzun 8: Pick-and-Roll Three-Level Engine (32); Three-Level Pick-and-Roll Engine (32); Pick-and-Roll Three-Level Engine (32); Three-Level Pick-and-Roll Engine (32); Gravity Pick-and-Roll Ecosystem (31); Pick-and-Roll Three-Level Force (31); Pick-and-Roll Shotmaker Engine (30); Playmaking Three-Level Stopper (30)
 - Yalnız arketip adı en uzun 'Rim Runner' (10); 2 sıfat + isim en kötü durumda iki satıra taşar. Öneri: kartta ad büyük, sıfatlar küçük rozet/alt satır; `(est.)` rozet olarak ayrı.
+
+---
+
+# Sürüm 2 — Gökdeniz'in dört düzeltmesiyle ikinci tablo (v1 yukarıda aynen duruyor; YALNIZ tablo, canlıya hiçbir şey bağlı değil)
+
+Özellik tanımı/eşik/formül/config DEĞİŞMEDİ; hepsi gösterim kuralı. Kaydedilmiş 2026-27 görüntüsü kullanıldı (API yeniden çekilmedi). Seçim sırası (c): arketip-içi fark + histerezis; zincir yeni TEK sıfat etiketinden.
+
+## v2.1 Kurallar
+
+1. **Kart etiketi = en çok TEK sıfat + isim.** İkinci sıfat etikete girmez, ayrı alan (`adj2`, oyuncu sayfası için).
+2. **Gravity aktifse her zaman birinci sıfat.** Tahmini olan etiket metnine gömülmez; ayrı bayrak `est` (CSV'de `est_v2`).
+3. **Uyumsuz/tekrar eşleşmeler** (kodda açık liste `BAN`/`POS_BAN`, her birinin nedeni var), v1'deki 15 veri/imza-türevi çifte EK:
+
+| arketip | sıfat | neden |
+|---|---|---|
+| Anchor | 3-and-D | 3-and-D = çevre savunması + köşe şutu rolü; yaratıcı/güç/pota arketiplerinde isimle çelişir |
+| Anchor | Slashing | pivotta 'slashing' yanıltıcı; pota altı bitirme zaten Anchor/Rim Runner |
+| Connector | Playmaking | Connector zaten oyun kurmayı söylüyor (isim = sıfat) |
+| Creator | 3-and-D | 3-and-D = çevre savunması + köşe şutu rolü; yaratıcı/güç/pota arketiplerinde isimle çelişir |
+| Ecosystem | 3-and-D | 3-and-D = çevre savunması + köşe şutu rolü; yaratıcı/güç/pota arketiplerinde isimle çelişir |
+| Engine | 3-and-D | 3-and-D = çevre savunması + köşe şutu rolü; yaratıcı/güç/pota arketiplerinde isimle çelişir |
+| Force | 3-and-D | 3-and-D = çevre savunması + köşe şutu rolü; yaratıcı/güç/pota arketiplerinde isimle çelişir |
+| Force | Pressure | Force zaten pota baskısı (isim = sıfat) |
+| Rim Runner | 3-and-D | 3-and-D = çevre savunması + köşe şutu rolü; yaratıcı/güç/pota arketiplerinde isimle çelişir |
+| Rim Runner | Slashing | Rim Runner zaten pota koşusu/bitirme (isim = sıfat) |
+| Rim Runner | Speed | Rim Runner zaten koşu (isim = sıfat) |
+| Stopper | Stretch | Stretch yalnız şutçu uzun için; Stopper (çevre savunmacı) isminde çelişir |
+| pozisyon C | Slashing | pozisyonu C olan oyuncuya 'slashing' yazılmaz (pivot) |
+
+   Pick-and-Roll serbest. Stretch: skorun kendi PF/C maskesi duruyor (değişmedi) + Stopper'da yazılmaz. v1'in 15 çiftinden **All-Around'lu 5'i** artık gereksiz (All-Around hiç yok).
+4. **All-Around sıfat olarak hiç yok.**
+
+## v2.2 Ölçüler (2013-14…2026-27, havuz GP×MIN≥700; 2026-27 kısmi)
+
+| varyant | sıfatsız | ardışık aynı sıfat (iki sezonda da sıfatlı) | aynı arketipte kalanlarda | yaygınlık (ilk 5) | farklı etiket |
+|---|---|---|---|---|---|
+| A, histerezissiz (b) | 0.563 | 0.550 | 0.600 | Speed 0.101, Pick-and-Roll 0.063, Three-Level 0.051, Shotmaker 0.045, Pressure 0.044 | 93 |
+| A, histerezisli (c) — öneri | 0.563 | 0.681 | 0.738 | Speed 0.105, Pick-and-Roll 0.061, Three-Level 0.057, Pressure 0.045, Shotmaker 0.040 | 91 |
+| B (Ecosystem gevşek), histerezissiz | 0.557 | 0.534 | 0.583 | Speed 0.101, Pick-and-Roll 0.060, Three-Level 0.056, Shotmaker 0.047, Pressure 0.046 | 95 |
+| B (Ecosystem gevşek), histerezisli | 0.557 | 0.686 | 0.735 | Speed 0.103, Three-Level 0.062, Pick-and-Roll 0.058, Pressure 0.046, Shotmaker 0.044 | 94 |
+
+v1 (öneri kuralı) ile karşılaştırma: sıfatsız 0.405 → 0.563 (tek sıfat + uzun açık liste: etiketlerin yarısından çoğu artık yalnız isim). Ardışık aynı ilk sıfat 0.592 → 0.681. Çift sayısı 1192; oyuncu-sezon 4503. Histerezissiz (b) → histerezisli (c): 0.550 → 0.681: (c) kararlılığı yapısal olarak yükseltir, dürüst okuma: bu sayı 'kararlılık' değil 'etiket ne kadar sticky'.
+
+**Sıfat yaygınlığı (A, c; havuz oyuncularının payı):** Speed 0.105, Pick-and-Roll 0.061, Three-Level 0.057, Pressure 0.045, Shotmaker 0.040, Playmaking 0.035, Scoring 0.032, Stretch 0.022, 3-and-D 0.016, Gravity 0.016, Slashing 0.008, Heliocentric 0.000
+
+**En sık 15 etiket (A, c):** Spacer (558); Rim Runner (520); Anchor (360); Creator (258); Force (201); Stopper (176); Engine (175); Pick-and-Roll Engine (149); Connector (139); Speed Spacer (138); Pressure Engine (133); Speed Engine (130); Three-Level Engine (128); Shotmaker Engine (99); Scoring Force (75)
+
+**Arketip başına yaygınlık (A, c):**
+
+| arketip | en sık sıfatlar |
+|---|---|
+| Anchor | Stretch 0.09, Three-Level 0.05, Scoring 0.04, Playmaking 0.03 |
+| Connector | Speed 0.10, 3-and-D 0.08, Pressure 0.07, Three-Level 0.04 |
+| Creator | Pick-and-Roll 0.14, Speed 0.11, Pressure 0.04, Shotmaker 0.03 |
+| Ecosystem | Pick-and-Roll 0.44, Speed 0.12, Stretch 0.07, Gravity 0.05 |
+| Engine | Pick-and-Roll 0.17, Pressure 0.15, Speed 0.15, Three-Level 0.15 |
+| Finisher | Speed 0.12, Slashing 0.06, 3-and-D 0.03, Stretch 0.03 |
+| Force | Scoring 0.13, Playmaking 0.12, Three-Level 0.11, Speed 0.10 |
+| Hub | Stretch 0.24, Pressure 0.07, Scoring 0.05, Speed 0.05 |
+| Initiator | Speed 0.04 |
+| Rim Runner | Scoring 0.02, Pressure 0.01, Stretch 0.00, Three-Level 0.00 |
+| Spacer | Speed 0.17, Playmaking 0.04, Scoring 0.03, Gravity 0.02 |
+| Stopper | 3-and-D 0.15, Speed 0.12, Playmaking 0.11, Three-Level 0.04 |
+
+**Sezon sezon sıfatsız oranı (A, c):** 2013-14 0.61, 2014-15 0.62, 2015-16 0.60, 2016-17 0.59, 2017-18 0.56, 2018-19 0.53, 2019-20 0.58, 2020-21 0.58, 2021-22 0.54, 2022-23 0.56, 2023-24 0.53, 2024-25 0.53, 2025-26 0.54, 2026-27 0.50
+
+## v2.3 Etiket uzunluğu (karakter, A c)
+
+- **2025-26** (havuz): ortalama 10.7, %95 18, en uzun 21: Three-Level Connector (21); Pick-and-Roll Stopper (21); Pick-and-Roll Engine (20); Pick-and-Roll Engine (20); Pick-and-Roll Engine (20)
+- **2026-27** (havuz): ortalama 11.1, %95 19, en uzun 23: Pick-and-Roll Ecosystem (23); Three-Level Connector (21); Pick-and-Roll Creator (21); Pick-and-Roll Engine (20); Pick-and-Roll Engine (20)
+- v1'de en uzun 32; tek sıfatla en kötü durum yaklaşık 23: **kartta tek satır** (ad + küçük sıfat rozeti) rahat.
+
+## v2.4 Ecosystem: iki seçenek yan yana
+
+Sorun: Ecosystem'de 6 sıfat tekrar çifti olarak çıkarılınca yıldızlar sıfatsız kalıyor (LeBron). **(A) sade** = bugünkü filtre aynen. **(B)** = Ecosystem'deki *veri-türevi* tekrar çiftleri (Heliocentric, Pressure, Shotmaker, Three-Level) gevşer; **Playmaking yine çıkmaz** (ve 3-and-D açık listede kalır; All-Around yok).
+
+**2025-26** — 6 Ecosystem oyuncusu, 2 tanesi A≠B:
+
+| oyuncu | bugün | A (sade) | B (gevşek) |
+|---|---|---|---|
+| Cade Cunningham | Ecosystem | Gravity Ecosystem | Gravity Ecosystem |
+| Jimmy Butler III | Ecosystem | Slashing Ecosystem | Pressure Ecosystem |
+| Kevin Durant | Ecosystem | Gravity Ecosystem | Gravity Ecosystem |
+| Luka Dončić | Ecosystem | Gravity Ecosystem | Gravity Ecosystem |
+| Nikola Jokić | Ecosystem | Stretch Ecosystem | Stretch Ecosystem |
+| Paolo Banchero | Ecosystem | Ecosystem | Pressure Ecosystem |
+
+**2026-27** — 4 Ecosystem oyuncusu, 2 tanesi A≠B:
+
+| oyuncu | bugün | A (sade) | B (gevşek) |
+|---|---|---|---|
+| Cade Cunningham | Ecosystem | Pick-and-Roll Ecosystem | Pick-and-Roll Ecosystem |
+| LeBron James | Ecosystem | Ecosystem | Three-Level Ecosystem |
+| Luka Dončić | Ecosystem | Gravity Ecosystem | Gravity Ecosystem |
+| Stephon Castle | Ecosystem | Ecosystem | Three-Level Ecosystem |
+
+Tüm sezonlar: B'de sıfatsız oranı 0.557 vs A 0.563; ardışık aynı sıfat (c) B 0.686 vs A 0.681. Fark küçük: Ecosystem küçük bir grup (yılda 4-6 oyuncu). B'nin bedeli: 'Shotmaker/Pressure/Three-Level' Ecosystem'de yeniden görünür; bunlar bu grupta zaten çok yaygın (aktif %67-83) olduğu için ayırt edici değiller — B sıfatsızlığı azaltır ama bilgi artırmaz. **Öneri: A** (sade), LeBron gibi isimlerin yalnız 'Ecosystem' kalması kabul edilebilir bir bedel; karar Gökdeniz'in.
+
+## v2.5 Oyuncu tablosu 2025-26: tanınan + her arketipten 3 sıradan
+
+`2. sıfat` kartta görünmez (oyuncu sayfası alanı); `(est.)` = tahmini Gravity bayrağı (metne gömülü değil, rozet).
+
+| grup | oyuncu | bugün | v1 (c) | v2 kart | 2. sıfat | est |
+|---|---|---|---|---|---|---|
+| tanınan | Al Horford | Anchor | Playmaking Anchor | Playmaking Anchor |  |  |
+| tanınan | Alex Caruso | Stopper | Stopper | Stopper |  |  |
+| tanınan | Anthony Davis | Force | Force | Force |  |  |
+| tanınan | Anthony Edwards | Engine | Three-Level 3-and-D Engine | Gravity Engine | Three-Level |  |
+| tanınan | Bam Adebayo | Force | Pressure Three-Level Force | Three-Level Force |  |  |
+| tanınan | Brook Lopez | Anchor | Anchor | Anchor |  |  |
+| tanınan | Chris Paul | Creator | Creator | Creator |  |  |
+| tanınan | Clint Capela | Anchor | Anchor | Anchor |  |  |
+| tanınan | DeAndre Jordan | Finisher | Slashing Finisher | Finisher |  |  |
+| tanınan | DeMar DeRozan | Creator | Shotmaker Gravity Creator | Gravity Creator | Shotmaker |  |
+| tanınan | Devin Booker | Engine | Shotmaker Gravity Engine | Gravity Engine | Shotmaker |  |
+| tanınan | Domantas Sabonis | Hub | Hub | Hub |  |  |
+| tanınan | Donovan Mitchell | Engine | Three-Level 3-and-D Engine | Gravity Engine | Three-Level |  |
+| tanınan | Draymond Green | Connector | Playmaking Connector | Connector |  |  |
+| tanınan | Giannis Antetokounmpo | Force | Playmaking Pressure Force | Heliocentric Force | Playmaking |  |
+| tanınan | Ja Morant | Engine | Pressure Engine | Pressure Engine |  |  |
+| tanınan | Jalen Brunson | Engine | Shotmaker Pick-and-Roll Engine | Gravity Engine | Pick-and-Roll |  |
+| tanınan | James Harden | Engine | Gravity Pressure Engine | Gravity Engine | Pressure |  |
+| tanınan | Jayson Tatum | Force | Pick-and-Roll Three-Level Force | Pick-and-Roll Force | Heliocentric |  |
+| tanınan | Joel Embiid | Force | Shotmaker Playmaking Force | Shotmaker Force | Playmaking |  |
+| tanınan | Jrue Holiday | Engine | 3-and-D Three-Level Engine | Three-Level Engine | Shotmaker |  |
+| tanınan | Karl-Anthony Towns | Force | Scoring Three-Level Force | Scoring Force | Three-Level |  |
+| tanınan | Kawhi Leonard | Engine | Shotmaker 3-and-D Engine | Gravity Engine | Shotmaker |  |
+| tanınan | Kevin Durant | Ecosystem | Gravity Scoring Ecosystem | Gravity Ecosystem | Scoring |  |
+| tanınan | Kevin Love | Connector | Connector | Connector |  |  |
+| tanınan | Klay Thompson | Spacer | Gravity Spacer | Gravity Spacer |  |  |
+| tanınan | Kyle Lowry | Spacer | Spacer | Spacer |  |  |
+| tanınan | LeBron James | Engine | Pressure Shotmaker Engine | Pressure Engine | Shotmaker |  |
+| tanınan | Luka Dončić | Ecosystem | Pick-and-Roll Gravity Ecosystem | Gravity Ecosystem | Pick-and-Roll |  |
+| tanınan | Mike Conley | Creator | Creator | Creator |  |  |
+| tanınan | Nikola Jokić | Ecosystem | Stretch Ecosystem | Stretch Ecosystem |  |  |
+| tanınan | Paul George | Stopper | Shotmaker Stretch Stopper | Shotmaker Stopper | 3-and-D |  |
+| tanınan | Rudy Gobert | Anchor | All-Around Anchor | Anchor |  |  |
+| tanınan | Russell Westbrook | Engine | Three-Level Engine | Three-Level Engine |  |  |
+| tanınan | Shai Gilgeous-Alexander | Engine | Shotmaker Pick-and-Roll Engine | Gravity Engine | Shotmaker |  |
+| tanınan | Stephen Curry | Engine | 3-and-D Gravity (est.) Engine | Gravity Engine | Shotmaker | est. |
+| tanınan | Steven Adams | Anchor | Anchor | Anchor |  |  |
+| tanınan | Trae Young | Engine | Pick-and-Roll Shotmaker Engine | Pick-and-Roll Engine | Shotmaker |  |
+| tanınan | Victor Wembanyama | Anchor | Three-Level Gravity Anchor | Gravity Anchor | Three-Level |  |
+| tanınan | Zion Williamson | Force | Pressure Slashing Force | Slashing Force |  |  |
+| sıradan:Engine | Nolan Traore | Engine | Speed Engine | Speed Engine |  |  |
+| sıradan:Engine | Jeremiah Fears | Engine | All-Around Engine | Engine |  |  |
+| sıradan:Engine | Tyrese Martin | Engine | Engine | Engine |  |  |
+| sıradan:Hub | Bobby Portis | Hub | Stretch Hub | Stretch Hub |  |  |
+| sıradan:Hub | Jarace Walker | Hub | Hub | Hub |  |  |
+| sıradan:Connector | Bruce Brown | Connector | Connector | Connector |  |  |
+| sıradan:Connector | Day'Ron Sharpe | Connector | Connector | Connector |  |  |
+| sıradan:Connector | Nique Clifford | Connector | Speed Connector | Speed Connector |  |  |
+| sıradan:Creator | Tyus Jones | Creator | Creator | Creator |  |  |
+| sıradan:Creator | Trendon Watford | Creator | Creator | Creator |  |  |
+| sıradan:Creator | Caleb Martin | Creator | Creator | Creator |  |  |
+| sıradan:Anchor | Goga Bitadze | Anchor | Slashing Anchor | Anchor |  |  |
+| sıradan:Anchor | Mouhamed Gueye | Anchor | Anchor | Anchor |  |  |
+| sıradan:Anchor | Yves Missi | Anchor | Anchor | Anchor |  |  |
+| sıradan:Spacer | Tristan da Silva | Spacer | Speed Spacer | Speed Spacer |  |  |
+| sıradan:Spacer | Landry Shamet | Spacer | Speed Spacer | Speed Spacer |  |  |
+| sıradan:Spacer | Egor Dëmin | Spacer | Playmaking Speed Spacer | Playmaking Spacer | Speed |  |
+| sıradan:Finisher | Pete Nance | Finisher | Finisher | Finisher |  |  |
+| sıradan:Finisher | Luke Kornet | Finisher | Slashing Finisher | Finisher |  |  |
+| sıradan:Finisher | Guerschon Yabusele | Finisher | Finisher | Finisher |  |  |
+| sıradan:Force | GG Jackson | Force | Force | Force |  |  |
+| sıradan:Force | Keldon Johnson | Force | Force | Force |  |  |
+| sıradan:Force | Precious Achiuwa | Force | Force | Force |  |  |
+| sıradan:Initiator | Micah Peavy | Initiator | Initiator | Initiator |  |  |
+| sıradan:Stopper | Dru Smith | Stopper | Stopper | Stopper |  |  |
+| sıradan:Stopper | Jake LaRavia | Stopper | All-Around Stopper | Stopper |  |  |
+| sıradan:Stopper | Aaron Wiggins | Stopper | Speed Stopper | Speed Stopper |  |  |
+| sıradan:Rim Runner | Jarred Vanderbilt | Rim Runner | Rim Runner | Rim Runner |  |  |
+| sıradan:Rim Runner | Leonard Miller | Rim Runner | Rim Runner | Rim Runner |  |  |
+| sıradan:Rim Runner | Jakob Poeltl | Rim Runner | Slashing Rim Runner | Rim Runner |  |  |
+
+## v2.5 Oyuncu tablosu 2026-27: tanınan + her arketipten 3 sıradan
+
+`2. sıfat` kartta görünmez (oyuncu sayfası alanı); `(est.)` = tahmini Gravity bayrağı (metne gömülü değil, rozet).
+
+| grup | oyuncu | bugün | v1 (c) | v2 kart | 2. sıfat | est |
+|---|---|---|---|---|---|---|
+| tanınan | Victor Wembanyama | Anchor | Three-Level Shotmaker Anchor | Shotmaker Anchor | Three-Level |  |
+| tanınan | Luka Dončić | Ecosystem | Gravity Pick-and-Roll Ecosystem | Gravity Ecosystem | Pick-and-Roll |  |
+| tanınan | Nikola Jokić | Connector | Playmaking Connector | Connector |  |  |
+| tanınan | Giannis Antetokounmpo | Force | Pressure Playmaking Force | Playmaking Force | Shotmaker |  |
+| tanınan | Jayson Tatum | Force | Pick-and-Roll Three-Level Force | Gravity Force | Pick-and-Roll |  |
+| tanınan | Stephen Curry | Engine | 3-and-D Scoring Engine | Scoring Engine | Shotmaker |  |
+| tanınan | Donovan Mitchell | Engine | Three-Level Gravity Engine | Gravity Engine | Three-Level |  |
+| tanınan | Shai Gilgeous-Alexander | Engine | Shotmaker Gravity Engine | Gravity Engine | Shotmaker |  |
+| tanınan | Jalen Brunson | Engine | Shotmaker Three-Level Engine | Gravity Engine | Three-Level |  |
+| tanınan | Devin Booker | Engine | Shotmaker Gravity Engine | Gravity Engine | Shotmaker |  |
+| tanınan | LeBron James | Ecosystem | Ecosystem | Ecosystem |  |  |
+| tanınan | Trae Young | Engine | Pick-and-Roll Shotmaker Engine | Gravity Engine | Pick-and-Roll |  |
+| tanınan | James Harden | Engine | 3-and-D Gravity Engine | Gravity Engine | Pressure |  |
+| tanınan | Kyrie Irving | Engine | Gravity Three-Level Engine | Gravity Engine | Three-Level |  |
+| tanınan | Damian Lillard | Engine | Pick-and-Roll Shotmaker Engine | Pick-and-Roll Engine | Shotmaker |  |
+| tanınan | Joel Embiid | Force | Playmaking Pressure Force | Playmaking Force |  |  |
+| tanınan | Paul George | Stopper | Stretch Shotmaker Stopper | Gravity Stopper | Shotmaker |  |
+| tanınan | Karl-Anthony Towns | Connector | Three-Level Pressure Connector | Three-Level Connector | Pressure |  |
+| tanınan | Ja Morant | Engine | Pick-and-Roll Three-Level Engine | Pick-and-Roll Engine | Three-Level |  |
+| tanınan | Bam Adebayo | Force | Pressure Shotmaker Force | Shotmaker Force |  |  |
+| tanınan | Anthony Davis | Force | Scoring Shotmaker Force | Scoring Force | Shotmaker |  |
+| tanınan | Kevin Durant | Force | Gravity Shotmaker Force | Gravity Force | Shotmaker |  |
+| tanınan | Jrue Holiday | Engine | 3-and-D Engine | Engine |  |  |
+| tanınan | Zion Williamson | Force | Pressure Scoring Force | Scoring Force |  |  |
+| tanınan | Domantas Sabonis | Hub | Hub | Hub |  |  |
+| tanınan | Rudy Gobert | Anchor | All-Around Anchor | Anchor |  |  |
+| tanınan | Alex Caruso | Stopper | 3-and-D Stopper | 3-and-D Stopper |  |  |
+| tanınan | Brook Lopez | Anchor | Stretch Anchor | Stretch Anchor |  |  |
+| tanınan | Klay Thompson | Spacer | Gravity Spacer | Gravity Spacer |  |  |
+| tanınan | Draymond Green | Connector | Playmaking Connector | Connector |  |  |
+| tanınan | DeMar DeRozan | Creator | Creator | Creator |  |  |
+| tanınan | Al Horford | Anchor | Anchor | Anchor |  |  |
+| tanınan | Anthony Edwards | Engine | 3-and-D Three-Level Engine | Three-Level Engine | Scoring |  |
+| tanınan | Clint Capela | Rim Runner | Rim Runner | Rim Runner |  |  |
+| tanınan | DeAndre Jordan | Rim Runner | Rim Runner | Rim Runner |  |  |
+| tanınan | Kawhi Leonard | Stopper | Pressure Scoring Stopper | Pressure Stopper | Scoring |  |
+| tanınan | Mike Conley | Creator | 3-and-D Creator | Creator |  |  |
+| tanınan | Steven Adams | Rim Runner | Rim Runner | Rim Runner |  |  |
+| tanınan | Tyrese Haliburton | Engine | Shotmaker Pick-and-Roll Engine | Shotmaker Engine | Pick-and-Roll |  |
+| sıradan:Engine | Scoot Henderson | Engine | Engine | Engine |  |  |
+| sıradan:Engine | Egor Dëmin | Engine | Speed Engine | Speed Engine |  |  |
+| sıradan:Engine | Brayden Burries | Engine | Speed Engine | Speed Engine |  |  |
+| sıradan:Connector | Kris Dunn | Connector | Playmaking Connector | Connector |  |  |
+| sıradan:Connector | Day'Ron Sharpe | Connector | Playmaking Connector | Connector |  |  |
+| sıradan:Connector | Ronald Holland II | Connector | Connector | Connector |  |  |
+| sıradan:Creator | Jerami Grant | Creator | Creator | Creator |  |  |
+| sıradan:Creator | Keldon Johnson | Creator | Creator | Creator |  |  |
+| sıradan:Creator | Jamal Shead | Creator | Creator | Creator |  |  |
+| sıradan:Anchor | Yves Missi | Anchor | Anchor | Anchor |  |  |
+| sıradan:Anchor | Mo Bamba | Anchor | Anchor | Anchor |  |  |
+| sıradan:Anchor | Mitchell Robinson | Anchor | Anchor | Anchor |  |  |
+| sıradan:Spacer | Nate Ament | Spacer | Spacer | Spacer |  |  |
+| sıradan:Spacer | Bub Carrington | Spacer | Spacer | Spacer |  |  |
+| sıradan:Spacer | Jamison Battle | Spacer | Spacer | Spacer |  |  |
+| sıradan:Finisher | Sam Hauser | Finisher | Speed 3-and-D Finisher | Speed Finisher | 3-and-D |  |
+| sıradan:Finisher | Gary Payton II | Finisher | Slashing Finisher | Slashing Finisher |  |  |
+| sıradan:Finisher | Bilal Coulibaly | Finisher | Finisher | Finisher |  |  |
+| sıradan:Force | Ivica Zubac | Force | Force | Force |  |  |
+| sıradan:Force | Precious Achiuwa | Force | Force | Force |  |  |
+| sıradan:Force | Derik Queen | Force | Pressure Force | Force |  |  |
+| sıradan:Initiator | Carter Bryant | Initiator | Initiator | Initiator |  |  |
+| sıradan:Stopper | Micah Peavy | Stopper | Stopper | Stopper |  |  |
+| sıradan:Stopper | Josh Okogie | Stopper | Stopper | Stopper |  |  |
+| sıradan:Stopper | Baylor Scheierman | Stopper | 3-and-D Stopper | 3-and-D Stopper |  |  |
+| sıradan:Rim Runner | Goga Bitadze | Rim Runner | Slashing Rim Runner | Rim Runner |  |  |
+| sıradan:Rim Runner | Khaman Maluach | Rim Runner | Slashing Rim Runner | Rim Runner |  |  |
+| sıradan:Rim Runner | Jakob Poeltl | Rim Runner | All-Around Rim Runner | Rim Runner |  |  |
+
+## v2.6 Kalan garip etiketler (dürüst liste; kural listesine EKLENMEDİ, öneri olarak)
+
+Her etiket için 2025-26 / 2026-27 havuzundan örnek oyuncular (A, c). Önerilen yeni yasaklar nedenin sonunda 'öneri' olarak işaretli.
+
+| etiket | örnekler | neden garip |
+|---|---|---|
+| Stretch Rim Runner | 2026-27: Jalen Smith | Rim Runner bitirici/koşucu; 'stretch' (üçlük açan uzun) onu çelişkili anlatıyor → öneri: Stretch × Rim Runner da listeye. |
+| Stretch Connector | 2026-27: Evan Mobley | Connector dağıtım/yan rol; Stretch tek başına 'şutçu uzun' diyor, isimle zayıf ilişki → öneri: Stretch × Connector. |
+| Stretch Ecosystem | 2025-26: Nikola Jokić | Ecosystem 'her şeyi yapan merkez'; Stretch onu küçültüyor (Jokić'te şut açan sıfat dar kalıyor). |
+| Playmaking Spacer | 2025-26: Bub Carrington, Collin Gillespie, Egor Dëmin · 2026-27: Brandin Podziemski, De'Anthony Melton | Spacer şutçu rolü; Playmaking ile birlikte 'dağıtan şutçu' çelişkisi → öneri: Playmaking × Spacer. |
+| Playmaking Anchor | 2025-26: Al Horford, Evan Mobley | Anchor pota koruyucu pivot; Playmaking (dağıtan big) ek bilgi ama isimle farklı eksen; sınırda, çelişki değil. |
+| Playmaking Stopper | 2025-26: Donte DiVincenzo, Jalen Suggs, Jose Alvarado · 2026-27: Derrick White, Ayo Dosunmu, VJ Edgecombe | Stopper çevre savunmacısı; Playmaking 'dağıtıcı' okunur, bilgi taşıyor ama savunma kimliğini bulanıklaştırır. |
+| Gravity Stopper | 2025-26: Kevin Huerter, Reed Sheppard · 2026-27: Paul George, Devin Vassell, Kevin Huerter | Stopper savunma kimliği; Gravity (şut tehdidi) ekleniyor, birlikte okunması zor ('3-and-D' demek istenen). |
+| Gravity Anchor | 2025-26: Victor Wembanyama | Anchor pivot; Gravity (şutla çekme) Wembanyama tipi için doğru ama Anchor adıyla çelişir görünür. |
+| Speed Anchor | 2025-26: Sam Hauser · 2026-27: Jaden McDaniels | Anchor = pota koruyucu; Speed (tempo/hız) pivotta çelişkili. |
+| Speed Force | 2025-26: Cedric Coward, Matas Buzelis · 2026-27: Kyshawn George, AJ Dybantsa, Matas Buzelis | Force ağır forvet; Speed ile birlikte 'hızlı güç forveti' olarak okunur, sınırda. |
+| Speed Stopper | 2025-26: Aaron Wiggins, Toumani Camara · 2026-27: Quenton Jackson, Jake LaRavia, Pelle Larsson | Stopper çevre savunmacı; Speed anlamsız bir ek (savunmayı mı hücumu mu anlatıyor belirsiz). |
+| Pressure Spacer | 2026-27: Quentin Grimes | Spacer şutçu; Pressure (pota baskısı) çelişkili → öneri: Pressure × Spacer. |
+| Slashing Ecosystem | 2025-26: Jimmy Butler III | Ecosystem merkez oyun kurucu; Slashing küçültüyor (Option A'da Butler). |
+| Heliocentric Force | 2025-26: Cooper Flagg, Giannis Antetokounmpo | Heliocentric (top sende) + Force: her şey top-hakimiyeti, isimle tekrar etmiyor ama sezgisel olarak 'Engine' beklenir. |
+| Pick-and-Roll Ecosystem | 2026-27: Cade Cunningham | Pick-and-Roll serbest (Gökdeniz kararı); ama Ecosystem onu zaten kapsıyor olabilir — sınırda. |
+| Pick-and-Roll Stopper | 2025-26: Ajay Mitchell | Stopper çevre savunmacı; Pick-and-Roll hücum sıfatı, isimle ilgisiz (uzun etiket, 20 kar.). |
+
+16 etiket işaretli. Çoğu 'sıfat isimle çelişmiyor ama bilgi eklemiyor / bulanıklaştırıyor' sınıfında; gerçek çelişkiler (Stretch×Rim Runner, Stretch×Connector, Playmaking×Spacer, Pressure×Spacer) açık listeye eklenmesi için önerilir. Kalan sıfatsız oranı yüksek (%56): bu bilinçli bedel — yanlış sıfat yazmaktansa isim tek başına kalır.

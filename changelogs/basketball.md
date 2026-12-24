@@ -12,6 +12,7 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 ## [Yayınlanmamış]
 
 ### Eklendi
+- **Sıfatlı etiket raporu v2 (Gökdeniz'in 4 düzeltmesi; YALNIZ tablo, canlıya bağlı değil):** kart etiketi en çok tek sıfat (2. sıfat ayrı alan), Gravity aktifse hep birinci (tahmini = ayrı bayrak), açık uyumsuzluk listesi (nedenli, `BAN`/`POS_BAN`), All-Around yok; Ecosystem için A (sade) / B (gevşek) yan yana. `docs/reports/sifatli-etiketler.md` v2 bölümü, CSV'de v2 sütunları. v1 aynen duruyor.
 - **Sıfatlı etiket prototipi (YALNIZ RAPOR, canlıya bağlı değil):** `src/sifatli_etiket.py` — isim = canlı `primary_arch`, sıfat = canlı aktif özellikler (en çok 2; tekrar çiftleri veri>%60/metrik örtüşmesi ile çıkarılır; 3 seçim kuralı: lig yüzdeliği / arketip-içi fark / +histerezis). Rapor `docs/reports/sifatli-etiketler.md`, CSV `docs/reports/sifatli-etiketler.csv`; 2026-27 herkese açık API'den (kısmi sezon). Tanım/eşik/formül/config değişmedi.
 
 ## v2.15.14 — 2026-12-23 (main'e çıktı)

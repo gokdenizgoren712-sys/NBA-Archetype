@@ -118,7 +118,8 @@ def redundancy(frames: dict[str, pd.DataFrame]) -> tuple[set, pd.DataFrame]:
 
 # ── etiketleme ──────────────────────────────────────────────────────────────
 
-def label_season(d: pd.DataFrame, redundant: set, rule: str, prior: dict | None = None, use_redundancy: bool = True) -> pd.DataFrame:
+def label_season(d: pd.DataFrame, redundant: set, rule: str, prior: dict | None = None, use_redundancy: bool = True,
+                 pos_ban: dict | None = None, gravity_first: bool = False) -> pd.DataFrame:
     """Her oyuncu için {adj: [..], est: [..], label}. Havuz (>=700 dk) dışı oyuncular da etiketlenir; grup istatistiği yalnız havuzdan."""
     d = d.reset_index(drop=True)
     pm = pool_mask(d)
@@ -143,9 +144,13 @@ def label_season(d: pd.DataFrame, redundant: set, rule: str, prior: dict | None 
                 continue
             if use_redundancy and (n, m) in redundant:
                 continue
+            if pos_ban and (str(d.at[i, "POSITION"]), m) in pos_ban:
+                continue
             mu, sd = (gm[(n, m)], gs[(n, m)]) if (n, m) in gm else allm[m]
             z = (float(v) - mu) / sd
             key = float(v) if rule == "a" else (z + (HYST if (rule == "c" and prior is not None and m in prior.get(pid, ())) else 0.0))
+            if gravity_first and m == "Gravity":
+                key += 1000.0
             cand.append((key, m))
         others = [c for c in cand if c[1] != "All-Around"]
         if others:
@@ -353,6 +358,162 @@ def write_report(frames: dict, labs: dict, red_tab: pd.DataFrame, redundant: set
     return "\n".join(L) + "\n", csv
 
 
+# ══ SÜRÜM 2 (Gökdeniz'in 4 düzeltmesiyle; v1 aynen kalır) ═════════════════════
+# 1) Kart etiketi = en çok TEK sıfat + isim; 2. sıfat ayrı alan (adj2, oyuncu sayfası). 2) Gravity aktifse her zaman 1. sıfat; tahmini = ayrı bayrak (est), metne gömülmez.
+# 3) Açık uyumsuzluk listesi (nedenli). 4) All-Around sıfat olarak yok. Seçim sırası (c): b + histerezis; zincir yeni tek sıfat etiketinden.
+BAN: dict[tuple[str, str], str] = {}
+for _a in ("Engine", "Ecosystem", "Creator", "Force", "Anchor", "Rim Runner"):
+    BAN[(_a, "3-and-D")] = "3-and-D = çevre savunması + köşe şutu rolü; yaratıcı/güç/pota arketiplerinde isimle çelişir"
+BAN[("Connector", "Playmaking")] = "Connector zaten oyun kurmayı söylüyor (isim = sıfat)"
+BAN[("Force", "Pressure")] = "Force zaten pota baskısı (isim = sıfat)"
+BAN[("Anchor", "Slashing")] = "pivotta 'slashing' yanıltıcı; pota altı bitirme zaten Anchor/Rim Runner"
+BAN[("Rim Runner", "Slashing")] = "Rim Runner zaten pota koşusu/bitirme (isim = sıfat)"
+BAN[("Rim Runner", "Speed")] = "Rim Runner zaten koşu (isim = sıfat)"
+BAN[("Stopper", "Stretch")] = "Stretch yalnız şutçu uzun için; Stopper (çevre savunmacı) isminde çelişir"
+POS_BAN: dict[tuple[str, str], str] = {("C", "Slashing"): "pozisyonu C olan oyuncuya 'slashing' yazılmaz (pivot)"}      # (POSITION, sıfat)
+GRAVITY_FIRST = True
+ECO_B_KEEP = {"Playmaking"}                    # Seçenek B: Ecosystem'de veriden-türeyen tekrar çiftleri gevşer, bunlar yine çıkarılmaz
+
+
+def v2_redundant(redundant: set, option: str) -> set:
+    """Veriden/imzadan türeyen çiftler + açık liste. A: aynen. B: Ecosystem'deki veri-türevi çiftler gevşer (Playmaking ve açık liste hariç)."""
+    r = {x for x in redundant if x[1] != "All-Around"}
+    if option == "B":
+        r = {x for x in r if not (x[0] == "Ecosystem" and x[1] not in ECO_B_KEEP)}
+    return r | set(BAN)
+
+
+def label_season_v2(d: pd.DataFrame, redundant: set, option: str, rule: str, prior: dict | None = None) -> pd.DataFrame:
+    """Tek-sıfat etiketi. Dönen: PLAYER_ID, arch, adj (en çok 1: kart), adj2 (2. sıfat: oyuncu sayfası), est (Gravity tahmini mi), label (sıfat+isim), why_empty."""
+    d = d.reset_index(drop=True)
+    red = v2_redundant(redundant, option)
+    base = label_season(d, red | {(a, "All-Around") for a in NOUNS}, rule, prior, True, POS_BAN, GRAVITY_FIRST)
+    rows = []
+    for i in range(len(d)):
+        adj = base.at[i, "adj"]
+        card = adj[:1]
+        est = bool(card and card[0] in (base.at[i, "est"] or []))
+        rows.append({"PLAYER_ID": int(base.at[i, "PLAYER_ID"]), "arch": base.at[i, "arch"], "adj": card, "adj2": adj[1] if len(adj) > 1 else "", "est": est,
+                     "label": " ".join(card + [str(base.at[i, "arch"])])})
+    return pd.DataFrame(rows)
+
+
+def run_v2(frames: dict, redundant: set) -> dict:
+    res = {}
+    for opt in ("A", "B"):
+        for rule in ("b", "c"):
+            prior, per = None, {}
+            for s in sorted(frames):
+                t = label_season_v2(frames[s], redundant, opt, rule, prior if rule == "c" else None)
+                per[s] = t
+                prior = {int(p): set(a) for p, a in zip(t["PLAYER_ID"], t["adj"])}      # zincir: yeni TEK sıfat etiketinden
+            res[f"{opt}{rule}"] = per
+    return res
+
+
+ODD2: dict[str, str] = {            # etiket → neden garip (v2; elle, dürüst; kural listesine EKLENMEDİ — Gökdeniz'e öneri)
+    "Stretch Rim Runner": "Rim Runner bitirici/koşucu; 'stretch' (üçlük açan uzun) onu çelişkili anlatıyor → öneri: Stretch × Rim Runner da listeye.",
+    "Stretch Connector": "Connector dağıtım/yan rol; Stretch tek başına 'şutçu uzun' diyor, isimle zayıf ilişki → öneri: Stretch × Connector.",
+    "Stretch Ecosystem": "Ecosystem 'her şeyi yapan merkez'; Stretch onu küçültüyor (Jokić'te şut açan sıfat dar kalıyor).",
+    "Playmaking Spacer": "Spacer şutçu rolü; Playmaking ile birlikte 'dağıtan şutçu' çelişkisi → öneri: Playmaking × Spacer.",
+    "Playmaking Anchor": "Anchor pota koruyucu pivot; Playmaking (dağıtan big) ek bilgi ama isimle farklı eksen; sınırda, çelişki değil.",
+    "Playmaking Stopper": "Stopper çevre savunmacısı; Playmaking 'dağıtıcı' okunur, bilgi taşıyor ama savunma kimliğini bulanıklaştırır.",
+    "Gravity Stopper": "Stopper savunma kimliği; Gravity (şut tehdidi) ekleniyor, birlikte okunması zor ('3-and-D' demek istenen).",
+    "Gravity Anchor": "Anchor pivot; Gravity (şutla çekme) Wembanyama tipi için doğru ama Anchor adıyla çelişir görünür.",
+    "Speed Anchor": "Anchor = pota koruyucu; Speed (tempo/hız) pivotta çelişkili.",
+    "Speed Force": "Force ağır forvet; Speed ile birlikte 'hızlı güç forveti' olarak okunur, sınırda.",
+    "Speed Stopper": "Stopper çevre savunmacı; Speed anlamsız bir ek (savunmayı mı hücumu mu anlatıyor belirsiz).",
+    "Pressure Spacer": "Spacer şutçu; Pressure (pota baskısı) çelişkili → öneri: Pressure × Spacer.",
+    "Slashing Ecosystem": "Ecosystem merkez oyun kurucu; Slashing küçültüyor (Option A'da Butler).",
+    "Heliocentric Force": "Heliocentric (top sende) + Force: her şey top-hakimiyeti, isimle tekrar etmiyor ama sezgisel olarak 'Engine' beklenir.",
+    "Pick-and-Roll Ecosystem": "Pick-and-Roll serbest (Gökdeniz kararı); ama Ecosystem onu zaten kapsıyor olabilir — sınırda.",
+    "Pick-and-Roll Stopper": "Stopper çevre savunmacı; Pick-and-Roll hücum sıfatı, isimle ilgisiz (uzun etiket, 20 kar.).",
+}
+
+
+def write_v2_section(frames: dict, v2: dict, redundant: set, red_tab: pd.DataFrame, met: dict, v1labs: dict) -> str:
+    seasons = sorted(frames)
+    L = ["\n---\n", "# Sürüm 2 — Gökdeniz'in dört düzeltmesiyle ikinci tablo (v1 yukarıda aynen duruyor; YALNIZ tablo, canlıya hiçbir şey bağlı değil)\n"]
+    L.append("Özellik tanımı/eşik/formül/config DEĞİŞMEDİ; hepsi gösterim kuralı. Kaydedilmiş 2026-27 görüntüsü kullanıldı (API yeniden çekilmedi). Seçim sırası (c): arketip-içi fark + histerezis; zincir yeni TEK sıfat etiketinden.\n")
+    L.append("## v2.1 Kurallar\n")
+    L.append("1. **Kart etiketi = en çok TEK sıfat + isim.** İkinci sıfat etikete girmez, ayrı alan (`adj2`, oyuncu sayfası için).")
+    L.append("2. **Gravity aktifse her zaman birinci sıfat.** Tahmini olan etiket metnine gömülmez; ayrı bayrak `est` (CSV'de `est_v2`).")
+    L.append("3. **Uyumsuz/tekrar eşleşmeler** (kodda açık liste `BAN`/`POS_BAN`, her birinin nedeni var), v1'deki 15 veri/imza-türevi çifte EK:\n")
+    L.append(_md_table(["arketip", "sıfat", "neden"], [[a, m, w] for (a, m), w in sorted(BAN.items())] + [[f"pozisyon {p}", m, w] for (p, m), w in POS_BAN.items()]))
+    L.append("\n   Pick-and-Roll serbest. Stretch: skorun kendi PF/C maskesi duruyor (değişmedi) + Stopper'da yazılmaz. v1'in 15 çiftinden **All-Around'lu 5'i** artık gereksiz (All-Around hiç yok).")
+    L.append("4. **All-Around sıfat olarak hiç yok.**\n")
+    L.append("## v2.2 Ölçüler (2013-14…2026-27, havuz GP×MIN≥700; 2026-27 kısmi)\n")
+    head = ["varyant", "sıfatsız", "ardışık aynı sıfat (iki sezonda da sıfatlı)", "aynı arketipte kalanlarda", "yaygınlık (ilk 5)", "farklı etiket"]
+    rr = []
+    names = {"Ab": "A, histerezissiz (b)", "Ac": "A, histerezisli (c) — öneri", "Bb": "B (Ecosystem gevşek), histerezissiz", "Bc": "B (Ecosystem gevşek), histerezisli"}
+    for k, nm in names.items():
+        m = met[k]
+        rr.append([nm, f"{m['empty_share']:.3f}", f"{m['first_same']:.3f}", f"{m['stay_first_same']:.3f}", ", ".join(f"{a} {b:.3f}" for a, b in list(m["prevalence"].items())[:5]), m["distinct_labels"]])
+    L.append(_md_table(head, rr))
+    m = met["Ac"]
+    v1 = v1labs
+    L.append(f"\nv1 (öneri kuralı) ile karşılaştırma: sıfatsız {v1['empty_share']:.3f} → {m['empty_share']:.3f} (tek sıfat + uzun açık liste: etiketlerin yarısından çoğu artık yalnız isim). Ardışık aynı ilk sıfat {v1['first_same']:.3f} → {m['first_same']:.3f}. "
+             f"Çift sayısı {m['pairs_first']}; oyuncu-sezon {m['n_player_seasons']}. Histerezissiz (b) → histerezisli (c): {met['Ab']['first_same']:.3f} → {m['first_same']:.3f}: (c) kararlılığı yapısal olarak yükseltir, dürüst okuma: bu sayı 'kararlılık' değil 'etiket ne kadar sticky'.")
+    L.append("\n**Sıfat yaygınlığı (A, c; havuz oyuncularının payı):** " + ", ".join(f"{a} {b:.3f}" for a, b in m["prevalence"].items()))
+    L.append("\n**En sık 15 etiket (A, c):** " + "; ".join(f"{a} ({b})" for a, b in m["top15"]))
+    L.append("\n**Arketip başına yaygınlık (A, c):**\n")
+    L.append(_md_table(["arketip", "en sık sıfatlar"], [[a_, ", ".join(f"{k} {v:.2f}" for k, v in list(d_.items())[:4]) or "— (sıfatsız)"] for a_, d_ in m["prevalence_by_arch"].items()]))
+    L.append("\n**Sezon sezon sıfatsız oranı (A, c):** " + ", ".join(f"{s} {v:.2f}" for s, v in m["empty_by_season"].items()))
+    L.append("\n## v2.3 Etiket uzunluğu (karakter, A c)\n")
+    for s in [x for x in ("2025-26", "2026-27") if x in frames]:
+        t = v2["Ac"][s]; d = frames[s].reset_index(drop=True); pm = pool_mask(d)
+        n = t["label"].str.len(); tt = t.assign(n=n)[pm].sort_values("n", ascending=False).head(5)
+        L.append(f"- **{s}** (havuz): ortalama {n[pm].mean():.1f}, %95 {int(n[pm].quantile(0.95))}, en uzun {int(n[pm].max())}: " + "; ".join(f"{r.label} ({r.n})" for r in tt.itertuples()))
+    L.append("- v1'de en uzun 32; tek sıfatla en kötü durum yaklaşık 23: **kartta tek satır** (ad + küçük sıfat rozeti) rahat.")
+    L.append("\n## v2.4 Ecosystem: iki seçenek yan yana\n")
+    L.append("Sorun: Ecosystem'de 6 sıfat tekrar çifti olarak çıkarılınca yıldızlar sıfatsız kalıyor (LeBron). **(A) sade** = bugünkü filtre aynen. **(B)** = Ecosystem'deki *veri-türevi* tekrar çiftleri (Heliocentric, Pressure, Shotmaker, Three-Level) gevşer; **Playmaking yine çıkmaz** (ve 3-and-D açık listede kalır; All-Around yok).\n")
+    for s in [x for x in ("2025-26", "2026-27") if x in frames]:
+        d = frames[s].reset_index(drop=True); pm = pool_mask(d)
+        rows = [[d.at[i, "PLAYER_NAME"], "Ecosystem", v2["Ac"][s].at[i, "label"], v2["Bc"][s].at[i, "label"]] for i in d.index if pm[i] and d.at[i, "primary_arch"] == "Ecosystem"]
+        diff = sum(1 for r in rows if r[2] != r[3])
+        L.append(f"**{s}** — {len(rows)} Ecosystem oyuncusu, {diff} tanesi A≠B:\n")
+        L.append(_md_table(["oyuncu", "bugün", "A (sade)", "B (gevşek)"], sorted(rows)))
+        L.append("")
+    L.append("Tüm sezonlar: B'de sıfatsız oranı " + f"{met['Bc']['empty_share']:.3f}" + " vs A " + f"{met['Ab']['empty_share']:.3f}" + "; ardışık aynı sıfat (c) B " + f"{met['Bc']['first_same']:.3f}" + " vs A " + f"{met['Ac']['first_same']:.3f}" + ". Fark küçük: Ecosystem küçük bir grup (yılda 4-6 oyuncu). B'nin bedeli: 'Shotmaker/Pressure/Three-Level' Ecosystem'de yeniden görünür; bunlar bu grupta zaten çok yaygın (aktif %67-83) olduğu için ayırt edici değiller — B sıfatsızlığı azaltır ama bilgi artırmaz. **Öneri: A** (sade), LeBron gibi isimlerin yalnız 'Ecosystem' kalması kabul edilebilir bir bedel; karar Gökdeniz'in.")
+    return "\n".join(L) + "\n"
+
+
+def write_v2_tables(frames: dict, v2: dict, v1labs: dict, csv: pd.DataFrame) -> tuple[str, pd.DataFrame]:
+    """Oyuncu tabloları (2025-26, 2026-27: tanınan + her arketipten 3 sıradan), garip etiketler; CSV'ye v2 sütunları (aynı satır seçimi)."""
+    L = []
+    c = csv.copy()
+    for col in ("adj_v2", "adj2_v2", "est_v2", "label_v2_A", "label_v2_B"):
+        c[col] = pd.Series([""] * len(c), index=c.index, dtype=object)
+    for s in [x for x in ("2025-26", "2026-27") if x in frames]:
+        A = v2["Ac"][s].set_index("PLAYER_ID"); B = v2["Bc"][s].set_index("PLAYER_ID")
+        for ix in c.index[c["season"] == s]:
+            pid = int(c.at[ix, "player_id"])
+            c.at[ix, "adj_v2"] = A.at[pid, "adj"][0] if A.at[pid, "adj"] else ""
+            c.at[ix, "adj2_v2"] = A.at[pid, "adj2"]
+            c.at[ix, "est_v2"] = bool(A.at[pid, "est"])
+            c.at[ix, "label_v2_A"] = A.at[pid, "label"]
+            c.at[ix, "label_v2_B"] = B.at[pid, "label"]
+        sub = c[c["season"] == s]
+        L.append(f"\n## v2.5 Oyuncu tablosu {s}: tanınan + her arketipten 3 sıradan\n")
+        L.append("`2. sıfat` kartta görünmez (oyuncu sayfası alanı); `(est.)` = tahmini Gravity bayrağı (metne gömülü değil, rozet).\n")
+        L.append(_md_table(["grup", "oyuncu", "bugün", "v1 (c)", "v2 kart", "2. sıfat", "est"], [[r.group, r.player, r.today, r.labeled, r.label_v2_A, r.adj2_v2 or "", "est." if r.est_v2 else ""] for r in sub.itertuples()]))
+    L.append("\n## v2.6 Kalan garip etiketler (dürüst liste; kural listesine EKLENMEDİ, öneri olarak)\n")
+    L.append("Her etiket için 2025-26 / 2026-27 havuzundan örnek oyuncular (A, c). Önerilen yeni yasaklar nedenin sonunda 'öneri' olarak işaretli.\n")
+    rows = []
+    for lab, why in ODD2.items():
+        ex = []
+        for s in [x for x in ("2025-26", "2026-27") if x in frames]:
+            d = frames[s].reset_index(drop=True); pm = pool_mask(d); t = v2["Ac"][s]
+            names = [d.at[i, "PLAYER_NAME"] for i in d.index if pm[i] and t.at[i, "label"] == lab][:3]
+            if names:
+                ex.append(f"{s}: " + ", ".join(names))
+        if ex:
+            rows.append([lab, " · ".join(ex), why])
+    L.append(_md_table(["etiket", "örnekler", "neden garip"], rows))
+    L.append(f"\n{len(rows)} etiket işaretli. Çoğu 'sıfat isimle çelişmiyor ama bilgi eklemiyor / bulanıklaştırıyor' sınıfında; gerçek çelişkiler (Stretch×Rim Runner, Stretch×Connector, Playmaking×Spacer, Pressure×Spacer) açık listeye eklenmesi için önerilir. Kalan sıfatsız oranı yüksek (%56): bu bilinçli bedel — yanlış sıfat yazmaktansa isim tek başına kalır.")
+    return "\n".join(L) + "\n", c
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--api-2026-27", action="store_true", help="2026-27'yi herkese açık API'den çek (2 istek) ve docs/reports/ altına kaydet")
@@ -365,6 +526,11 @@ def main(argv=None) -> int:
     labs = run_all(frames, redundant)
     met = metrics(frames, labs)
     md, csv = write_report(frames, labs, red_tab, redundant, met, "2026-27" in frames)
+    v2 = run_v2(frames, redundant)
+    met2 = metrics(frames, v2)
+    md += write_v2_section(frames, v2, redundant, red_tab, met2, met["c"])
+    t2, csv = write_v2_tables(frames, v2, met["c"], csv)
+    md += t2
     REPORTS.mkdir(parents=True, exist_ok=True)
     (REPORTS / "sifatli-etiketler.md").write_text(md, encoding="utf-8")
     csv.to_csv(REPORTS / "sifatli-etiketler.csv", index=False, encoding="utf-8")
