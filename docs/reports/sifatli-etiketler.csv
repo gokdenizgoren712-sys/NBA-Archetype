@@ -1,5 +1,5 @@
 season,group,player_id,player,team,today,labeled,adj1,adj2,est,label_a,label_b,label_c,active_all,adj_v2,adj2_v2,est_v2,label_v2_A,label_v2_B,era,label_v3,label_v3_base,adj_v3,adj2_v3,restricted,pos,AST
-2025-26,tanınan,201143,Al Horford,GSW,Anchor,Playmaking Anchor,Playmaking,,,Playmaking Anchor,Playmaking Anchor,Playmaking Anchor,All-Around|Playmaking,Playmaking,,False,Playmaking Anchor,Playmaking Anchor,2013+,Playmaking Anchor,Playmaking Anchor,Playmaking,,False,,
+2025-26,tanınan,201143,Al Horford,GSW,Anchor,Playmaking Anchor,Playmaking,,,Playmaking Anchor,Playmaking Anchor,Playmaking Anchor,All-Around|Playmaking,Playmaking,,False,Playmaking Anchor,Playmaking Anchor,2013+,Anchor,Playmaking Anchor,,,False,,
 2025-26,tanınan,1627936,Alex Caruso,OKC,Stopper,Stopper,,,,Stopper,Stopper,Stopper,,,,False,Stopper,Stopper,2013+,Stopper,Stopper,,,False,,
 2025-26,tanınan,203076,Anthony Davis,WAS,Force,Force,,,,Force,Force,Force,All-Around,,,False,Force,Force,2013+,Force,Force,,,False,,
 2025-26,tanınan,1630162,Anthony Edwards,MIN,Engine,Three-Level 3-and-D Engine,Three-Level,3-and-D,,Gravity Three-Level Engine,Gravity Scoring Engine,Three-Level 3-and-D Engine,Heliocentric|Pressure|Shotmaker|Three-Level|Scoring|All-Around|Gravity|Pick-and-Roll|3-and-D|Playmaking,Gravity,Three-Level,False,Gravity Engine,Gravity Engine,2013+,Gravity Engine,Gravity Engine,Gravity,Three-Level,False,,
@@ -136,41 +136,41 @@ season,group,player_id,player,team,today,labeled,adj1,adj2,est,label_a,label_b,l
 2026-27,sıradan:Rim Runner,1629048,Goga Bitadze,ORL,Rim Runner,Slashing Rim Runner,Slashing,,,Slashing Rim Runner,Slashing Rim Runner,Slashing Rim Runner,Slashing,,,False,Rim Runner,Rim Runner,2013+,Rim Runner,Rim Runner,,,False,,
 2026-27,sıradan:Rim Runner,1642863,Khaman Maluach,PHX,Rim Runner,Slashing Rim Runner,Slashing,,,Slashing Rim Runner,Slashing Rim Runner,Slashing Rim Runner,Slashing,,,False,Rim Runner,Rim Runner,2013+,Rim Runner,Rim Runner,,,False,,
 2026-27,sıradan:Rim Runner,1627751,Jakob Poeltl,TOR,Rim Runner,All-Around Rim Runner,All-Around,,,All-Around Rim Runner,All-Around Rim Runner,All-Around Rim Runner,All-Around,,,False,Rim Runner,Rim Runner,2013+,Rim Runner,Rim Runner,,,False,,
-1983-84,tanınan (zirve sezon),2050636358,Alex English,DEN,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,SF,5.0
+1983-84,tanınan (zirve sezon),2050636358,Alex English,DEN,Ecosystem,,,,,,,,,,,,,,1983-95,Scoring Ecosystem,Scoring Ecosystem,Scoring,,True,SF,5.0
 1983-84,tanınan (zirve sezon),4105542622,Julius Erving,PHI,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,SF,4.0
-1984-85,tanınan (zirve sezon),615514955,Bernard King,NYK,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,SF,3.7
+1984-85,tanınan (zirve sezon),615514955,Bernard King,NYK,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,SF,3.7
 1984-85,tanınan (zirve sezon),4114523158,Isiah Thomas,DET,Hub,,,,,,,,,,,,,,1983-95,Hub,Hub,,,True,PG,13.9
-1985-86,tanınan (zirve sezon),2659278793,James Worthy,LAL,Finisher,,,,,,,,,,,,,,1983-95,Finisher,Finisher,,,True,SF,2.7
-1985-86,tanınan (zirve sezon),2547006418,Kareem Abdul-Jabbar,LAL,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,C,3.5
+1985-86,tanınan (zirve sezon),2659278793,James Worthy,LAL,Finisher,,,,,,,,,,,,,,1983-95,Scoring Finisher,Scoring Finisher,Scoring,,True,SF,2.7
+1985-86,tanınan (zirve sezon),2547006418,Kareem Abdul-Jabbar,LAL,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,C,3.5
 1985-86,tanınan (zirve sezon),485006689,Sidney Moncrief,MIL,Hub,,,,,,,,,,,,,,1983-95,Hub,Hub,,,True,PG,4.9
-1986-87,tanınan (zirve sezon),100876920,Dominique Wilkins,ATL,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,SF,3.3
-1986-87,tanınan (zirve sezon),1016462426,Kevin McHale,BOS,Finisher,,,,,,,,,,,,,,1983-95,Finisher,Finisher,,,True,PF,2.6
-1986-87,tanınan (zirve sezon),1427887665,Larry Bird,BOS,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,SF,7.6
-1986-87,tanınan (zirve sezon),643328399,Moses Malone,WSB,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,C,1.6
-1987-88,tanınan (zirve sezon),4028904519,Michael Jordan,CHI,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,SG,5.9
-1988-89,tanınan (zirve sezon),1573265563,Robert Parish,BOS,Finisher,,,,,,,,,,,,,,1983-95,Finisher,Finisher,,,True,C,2.2
-1988-89,tanınan (zirve sezon),1181102790,Chris Mullin,GSW,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,SF,5.1
-1988-89,tanınan (zirve sezon),3370227154,Patrick Ewing,NYK,Finisher,,,,,,,,,,,,,,1983-95,Finisher,Finisher,,,True,C,2.4
+1986-87,tanınan (zirve sezon),100876920,Dominique Wilkins,ATL,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,SF,3.3
+1986-87,tanınan (zirve sezon),1016462426,Kevin McHale,BOS,Finisher,,,,,,,,,,,,,,1983-95,Scoring Finisher,Scoring Finisher,Scoring,,True,PF,2.6
+1986-87,tanınan (zirve sezon),1427887665,Larry Bird,BOS,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,SF,7.6
+1986-87,tanınan (zirve sezon),643328399,Moses Malone,WSB,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,C,1.6
+1987-88,tanınan (zirve sezon),4028904519,Michael Jordan,CHI,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,SG,5.9
+1988-89,tanınan (zirve sezon),1573265563,Robert Parish,BOS,Finisher,,,,,,,,,,,,,,1983-95,Scoring Finisher,Scoring Finisher,Scoring,,True,C,2.2
+1988-89,tanınan (zirve sezon),1181102790,Chris Mullin,GSW,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,SF,5.1
+1988-89,tanınan (zirve sezon),3370227154,Patrick Ewing,NYK,Finisher,,,,,,,,,,,,,,1983-95,Scoring Finisher,Scoring Finisher,Scoring,,True,C,2.4
 1988-89,tanınan (zirve sezon),2024114856,Dennis Rodman,DET,Finisher,,,,,,,,,,,,,,1983-95,Finisher,Finisher,,,True,SF,1.2
 1988-89,tanınan (zirve sezon),865930862,Mark Jackson,NYK,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,PG,8.6
 1989-90,tanınan (zirve sezon),2332713754,Magic Johnson,LAL,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,PG,11.5
 1989-90,tanınan (zirve sezon),3660587286,John Stockton,UTA,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,PG,14.5
 1989-90,tanınan (zirve sezon),1702183196,Muggsy Bogues,CHH,Creator,,,,,,,,,,,,,,1983-95,Creator,Creator,,,True,PG,10.7
-1990-91,tanınan (zirve sezon),220879450,Charles Barkley,PHI,Connector,,,,,,,,,,,,,,1983-95,Connector,Connector,,,True,SF,4.2
+1990-91,tanınan (zirve sezon),220879450,Charles Barkley,PHI,Connector,,,,,,,,,,,,,,1983-95,Scoring Connector,Scoring Connector,Scoring,,True,SF,4.2
 1990-91,tanınan (zirve sezon),1897778140,Joe Dumars,DET,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,SG,5.5
 1990-91,tanınan (zirve sezon),2597335345,Kevin Johnson,PHO,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,PG,10.1
 1990-91,tanınan (zirve sezon),3321422735,Tim Hardaway,GSW,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,PG,9.7
 1991-92,tanınan (zirve sezon),3111647163,Clyde Drexler,POR,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,SG,6.7
-1992-93,tanınan (zirve sezon),1587104361,Hakeem Olajuwon,HOU,Anchor,,,,,,,,,,,,,,1983-95,Playmaking Anchor,Playmaking Anchor,Playmaking,,True,C,3.5
+1992-93,tanınan (zirve sezon),1587104361,Hakeem Olajuwon,HOU,Anchor,,,,,,,,,,,,,,1983-95,Scoring Anchor,Scoring Anchor,Scoring,,True,C,3.5
 1993-94,tanınan (zirve sezon),732502874,Mark Price,CLE,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,PG,7.8
-1993-94,tanınan (zirve sezon),312056998,David Robinson,SAS,Anchor,,,,,,,,,,,,,,1983-95,Playmaking Anchor,Playmaking Anchor,Playmaking,,True,C,4.8
-1993-94,tanınan (zirve sezon),2370692689,Shaquille O'Neal,ORL,Force,,,,,,,,,,,,,,1983-95,Force,Force,,,True,C,2.4
-1994-95,tanınan (zirve sezon),103581790,Reggie Miller,IND,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,SG,3.0
+1993-94,tanınan (zirve sezon),312056998,David Robinson,SAS,Anchor,,,,,,,,,,,,,,1983-95,Scoring Anchor,Scoring Anchor,Scoring,Stretch,True,C,4.8
+1993-94,tanınan (zirve sezon),2370692689,Shaquille O'Neal,ORL,Force,,,,,,,,,,,,,,1983-95,Scoring Force,Scoring Force,Scoring,,True,C,2.4
+1994-95,tanınan (zirve sezon),103581790,Reggie Miller,IND,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,SG,3.0
 1994-95,tanınan (zirve sezon),895165494,Scottie Pippen,CHI,Stopper,,,,,,,,,,,,,,1983-95,Playmaking Stopper,Playmaking Stopper,Playmaking,,True,SF,5.2
 1994-95,tanınan (zirve sezon),3070427093,Gary Payton,SEA,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,PG,7.1
 1994-95,tanınan (zirve sezon),438029902,Dikembe Mutombo,DEN,Rim Runner,,,,,,,,,,,,,,1983-95,Rim Runner,Rim Runner,,,True,C,1.4
-1995-96,tanınan (zirve sezon),706811173,Karl Malone,UTA,Force,,,,,,,,,,,,,,1983-95,Playmaking Force,Playmaking Force,Playmaking,,True,PF,4.2
-1995-96,tanınan (zirve sezon),1831198950,Mitch Richmond,SAC,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,SG,3.1
+1995-96,tanınan (zirve sezon),706811173,Karl Malone,UTA,Force,,,,,,,,,,,,,,1983-95,Playmaking Force,Playmaking Force,Playmaking,Scoring,True,PF,4.2
+1995-96,tanınan (zirve sezon),1831198950,Mitch Richmond,SAC,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,SG,3.1
 1995-96,tanınan (zirve sezon),862582901,Sam Cassell,HOU,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,PG,4.6
 1995-96,tanınan (zirve sezon),2340290795,Grant Hill,DET,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,SF,6.9
 1995-96,tanınan (zirve sezon),315194955,Jason Kidd,DAL,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,PG,9.7
@@ -208,55 +208,55 @@ season,group,player_id,player,team,today,labeled,adj1,adj2,est,label_a,label_b,l
 1990-91,sıradan:Rim Runner,3269220388,Mark West,PHO,Rim Runner,,,,,,,,,,,,,,1983-95,Rim Runner,Rim Runner,,,True,C,0.5
 1991-92,sıradan:Rim Runner,4271286349,Olden Polynice,LAC,Rim Runner,,,,,,,,,,,,,,1983-95,Rim Runner,Rim Runner,,,True,C,0.6
 1996-97,tanınan (zirve sezon),787,Charles Barkley,HOU,Force,,,,,,,,,,,,,,1996-2012,Playmaking Force,Playmaking Force,Playmaking,,True,PF,4.7
-1996-97,tanınan (zirve sezon),23,Dennis Rodman,CHI,Anchor,,,,,,,,,,,,,,1996-2012,Playmaking Anchor,Playmaking Anchor,Playmaking,,True,PF,3.1
+1996-97,tanınan (zirve sezon),23,Dennis Rodman,CHI,Anchor,,,,,,,,,,,,,,1996-2012,Anchor,Anchor,,,True,PF,3.1
 1996-97,tanınan (zirve sezon),87,Dikembe Mutombo,ATL,Anchor,,,,,,,,,,,,,,1996-2012,Anchor,Anchor,,,True,C,1.4
 1996-97,tanınan (zirve sezon),1122,Dominique Wilkins,SAS,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,SF,1.9
 1996-97,tanınan (zirve sezon),255,Grant Hill,DET,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,SF,7.3
-1996-97,tanınan (zirve sezon),165,Hakeem Olajuwon,HOU,Force,,,,,,,,,,,,,,1996-2012,Playmaking Force,Playmaking Force,Playmaking,,True,C,3.0
+1996-97,tanınan (zirve sezon),165,Hakeem Olajuwon,HOU,Force,,,,,,,,,,,,,,1996-2012,Scoring Force,Scoring Force,Scoring,,True,C,3.0
 1996-97,tanınan (zirve sezon),247,Joe Dumars,DET,Spacer,,,,,,,,,,,,,,1996-2012,Spacer,Playmaking Spacer,,,True,SG,4.0
 1996-97,tanınan (zirve sezon),304,John Stockton,UTA,Connector,,,,,,,,,,,,,,1996-2012,Connector,Connector,,,True,PG,10.5
-1996-97,tanınan (zirve sezon),252,Karl Malone,UTA,Force,,,,,,,,,,,,,,1996-2012,Playmaking Force,Playmaking Force,Playmaking,,True,PF,4.5
+1996-97,tanınan (zirve sezon),252,Karl Malone,UTA,Force,,,,,,,,,,,,,,1996-2012,Playmaking Force,Playmaking Force,Playmaking,Scoring,True,PF,4.5
 1996-97,tanınan (zirve sezon),134,Kevin Johnson,PHX,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,9.3
-1996-97,tanınan (zirve sezon),893,Michael Jordan,CHI,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,SG,4.3
-1996-97,tanınan (zirve sezon),782,Mitch Richmond,SAC,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,SG,4.2
+1996-97,tanınan (zirve sezon),893,Michael Jordan,CHI,Engine,,,,,,,,,,,,,,1996-2012,Scoring Engine,Scoring Engine,Scoring,,True,SG,4.3
+1996-97,tanınan (zirve sezon),782,Mitch Richmond,SAC,Engine,,,,,,,,,,,,,,1996-2012,Scoring Engine,Scoring Engine,Scoring,,True,SG,4.2
 1996-97,tanınan (zirve sezon),177,Muggsy Bogues,CHH,Hub,,,,,,,,,,,,,,1996-2012,Hub,Hub,,,True,PG,7.2
-1996-97,tanınan (zirve sezon),121,Patrick Ewing,NYK,Force,,,,,,,,,,,,,,1996-2012,Force,Force,,,True,C,2.0
-1996-97,tanınan (zirve sezon),397,Reggie Miller,IND,Spacer,,,,,,,,,,,,,,1996-2012,Spacer,Playmaking Spacer,,,True,SG,3.4
+1996-97,tanınan (zirve sezon),121,Patrick Ewing,NYK,Force,,,,,,,,,,,,,,1996-2012,Scoring Force,Scoring Force,Scoring,,True,C,2.0
+1996-97,tanınan (zirve sezon),397,Reggie Miller,IND,Spacer,,,,,,,,,,,,,,1996-2012,Scoring Spacer,Scoring Spacer,Scoring,,True,SG,3.4
 1996-97,tanınan (zirve sezon),937,Scottie Pippen,CHI,Stopper,,,,,,,,,,,,,,1996-2012,Playmaking Stopper,Playmaking Stopper,Playmaking,,True,SF,5.7
 1996-97,tanınan (zirve sezon),896,Tim Hardaway,MIA,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,8.6
 1997-98,tanınan (zirve sezon),904,Chris Mullin,IND,Spacer,,,,,,,,,,,,,,1996-2012,Spacer,Spacer,,,True,SF,2.3
 1997-98,tanınan (zirve sezon),17,Clyde Drexler,HOU,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,SG,5.5
 1997-98,tanınan (zirve sezon),349,Mark Jackson,IND,Creator,,,,,,,,,,,,,,1996-2012,Creator,Creator,,,True,PG,8.7
 1997-98,tanınan (zirve sezon),899,Mark Price,ORL,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,PG,4.7
-1997-98,tanınan (zirve sezon),764,David Robinson,SAS,Anchor,,,,,,,,,,,,,,1996-2012,Anchor,Anchor,,,True,C,2.7
+1997-98,tanınan (zirve sezon),764,David Robinson,SAS,Anchor,,,,,,,,,,,,,,1996-2012,Scoring Anchor,Scoring Anchor,Scoring,,True,C,2.7
 1999-00,tanınan (zirve sezon),56,Gary Payton,SEA,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,8.9
-1999-00,tanınan (zirve sezon),406,Shaquille O'Neal,LAL,Anchor,,,,,,,,,,,,,,1996-2012,Playmaking Anchor,Playmaking Anchor,Playmaking,,True,C,3.8
-2000-01,tanınan (zirve sezon),739,Rasheed Wallace,POR,Force,,,,,,,,,,,,,,1996-2012,Force,Force,,,True,PF,2.8
-2000-01,tanınan (zirve sezon),951,Ray Allen,MIL,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,SG,4.6
-2000-01,tanınan (zirve sezon),1713,Vince Carter,TOR,Force,,,,,,,,,,,,,,1996-2012,Playmaking Force,Playmaking Force,Playmaking,,True,SF,3.9
-2000-01,tanınan (zirve sezon),1890,Shawn Marion,PHX,Anchor,,,,,,,,,,,,,,1996-2012,Anchor,Anchor,,,True,SF,2.0
+1999-00,tanınan (zirve sezon),406,Shaquille O'Neal,LAL,Anchor,,,,,,,,,,,,,,1996-2012,Scoring Anchor,Playmaking Anchor,Scoring,,True,C,3.8
+2000-01,tanınan (zirve sezon),739,Rasheed Wallace,POR,Force,,,,,,,,,,,,,,1996-2012,Stretch Force,Stretch Force,Stretch,Scoring,True,PF,2.8
+2000-01,tanınan (zirve sezon),951,Ray Allen,MIL,Engine,,,,,,,,,,,,,,1996-2012,Scoring Engine,Scoring Engine,Scoring,,True,SG,4.6
+2000-01,tanınan (zirve sezon),1713,Vince Carter,TOR,Force,,,,,,,,,,,,,,1996-2012,Playmaking Force,Playmaking Force,Playmaking,Scoring,True,SF,3.9
+2000-01,tanınan (zirve sezon),1890,Shawn Marion,PHX,Anchor,,,,,,,,,,,,,,1996-2012,Scoring Anchor,Scoring Anchor,Scoring,,True,SF,2.0
 2000-01,tanınan (zirve sezon),1883,Steve Francis,HOU,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,6.5
 2002-03,tanınan (zirve sezon),467,Jason Kidd,NJN,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,8.9
 2002-03,tanınan (zirve sezon),977,Kobe Bryant,LAL,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,SG,5.9
-2002-03,tanınan (zirve sezon),1503,Tracy McGrady,ORL,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,SG,5.5
-2003-04,tanınan (zirve sezon),708,Kevin Garnett,MIN,Force,,,,,,,,,,,,,,1996-2012,Playmaking Force,Playmaking Force,Playmaking,,True,PF,5.0
+2002-03,tanınan (zirve sezon),1503,Tracy McGrady,ORL,Ecosystem,,,,,,,,,,,,,,1996-2012,Scoring Ecosystem,Scoring Ecosystem,Scoring,,True,SG,5.5
+2003-04,tanınan (zirve sezon),708,Kevin Garnett,MIN,Force,,,,,,,,,,,,,,1996-2012,Playmaking Force,Playmaking Force,Playmaking,Scoring,True,PF,5.0
 2003-04,tanınan (zirve sezon),208,Sam Cassell,MIN,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,7.3
-2003-04,tanınan (zirve sezon),1495,Tim Duncan,SAS,Anchor,,,,,,,,,,,,,,1996-2012,Playmaking Anchor,Playmaking Anchor,Playmaking,,True,PF,3.1
-2003-04,tanınan (zirve sezon),978,Peja Stojakovic,SAC,Spacer,,,,,,,,,,,,,,1996-2012,Spacer,Spacer,,,True,,2.1
+2003-04,tanınan (zirve sezon),1495,Tim Duncan,SAS,Anchor,,,,,,,,,,,,,,1996-2012,Scoring Anchor,Scoring Anchor,Scoring,,True,PF,3.1
+2003-04,tanınan (zirve sezon),978,Peja Stojakovic,SAC,Spacer,,,,,,,,,,,,,,1996-2012,Scoring Spacer,Scoring Spacer,Scoring,,True,,2.1
 2003-04,tanınan (zirve sezon),1884,Baron Davis,NOH,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,7.5
-2004-05,tanınan (zirve sezon),2405,Amar'e Stoudemire,PHX,Force,,,,,,,,,,,,,,1996-2012,Force,Force,,,True,C,1.6
+2004-05,tanınan (zirve sezon),2405,Amar'e Stoudemire,PHX,Force,,,,,,,,,,,,,,1996-2012,Scoring Force,Scoring Force,Scoring,,True,C,1.6
 2005-06,tanınan (zirve sezon),947,Allen Iverson,PHI,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,7.4
 2005-06,tanınan (zirve sezon),1112,Ben Wallace,DET,Anchor,,,,,,,,,,,,,,1996-2012,Anchor,Anchor,,,True,C,1.9
 2005-06,tanınan (zirve sezon),1477,Bruce Bowen,SAS,Spacer,,,,,,,,,,,,,,1996-2012,Spacer,Spacer,,,True,SF,1.5
 2005-06,tanınan (zirve sezon),979,Jermaine O'Neal,IND,Force,,,,,,,,,,,,,,1996-2012,Force,Force,,,True,PF,2.6
 2005-06,tanınan (zirve sezon),1718,Paul Pierce,BOS,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,SF,4.7
-2005-06,tanınan (zirve sezon),1882,Elton Brand,LAC,Force,,,,,,,,,,,,,,1996-2012,Force,Force,,,True,PF,2.6
+2005-06,tanınan (zirve sezon),1882,Elton Brand,LAC,Force,,,,,,,,,,,,,,1996-2012,Scoring Force,Scoring Force,Scoring,,True,PF,2.6
 2005-06,tanınan (zirve sezon),2200,Pau Gasol,MEM,Force,,,,,,,,,,,,,,1996-2012,Playmaking Force,Playmaking Force,Playmaking,,True,PF,4.6
 2006-07,tanınan (zirve sezon),959,Steve Nash,PHX,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,11.6
-2006-07,tanınan (zirve sezon),1717,Dirk Nowitzki,DAL,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,PF,3.4
+2006-07,tanınan (zirve sezon),1717,Dirk Nowitzki,DAL,Engine,,,,,,,,,,,,,,1996-2012,Stretch Engine,Stretch Engine,Stretch,Scoring,True,PF,3.4
 2006-07,tanınan (zirve sezon),1888,Richard Hamilton,DET,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,SG,3.8
 2006-07,tanınan (zirve sezon),2240,Gilbert Arenas,WAS,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,6.0
-2006-07,tanınan (zirve sezon),2397,Yao Ming,HOU,Anchor,,,,,,,,,,,,,,1996-2012,Anchor,Anchor,,,True,C,2.0
+2006-07,tanınan (zirve sezon),2397,Yao Ming,HOU,Anchor,,,,,,,,,,,,,,1996-2012,Scoring Anchor,Scoring Anchor,Scoring,,True,C,2.0
 2007-08,tanınan (zirve sezon),1497,Chauncey Billups,DET,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,6.8
 2007-08,tanınan (zirve sezon),1938,Manu Ginobili,SAS,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,,4.5
 2007-08,tanınan (zirve sezon),2738,Andre Iguodala,PHI,Force,,,,,,,,,,,,,,1996-2012,Playmaking Force,Playmaking Force,Playmaking,,True,SF,4.8
@@ -266,12 +266,12 @@ season,group,player_id,player,team,today,labeled,adj1,adj2,est,label_a,label_b,l
 2008-09,tanınan (zirve sezon),101114,Deron Williams,UTA,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,10.7
 2008-09,tanınan (zirve sezon),200750,Brandon Roy,POR,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,SG,5.1
 2009-10,tanınan (zirve sezon),200765,Rajon Rondo,BOS,Creator,,,,,,,,,,,,,,1996-2012,Creator,Creator,,,True,PG,9.8
-2010-11,tanınan (zirve sezon),2730,Dwight Howard,ORL,Force,,,,,,,,,,,,,,1996-2012,Force,Force,,,True,C,1.4
+2010-11,tanınan (zirve sezon),2730,Dwight Howard,ORL,Force,,,,,,,,,,,,,,1996-2012,Scoring Force,Scoring Force,Scoring,,True,C,1.4
 2010-11,tanınan (zirve sezon),201565,Derrick Rose,CHI,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,7.7
 2011-12,tanınan (zirve sezon),2546,Carmelo Anthony,NYK,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,SF,3.6
-2011-12,tanınan (zirve sezon),201567,Kevin Love,MIN,Force,,,,,,,,,,,,,,1996-2012,Force,Force,,,True,PF,2.0
+2011-12,tanınan (zirve sezon),201567,Kevin Love,MIN,Force,,,,,,,,,,,,,,1996-2012,Stretch Force,Stretch Force,Stretch,Scoring,True,PF,2.0
 2012-13,tanınan (zirve sezon),2225,Tony Parker,SAS,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,7.6
-2012-13,tanınan (zirve sezon),201142,Kevin Durant,OKC,Force,,,,,,,,,,,,,,1996-2012,Playmaking Force,Playmaking Force,Playmaking,,True,SF,4.6
+2012-13,tanınan (zirve sezon),201142,Kevin Durant,OKC,Force,,,,,,,,,,,,,,1996-2012,Scoring Force,Scoring Force,Scoring,Playmaking,True,SF,4.6
 2012-13,tanınan (zirve sezon),201566,Russell Westbrook,OKC,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,7.4
 1998-99,sıradan:Engine,187,Terry Cummings,GSW,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,PF,1.2
 2010-11,sıradan:Engine,202348,Jordan Crawford,WAS,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,SG,2.8

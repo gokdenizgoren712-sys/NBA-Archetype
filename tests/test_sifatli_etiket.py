@@ -149,25 +149,28 @@ def _old_frame(n=60, seed=1):
     for c in ("PTS", "REB", "AST", "STL", "BLK", "FGA", "FG_PCT", "FG3A", "FG3_PCT", "FTA", "TOV"):
         d[c] = rng.uniform(0.1, 10, n)
     d["FT_RATE"] = d["FTA"] / d["FGA"]
-    return d
+    return v3.derive(d)
 
 
 def test_v3_agirlik_payi_ve_kisitli_skor():
     from src import sifatli_etiket_v3 as v3
     assert v3.weight_share("Speed", v3.R_METRICS) == 0 and v3.weight_share("Slashing", v3.H_METRICS) == 0
-    assert abs(v3.weight_share("Heliocentric", v3.R_METRICS) - 0.14) < 1e-9
-    assert v3.weight_share("All-Around", v3.R_METRICS) == 1.0
+    assert abs(v3.weight_share("Heliocentric", v3.R1_METRICS) - 0.14) < 1e-9          # v3: yalnız ham sütunlar
+    assert abs(v3.weight_share("Heliocentric", v3.R_METRICS) - 0.62) < 1e-9           # v3.1: + türetilmiş (USG, FGM)
+    assert v3.weight_share("Scoring", v3.R_METRICS) == 1.0 and v3.weight_share("All-Around", v3.R_METRICS) == 1.0
     d = _old_frame()
     rs = v3.restricted_scores(d)
     assert rs["score_Speed"].isna().all() and rs["score_Gravity"].isna().all() and rs["score_Three-Level"].isna().all()
-    # Playmaking yalnız AST ile kısıtlı: skor = AST persantili (üst sınır .999)
-    assert np.allclose(rs["score_Playmaking"], d["AST"].rank(pct=True).clip(upper=0.999))
+    # v3 (ham sütun): Playmaking yalnız AST persantili (üst sınır .999)
+    r1 = v3.restricted_scores(d, v3.R1_METRICS, derived=False, mask=False)
+    assert np.allclose(r1["score_Playmaking"], d["AST"].rank(pct=True).clip(upper=0.999))
+    assert rs["score_Scoring"].notna().all() and rs["score_Playmaking"].notna().all()
 
 
 def test_v3_era_kabul_kesinlik_ve_kapsam():
     from src import sifatli_etiket_v3 as v3
     d = _old_frame()
-    d.loc[:30, "FG3_PCT"] = np.nan                                       # 3 sayı yüzdesi yarıdan çoğunda boş → kapsam kapısı
+    d.loc[:30, "STL"] = np.nan                                           # STL yarıdan çoğunda boş → kapsam kapısı (3-and-D kullanır)
     old = {"1990-91": d, "2000-01": _old_frame(seed=2)}
     val = pd.DataFrame({"feature": ["Playmaking", "3-and-D", "Scoring"], "precision_ok": [True, True, False]})
     acc = v3.era_accept(old, val)
@@ -199,3 +202,17 @@ def test_v3_sabit_070_etkisi_ve_dikis():
     lb = pd.DataFrame({"PLAYER_ID": b.PLAYER_ID, "arch": "Engine", "adj": [["Speed"]] * 10 + [[]] * 10})
     sm = v3.seam_table({"2012-13": a, "2013-14": b}, {"2012-13": la, "2013-14": lb})[("2012-13", "2013-14")]
     assert sm["n"] == 20 and abs(sm["changed"] - 0.5) < 1e-9
+
+
+def test_v3_turetilmis_metrikler_ve_stretch_maskesi():
+    from src import sifatli_etiket_v3 as v3
+    d = pd.DataFrame({"PLAYER_ID": [1, 2], "PLAYER_NAME": ["A", "B"], "TEAM_ABBREVIATION": ["AAA", "AAA"], "POSITION": ["PG", "C"], "GP": [80, 80], "MIN": [30.0, 30.0],
+                      "PTS": [20.0, 20.0], "AST": [5.0, 5.0], "FGA": [15.0, 15.0], "FG_PCT": [0.4, 0.4], "FG3A": [np.nan, 5.0], "FG3_PCT": [np.nan, 0.4],
+                      "FTA": [4.0, 4.0], "REB": [4.0, 4.0], "STL": [1.0, 1.0], "BLK": [0.5, 0.5]})
+    x = v3.derive(d)
+    assert abs(x.at[0, "FGM"] - 6.0) < 1e-9 and x.at[0, "FG3M"] == 0 and x.at[1, "FG3M"] == 2.0         # FG3 ailesi: boş = 0 deneme
+    assert abs(x.at[1, "FTM"] - (20 - 12 - 2)) < 1e-9                                                   # FTM = PTS − 2·FGM − FG3M
+    assert abs(x.at[0, "TS_PCT"] - 20 / (2 * (15 + 0.44 * 4))) < 1e-9 and abs(x.at[1, "PCT_PTS_3PT"] - 6 / 20) < 1e-9
+    assert x["USG_PCT"].notna().all() and x["AST_PCT"].notna().all()
+    rs = v3.restricted_scores(d)
+    assert rs.at[0, "score_Stretch"] <= 0.30 * 1.0 + 1e-9                                                # PG: PF/C maskesi (×0.30)

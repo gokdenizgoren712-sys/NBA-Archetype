@@ -380,6 +380,7 @@ EXTRA_BAN: dict[tuple[str, str], str] = {
     ("Rim Runner", "Stretch"): "Rim Runner bitirici/koşucu; Stretch çelişkili",
     ("Connector", "Stretch"): "Connector dağıtım/yan rol; Stretch zayıf ilişki",
     ("Ecosystem", "Stretch"): "Ecosystem merkez oyuncu; Stretch onu küçültüyor",
+    ("Anchor", "Playmaking"): "eski sezonlarda Playmaking yalnız AST/AST_PCT sıralaması; Anchor'da AST<4.0 olan çok sayıda 'dağıtıcı pivot' etiketi çıkıyor (v3.1 ölçümü)",
 }
 GRAVITY_FIRST = True
 ECO_B_KEEP = {"Playmaking"}                    # Seçenek B: Ecosystem'de veriden-türeyen tekrar çiftleri gevşer, bunlar yine çıkarılmaz

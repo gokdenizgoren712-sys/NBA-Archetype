@@ -20,8 +20,12 @@ from signatures import COMPONENT_SIGNATURES as CS                               
 DATA = se.DATA
 MODS, THR, NOUNS = se.MODS, se.THR, se.NOUNS
 # 2013+ skor tablosu ile tarihsel tablonun ORTAK ham sütunları (doğrulamada iki tarafta da olan metrikler). TOV 2013+ tablosunda yok → AST_TO/TOV dışarıda.
-R_METRICS = ["PTS", "REB", "AST", "STL", "BLK", "FGA", "FG_PCT", "FG3A", "FG3_PCT", "FTA", "FT_RATE"]
-H_METRICS = R_METRICS + ["TOV", "AST_TO"]                                         # tarihsel tabloda ayrıca var
+R1_METRICS = ["PTS", "REB", "AST", "STL", "BLK", "FGA", "FG_PCT", "FG3A", "FG3_PCT", "FTA", "FT_RATE"]       # v3 (ilk sürüm): yalnız ham sütunlar
+DERIVED = ["FGM", "FG3M", "FTM", "TS_PCT", "PCT_PTS_3PT", "USG_PCT", "AST_PCT"]                          # v3.1: ham sütunlardan TÜRETİLEN (aşağıda derive())
+R_METRICS = R1_METRICS + DERIVED
+H_METRICS = R_METRICS + ["TOV", "AST_TO"]                                         # tarihsel tabloda ayrıca var (TOV)
+POS_PENALTY = 0.30                                                                 # src/score_compat.py'deki yerel sabit (fonksiyon içi; import edilemez) — aynı değer
+STRETCH_MASK = True                                                                # Stretch: canlı kuraldaki PF/C pozisyon maskesi (POS_PENALTY) kısıtlı skorda da uygulanır
 PRECISION_MIN = 0.80
 COVERAGE_MIN = 0.85                                                               # era havuzunda her kullanılan metriğin dolu payı
 OLD_SEASONS = (None, "2012-13")
@@ -43,16 +47,57 @@ def weight_share(m: str, metrics: list[str]) -> float:
     return sum(v["w"] for k, v in sig.items() if k in metrics) / tot
 
 
-def restricted_scores(d: pd.DataFrame) -> pd.DataFrame:
-    """Kısıtlı (R_METRICS) metriklerle modifier skorları; motorun kendi fonksiyonları (persantil tablo içi, eksik metrik düşer, ağırlık yeniden normalize)."""
+_MULTI = ("TM", "TOT")
+
+
+def derive(d: pd.DataFrame) -> pd.DataFrame:
+    """Ham sütunlardan (PTS, FGA, FG_PCT, FG3A, FG3_PCT, FTA, MIN, AST, GP, TEAM) türetilen metrikler; HER ZAMAN türetilmişi yazar (2013+ tablosundaki gerçek
+    USG/TS/FGM'nin üstüne bile) → doğrulama ile eski sezon aynı tanımı kullanır. FG3 ailesi: boş = 0 deneme. USG/AST_PCT takım toplamlarıyla (TOV YOK: 2013+ tablosunda yok)."""
+    d = d.copy()
+    fga = pd.to_numeric(d["FGA"], errors="coerce"); fta = pd.to_numeric(d["FTA"], errors="coerce"); pts = pd.to_numeric(d["PTS"], errors="coerce")
+    mn = pd.to_numeric(d["MIN"], errors="coerce"); gp = pd.to_numeric(d["GP"], errors="coerce"); ast = pd.to_numeric(d["AST"], errors="coerce")
+    d["FG3A"] = pd.to_numeric(d["FG3A"], errors="coerce").fillna(0)
+    d["FG3_PCT"] = pd.to_numeric(d["FG3_PCT"], errors="coerce").fillna(0)
+    fgm = fga * pd.to_numeric(d["FG_PCT"], errors="coerce")
+    fg3m = d["FG3A"] * d["FG3_PCT"]
+    d["FGM"], d["FG3M"] = fgm, fg3m
+    d["FTM"] = (pts - 2 * fgm - fg3m).clip(lower=0)
+    d["TS_PCT"] = pts / (2 * (fga + 0.44 * fta)).replace(0, np.nan)
+    d["PCT_PTS_3PT"] = 3 * fg3m / pts.replace(0, np.nan)
+    team = d["TEAM_ABBREVIATION"].astype(str)
+    real = ~team.str.contains("|".join(_MULTI)) & (team != "")
+    poss_t = (fga + 0.44 * fta) * gp
+    fgm_t = fgm * gp
+    tg = gp.where(real).groupby(team).transform("max")
+    tm_poss = poss_t.where(real).groupby(team).transform("sum") / tg
+    tm_fgm = fgm_t.where(real).groupby(team).transform("sum") / tg
+    tm_poss = tm_poss.fillna(tm_poss.mean()); tm_fgm = tm_fgm.fillna(tm_fgm.mean())      # çok takımlı satır: lig ortalaması takım
+    d["USG_PCT"] = 100 * (fga + 0.44 * fta) * 48 / (mn.replace(0, np.nan) * tm_poss)
+    den = (mn / 48) * tm_fgm - fgm
+    d["AST_PCT"] = 100 * ast / den.where(den > 1e-6)
+    return d
+
+
+def restricted_scores(d: pd.DataFrame, metrics: list[str] | None = None, derived: bool = True, mask: bool | None = None) -> pd.DataFrame:
+    """Kısıtlı metriklerle modifier skorları; motorun kendi fonksiyonları (persantil tablo içi, eksik metrik düşer, ağırlık yeniden normalize).
+    metrics/derived/mask: v3 (ilk) ↔ v3.1 karşılaştırması için ayarlanabilir; varsayılan = v3.1."""
+    metrics = R_METRICS if metrics is None else metrics
+    mask = STRETCH_MASK if mask is None else mask
     d = d.reset_index(drop=True).copy()
+    if derived:
+        d = derive(d)
     if "FT_RATE" not in d.columns and {"FTA", "FGA"} <= set(d.columns):
         d["FT_RATE"] = (d["FTA"] / d["FGA"].replace(0, np.nan)).fillna(0)
-    sigset = {m: {**CS[m], "metrics": {k: v for k, v in CS[m]["metrics"].items() if k in R_METRICS}} for m in MODS}
+    sigset = {m: {**CS[m], "metrics": {k: v for k, v in CS[m]["metrics"].items() if k in metrics}} for m in MODS}
     pct = compute_percentiles(d, sorted({k for m in MODS for k in sigset[m]["metrics"]}))
     out = pd.DataFrame(index=d.index)
     for m in MODS:
         out[f"score_{m}"] = score_component(pct, m, sigset) if sigset[m]["metrics"] else np.nan
+    if mask and "POSITION" in d.columns:
+        from signatures import MODIFIER_POSITION_MASK
+        for m, allowed in MODIFIER_POSITION_MASK.items():
+            bad = ~d["POSITION"].astype(str).str.upper().isin(allowed)
+            out.loc[bad, f"score_{m}"] = (out.loc[bad, f"score_{m}"] * POS_PENALTY).round(3)
     return out
 
 
@@ -75,16 +120,17 @@ def load_old() -> dict[str, pd.DataFrame]:
     for s, g in h[h["SEASON"] <= ERA2[1]].groupby("SEASON"):
         g = g[keep].reset_index(drop=True)
         g["FT_RATE"] = (g["FTA"] / g["FGA"].replace(0, np.nan)).fillna(0)
-        out[s] = g
+        out[s] = derive(g)
     return out
 
 
 # ── 1) doğrulama: kısıtlı skor ↔ tam skor (2013-14…2025-26) ─────────────────
 
-def validate(new: dict[str, pd.DataFrame]) -> pd.DataFrame:
+def validate(new: dict[str, pd.DataFrame], metrics: list[str] | None = None, derived: bool = True, mask: bool | None = None) -> pd.DataFrame:
+    metrics = R_METRICS if metrics is None else metrics
     rows = []
     for m in MODS:
-        if m in EXCLUDED_ALWAYS or weight_share(m, R_METRICS) == 0:
+        if m in EXCLUDED_ALWAYS or weight_share(m, metrics) == 0:
             continue
         tp = ro = fo = 0
         per = []
@@ -92,7 +138,7 @@ def validate(new: dict[str, pd.DataFrame]) -> pd.DataFrame:
             if s > FULL_LAST or "PTS" not in d.columns:
                 continue
             d = d.reset_index(drop=True); pm = se.pool_mask(d)
-            rs = restricted_scores(d)[f"score_{m}"]
+            rs = restricted_scores(d, metrics, derived, mask)[f"score_{m}"]
             full = pd.to_numeric(d[f"score_{m}"], errors="coerce")
             fa = (full >= THR[m]).to_numpy() & pm
             ra = (rs >= THR[m]).to_numpy() & pm
@@ -101,9 +147,10 @@ def validate(new: dict[str, pd.DataFrame]) -> pd.DataFrame:
         prec = tp / ro if ro else np.nan
         rec = tp / fo if fo else np.nan
         pv = [p for _, p in per if not np.isnan(p)]
-        rows.append({"feature": m, "weight_share_R": round(weight_share(m, R_METRICS), 2), "weight_share_H": round(weight_share(m, H_METRICS), 2),
+        rows.append({"feature": m, "weight_share_R": round(weight_share(m, metrics), 2), "weight_share_H": round(weight_share(m, H_METRICS), 2),
                      "restricted_active": ro, "full_active": fo, "precision": round(prec, 3), "recall": round(rec, 3),
-                     "min_season_precision": round(min(pv), 3) if pv else np.nan, "n_seasons": len(per)})
+                     "min_season_precision": round(min(pv), 3) if pv else np.nan, "n_seasons": len(per),
+                     "seasons_below_070": [sn for sn, p in per if not np.isnan(p) and p < 0.70]})
     t = pd.DataFrame(rows)
     t["precision_ok"] = t["precision"] >= PRECISION_MIN
     return t
@@ -307,21 +354,34 @@ def write_v3(new: dict, red_full: set, out_csv: pd.DataFrame) -> tuple[str, pd.D
     L: list[str] = []
     A = L.append
     A("\n---\n")
-    A("# Sürüm 3 — 1983-84…2012-13 sıfatlı etiketler + 2013'le dikiş (YALNIZ rapor; canlıya hiçbir şey bağlı değil)\n")
+    A("# Sürüm 3.1 — 1983-84…2012-13 sıfatlı etiketler + 2013'le dikiş (v3'ün DÜZELTMESİ; YALNIZ rapor; canlıya hiçbir şey bağlı değil)\n")
     A("İsim: canlı tarihsel `primary_arch` (`historical__labeled.parquet`), aynen. Seçim kuralı v2 (tek sıfat, 2. sıfat ayrı alan, `BAN`, histerezis, Ecosystem A, All-Around yok). "
       "Ek yasaklar (Playmaking×Spacer, Pressure×Spacer, Speed×{Anchor,Stopper}, Stretch×{Rim Runner,Connector,Ecosystem}) **ÖNERİ**: Gökdeniz henüz onaylamadı → her yerde iki sürüm: *onaylı kurallar* (`base`) ve *+öneri* (`plus`). Eşik/imza/formül DEĞİŞMEDİ; kaydedilmiş 2026-27 görüntüsü, dış çekim/sunucu işi yok.\n")
     # v3.1
-    A("## v3.1 Bugün ekranda ne görünüyor ve bu sıfat için ne kadar güvenilir\n")
+    A("## v3.0 Bugün ekranda ne görünüyor ve bu sıfat için ne kadar güvenilir\n")
     A("- Repoda `*__hist_merged.parquet` **yok** (0 dosya); `src/fetch_bref_pergame.py` `build_hist_merged` sütunları: PTS, REB, AST, STL, BLK, FGA, FG_PCT, FG3A, FG3_PCT, FTA, TOV, MIN, GP, POSITION; "
       "`bref_advanced` dosyası varsa USG_PCT, AST_PCT, TS_PCT, BPM, TRB/BLK/STL/TOV_PCT; türetilen AST_TO, FT_RATE. **FGM/FG3M ve tüm takip/hustle sütunları yok.** Repoda `bref_advanced` yalnız 2010-11+ (15 dosya); "
       "`historical__labeled.parquet`'te (1983-84…2024-25) ise yalnız şunlar var: PTS, REB, AST, STL, BLK, FGA, FG_PCT, FG3A, FG3_PCT, FTA, TOV, BPM (USG/TS/AST_PCT yok). Sunucudaki hist_merged'in içeriğini buradan göremem.")
     A("- Canlı kod (`api/main.py` ~2715-2755, `get_historical_player_scores`): sezon zengin skor dosyasında değilse modifier'lar hist_merged'den **anlık** hesaplanır; eşik imzanınki değil **sabit 0.70**; `engine.score_component` eksik metriği sessizce düşürüp kalan ağırlığı yeniden normalize eder; tüm blok `try/except: pass` içinde.")
     A("- Herkese açık API'den gözlem (7 istek, yavaş): Jordan 1995-96, Bird 1987-88, Kobe 2005-06 ve 2009-10, Iverson 2000-01, LeBron 2012-13 → **`modifier_scores` ve `active_modifiers` boş**; LeBron 2013-14 → 13 skor dolu. Yani **bugün ekranda 2013 öncesi için hiçbir sıfat/özellik görünmüyor**. Sebep bu gözlemden kesin ayırt edilemez (sunucuda hist_merged yok ya da blok hatayı yutuyor); sonuç: bu yol **hiç doğrulanmamış**, ve şu an canlıda etkisi yok.\n")
+    # v3.1 düzeltme
+    v_first = validate(new, R1_METRICS, False, False).set_index("feature")
+    v_mask = validate(new, R1_METRICS, False, True).set_index("feature")
+    v_new = val.set_index("feature")
+    A("## v3.1-düzeltme: v3'ün 'yalnız Playmaking' sonucu neden değişti\n")
+    A("v3'te kısıtlı skor yalnız ham sütunlarla (PTS, REB, AST, STL, BLK, FGA, FG_PCT, FG3A, FG3_PCT, FTA, FT_RATE) hesaplandı. İki eksik vardı: "
+      "(A) **kutudan türetilebilenler kullanılmamıştı:** FGM = FGA×FG_PCT, FG3M = FG3A×FG3_PCT (boş = 0 deneme), FTM = PTS − 2·FGM − FG3M, TS_PCT = PTS/(2(FGA+.44FTA)), PCT_PTS_3PT = 3·FG3M/PTS, "
+      "USG ≈ (FGA+.44·FTA)·48/(MIN·takım pozesyonu) ve AST_PCT ≈ AST/((MIN/48)·takım FGM − FGM) — takım toplamları tablodaki oyuncuların (değer×GP) toplamından, çok takımlı satırlarda lig ortalaması takım; "
+      "**TOV yok** (2013+ tablosunda yok; TOV'lu USG/AST_TO sunucu işinde gerçek tablolarla). Doğrulamada 2013+ tablosundaki gerçek USG/TS/FGM'nin üstüne de türetilmişi yazılır: iki taraf AYNI tanımı kullanır. "
+      "(B) **Stretch'in canlı PF/C pozisyon maskesi** (skor ×0.30, `POS_PENALTY`) kısıtlı skorda uygulanmamıştı; tam skor uygulanmış olduğu için karşılaştırma haksızdı.\n")
+    A(se._md_table(["özellik", "v3 (ham sütun)", "v3 + Stretch maskesi", "v3.1 (türetilmiş + maske)", "ağırlık payı v3 → v3.1"],
+                   [[m, f"{v_first.at[m, 'precision']:.3f}", f"{v_mask.at[m, 'precision']:.3f}", f"{v_new.at[m, 'precision']:.3f}", f"{v_first.at[m, 'weight_share_R']:.2f} → {v_new.at[m, 'weight_share_R']:.2f}"] for m in v_new.index]))
+    A("\nKesinlik = kısıtlı skor aktifken tam skorun da aktif olma oranı (imza eşiği aynen, 13 sezon, havuz). Scoring .25 → .97: v3'te yalnız PTS/FGA/AST kalıyordu, USG/TS/AST_PCT'nin türetilmesiyle imzanın tamamı hesaplanabilir oldu. Stretch .24 → .83: iki düzeltmenin birleşimi (maske tek başına .61).\n")
     # v3.2
     A("## v3.2 Özellik başına: elde olan veri, doğrulama, kabul\n")
-    A(f"Doğrulama: 2013-14…2025-26 (13 sezon, havuz GP×MIN≥700) aynı oyuncu iki kez skorlandı — (i) tam stored skor, (ii) yalnız 1983+ tabloda olan ortak metriklerle ({', '.join(R_METRICS)}; motorun kendi fonksiyonları, eksik metrik düşer, ağırlık yeniden normalize). "
+    A(f"Doğrulama: 2013-14…2025-26 (13 sezon, havuz GP×MIN≥700) aynı oyuncu iki kez skorlandı — (i) tam stored skor, (ii) yalnız 1983+ tabloda olan ham + türetilmiş metriklerle ({', '.join(R_METRICS)}; motorun kendi fonksiyonları, eksik metrik düşer, ağırlık yeniden normalize; Stretch'te canlı PF/C maskesi). "
       f"Aktif kararı = imzanın eşiği (değişmedi). **Kabul: kesinlik ≥ {PRECISION_MIN:.2f}** (restricted aktifken tam skor da aktif) **ve** veri kapsamı ≥ {COVERAGE_MIN:.2f} (kullanılan her metrik era havuzunda dolu). "
-      "TOV 2013+ tablosunda olmadığı için (Playmaking `AST_TO` ağırlığı .10) iki tarafta da dışarıda; eldeki ağırlık payı hem ortak sette (R) hem tarihsel tabloda (H, TOV dahil) verildi.\n")
+      "TOV 2013+ tablosunda olmadığı için (USG'ye TOV, Playmaking `AST_TO` .10) iki tarafta da dışarıda; ağırlık payı hem ortak sette (R) hem TOV dahil (H) verildi.\n")
     rows = []
     for m in MODS:
         if m == "All-Around":
@@ -338,10 +398,14 @@ def write_v3(new: dict, red_full: set, out_csv: pd.DataFrame) -> tuple[str, pd.D
             dec.append(f"{name}: " + ("KABUL" if (r["precision_ok"] and c >= COVERAGE_MIN) else ("RED (kesinlik)" if not r["precision_ok"] else "RED (kapsam)")))
         rows.append([m, f"{r['weight_share_R']:.2f}", f"{r['weight_share_H']:.2f}", f"{cov1:.2f}/{cov2:.2f}", f"{r['precision']:.3f}", f"{r['recall']:.3f}", f"{r['min_season_precision']:.3f}", f"{int(r['restricted_active'])}/{int(r['full_active'])}", " · ".join(dec)])
     A(se._md_table(["özellik", "ağırlık payı (R)", "(H, TOV dahil)", "kapsam 1983-95/1996-2012", "kesinlik", "duyarlılık", "en kötü sezon kesinliği", "kısıtlı/tam aktif sayısı", "karar"], rows))
+    A("\nEn kötü sezon kesinliği < .70 olan sezonlar işaretli (tabloda yok = hiç yok): " + (", ".join(f"{r_.feature} → {', '.join(r_.seasons_below_070)}" for r_ in val.itertuples() if r_.seasons_below_070 and r_.precision_ok) or "hiçbiri") + " (yalnız kabul edilen özellikler listelendi).")
     A("\n**Sütun düzeyinde veri yok (2013 öncesi, her iki dönem):** Speed (AVG_SPEED/DIST_MILES), Gravity, Pick-and-Roll, Slashing, Three-Level (bölge sayıları) — hiçbir sütun yok → sıfat YOK. "
-      "Kısmi veri: Heliocentric %14 (yalnız FGA; USG/TIME_OF_POSS/FGM yok), Shotmaker %10 (yalnız PTS), Scoring %56, Pressure %50, 3-and-D %42, Stretch %74, Playmaking %24 (%34 TOV ile).")
+      "Kısmi veri (eldeki ağırlık payı): " + ", ".join(f"{r_.feature} %{r_.weight_share_R*100:.0f}" for r_ in val.itertuples()) + ".")
     pk = val[val["precision_ok"]]["feature"].tolist()
-    A(f"\n**Sonuç:** kesinlik eşiğini geçen tek özellik **{', '.join(pk) if pk else 'YOK'}**. Diğerlerinin kısıtlı skoru 'aktif' dediğinde tam skor çoğu zaman aktif değil (Scoring ve Stretch kesinliği ≈ .25, yani 4 işaretten 3'ü yanlış); duyarlılık hepsinde yüksek (≥.90): kısıtlı skor fazla geniş işaretliyor.")
+    rej = [f"{r_.feature} ({r_.precision:.2f})" for r_ in val.itertuples() if not r_.precision_ok]
+    low = [f"{r_.feature}: {', '.join(r_.seasons_below_070)}" for r_ in val.itertuples() if r_.precision_ok and r_.seasons_below_070]
+    A(f"\n**Sonuç:** kesinlik ≥ {PRECISION_MIN:.2f} geçen özellikler: **{', '.join(pk) if pk else 'YOK'}**; geçemeyenler: {', '.join(rej) or '—'}. Kabul edilenlerde .70 altına inen sezon: " + ("; ".join(low) if low else "YOK") + ". "
+      "Geçemeyenlerde kısıtlı skor aktif dediğinde tam skor çoğu zaman aktif değil; kabul edilenlerin 'en kötü sezon' kesinliği tabloda.")
     # agreement
     fl = labs["plus"]["new"]; rl = labs["restricted_new"]["new"]
     ag = agreement(new, fl, rl, set(pk))
@@ -374,7 +438,10 @@ def write_v3(new: dict, red_full: set, out_csv: pd.DataFrame) -> tuple[str, pd.D
             rr.append([era, nm, f"{m['empty_share']:.3f}", ", ".join(f"{k} {v:.3f}" for k, v in list(m["prevalence"].items())[:4]) or "—",
                        f"{m['first_same']:.3f}" if m["first_same"] is not None else "—", f"{m['stay_first_same']:.3f}" if m["stay_first_same"] is not None else "—", m["distinct_labels"], int(mx)])
     A(se._md_table(head, rr))
-    A("\nOkuma: 2013 öncesi tek kabul edilen özellik olduğu için 'ardışık aynı sıfat' = 1.000 **anlamsız** (seçilecek tek sıfat var); kararlılığın gerçek testi yalnız 2013+ satırında. Sıfatsız oranı eski dönemde %91-96: sıfat neredeyse hiç yazılmıyor — bu dürüst sonuç, 'isim tek başına' kalıyor.")
+    accs = sorted(set(acc["1983-95"]) | set(acc["1996-2012"]))
+    A(f"\nOkuma: 2013 öncesi kabul edilen özellikler: {', '.join(accs) or 'yok'} (1983-95: {', '.join(sorted(acc['1983-95'])) or '—'}; 1996-2012: {', '.join(sorted(acc['1996-2012'])) or '—'}). "
+      + ("Tek özellik olduğu için 'ardışık aynı sıfat' = 1.000 anlamsız. " if len(accs) == 1 else "Yalnız 3 özellik arasından seçildiği için eski dönemdeki 'ardışık aynı sıfat' 2013+ ile doğrudan kıyaslanamaz (seçenek sayısı çok az). ")
+      + "Kararlılığın karşılaştırılabilir okuması 2013+ satırıyla birlikte.")
     # seam
     A("\n## v3.5 Dikiş: 2012-13 → 2013-14\n")
     pl_old = {s: t for s, t in labs["plus"]["old"].items()}
@@ -400,7 +467,7 @@ def write_v3(new: dict, red_full: set, out_csv: pd.DataFrame) -> tuple[str, pd.D
     A(f"\nPlaymaking aktif payı (havuz): 2011-12 {ps_old.get('2011-12', float('nan')):.3f}, 2012-13 {ps_old.get('2012-13', float('nan')):.3f} (kısıtlı) → 2013-14 kısıtlı {ps_new_r.get('2013-14', float('nan')):.3f} / **tam {ps_new_f.get('2013-14', float('nan')):.3f}** → 2014-15 tam {ps_new_f.get('2014-15', float('nan')):.3f}.")
     jump = seam_mix["changed"] - mean(sm_old)
     A(f"\n**Okuma:** canlı dikişte (eski yöntem → tam skor) değişen oran {seam_mix['changed']:.3f}; iki yöntem aynıyken (kısıtlı→kısıtlı) {seam_lfl['changed']:.3f}, komşu geçiş ortalaması {mean(sm_old):.3f}. "
-      + ("**Dikişte zıplama VAR** (fark yöntemden/veri başlamasından): 2013-14'te tam skor birçok yeni sıfat (Speed, Pick-and-Roll, Three-Level, Shotmaker…) getiriyor, 2012-13'te yalnız Playmaking olabiliyor; bu 'oyuncu değişti' değil 'veri başladı'." if jump > 0.05 else "Belirgin zıplama yok.")
+      + ("**Dikişte zıplama VAR** (fark yöntemden/veri başlamasından): 2013-14'te tam skor birçok yeni sıfat (Speed, Pick-and-Roll, Three-Level, Shotmaker…) getiriyor, 2012-13'te yalnız kabul edilen 3 özellik (Scoring/Stretch/Playmaking) olabiliyor; bu 'oyuncu değişti' değil 'veri başladı'." if jump > 0.05 else "Belirgin zıplama yok.")
       + " Dikişin kendisi (veri başlıyor) tablolarda 2013-14'ten itibaren sıfat sayısının artmasıyla görünür; kullanıcıya 'sıfat yalnız 2013-14'ten itibaren tam' diye söylenmeli.")
     # tablolar
     prow = peak_rows(old, labs, of)
@@ -412,23 +479,48 @@ def write_v3(new: dict, red_full: set, out_csv: pd.DataFrame) -> tuple[str, pd.D
     # garip
     A("\n## v3.7 Garip / eksik görünen etiketler (dürüst liste)\n")
     odd = []
-    for r in pdf[pdf["adj_v3"] != ""].sort_values("ast").itertuples():
+    pa = pdf[pdf["adj_v3"] == "Playmaking"]
+    for r in pa.sort_values("ast").itertuples():
         if r.ast < 4.5 and len(odd) < 6:
-            odd.append([r.season, r.player, r.today, r.label_v3_plus, f"AST yalnız {r.ast:.1f}: Playmaking bu dönemde SADECE AST sıralaması (AST_PCT/PASSES_MADE/POTENTIAL_AST yok); lig sıralamasında üst %24 ama 'oyun kuran' demek abartı"])
+            odd.append([r.season, r.player, r.today, r.label_v3_plus, f"AST yalnız {r.ast:.1f}: Playmaking eski dönemde AST + türetilmiş AST_PCT'ye dayanıyor (PASSES_MADE/POTENTIAL_AST yok); lig üst %24 ama 'oyun kuran' demek abartı"])
     for r in pdf[(pdf["group"].str.startswith("tanınan")) & (pdf["adj_v3"] == "") & (pdf["ast"] >= 7.5)].sort_values("ast", ascending=False).itertuples():
-        if len(odd) < 14:
-            odd.append([r.season, r.player, r.today, r.label_v3_plus, f"AST {r.ast:.1f} ile bilinen dağıtıcı ama sıfatsız: {r.today}×Playmaking yasak (isim zaten dağıtımı söylüyor) ya da başka sıfat için veri yok"])
+        if len(odd) < 12:
+            odd.append([r.season, r.player, r.today, r.label_v3_plus, f"AST {r.ast:.1f} ile bilinen dağıtıcı ama sıfatsız: {r.today}×Playmaking yasak (isim zaten dağıtımı söylüyor)"])
     for r in pdf[(pdf["group"].str.startswith("tanınan")) & (pdf["adj_v3"] == "") & (pdf["ast"] < 7.5)].sort_values("player").itertuples():
-        if r.player in ("Michael Jordan", "Shaquille O'Neal", "Kobe Bryant", "Dirk Nowitzki", "Tim Duncan", "Reggie Miller", "Allen Iverson", "Karl Malone") and len(odd) < 22:
-            odd.append([r.season, r.player, r.today, r.label_v3_plus, "bilinen skorer: sıfatı Scoring/Shotmaker/Heliocentric olurdu ama bu dönemde o özelliklerin skoru kısıtlı veriyle güvenilir değil → sıfatsız (yanlış sıfat yerine boş)"])
+        if r.player in ("Michael Jordan", "Shaquille O'Neal", "Kobe Bryant", "Dirk Nowitzki", "Tim Duncan", "Reggie Miller", "Allen Iverson", "Karl Malone") and len(odd) < 20:
+            odd.append([r.season, r.player, r.today, r.label_v3_plus, "bilinen skorer/şutçu ama sıfatsız: kabul edilen özellikler (Scoring/Stretch/Playmaking) eşiği geçmedi ya da isim/yasakla elendi"])
+    for r in pdf[pdf["adj_v3"] == "Stretch"].itertuples():
+        if len(odd) < 26:
+            odd.append([r.season, r.player, r.today, r.label_v3_plus, "Stretch: üçlük hacmi/oranı + REB/BLK karışımı; dönem normlarında (üçlük az) 'stretch' etiketi abartı olabilir"])
     A(se._md_table(["sezon", "oyuncu", "isim", "v3 +öneri", "neden garip / eksik"], odd))
-    A(f"\n{len(odd)} etiket işaretli. Genel not: eski dönemde sıfat yalnız 'Playmaking' olduğu için etiket çeşitliliği çok düşük; 'bugün ekranda sıfat yok' ile kıyaslandığında bilgi kazancı küçük.")
+    A(f"\n{len(odd)} etiket işaretli.")
+    # Playmaking Anchor kontrolü (AST_PCT türetilince düzeliyor mu?)
+    chk = pdf[pdf["player"].isin(["Hakeem Olajuwon", "Dennis Rodman", "Tim Duncan", "David Robinson"])]
+    A("\n**Playmaking × Anchor/Force kontrolü** (AST_PCT türetilince Hakeem/Rodman/Duncan düzeldi mi?):\n")
+    A(se._md_table(["sezon", "oyuncu", "isim", "AST", "v3.1 +öneri"], [[r.season, r.player, r.today, f"{r.ast:.1f}", r.label_v3_plus] for r in chk.sort_values(["player", "season"]).itertuples()]))
+    pool_pa = []
+    for sn, t in labs["base"]["old"].items():                              # onaylı kurallar (Anchor yasağı öncesi)
+        d = old[sn]; pm = se.pool_mask(d)
+        for i in np.flatnonzero(pm):
+            if t.at[i, "adj"] == ["Playmaking"] and t.at[i, "arch"] in ("Anchor", "Force"):
+                pool_pa.append((t.at[i, "arch"], float(d.at[i, "AST"])))
+    low_pa = sum(1 for _, a in pool_pa if a < 4.0)
+    n_anc = sum(1 for a_, _ in pool_pa if a_ == "Anchor"); n_frc = len(pool_pa) - n_anc
+    A(f"\nAST_PCT türetilince Hakeem/Rodman/Duncan/Robinson'ın Playmaking sıfatı **düştü** (Scoring ya da sıfatsız). Ama havuzda 'Playmaking Anchor/Force' hâlâ {len(pool_pa)} etiket (Anchor {n_anc}, Force {n_frc}); bunların {low_pa} tanesinde AST < 4.0 (Anchor'da {sum(1 for a_, x in pool_pa if a_ == 'Anchor' and x < 4.0)}, Force'ta {sum(1 for a_, x in pool_pa if a_ == 'Force' and x < 4.0)}). "
+      "Kontrol edilen üç isim düzeldi ama sorun tümüyle gitmedi → **Anchor×Playmaking öneri yasak listesine yazıldı** (`EXTRA_BAN`, `plus` sürümüne dahil; onaylı `base` sürümüne değil). **Asıl yoğunluk Force'ta** (düşük-AST etiketlerin çoğu orada): Force×Playmaking'i de yasaklamak 'dağıtan forvet'leri (Malone, Garnett, Gasol, Durant) silerdi; bu yüzden ayrı karar olarak Gökdeniz'e bırakıldı, bu raporda yasaklanmadı.")
     # öneri
     A("\n## v3.8 Tek net öneri: eski sezonlar için\n")
-    ok = pk
-    A(f"1. **Sıfat çıkabilecek tek özellik: {', '.join(ok) if ok else 'hiçbiri'}** (kesinlik ≥ .80 ve veri kapsamı tam; her iki dönemde de). Bunun dışındaki tüm özellikler **sade kalmalı**: Heliocentric, Pressure, Shotmaker, Scoring, Stretch, 3-and-D kısmi veriyle güvenilmez (kesinlik ≤ .56); Speed, Gravity, Pick-and-Roll, Slashing, Three-Level için 2013 öncesi veri yok; All-Around v2 kararıyla yok.")
-    A("2. Playmaking de **yalnız AST sıralamasına** dayanıyor (AST_PCT, PASSES_MADE, POTENTIAL_AST yok), bu yüzden metin 'Playmaking' yerine kullanıcıya 'yüksek asist' gibi dürüst bir ad ile sunulabilir (karar Gökdeniz'in) ve yalnız ham AST≥ gibi ek güvence aranabilir (eşik uydurmamak için bu raporda eklenmedi).")
-    A("3. Eski sezonların kartı: **1983-2012 = çoğunlukla isim tek başına** (sıfatsız %91-96), 2013-14'ten itibaren 'sıfat + isim'. Kullanıcıya bu açıkça söylenmeli ('2013-14 öncesi sıfat verisi sınırlı'); canlıdaki sabit-.70 tarihsel yol (bugün zaten boş görünüyor) bu iş için **kullanılmamalı**; sıfatlar `sifatli_etiket` mantığıyla (kısıtlı skor + kabul kapısı) ayrı üretilmeli. Bu rapor canlıya hiçbir şey bağlamaz; onay beklenir.")
+    rejected = [r_.feature for r_ in val.itertuples() if not r_.precision_ok]
+    nodata = [m for m in MODS if m not in set(val["feature"]) and m not in EXCLUDED_ALWAYS]
+    em = {}
+    for era, ss in (("1983-95", ERA1), ("1996-2012", ERA2)):
+        sub = {sn: of[sn] for sn in labs["plus"]["old"] if ss[0] <= sn <= ss[1]}
+        em[era] = se.metrics(sub, {"x": {sn: labs["plus"]["old"][sn] for sn in sub}})["x"]["empty_share"]
+    A(f"1. **Sıfat alabilecek özellikler: {', '.join(pk) if pk else 'hiçbiri'}** (kesinlik ≥ {PRECISION_MIN:.2f}, veri kapsamı tam). **Sade kalmalı:** {', '.join(rejected) or '—'} (ham+türetilmiş metriklerle güvenilmez) ve veri hiç olmayanlar {', '.join(nodata)} (2013 öncesi sütun yok); All-Around v2 kararıyla yok.")
+    wk = val[val["feature"].isin(pk)].sort_values("min_season_precision")
+    A("2. En zayıf halka: " + ", ".join(f"{r_.feature} (genel {r_.precision:.2f}, en kötü sezon {r_.min_season_precision:.2f})" for r_ in wk.itertuples()) + ". Hepsi eski dönemde türetilmiş/ham sıralamaya dayanır; bu rapor eşik uydurmuyor. Stretch canlı PF/C maskesiyle birlikte kullanılmalı.")
+    A(f"3. Eski sezonların kartı: sıfatsız oran 1983-95 %{em['1983-95']*100:.0f}, 1996-2012 %{em['1996-2012']*100:.0f} (2013+ ≈ %58). Kullanıcıya '2013-14 öncesi sıfat verisi sınırlı, yalnız kabul edilen özellikler' açıkça söylenmeli. Canlıdaki sabit-.70 tarihsel yol bu iş için **kullanılmamalı**. "
+      "**1996-97+ için** NBA.com'un kendi tabloları (Base/Advanced/Misc/Scoring/Usage) gerçek USG/AST_PCT/TS/PCT_PTS_* verir: bu rapordaki türetme yaklaşık bir alt sınırdır; sunucu işi (raw_history'nin 1996-97'ye genişletilmesi) bunu ölçecek. Hiçbir şey canlıya bağlanmaz; onay beklenir.")
     # CSV
     old_rows = pdf.rename(columns={"label_v3_plus": "label_v3", "ast": "AST"}).copy()
     old_rows["labeled"] = ""
