@@ -39,6 +39,15 @@ def norm(s) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", str(s)) if not unicodedata.combining(c)).lower().replace(".", "").replace("'", "").replace("-", " ").strip()
 
 
+def add_zone_points(d: pd.DataFrame) -> pd.DataFrame:
+    """Three-Level imzasının bölge puanları (score_compat ile AYNI türetme: PTS × pay); Scoring tablosu yeterli, ek istek gerekmez."""
+    d = d.copy()
+    for pct, out in (("PCT_PTS_PAINT", "PTS_ZONE_PAINT"), ("PCT_PTS_2PT_MR", "PTS_ZONE_MIDRANGE"), ("PCT_PTS_3PT", "PTS_ZONE_3PT")):
+        if "PTS" in d.columns and pct in d.columns:
+            d[out] = pd.to_numeric(d["PTS"], errors="coerce") * pd.to_numeric(d[pct], errors="coerce").fillna(0)
+    return d
+
+
 def real_frame(season: str, out: Path) -> pd.DataFrame | None:
     """raw_history'nin 5 gerçek tablosu, PLAYER_ID üzerinde tek satır/oyuncu (fetch_data.merge_player_tables ile aynı birleştirme). Base yoksa/boşsa None."""
     from fetch_data import merge_player_tables
@@ -56,7 +65,7 @@ def real_frame(season: str, out: Path) -> pd.DataFrame | None:
         return None
     rest = {k: v for k, v in tabs.items() if k != "Base" and len(v) and "PLAYER_ID" in v.columns}
     d = merge_player_tables({"Base": base, **rest}).drop_duplicates("PLAYER_ID").reset_index(drop=True)
-    return d
+    return add_zone_points(d)
 
 
 def metric_set(frames: dict[str, pd.DataFrame]) -> list[str]:
@@ -139,7 +148,7 @@ def run(out: Path, data_dir: Path | None = None) -> dict:
         sc = local["2025-26"]
         cols = ["PLAYER_ID", "POSITION", "primary_arch", "overall_score", "estimated_modifiers"] + [f"score_{m}" for m in se.MODS]
         f = f.drop(columns=[c for c in cols if c != "PLAYER_ID" and c in f.columns]).merge(sc[[c for c in cols if c in sc.columns]].drop_duplicates("PLAYER_ID"), on="PLAYER_ID", how="inner")
-        realn["2025-26"] = f
+        realn["2025-26"] = add_zone_points(f)
     old_raw = {s: real_frame(s, out) for s in old_ss}
     old_raw = {s: f for s, f in old_raw.items() if f is not None}
     if not realn or not old_raw:

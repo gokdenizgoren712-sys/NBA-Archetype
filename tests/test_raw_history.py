@@ -284,3 +284,15 @@ def test_health_older_block_and_detail_endpoint(server):
     c = TestClient(app)
     r = c.get("/api/rankit/sync-health?detail=trait_labels")
     assert r.status_code == 200 and r.json()["trait_labels"] == []
+
+
+def test_trait_zone_points_match_live_scoring_derivation():
+    """Three-Level için bölge puanı = PTS × pay (score_compat ile aynı); boş pay 0 sayılır, girdi değişmez."""
+    import pandas as pd
+    from src import trait_labels_validate as tlv
+    d = pd.DataFrame({"PTS": [20.0, 10.0], "PCT_PTS_PAINT": [0.5, None], "PCT_PTS_2PT_MR": [0.2, 0.1], "PCT_PTS_3PT": [0.3, 0.9]})
+    z = tlv.add_zone_points(d)
+    assert z["PTS_ZONE_PAINT"].tolist() == [10.0, 0.0]
+    assert z["PTS_ZONE_MIDRANGE"].tolist() == [4.0, 1.0]
+    assert z["PTS_ZONE_3PT"].tolist() == [6.0, 9.0]
+    assert "PTS_ZONE_PAINT" not in d.columns
