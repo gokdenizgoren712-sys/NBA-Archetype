@@ -41,6 +41,24 @@ TABLE_NAMES = [t for t, _ in TABLES]
 _NEEDED = dict(TABLES)
 
 
+# ── ESKİ SEZONLAR (1996-97…2012-13; yalnız NBA.com'un kendi tabloları: takip/hustle/synergy/gravity İSTENMEZ) ──────────────────────────────
+OLD_FIRST, OLD_LAST = "1996-97", "2012-13"
+OLD_TABLES = [("Base", ["PLAYER_ID", "MIN", "GP"]), ("Advanced", ["PLAYER_ID", "USG_PCT"]), ("Usage", ["PLAYER_ID"]), ("Misc", ["PLAYER_ID"]), ("Scoring", ["PLAYER_ID"])]
+OLD_TABLE_NAMES = [t for t, _ in OLD_TABLES]
+
+
+def old_seasons() -> list[str]:
+    """En yeniden eskiye: 2012-13 … 1996-97 (17 sezon). `seasons()` (2013+) DEĞİŞMEZ: arketip v2 doğrulamasının sezon kümesi sabit."""
+    out = []
+    for y in range(int(OLD_FIRST[:4]), int(OLD_LAST[:4]) + 1):
+        out.append(f"{y}-{(y + 1) % 100:02d}")
+    return out[::-1]
+
+
+def old_requests_total() -> int:
+    return len(old_seasons()) * len(OLD_TABLES)
+
+
 def seasons() -> list[str]:
     """En yeniden eskiye: 2024-25 … 2013-14."""
     out = []
@@ -127,19 +145,29 @@ def pending(out: Path) -> list[tuple[str, str]]:
     return [(s, t) for s in seasons() for t in TABLE_NAMES if not table_done(out, s, t)]
 
 
+def pending_old(out: Path) -> list[tuple[str, str]]:
+    return [(s, t) for s in old_seasons() for t in OLD_TABLE_NAMES if not table_done(out, s, t)]
+
+
+def old_complete(out: Path) -> bool:
+    return not pending_old(out)
+
+
 def _write_manifest(folder: Path, man: dict) -> None:
     (folder / MANIFEST).write_text(json.dumps(man, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def run(out: Path, fetch=None, sleep: float = 1.5, max_requests: int | None = None, stop=None) -> dict:
-    """Bir tur: eksik tabloları sırayla iste. İlk hatada DUR. Döner {requests, done, halted|None, stopped_by_budget}."""
+def run(out: Path, fetch=None, sleep: float = 1.5, max_requests: int | None = None, stop=None, older: bool = False) -> dict:
+    """Bir tur: eksik tabloları sırayla iste. İlk hatada DUR. Döner {requests, done, halted|None, stopped_by_budget}.
+    older=True: 2013+ bittikten sonra 1996-97…2012-13 (yalnız OLD_TABLES). Varsayılan False = eski davranış."""
     fetch = fetch or _fetch_table
     root = Path(out) / FOLDER
     sent = 0
     halted = None
     budget = False
-    for season in seasons():
-        todo = [t for t in TABLE_NAMES if not table_done(out, season, t)]
+    plan = [(s_, TABLE_NAMES, _NEEDED) for s_ in seasons()] + ([(s_, OLD_TABLE_NAMES, dict(OLD_TABLES)) for s_ in old_seasons()] if older else [])
+    for season, names, needed in plan:
+        todo = [t for t in names if not table_done(out, season, t)]
         if not todo:
             continue
         folder = root / season
@@ -164,7 +192,7 @@ def run(out: Path, fetch=None, sleep: float = 1.5, max_requests: int | None = No
                 halted = {"season": season, "table": table, "kind": kind, "error": short_err(exc), "wait_hours": WAIT_HOURS[kind]}
                 break
             cols = [str(c) for c in df.columns]
-            missing = [c for c in _NEEDED.get(table, []) if c not in cols]
+            missing = [c for c in needed.get(table, []) if c not in cols]
             status = "empty" if len(df) == 0 else "ok"
             entry = {"status": status, "rows": int(len(df)), "columns": len(cols), "at": _now()}
             if missing:
@@ -179,6 +207,8 @@ def run(out: Path, fetch=None, sleep: float = 1.5, max_requests: int | None = No
         if halted or budget:
             break
     summary = {"at": _now(), "requests": sent, "halted": halted, "stopped_by_budget": budget, "remaining": len(pending(out))}
+    if older:
+        summary["older_remaining"] = len(pending_old(out))
     if halted:
         summary["next_try_not_before"] = datetime.fromtimestamp(time.time() + halted["wait_hours"] * 3600, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     Path(root).mkdir(parents=True, exist_ok=True)
@@ -204,6 +234,19 @@ def digest(out: Path) -> dict:
                      "complete": all(table_done(out, s, t, man) for t in TABLE_NAMES), "empty_tables": empties, "missing_columns": missing})
     return {"seasons": rows, "requests_total": requests_total(), "requests_done": sum(r["tables_ok"] + r["tables_empty"] for r in rows),
             "last_run": _read_json(Path(out) / FOLDER / STATE) or None}
+
+
+def digest_old(out: Path) -> dict:
+    """Eski sezonlar (1996-97…2012-13) özeti; klasör OLUŞTURMAZ. Kısa: sezon başına yalnız tamam/boş/eksik kolon."""
+    rows = []
+    for s_ in old_seasons():
+        man = read_manifest(out, s_)
+        tabs = man.get("tables") or {}
+        rows.append({"season": s_, "ok": sum(1 for e in tabs.values() if e.get("status") == "ok"), "empty": sorted(t for t, e in tabs.items() if e.get("status") == "empty"),
+                     "error": sorted(t for t, e in tabs.items() if e.get("status") == "error"), "missing_columns": {t: e["missing_columns"] for t, e in tabs.items() if e.get("missing_columns")},
+                     "complete": all(table_done(out, s_, t, man) for t in OLD_TABLE_NAMES)})
+    done = sum(r["ok"] + len(r["empty"]) for r in rows)
+    return {"seasons": rows, "tables_per_season": len(OLD_TABLES), "requests_total": old_requests_total(), "requests_done": done, "complete": all(r["complete"] for r in rows)}
 
 
 def waiting_until(out: Path) -> str | None:
