@@ -14,6 +14,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.15.15", date: "December 2026",
+    label: "Under the hood",
+    items: ["Collecting more official stats for the 1996-97 to 2012-13 seasons. Nothing changes on player pages"],
+  },
+  {
     version: "v2.15.14", date: "December 2026",
     label: "Under the hood",
     items: ["More background checks on past seasons. Nothing changes on player pages"],

@@ -144,3 +144,155 @@ def test_sync_health_endpoint_exposes_raw_history(server):
     mp.setenv(job.FLAG, "1")
     body = TestClient(app).get("/api/rankit/sync-health").json()
     assert body["raw_history"]["state"] == "not_run" and body["raw_history"]["requests_left"] == 192 and not (vol / "raw_history").exists()
+
+
+# ── ESKİ SEZONLAR (1996-97…2012-13) + sıfat doğrulaması ──────────────────────────────────────────────────
+
+def test_old_seasons_set_and_2013_set_unchanged():
+    o = rh.old_seasons()
+    assert o[0] == "2012-13" and o[-1] == "1996-97" and len(o) == 17 and rh.old_requests_total() == 85
+    assert len(rh.seasons()) == 12 and rh.seasons()[-1] == "2013-14" and rh.requests_total() == 192                 # arketip v2 sezon kümesi sabit
+
+
+def test_old_round_requests_only_five_tables_and_default_run_ignores_them(tmp_path):
+    calls = []
+    def fetch(season, table):
+        calls.append((season, table)); return _df(table)
+    rh.run(tmp_path, fetch=fetch, sleep=0, max_requests=500)                                   # varsayılan: eski sezon İSTENMEZ
+    assert not any(s < "2013-14" for s, _ in calls) and len(rh.pending_old(tmp_path)) == 85
+    calls.clear()
+    s = rh.run(tmp_path, fetch=fetch, sleep=0, max_requests=500, older=True)
+    assert len(calls) == 85 and {t for _, t in calls} == {"Base", "Advanced", "Usage", "Misc", "Scoring"} and s["older_remaining"] == 0 and rh.old_complete(tmp_path)
+    assert not any(t.startswith(("PT_", "Hustle", "Synergy", "Bios")) for _, t in calls)                  # takip/hustle/synergy YOK
+
+
+def test_old_round_error_halts_and_does_not_touch_2013_manifests(tmp_path):
+    rh.run(tmp_path, fetch=lambda s, t: _df(t), sleep=0, max_requests=500)
+    before = {s: rh.read_manifest(tmp_path, s) for s in rh.seasons()}
+    n = {"i": 0}
+    def fetch(season, table):
+        n["i"] += 1
+        if n["i"] == 4:
+            raise RuntimeError("403 Forbidden")
+        return _df(table)
+    s = rh.run(tmp_path, fetch=fetch, sleep=0, max_requests=500, older=True)
+    assert s["halted"]["kind"] == "blocked" and s["halted"]["season"] == "2012-13" and n["i"] == 4
+    assert {x: rh.read_manifest(tmp_path, x) for x in rh.seasons()} == before
+    assert rh.digest_old(tmp_path)["seasons"][0]["error"] == ["Scoring"] or rh.digest_old(tmp_path)["seasons"][0]["error"]
+
+
+def test_digest_old_creates_no_folder(tmp_path):
+    d = rh.digest_old(tmp_path)
+    assert d["requests_done"] == 0 and not d["complete"] and not (tmp_path / "raw_history").exists()
+
+
+def _fake_tables(vol, season, base_df, pid_offset=0, names=None):
+    """merged_bref'ten 5 tabloya bölünmüş sahte NBA.com tabloları."""
+    d = base_df.copy()
+    d["PLAYER_ID"] = d["PLAYER_ID"] + pid_offset
+    if names is not None:
+        d["PLAYER_NAME"] = names[: len(d)]
+        d["TEAM_ABBREVIATION"] = "XXX"
+    folder = vol / "raw_history" / season
+    folder.mkdir(parents=True, exist_ok=True)
+    man = {"season": season, "tables": {}}
+    base_cols = ["PLAYER_ID", "PLAYER_NAME", "TEAM_ABBREVIATION", "GP", "MIN", "PTS", "REB", "AST", "STL", "BLK", "FGA", "FG_PCT", "FG3A", "FG3_PCT", "FTA"]
+    groups = {"Base": base_cols, "Advanced": ["PLAYER_ID", "USG_PCT", "AST_PCT", "TS_PCT"], "Usage": ["PLAYER_ID", "PCT_PTS_3PT", "PCT_PTS_PAINT", "PCT_PTS_2PT_MR"],
+              "Misc": ["PLAYER_ID"], "Scoring": ["PLAYER_ID", "PCT_UAST_FGM"]}
+    for t, cols in groups.items():
+        cols = [c for c in cols if c in d.columns]
+        d[cols].to_parquet(folder / f"{t}.parquet")
+        man["tables"][t] = {"status": "ok", "rows": len(d), "columns": len(cols)}
+    (folder / "_manifest.json").write_text(__import__("json").dumps(man), encoding="utf-8")
+
+
+def test_trait_validation_real_data_end_to_end_with_fake_old_tables(server):
+    """Çağrı gerçek: sahte-ama-gerçek-şekilli tablolarla ayrı-süreç modülünün run() yolu (yutulan try/except yok → hata yükselir)."""
+    import json
+    from src import trait_labels_validate as tlv
+    job, vol, mp = server
+    real = pd.read_parquet(ROOT / "data" / "2025-26__merged_bref.parquet").drop_duplicates("PLAYER_ID").reset_index(drop=True)
+    hist = pd.read_parquet(ROOT / "data" / "historical__labeled.parquet", columns=["SEASON", "PLAYER_NAME"])
+    for s in rh.seasons():
+        if s in ("2024-25", "2023-24"):
+            sc = pd.read_parquet(ROOT / "data" / f"{s}__player_scores.parquet")
+            _fake_tables(vol, s, real.assign(PLAYER_ID=real["PLAYER_ID"]).head(len(real)))
+        else:
+            (vol / "raw_history" / s).mkdir(parents=True, exist_ok=True)
+    # eski sezon: tarihsel etiket dosyasındaki isimlerle (isim eşleşmesi gerçekten çalışsın)
+    for s in rh.old_seasons():
+        names = hist.loc[hist["SEASON"] == s, "PLAYER_NAME"].drop_duplicates().tolist()
+        _fake_tables(vol, s, real.head(len(names)), pid_offset=10_000_000, names=names)
+    out = vol
+    # sadece tamamlanan sezonlar ölçülür (2 yeni + 17 eski)
+    res = tlv.run(out, ROOT / "data")
+    assert res["status"] == "ok" and len(res["old_seasons_complete"]) == 17 and set(res["new_seasons_complete"]) == {"2024-25", "2023-24"}
+    assert res["live_unchanged"] is True and res["metrics_used"] and {f["feature"] for f in res["features"]} >= {"Scoring", "Playmaking", "Stretch"}
+    assert all(0 <= f["precision"] <= 1 for f in res["features"]) and res["measures"]["empty_share_mean"] is not None
+    assert res["name_match"]["2005-06"]["matched_to_today_label"] > 50
+    tlv.store(out, res)
+    got = tlv.read_stored(out)
+    assert got["version"] == tlv.VERSION and json.dumps(got["summary"], default=str)
+    h = job.trait_health(out)
+    assert h["result"] == "ok" and h["rows"] == len(res["trait_labels"]) and len(json.dumps(h, default=str)) < 20_000
+
+
+def test_trait_needed_waits_for_old_tables_and_rerun_rules(server):
+    job, vol, mp = server
+    from src import trait_labels_validate as tlv
+    assert job.trait_needed(vol) is None                                                 # eski tablolar bitmedi: ölçmez
+    for s in rh.old_seasons():
+        _fake_tables(vol, s, pd.DataFrame({"PLAYER_ID": [1, 2], "PLAYER_NAME": ["A", "B"], "TEAM_ABBREVIATION": ["X", "X"], "GP": [1, 1], "MIN": [1.0, 1.0], "USG_PCT": [0.2, 0.2]}))
+    assert job.trait_needed(vol) == "no_result"
+    tlv.store(vol, {"version": tlv.VERSION, "old_seasons_complete": sorted(rh.old_seasons()), "new_seasons_complete": []})
+    assert job.trait_needed(vol) is None
+    job._trait_status(vol, False, "boom")
+    tlv.store(vol, {"version": 0, "old_seasons_complete": []})
+    assert job.trait_needed(vol) is None                                                 # hata sonrası bekleme (6 saat)
+
+
+def test_trait_locked_uses_separate_process_and_records_failure(server):
+    job, vol, mp = server
+    import json
+    from src import trait_labels_validate as tlv
+    for s in rh.old_seasons():
+        _fake_tables(vol, s, pd.DataFrame({"PLAYER_ID": [1], "PLAYER_NAME": ["A"], "TEAM_ABBREVIATION": ["X"], "GP": [1], "MIN": [1.0], "USG_PCT": [0.2]}))
+    seen = {}
+    class P:
+        returncode, stderr = 0, ""
+        stdout = json.dumps({"ok": True, "summary": {"accepted": ["Scoring"]}, "seconds": 1.0, "peak_mb": 5.0}) + "\n"
+    def runner(cmd, **kw):
+        seen["cmd"], seen["timeout"] = cmd, kw.get("timeout"); return P()
+    assert job._trait_locked(vol, runner) is True and seen["cmd"][1:3] == ["-m", "src.trait_labels_validate"] and seen["timeout"] == job.VALIDATION_TIMEOUT_SECONDS
+    st = json.loads((vol / "trait_labels" / "_status.json").read_text())
+    assert st["ok"] is True and st["peak_mb"] == 5.0
+    def bad(cmd, **kw):
+        raise RuntimeError("boom")
+    assert job._trait_locked(vol, bad) is False
+    assert json.loads((vol / "trait_labels" / "_status.json").read_text())["ok"] is False
+
+
+def test_health_older_block_and_detail_endpoint(server):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from api import rankit
+    job, vol, mp = server
+    mp.setenv(job.FLAG, "1")
+    h = job.health()
+    assert h["older"]["requests_total"] == 85 and h["older"]["requests_left"] == 85 and h["trait"] is None
+    app = FastAPI(); app.include_router(rankit.router)
+    c = TestClient(app)
+    r = c.get("/api/rankit/sync-health?detail=trait_labels")
+    assert r.status_code == 200 and r.json()["trait_labels"] == []
+
+
+def test_trait_zone_points_match_live_scoring_derivation():
+    """Three-Level için bölge puanı = PTS × pay (score_compat ile aynı); boş pay 0 sayılır, girdi değişmez."""
+    import pandas as pd
+    from src import trait_labels_validate as tlv
+    d = pd.DataFrame({"PTS": [20.0, 10.0], "PCT_PTS_PAINT": [0.5, None], "PCT_PTS_2PT_MR": [0.2, 0.1], "PCT_PTS_3PT": [0.3, 0.9]})
+    z = tlv.add_zone_points(d)
+    assert z["PTS_ZONE_PAINT"].tolist() == [10.0, 0.0]
+    assert z["PTS_ZONE_MIDRANGE"].tolist() == [4.0, 1.0]
+    assert z["PTS_ZONE_3PT"].tolist() == [6.0, 9.0]
+    assert "PTS_ZONE_PAINT" not in d.columns

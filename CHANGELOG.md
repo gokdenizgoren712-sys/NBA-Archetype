@@ -9,6 +9,13 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.15.15 — 2026-12-24
+
+### basketball
+- Eklendi: arketip adının önüne canlı özelliklerden tek sıfat koyma denemesinin raporları (1983-84'ten bugüne; yalnız rapor, sitede görünen etiket değişmez).
+- Eklendi: 1996-97…2012-13 için NBA.com'un 5 temel oyuncu tablosu sunucuda toplanır (85 istek) ve hangi özelliklerin o yıllar için güvenilir olduğu ölçülür. Sonuç sync-health'te `raw_history.older` ve `raw_history.trait`.
+- Değişti: arketip v2 ölçüm sonuçları geçiş planı belgesine işlendi.
+
 ## v2.15.14 — 2026-12-23
 
 ### basketball

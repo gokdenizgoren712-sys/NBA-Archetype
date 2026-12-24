@@ -118,6 +118,9 @@ def test_cekim_bitmisken_sonuc_yoksa_bir_kez_calisir(srv):
     for s in only:                                                   # diğer sezonlar manifestli ama Base yok → atlanır
         f = out / rh.FOLDER / s; f.mkdir(parents=True, exist_ok=True)
         (f / rh.MANIFEST).write_text(json.dumps({"tables": {t: {"status": "ok"} for t in rh.TABLE_NAMES}}), encoding="utf-8")
+    for s in rh.old_seasons():                                       # eski sezonlar (1996-2012) de bitmiş: çekim yok
+        f = out / rh.FOLDER / s; f.mkdir(parents=True, exist_ok=True)
+        (f / rh.MANIFEST).write_text(json.dumps({"tables": {t: {"status": "ok"} for t in rh.OLD_TABLE_NAMES}}), encoding="utf-8")
     assert rhs.refresh(fetch=lambda s, t: 1 / 0, sleep=0) is None    # pending yok → refresh doğrulamaya düşer
     assert len(calls) == 1
     rhs.refresh(force=True, fetch=lambda s, t: 1 / 0, sleep=0)

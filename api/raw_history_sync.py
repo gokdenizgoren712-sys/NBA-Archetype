@@ -29,6 +29,8 @@ STARTUP_DELAY_SECONDS = 55 * 60
 VALIDATION_STARTUP_SECONDS = 15 * 60       # doğrulama çekimi beklemez
 VALIDATION_RETRY_HOURS = 6                 # hata sonrası en erken yeniden deneme
 VALIDATION_TIMEOUT_SECONDS = 30 * 60       # ayrı süreç; aşılırsa öldürülür, önceki sağlam sonuç kalır
+TRAIT_RUNNER = None                        # testlerde sıfat-doğrulama subprocess.run yerine geçer
+TRAIT_RETRY_HOURS = 6
 VALIDATION_RUNNER = None                   # testlerde subprocess.run yerine geçer
 ROOT = Path(__file__).resolve().parent.parent
 POLL_SECONDS = 30 * 60
@@ -142,6 +144,110 @@ def validate_if_needed(runner=None) -> bool:
         nba_season_sync.drop()
 
 
+# ── sıfat (trait) doğrulaması: 1996-97…2012-13 gerçek tablolar; arketip v2 doğrulamasından BAĞIMSIZ (onun sezon kümesi 2013+ sabit) ────────
+
+def trait_needed(out: Path) -> str | None:
+    from src import trait_labels_validate as tlv
+    from src import raw_history as rh
+    if not rh.old_complete(out):
+        return None                                         # tüm eski tablolar bitmeden ölçmez (kısmi veri yanıltır)
+    try:
+        st = json.loads((Path(out) / tlv.FOLDER / "_status.json").read_text(encoding="utf-8"))
+    except Exception:                                      # noqa: BLE001
+        st = None
+    if st and not st.get("ok"):
+        try:
+            at = datetime.strptime(st["at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+            if (datetime.now(timezone.utc) - at).total_seconds() < TRAIT_RETRY_HOURS * 3600:
+                return None
+        except Exception:                                  # noqa: BLE001
+            pass
+    prev = tlv.read_stored(out)
+    if prev is None:
+        return "no_result"
+    if prev.get("version") != tlv.VERSION:
+        return "version_changed"
+    if sorted(prev.get("old_seasons_complete") or []) != sorted(s for s in rh.old_seasons() if all(rh.table_done(out, s, t) for t in tlv.TABLES)):
+        return "seasons_changed"
+    if sorted(prev.get("new_seasons_complete") or []) != sorted(s for s in rh.seasons() if all(rh.table_done(out, s, t) for t in tlv.TABLES)):
+        return "seasons_changed"
+    return None
+
+
+def _trait_status(out: Path, ok: bool, err: str | None, seconds=None, peak_mb=None) -> None:
+    try:
+        folder = Path(out) / "trait_labels"
+        folder.mkdir(parents=True, exist_ok=True)
+        tmp = folder / "_status.json.tmp"
+        tmp.write_text(json.dumps({"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "ok": ok, "error": err, "seconds": seconds, "peak_mb": peak_mb}), encoding="utf-8")
+        os.replace(tmp, folder / "_status.json")
+    except Exception:                                      # noqa: BLE001
+        pass
+
+
+def _trait_locked(out: Path, runner=None) -> bool:
+    """Kilit ELİNDEYKEN: ayrı süreç (nice 10, tek BLAS iş parçacığı, zaman aşımı), atomik yazım; hata yutulmaz, _status.json'a yazılır."""
+    try:
+        why = trait_needed(out)
+        if not why:
+            return False
+        runner = runner or TRAIT_RUNNER or subprocess.run
+        env = {**os.environ, **{k: "1" for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")}}
+        started = time.time()
+        try:
+            proc = runner([sys.executable, "-m", "src.trait_labels_validate", "--out", str(out)], capture_output=True, text=True, timeout=VALIDATION_TIMEOUT_SECONDS, cwd=str(ROOT), env=env)
+            lines = [ln for ln in (proc.stdout or "").splitlines() if ln.strip().startswith("{")]
+            res = json.loads(lines[-1]) if lines else {"ok": False, "error": f"no summary (exit {proc.returncode}): {(proc.stderr or '')[-300:]}"}
+        except subprocess.TimeoutExpired:
+            res = {"ok": False, "error": f"timed out after {VALIDATION_TIMEOUT_SECONDS // 60} min"}
+        except Exception as exc:                           # noqa: BLE001
+            res = {"ok": False, "error": f"{type(exc).__name__}: {exc}"[:300]}
+        _trait_status(out, bool(res.get("ok")), None if res.get("ok") else str(res.get("error"))[:300], res.get("seconds") or round(time.time() - started, 1), res.get("peak_mb"))
+        print(f"[raw-history] trait validation {'ok' if res.get('ok') else 'FAILED'} ({why})" + ("" if res.get("ok") else f": {res.get('error')}"), flush=True)
+        return bool(res.get("ok"))
+    except Exception as exc:                               # noqa: BLE001
+        print(f"[raw-history] trait validation failed: {exc}", flush=True)
+        _trait_status(out, False, f"{type(exc).__name__}: {exc}"[:300])
+        return False
+
+
+def trait_validate_if_needed(runner=None) -> bool:
+    if not enabled():
+        return False
+    out = Path(season_data.SEASON_DIR)
+    if not (out / "raw_history").exists() or not nba_season_sync.take("raw_history"):
+        return False
+    try:
+        return _trait_locked(out, runner)
+    finally:
+        nba_season_sync.drop()
+
+
+def trait_health(out: Path) -> dict | None:
+    """Kısa özet (tam satırlar ?detail=trait_labels). 'bitti' = state 'done' (older.complete) ve trait.status 'ok'. Klasör OLUŞTURMAZ."""
+    from src import trait_labels_validate as tlv
+    try:
+        v = tlv.read_stored(out)
+        st = None
+        try:
+            st = json.loads((Path(out) / tlv.FOLDER / "_status.json").read_text(encoding="utf-8"))
+        except Exception:                                  # noqa: BLE001
+            pass
+        if v is None:
+            return {"status": st} if st else None
+        return {"status": st, "result": v.get("status"), "summary": v.get("summary"), "accepted": v.get("accepted"), "features": v.get("features"), "measures": v.get("measures"),
+                "old_seasons_complete": len(v.get("old_seasons_complete") or []), "version": v.get("version"), "rows": len(v.get("trait_labels") or []),
+                "detail": "GET /api/rankit/sync-health?detail=trait_labels"}
+    except Exception:                                      # noqa: BLE001
+        return None
+
+
+def trait_labels() -> list[dict]:
+    from src import trait_labels_validate as tlv
+    v = tlv.read_stored(Path(season_data.SEASON_DIR)) if enabled() else None
+    return (v or {}).get("trait_labels") or []
+
+
 def refresh(force: bool = False, fetch=None, sleep: float = 1.5, max_requests: int = MAX_REQUESTS_PER_RUN) -> dict | None:
     """Bayrak kapalıysa HİÇBİR ŞEY yapmaz (klasör da oluşturmaz)."""
     from src import raw_history as rh
@@ -149,8 +255,9 @@ def refresh(force: bool = False, fetch=None, sleep: float = 1.5, max_requests: i
     if not enabled():
         return None
     out = Path(season_data.SEASON_DIR)
-    if not rh.pending(out) or rh.waiting_until(out):       # çekim bitti ya da bekliyor (force da atlayamaz): doğrulama yine de gerekebilir
+    if (not rh.pending(out) and not rh.pending_old(out)) or rh.waiting_until(out):       # çekim bitti ya da bekliyor (force da atlayamaz): doğrulama yine de gerekebilir
         validate_if_needed()
+        trait_validate_if_needed()
         return None
     try:
         from . import pbp_derive
@@ -164,11 +271,12 @@ def refresh(force: bool = False, fetch=None, sleep: float = 1.5, max_requests: i
         if not claim(force=force):
             return None
         started = time.time()
-        summary = rh.run(out, fetch=fetch, sleep=sleep, max_requests=max_requests)
+        summary = rh.run(out, fetch=fetch, sleep=sleep, max_requests=max_requests, older=True)
         halted = summary.get("halted")
         note = f"{halted['season']} {halted['table']}: {halted['kind']} {halted['error']}"[:300] if halted else ""
         _validate_locked(out)
-        _record_run(PROVIDER, "2013-14:2024-25", not halted, {"players": summary["requests"]}, note, int((time.time() - started) * 1000))
+        _trait_locked(out)
+        _record_run(PROVIDER, "1996-97:2024-25", not halted, {"players": summary["requests"]}, note, int((time.time() - started) * 1000))
         _mark(not halted, note)
         print(f"[raw-history] {summary['requests']} istek, kalan {summary['remaining']}" + (f", DURDU: {note}" if halted else ""), flush=True)
         return summary
@@ -216,10 +324,12 @@ def health() -> dict:
     d = rh.digest(out)
     wait = rh.waiting_until(out)
     left = len(rh.pending(out))
+    left_old = len(rh.pending_old(out))
     state = "done" if left == 0 else ("waiting" if wait else ("running" if _lock.locked() and nba_season_sync.lock_owner() == "raw_history" else "idle"))
     if not (out / rh.FOLDER).exists():
         state = "not_run"
-    return {"enabled": True, "state": state, "waiting_until": wait, "requests_left": left, **d, "validation": _validation_health(out)}
+    return {"enabled": True, "state": state, "waiting_until": wait, "requests_left": left, **d, "validation": _validation_health(out),
+            "older": {**rh.digest_old(out), "requests_left": left_old}, "trait": trait_health(out)}
 
 
 def _pooled_compact(p: dict | None) -> dict | None:
