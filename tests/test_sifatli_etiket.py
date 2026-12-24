@@ -137,3 +137,65 @@ def test_v2_histerezis_zinciri_tek_sifattan():
     d.loc[0, ["score_Speed", "score_Scoring"]] = [0.80, 0.80]
     base = _v2(d, rule="c", prior={1: {"Scoring"}})
     assert base.loc[0, "adj"] == ["Scoring"]
+
+
+# ── v3 (1983-84…2012-13, kısıtlı metrik) ───────────────────────────────────
+
+def _old_frame(n=60, seed=1):
+    from src import sifatli_etiket_v3 as v3  # noqa: F401
+    rng = np.random.default_rng(seed)
+    d = pd.DataFrame({"PLAYER_ID": range(1, n + 1), "PLAYER_NAME": [f"P{i}" for i in range(n)], "TEAM_ABBREVIATION": "AAA", "POSITION": "PG", "GP": 70, "MIN": 30.0,
+                      "primary_arch": "Spacer"})
+    for c in ("PTS", "REB", "AST", "STL", "BLK", "FGA", "FG_PCT", "FG3A", "FG3_PCT", "FTA", "TOV"):
+        d[c] = rng.uniform(0.1, 10, n)
+    d["FT_RATE"] = d["FTA"] / d["FGA"]
+    return d
+
+
+def test_v3_agirlik_payi_ve_kisitli_skor():
+    from src import sifatli_etiket_v3 as v3
+    assert v3.weight_share("Speed", v3.R_METRICS) == 0 and v3.weight_share("Slashing", v3.H_METRICS) == 0
+    assert abs(v3.weight_share("Heliocentric", v3.R_METRICS) - 0.14) < 1e-9
+    assert v3.weight_share("All-Around", v3.R_METRICS) == 1.0
+    d = _old_frame()
+    rs = v3.restricted_scores(d)
+    assert rs["score_Speed"].isna().all() and rs["score_Gravity"].isna().all() and rs["score_Three-Level"].isna().all()
+    # Playmaking yalnız AST ile kısıtlı: skor = AST persantili (üst sınır .999)
+    assert np.allclose(rs["score_Playmaking"], d["AST"].rank(pct=True).clip(upper=0.999))
+
+
+def test_v3_era_kabul_kesinlik_ve_kapsam():
+    from src import sifatli_etiket_v3 as v3
+    d = _old_frame()
+    d.loc[:30, "FG3_PCT"] = np.nan                                       # 3 sayı yüzdesi yarıdan çoğunda boş → kapsam kapısı
+    old = {"1990-91": d, "2000-01": _old_frame(seed=2)}
+    val = pd.DataFrame({"feature": ["Playmaking", "3-and-D", "Scoring"], "precision_ok": [True, True, False]})
+    acc = v3.era_accept(old, val)
+    assert "Playmaking" in acc["1983-95"] and "Playmaking" in acc["1996-2012"]
+    assert "3-and-D" not in acc["1983-95"] and "3-and-D" in acc["1996-2012"]      # kapsam eski dönemde yetersiz
+    assert "Scoring" not in acc["1996-2012"]                                      # kesinlik geçmedi
+
+
+def test_v3_etiketleme_yalniz_kabul_edilen_ozellik():
+    from src import sifatli_etiket_v3 as v3
+    d = _old_frame()
+    d["primary_arch"] = "Force"
+    rs = v3.restricted_scores(d)
+    f = v3.with_scores(d, rs, {"Playmaking"})
+    assert f["score_Stretch"].isna().all() and f["score_Playmaking"].notna().all()
+    t = se.label_season_v2(f, set(), "A", "c", None, plus=True)
+    assert set(a for adj in t["adj"] for a in adj) <= {"Playmaking"}
+
+
+def test_v3_sabit_070_etkisi_ve_dikis():
+    from src import sifatli_etiket_v3 as v3
+    d = _frame(n=40)
+    d["score_Heliocentric"] = 0.80                                          # eşik .93, sabit .70 → hepsi FAZLADAN aktif
+    d["score_All-Around"] = 0.60                                            # eşik .45 → .70 ile EKSİK aktif
+    e = v3.fixed70_effect({"2020-21": d}, "x")
+    assert e["per_feature"]["Heliocentric"] == [40, 0] and e["per_feature"]["All-Around"] == [0, 40]
+    a, b = _frame(n=20, arch="Engine"), _frame(n=20, arch="Engine")
+    la = pd.DataFrame({"PLAYER_ID": a.PLAYER_ID, "arch": "Engine", "adj": [["Speed"]] * 20})
+    lb = pd.DataFrame({"PLAYER_ID": b.PLAYER_ID, "arch": "Engine", "adj": [["Speed"]] * 10 + [[]] * 10})
+    sm = v3.seam_table({"2012-13": a, "2013-14": b}, {"2012-13": la, "2013-14": lb})[("2012-13", "2013-14")]
+    assert sm["n"] == 20 and abs(sm["changed"] - 0.5) < 1e-9

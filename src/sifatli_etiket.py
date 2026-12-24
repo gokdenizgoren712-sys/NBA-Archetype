@@ -198,7 +198,7 @@ def metrics(frames: dict, labs: dict) -> dict:
                     per_arch.setdefault(arch, {}); per_arch[arch][m] = per_arch[arch].get(m, 0) + 1
             labels_all += tp["label"].tolist()
             if prev_t is not None:
-                a_ = prev_t[0].set_index("PLAYER_ID"); b_ = tp.set_index("PLAYER_ID")
+                a_ = prev_t[0].drop_duplicates("PLAYER_ID").set_index("PLAYER_ID"); b_ = tp.drop_duplicates("PLAYER_ID").set_index("PLAYER_ID")
                 for pid in b_.index.intersection(a_.index):
                     x, y = a_.at[pid, "adj"], b_.at[pid, "adj"]
                     same_arch = a_.at[pid, "arch"] == b_.at[pid, "arch"]
@@ -371,22 +371,32 @@ BAN[("Rim Runner", "Slashing")] = "Rim Runner zaten pota koşusu/bitirme (isim =
 BAN[("Rim Runner", "Speed")] = "Rim Runner zaten koşu (isim = sıfat)"
 BAN[("Stopper", "Stretch")] = "Stretch yalnız şutçu uzun için; Stopper (çevre savunmacı) isminde çelişir"
 POS_BAN: dict[tuple[str, str], str] = {("C", "Slashing"): "pozisyonu C olan oyuncuya 'slashing' yazılmaz (pivot)"}      # (POSITION, sıfat)
+# v3: Gökdeniz'e ÖNERİLEN ek yasaklar (henüz açık onay YOK; raporda "öneri" diye işaretli, onlarsız da ölçülür)
+EXTRA_BAN: dict[tuple[str, str], str] = {
+    ("Spacer", "Playmaking"): "Spacer şutçu; Playmaking ile 'dağıtan şutçu' çelişkisi",
+    ("Spacer", "Pressure"): "Spacer şutçu; Pressure (pota baskısı) çelişkili",
+    ("Anchor", "Speed"): "Anchor pota koruyucu; Speed pivotta çelişkili",
+    ("Stopper", "Speed"): "Stopper çevre savunmacı; Speed anlamsız ek",
+    ("Rim Runner", "Stretch"): "Rim Runner bitirici/koşucu; Stretch çelişkili",
+    ("Connector", "Stretch"): "Connector dağıtım/yan rol; Stretch zayıf ilişki",
+    ("Ecosystem", "Stretch"): "Ecosystem merkez oyuncu; Stretch onu küçültüyor",
+}
 GRAVITY_FIRST = True
 ECO_B_KEEP = {"Playmaking"}                    # Seçenek B: Ecosystem'de veriden-türeyen tekrar çiftleri gevşer, bunlar yine çıkarılmaz
 
 
-def v2_redundant(redundant: set, option: str) -> set:
+def v2_redundant(redundant: set, option: str, plus: bool = False) -> set:
     """Veriden/imzadan türeyen çiftler + açık liste. A: aynen. B: Ecosystem'deki veri-türevi çiftler gevşer (Playmaking ve açık liste hariç)."""
     r = {x for x in redundant if x[1] != "All-Around"}
     if option == "B":
         r = {x for x in r if not (x[0] == "Ecosystem" and x[1] not in ECO_B_KEEP)}
-    return r | set(BAN)
+    return r | set(BAN) | (set(EXTRA_BAN) if plus else set())
 
 
-def label_season_v2(d: pd.DataFrame, redundant: set, option: str, rule: str, prior: dict | None = None) -> pd.DataFrame:
+def label_season_v2(d: pd.DataFrame, redundant: set, option: str, rule: str, prior: dict | None = None, plus: bool = False) -> pd.DataFrame:
     """Tek-sıfat etiketi. Dönen: PLAYER_ID, arch, adj (en çok 1: kart), adj2 (2. sıfat: oyuncu sayfası), est (Gravity tahmini mi), label (sıfat+isim), why_empty."""
     d = d.reset_index(drop=True)
-    red = v2_redundant(redundant, option)
+    red = v2_redundant(redundant, option, plus)
     base = label_season(d, red | {(a, "All-Around") for a in NOUNS}, rule, prior, True, POS_BAN, GRAVITY_FIRST)
     rows = []
     for i in range(len(d)):
@@ -531,6 +541,9 @@ def main(argv=None) -> int:
     md += write_v2_section(frames, v2, redundant, red_tab, met2, met["c"])
     t2, csv = write_v2_tables(frames, v2, met["c"], csv)
     md += t2
+    from src import sifatli_etiket_v3 as _v3                                   # Sürüm 3 (1983-84…2012-13)
+    t3, csv = _v3.write_v3({s: d for s, d in frames.items()}, redundant, csv)
+    md += t3
     REPORTS.mkdir(parents=True, exist_ok=True)
     (REPORTS / "sifatli-etiketler.md").write_text(md, encoding="utf-8")
     csv.to_csv(REPORTS / "sifatli-etiketler.csv", index=False, encoding="utf-8")

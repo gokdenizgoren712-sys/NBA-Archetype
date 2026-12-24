@@ -531,3 +531,287 @@ Her etiket için 2025-26 / 2026-27 havuzundan örnek oyuncular (A, c). Önerilen
 | Pick-and-Roll Stopper | 2025-26: Ajay Mitchell | Stopper çevre savunmacı; Pick-and-Roll hücum sıfatı, isimle ilgisiz (uzun etiket, 20 kar.). |
 
 16 etiket işaretli. Çoğu 'sıfat isimle çelişmiyor ama bilgi eklemiyor / bulanıklaştırıyor' sınıfında; gerçek çelişkiler (Stretch×Rim Runner, Stretch×Connector, Playmaking×Spacer, Pressure×Spacer) açık listeye eklenmesi için önerilir. Kalan sıfatsız oranı yüksek (%56): bu bilinçli bedel — yanlış sıfat yazmaktansa isim tek başına kalır.
+
+---
+
+# Sürüm 3 — 1983-84…2012-13 sıfatlı etiketler + 2013'le dikiş (YALNIZ rapor; canlıya hiçbir şey bağlı değil)
+
+İsim: canlı tarihsel `primary_arch` (`historical__labeled.parquet`), aynen. Seçim kuralı v2 (tek sıfat, 2. sıfat ayrı alan, `BAN`, histerezis, Ecosystem A, All-Around yok). Ek yasaklar (Playmaking×Spacer, Pressure×Spacer, Speed×{Anchor,Stopper}, Stretch×{Rim Runner,Connector,Ecosystem}) **ÖNERİ**: Gökdeniz henüz onaylamadı → her yerde iki sürüm: *onaylı kurallar* (`base`) ve *+öneri* (`plus`). Eşik/imza/formül DEĞİŞMEDİ; kaydedilmiş 2026-27 görüntüsü, dış çekim/sunucu işi yok.
+
+## v3.1 Bugün ekranda ne görünüyor ve bu sıfat için ne kadar güvenilir
+
+- Repoda `*__hist_merged.parquet` **yok** (0 dosya); `src/fetch_bref_pergame.py` `build_hist_merged` sütunları: PTS, REB, AST, STL, BLK, FGA, FG_PCT, FG3A, FG3_PCT, FTA, TOV, MIN, GP, POSITION; `bref_advanced` dosyası varsa USG_PCT, AST_PCT, TS_PCT, BPM, TRB/BLK/STL/TOV_PCT; türetilen AST_TO, FT_RATE. **FGM/FG3M ve tüm takip/hustle sütunları yok.** Repoda `bref_advanced` yalnız 2010-11+ (15 dosya); `historical__labeled.parquet`'te (1983-84…2024-25) ise yalnız şunlar var: PTS, REB, AST, STL, BLK, FGA, FG_PCT, FG3A, FG3_PCT, FTA, TOV, BPM (USG/TS/AST_PCT yok). Sunucudaki hist_merged'in içeriğini buradan göremem.
+- Canlı kod (`api/main.py` ~2715-2755, `get_historical_player_scores`): sezon zengin skor dosyasında değilse modifier'lar hist_merged'den **anlık** hesaplanır; eşik imzanınki değil **sabit 0.70**; `engine.score_component` eksik metriği sessizce düşürüp kalan ağırlığı yeniden normalize eder; tüm blok `try/except: pass` içinde.
+- Herkese açık API'den gözlem (7 istek, yavaş): Jordan 1995-96, Bird 1987-88, Kobe 2005-06 ve 2009-10, Iverson 2000-01, LeBron 2012-13 → **`modifier_scores` ve `active_modifiers` boş**; LeBron 2013-14 → 13 skor dolu. Yani **bugün ekranda 2013 öncesi için hiçbir sıfat/özellik görünmüyor**. Sebep bu gözlemden kesin ayırt edilemez (sunucuda hist_merged yok ya da blok hatayı yutuyor); sonuç: bu yol **hiç doğrulanmamış**, ve şu an canlıda etkisi yok.
+
+## v3.2 Özellik başına: elde olan veri, doğrulama, kabul
+
+Doğrulama: 2013-14…2025-26 (13 sezon, havuz GP×MIN≥700) aynı oyuncu iki kez skorlandı — (i) tam stored skor, (ii) yalnız 1983+ tabloda olan ortak metriklerle (PTS, REB, AST, STL, BLK, FGA, FG_PCT, FG3A, FG3_PCT, FTA, FT_RATE; motorun kendi fonksiyonları, eksik metrik düşer, ağırlık yeniden normalize). Aktif kararı = imzanın eşiği (değişmedi). **Kabul: kesinlik ≥ 0.80** (restricted aktifken tam skor da aktif) **ve** veri kapsamı ≥ 0.85 (kullanılan her metrik era havuzunda dolu). TOV 2013+ tablosunda olmadığı için (Playmaking `AST_TO` ağırlığı .10) iki tarafta da dışarıda; eldeki ağırlık payı hem ortak sette (R) hem tarihsel tabloda (H, TOV dahil) verildi.
+
+| özellik | ağırlık payı (R) | (H, TOV dahil) | kapsam 1983-95/1996-2012 | kesinlik | duyarlılık | en kötü sezon kesinliği | kısıtlı/tam aktif sayısı | karar |
+|---|---|---|---|---|---|---|---|---|
+| Heliocentric | 0.14 | 0.14 | 1.00/1.00 | 0.562 | 0.944 | 0.364 | 477/284 | 1983-95: RED (kesinlik) · 1996-2012: RED (kesinlik) |
+| Pressure | 0.50 | 0.50 | 1.00/1.00 | 0.497 | 0.961 | 0.389 | 1154/596 | 1983-95: RED (kesinlik) · 1996-2012: RED (kesinlik) |
+| Shotmaker | 0.10 | 0.10 | 1.00/1.00 | 0.365 | 0.904 | 0.261 | 1503/607 | 1983-95: RED (kesinlik) · 1996-2012: RED (kesinlik) |
+| Three-Level | 0.00 | 0.00 | 0.00/0.00 | — | — | — | — | VERİ YOK → sıfat yok (sütun düzeyinde) |
+| Scoring | 0.56 | 0.56 | 1.00/1.00 | 0.251 | 0.955 | 0.153 | 939/247 | 1983-95: RED (kesinlik) · 1996-2012: RED (kesinlik) |
+| Speed | 0.00 | 0.00 | 0.00/0.00 | — | — | — | — | VERİ YOK → sıfat yok (sütun düzeyinde) |
+| All-Around | — | — | — | — | — | — | — | sıfat olarak YOK (v2 kararı) |
+| Gravity | 0.00 | 0.00 | 0.00/0.00 | — | — | — | — | VERİ YOK → sıfat yok (sütun düzeyinde) |
+| Stretch | 0.74 | 0.74 | 0.64/1.00 | 0.241 | 0.972 | 0.175 | 731/181 | 1983-95: RED (kesinlik) · 1996-2012: RED (kesinlik) |
+| Slashing | 0.00 | 0.00 | 0.00/0.00 | — | — | — | — | VERİ YOK → sıfat yok (sütun düzeyinde) |
+| Pick-and-Roll | 0.00 | 0.00 | 0.00/0.00 | — | — | — | — | VERİ YOK → sıfat yok (sütun düzeyinde) |
+| 3-and-D | 0.42 | 0.42 | 0.64/1.00 | 0.455 | 0.947 | 0.244 | 1090/524 | 1983-95: RED (kesinlik) · 1996-2012: RED (kesinlik) |
+| Playmaking | 0.24 | 0.34 | 1.00/1.00 | 0.837 | 0.989 | 0.775 | 1508/1276 | 1983-95: KABUL · 1996-2012: KABUL |
+
+**Sütun düzeyinde veri yok (2013 öncesi, her iki dönem):** Speed (AVG_SPEED/DIST_MILES), Gravity, Pick-and-Roll, Slashing, Three-Level (bölge sayıları) — hiçbir sütun yok → sıfat YOK. Kısmi veri: Heliocentric %14 (yalnız FGA; USG/TIME_OF_POSS/FGM yok), Shotmaker %10 (yalnız PTS), Scoring %56, Pressure %50, 3-and-D %42, Stretch %74, Playmaking %24 (%34 TOV ile).
+
+**Sonuç:** kesinlik eşiğini geçen tek özellik **Playmaking**. Diğerlerinin kısıtlı skoru 'aktif' dediğinde tam skor çoğu zaman aktif değil (Scoring ve Stretch kesinliği ≈ .25, yani 4 işaretten 3'ü yanlış); duyarlılık hepsinde yüksek (≥.90): kısıtlı skor fazla geniş işaretliyor.
+
+**Seçilen sıfatın aynı çıkma oranı** (2013-26, kısıtlı etiket → tam etiket; v2+öneri kuralları): yalnız kabul edilen özellik (Playmaking): sıfat çıkan 317 oyuncu-sezonun **%38**'inde tam etiket de aynı sıfat; kısıtlı sıfat tam skorun aktif kümesinde: %68. Karşılaştırma — 7 kısmi-veri özelliğinin hepsi açık olsaydı: sıfat çıkan 1982 oyuncu-sezonda aynı çıkma **%25**, tam aktif kümede %38 → bu yüzden kapı gerekli.
+
+## v3.3 Yan ürün: canlıdaki sabit 0.70'in etkisi (yalnız rapor, düzeltme yok)
+
+- **2013-14…2025-26, tam skor**: 2924/4210 havuz oyuncu-sezonunda (%69.5) sabit .70 ile imza eşiği arasında en az bir özellik farklı. Özellik başına (fazladan aktif / eksik aktif): Heliocentric 1231/0, Pressure 498/0, Shotmaker 572/0, Three-Level 86/0, Scoring 497/0, Speed 357/0, All-Around 0/1333, Gravity 39/0, Stretch 197/0, Slashing 246/0, Pick-and-Roll 150/0, 3-and-D 377/0, Playmaking 319/0
+- **1983-84…2012-13, kısıtlı skor (tüm özellikler)**: 4366/8448 havuz oyuncu-sezonunda (%51.7) sabit .70 ile imza eşiği arasında en az bir özellik farklı. Özellik başına (fazladan aktif / eksik aktif): Heliocentric 2445/0, Pressure 741/0, Shotmaker 806/0, Scoring 743/0, All-Around 0/1769, Stretch 741/0, 3-and-D 539/0, Playmaking 607/0
+- Not: imza eşiği .70'ten YÜKSEK olan 12 özellikte (Three-Level .72 … Heliocentric .93) sabit .70 **fazladan** aktif yapar; eşiği .70'ten düşük tek özellik All-Around (.45) için **eksik** aktif yapar (.45–.70 arası kaçar). Yön özelliğe göre sabit; yani sabit .70 'çok cömert' (All-Around hariç).
+
+## v3.4 Ölçüler (havuz GP×MIN≥700)
+
+| dönem | kural | sıfatsız | yaygınlık | ardışık aynı ilk sıfat | aynı arketipte kalanlarda | farklı etiket | en uzun etiket |
+|---|---|---|---|---|---|---|---|
+| 1983-95 | onaylı kurallar | 0.952 | Playmaking 0.050 | 1.000 | 1.000 | 18 | 21 |
+| 1983-95 | +öneri yasaklar | 0.959 | Playmaking 0.043 | 1.000 | 1.000 | 17 | 21 |
+| 1996-2012 | onaylı kurallar | 0.907 | Playmaking 0.092 | 1.000 | 1.000 | 17 | 19 |
+| 1996-2012 | +öneri yasaklar | 0.946 | Playmaking 0.053 | 1.000 | 1.000 | 16 | 19 |
+| 2013-26 (tam skor) | onaylı kurallar | 0.563 | Speed 0.105, Pick-and-Roll 0.061, Three-Level 0.057, Pressure 0.045 | 0.681 | 0.738 | 91 | 23 |
+| 2013-26 (tam skor) | +öneri yasaklar | 0.577 | Speed 0.094, Pick-and-Roll 0.061, Three-Level 0.057, Pressure 0.044 | 0.675 | 0.738 | 84 | 23 |
+
+Okuma: 2013 öncesi tek kabul edilen özellik olduğu için 'ardışık aynı sıfat' = 1.000 **anlamsız** (seçilecek tek sıfat var); kararlılığın gerçek testi yalnız 2013+ satırında. Sıfatsız oranı eski dönemde %91-96: sıfat neredeyse hiç yazılmıyor — bu dürüst sonuç, 'isim tek başına' kalıyor.
+
+## v3.5 Dikiş: 2012-13 → 2013-14
+
+| geçiş | kart sıfatı değişen oran | aynı arketipte kalanlarda değişen | ortak oyuncu |
+|---|---|---|---|
+| 2012-13 → 2013-14 (eski yöntem → TAM skor, canlı dikiş) | 0.439 | 0.462 | 239 |
+| 2012-13 → 2013-14 (kısıtlı → kısıtlı, aynı yöntem) | 0.088 | 0.067 | 239 |
+| 1983-84…2012-13 komşu geçişleri ortalaması (kısıtlı) | 0.058 | — | — |
+| 2013-14…2025-26 komşu geçişleri ortalaması (tam skor) | 0.350 | — | — |
+| 2013-14…2025-26 komşu geçişleri ortalaması (kısıtlı yöntem) | 0.081 | — | — |
+
+Playmaking aktif payı (havuz): 2011-12 0.299, 2012-13 0.311 (kısıtlı) → 2013-14 kısıtlı 0.362 / **tam 0.301** → 2014-15 tam 0.292.
+
+**Okuma:** canlı dikişte (eski yöntem → tam skor) değişen oran 0.439; iki yöntem aynıyken (kısıtlı→kısıtlı) 0.088, komşu geçiş ortalaması 0.058. **Dikişte zıplama VAR** (fark yöntemden/veri başlamasından): 2013-14'te tam skor birçok yeni sıfat (Speed, Pick-and-Roll, Three-Level, Shotmaker…) getiriyor, 2012-13'te yalnız Playmaking olabiliyor; bu 'oyuncu değişti' değil 'veri başladı'. Dikişin kendisi (veri başlıyor) tablolarda 2013-14'ten itibaren sıfat sayısının artmasıyla görünür; kullanıcıya 'sıfat yalnız 2013-14'ten itibaren tam' diye söylenmeli.
+
+## v3.6 Oyuncu tablosu 1983-95: tanınan (zirve sezon = en yüksek `overall_score`) + her arketipten 3 sıradan
+
+| grup | sezon | oyuncu | poz. | bugün (isim) | AST | v3 onaylı kural | v3 +öneri | 2. sıfat |
+|---|---|---|---|---|---|---|---|---|
+| tanınan (zirve sezon) | 1983-84 | Alex English | SF | Ecosystem | 5.0 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 1983-84 | Julius Erving | SF | Engine | 4.0 | Engine | Engine |  |
+| tanınan (zirve sezon) | 1984-85 | Bernard King | SF | Engine | 3.7 | Engine | Engine |  |
+| tanınan (zirve sezon) | 1984-85 | Isiah Thomas | PG | Hub | 13.9 | Hub | Hub |  |
+| tanınan (zirve sezon) | 1985-86 | James Worthy | SF | Finisher | 2.7 | Finisher | Finisher |  |
+| tanınan (zirve sezon) | 1985-86 | Kareem Abdul-Jabbar | C | Engine | 3.5 | Engine | Engine |  |
+| tanınan (zirve sezon) | 1985-86 | Sidney Moncrief | PG | Hub | 4.9 | Hub | Hub |  |
+| tanınan (zirve sezon) | 1986-87 | Dominique Wilkins | SF | Engine | 3.3 | Engine | Engine |  |
+| tanınan (zirve sezon) | 1986-87 | Kevin McHale | PF | Finisher | 2.6 | Finisher | Finisher |  |
+| tanınan (zirve sezon) | 1986-87 | Larry Bird | SF | Engine | 7.6 | Engine | Engine |  |
+| tanınan (zirve sezon) | 1986-87 | Moses Malone | C | Engine | 1.6 | Engine | Engine |  |
+| tanınan (zirve sezon) | 1987-88 | Michael Jordan | SG | Engine | 5.9 | Engine | Engine |  |
+| tanınan (zirve sezon) | 1988-89 | Robert Parish | C | Finisher | 2.2 | Finisher | Finisher |  |
+| tanınan (zirve sezon) | 1988-89 | Chris Mullin | SF | Engine | 5.1 | Engine | Engine |  |
+| tanınan (zirve sezon) | 1988-89 | Patrick Ewing | C | Finisher | 2.4 | Finisher | Finisher |  |
+| tanınan (zirve sezon) | 1988-89 | Dennis Rodman | SF | Finisher | 1.2 | Finisher | Finisher |  |
+| tanınan (zirve sezon) | 1988-89 | Mark Jackson | PG | Ecosystem | 8.6 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 1989-90 | Magic Johnson | PG | Ecosystem | 11.5 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 1989-90 | John Stockton | PG | Ecosystem | 14.5 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 1989-90 | Muggsy Bogues | PG | Creator | 10.7 | Creator | Creator |  |
+| tanınan (zirve sezon) | 1990-91 | Charles Barkley | SF | Connector | 4.2 | Connector | Connector |  |
+| tanınan (zirve sezon) | 1990-91 | Joe Dumars | SG | Engine | 5.5 | Engine | Engine |  |
+| tanınan (zirve sezon) | 1990-91 | Kevin Johnson | PG | Ecosystem | 10.1 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 1990-91 | Tim Hardaway | PG | Ecosystem | 9.7 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 1991-92 | Clyde Drexler | SG | Ecosystem | 6.7 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 1992-93 | Hakeem Olajuwon | C | Anchor | 3.5 | Playmaking Anchor | Playmaking Anchor |  |
+| tanınan (zirve sezon) | 1993-94 | Mark Price | PG | Ecosystem | 7.8 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 1993-94 | David Robinson | C | Anchor | 4.8 | Playmaking Anchor | Playmaking Anchor |  |
+| tanınan (zirve sezon) | 1993-94 | Shaquille O'Neal | C | Force | 2.4 | Force | Force |  |
+| tanınan (zirve sezon) | 1994-95 | Reggie Miller | SG | Engine | 3.0 | Engine | Engine |  |
+| tanınan (zirve sezon) | 1994-95 | Scottie Pippen | SF | Stopper | 5.2 | Playmaking Stopper | Playmaking Stopper |  |
+| tanınan (zirve sezon) | 1994-95 | Gary Payton | PG | Ecosystem | 7.1 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 1994-95 | Dikembe Mutombo | C | Rim Runner | 1.4 | Rim Runner | Rim Runner |  |
+| tanınan (zirve sezon) | 1995-96 | Karl Malone | PF | Force | 4.2 | Playmaking Force | Playmaking Force |  |
+| tanınan (zirve sezon) | 1995-96 | Mitch Richmond | SG | Engine | 3.1 | Engine | Engine |  |
+| tanınan (zirve sezon) | 1995-96 | Sam Cassell | PG | Engine | 4.6 | Engine | Engine |  |
+| tanınan (zirve sezon) | 1995-96 | Grant Hill | SF | Ecosystem | 6.9 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 1995-96 | Jason Kidd | PG | Ecosystem | 9.7 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 1995-96 | Kevin Garnett | SF | Anchor | 1.8 | Anchor | Anchor |  |
+| tanınan (zirve sezon) | 1995-96 | Rasheed Wallace | PF | Anchor | 1.3 | Anchor | Anchor |  |
+| sıradan:Engine | 1988-89 | Walter Davis | SG | Engine | 2.3 | Engine | Engine |  |
+| sıradan:Engine | 1995-96 | Don MacLean | SF | Engine | 1.6 | Engine | Engine |  |
+| sıradan:Engine | 1991-92 | Kevin Edwards | PG | Engine | 2.1 | Engine | Engine |  |
+| sıradan:Hub | 1983-84 | Alvan Adams | C | Hub | 3.1 | Hub | Hub |  |
+| sıradan:Hub | 1995-96 | Doug West | SG | Hub | 1.6 | Hub | Hub |  |
+| sıradan:Hub | 1988-89 | Scott Skiles | PG | Hub | 4.9 | Hub | Hub |  |
+| sıradan:Connector | 1993-94 | Tyrone Hill | PF | Connector | 0.8 | Connector | Connector |  |
+| sıradan:Connector | 1987-88 | Sidney Green | PF | Connector | 1.1 | Connector | Connector |  |
+| sıradan:Connector | 1984-85 | Mickey Johnson | PF | Connector | 2.3 | Connector | Connector |  |
+| sıradan:Creator | 1983-84 | Steve Hawes | PF | Creator | 1.3 | Creator | Creator |  |
+| sıradan:Creator | 1983-84 | Derek Harper | PG | Creator | 2.9 | Creator | Creator |  |
+| sıradan:Creator | 1990-91 | Kendall Gill | SG | Creator | 3.7 | Creator | Creator |  |
+| sıradan:Anchor | 1984-85 | Dave Corzine | C | Anchor | 1.7 | Anchor | Anchor |  |
+| sıradan:Anchor | 1989-90 | Vlade Divac | C | Anchor | 0.9 | Anchor | Anchor |  |
+| sıradan:Anchor | 1991-92 | Felton Spencer | C | Anchor | 0.9 | Anchor | Anchor |  |
+| sıradan:Spacer | 1990-91 | Brian Quinnett | SG | Spacer | 0.8 | Spacer | Spacer |  |
+| sıradan:Spacer | 1989-90 | Mike Woodson | SG | Spacer | 1.1 | Spacer | Spacer |  |
+| sıradan:Spacer | 1983-84 | Mike Evans | PG | Spacer | 3.7 | Playmaking Spacer | Spacer |  |
+| sıradan:Finisher | 1984-85 | Lewis Lloyd | SG | Finisher | 3.4 | Playmaking Finisher | Playmaking Finisher |  |
+| sıradan:Finisher | 1995-96 | Anthony Bowie | SG | Finisher | 1.4 | Finisher | Finisher |  |
+| sıradan:Finisher | 1990-91 | Greg Dreiling | C | Finisher | 0.7 | Finisher | Finisher |  |
+| sıradan:Force | 1990-91 | Jerome Lane | PF | Force | 2.0 | Force | Force |  |
+| sıradan:Force | 1990-91 | Alec Kessler | C | Force | 0.4 | Force | Force |  |
+| sıradan:Force | 1991-92 | James Edwards | C | Force | 0.7 | Force | Force |  |
+| sıradan:Initiator | 1983-84 | Brook Steppe | SG | Initiator | 1.3 | Initiator | Initiator |  |
+| sıradan:Stopper | 1987-88 | Otis Smith | SG | Stopper | 2.2 | Stopper | Stopper |  |
+| sıradan:Stopper | 1986-87 | Jerry Reynolds | SF | Stopper | 1.8 | Stopper | Stopper |  |
+| sıradan:Stopper | 1992-93 | John Williams | SF | Stopper | 1.9 | Stopper | Stopper |  |
+| sıradan:Rim Runner | 1992-93 | Buck Johnson | SF | Rim Runner | 1.2 | Rim Runner | Rim Runner |  |
+| sıradan:Rim Runner | 1990-91 | Mark West | C | Rim Runner | 0.5 | Rim Runner | Rim Runner |  |
+| sıradan:Rim Runner | 1991-92 | Olden Polynice | C | Rim Runner | 0.6 | Rim Runner | Rim Runner |  |
+
+## v3.6 Oyuncu tablosu 1996-2012: tanınan (zirve sezon = en yüksek `overall_score`) + her arketipten 3 sıradan
+
+| grup | sezon | oyuncu | poz. | bugün (isim) | AST | v3 onaylı kural | v3 +öneri | 2. sıfat |
+|---|---|---|---|---|---|---|---|---|
+| tanınan (zirve sezon) | 1996-97 | Charles Barkley | PF | Force | 4.7 | Playmaking Force | Playmaking Force |  |
+| tanınan (zirve sezon) | 1996-97 | Dennis Rodman | PF | Anchor | 3.1 | Playmaking Anchor | Playmaking Anchor |  |
+| tanınan (zirve sezon) | 1996-97 | Dikembe Mutombo | C | Anchor | 1.4 | Anchor | Anchor |  |
+| tanınan (zirve sezon) | 1996-97 | Dominique Wilkins | SF | Engine | 1.9 | Engine | Engine |  |
+| tanınan (zirve sezon) | 1996-97 | Grant Hill | SF | Ecosystem | 7.3 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 1996-97 | Hakeem Olajuwon | C | Force | 3.0 | Playmaking Force | Playmaking Force |  |
+| tanınan (zirve sezon) | 1996-97 | Joe Dumars | SG | Spacer | 4.0 | Playmaking Spacer | Spacer |  |
+| tanınan (zirve sezon) | 1996-97 | John Stockton | PG | Connector | 10.5 | Connector | Connector |  |
+| tanınan (zirve sezon) | 1996-97 | Karl Malone | PF | Force | 4.5 | Playmaking Force | Playmaking Force |  |
+| tanınan (zirve sezon) | 1996-97 | Kevin Johnson | PG | Ecosystem | 9.3 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 1996-97 | Michael Jordan | SG | Engine | 4.3 | Engine | Engine |  |
+| tanınan (zirve sezon) | 1996-97 | Mitch Richmond | SG | Engine | 4.2 | Engine | Engine |  |
+| tanınan (zirve sezon) | 1996-97 | Muggsy Bogues | PG | Hub | 7.2 | Hub | Hub |  |
+| tanınan (zirve sezon) | 1996-97 | Patrick Ewing | C | Force | 2.0 | Force | Force |  |
+| tanınan (zirve sezon) | 1996-97 | Reggie Miller | SG | Spacer | 3.4 | Playmaking Spacer | Spacer |  |
+| tanınan (zirve sezon) | 1996-97 | Scottie Pippen | SF | Stopper | 5.7 | Playmaking Stopper | Playmaking Stopper |  |
+| tanınan (zirve sezon) | 1996-97 | Tim Hardaway | PG | Ecosystem | 8.6 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 1997-98 | Chris Mullin | SF | Spacer | 2.3 | Spacer | Spacer |  |
+| tanınan (zirve sezon) | 1997-98 | Clyde Drexler | SG | Engine | 5.5 | Engine | Engine |  |
+| tanınan (zirve sezon) | 1997-98 | Mark Jackson | PG | Creator | 8.7 | Creator | Creator |  |
+| tanınan (zirve sezon) | 1997-98 | Mark Price | PG | Engine | 4.7 | Engine | Engine |  |
+| tanınan (zirve sezon) | 1997-98 | David Robinson | C | Anchor | 2.7 | Anchor | Anchor |  |
+| tanınan (zirve sezon) | 1999-00 | Gary Payton | PG | Ecosystem | 8.9 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 1999-00 | Shaquille O'Neal | C | Anchor | 3.8 | Playmaking Anchor | Playmaking Anchor |  |
+| tanınan (zirve sezon) | 2000-01 | Rasheed Wallace | PF | Force | 2.8 | Force | Force |  |
+| tanınan (zirve sezon) | 2000-01 | Ray Allen | SG | Engine | 4.6 | Engine | Engine |  |
+| tanınan (zirve sezon) | 2000-01 | Vince Carter | SF | Force | 3.9 | Playmaking Force | Playmaking Force |  |
+| tanınan (zirve sezon) | 2000-01 | Shawn Marion | SF | Anchor | 2.0 | Anchor | Anchor |  |
+| tanınan (zirve sezon) | 2000-01 | Steve Francis | PG | Ecosystem | 6.5 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 2002-03 | Jason Kidd | PG | Ecosystem | 8.9 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 2002-03 | Kobe Bryant | SG | Ecosystem | 5.9 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 2002-03 | Tracy McGrady | SG | Ecosystem | 5.5 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 2003-04 | Kevin Garnett | PF | Force | 5.0 | Playmaking Force | Playmaking Force |  |
+| tanınan (zirve sezon) | 2003-04 | Sam Cassell | PG | Ecosystem | 7.3 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 2003-04 | Tim Duncan | PF | Anchor | 3.1 | Playmaking Anchor | Playmaking Anchor |  |
+| tanınan (zirve sezon) | 2003-04 | Peja Stojakovic |  | Spacer | 2.1 | Spacer | Spacer |  |
+| tanınan (zirve sezon) | 2003-04 | Baron Davis | PG | Ecosystem | 7.5 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 2004-05 | Amar'e Stoudemire | C | Force | 1.6 | Force | Force |  |
+| tanınan (zirve sezon) | 2005-06 | Allen Iverson | PG | Ecosystem | 7.4 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 2005-06 | Ben Wallace | C | Anchor | 1.9 | Anchor | Anchor |  |
+| tanınan (zirve sezon) | 2005-06 | Bruce Bowen | SF | Spacer | 1.5 | Spacer | Spacer |  |
+| tanınan (zirve sezon) | 2005-06 | Jermaine O'Neal | PF | Force | 2.6 | Force | Force |  |
+| tanınan (zirve sezon) | 2005-06 | Paul Pierce | SF | Engine | 4.7 | Engine | Engine |  |
+| tanınan (zirve sezon) | 2005-06 | Elton Brand | PF | Force | 2.6 | Force | Force |  |
+| tanınan (zirve sezon) | 2005-06 | Pau Gasol | PF | Force | 4.6 | Playmaking Force | Playmaking Force |  |
+| tanınan (zirve sezon) | 2006-07 | Steve Nash | PG | Ecosystem | 11.6 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 2006-07 | Dirk Nowitzki | PF | Engine | 3.4 | Engine | Engine |  |
+| tanınan (zirve sezon) | 2006-07 | Richard Hamilton | SG | Engine | 3.8 | Engine | Engine |  |
+| tanınan (zirve sezon) | 2006-07 | Gilbert Arenas | PG | Ecosystem | 6.0 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 2006-07 | Yao Ming | C | Anchor | 2.0 | Anchor | Anchor |  |
+| tanınan (zirve sezon) | 2007-08 | Chauncey Billups | PG | Ecosystem | 6.8 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 2007-08 | Manu Ginobili |  | Engine | 4.5 | Engine | Engine |  |
+| tanınan (zirve sezon) | 2007-08 | Andre Iguodala | SF | Force | 4.8 | Playmaking Force | Playmaking Force |  |
+| tanınan (zirve sezon) | 2008-09 | Dwyane Wade | SG | Ecosystem | 7.5 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 2008-09 | LeBron James | SF | Ecosystem | 7.2 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 2008-09 | Chris Paul | PG | Ecosystem | 11.0 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 2008-09 | Deron Williams | PG | Ecosystem | 10.7 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 2008-09 | Brandon Roy | SG | Ecosystem | 5.1 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 2009-10 | Rajon Rondo | PG | Creator | 9.8 | Creator | Creator |  |
+| tanınan (zirve sezon) | 2010-11 | Dwight Howard | C | Force | 1.4 | Force | Force |  |
+| tanınan (zirve sezon) | 2010-11 | Derrick Rose | PG | Ecosystem | 7.7 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 2011-12 | Carmelo Anthony | SF | Engine | 3.6 | Engine | Engine |  |
+| tanınan (zirve sezon) | 2011-12 | Kevin Love | PF | Force | 2.0 | Force | Force |  |
+| tanınan (zirve sezon) | 2012-13 | Tony Parker | PG | Ecosystem | 7.6 | Ecosystem | Ecosystem |  |
+| tanınan (zirve sezon) | 2012-13 | Kevin Durant | SF | Force | 4.6 | Playmaking Force | Playmaking Force |  |
+| tanınan (zirve sezon) | 2012-13 | Russell Westbrook | PG | Ecosystem | 7.4 | Ecosystem | Ecosystem |  |
+| sıradan:Engine | 1998-99 | Terry Cummings | PF | Engine | 1.2 | Engine | Engine |  |
+| sıradan:Engine | 2010-11 | Jordan Crawford | SG | Engine | 2.8 | Engine | Engine |  |
+| sıradan:Engine | 1996-97 | Darrell Armstrong | PG | Engine | 2.6 | Engine | Engine |  |
+| sıradan:Ecosystem | 2007-08 | T.J. Ford | PG | Ecosystem | 6.1 | Ecosystem | Ecosystem |  |
+| sıradan:Hub | 2005-06 | Jose Calderon |  | Hub | 4.5 | Hub | Hub |  |
+| sıradan:Hub | 2001-02 | John Crotty | PG | Hub | 3.4 | Hub | Hub |  |
+| sıradan:Hub | 1997-98 | Eric Snow | PG | Hub | 2.8 | Hub | Hub |  |
+| sıradan:Connector | 2010-11 | Josh McRoberts | PF | Connector | 2.1 | Connector | Connector |  |
+| sıradan:Connector | 2000-01 | Grant Long | PF | Connector | 1.3 | Connector | Connector |  |
+| sıradan:Connector | 2001-02 | Christian Laettner | PF | Connector | 2.6 | Connector | Connector |  |
+| sıradan:Creator | 1996-97 | Lawrence Moten | SG | Creator | 1.9 | Creator | Creator |  |
+| sıradan:Creator | 2004-05 | Sebastian Telfair | PG | Creator | 3.3 | Creator | Creator |  |
+| sıradan:Creator | 2009-10 | Eric Maynor | PG | Creator | 3.3 | Creator | Creator |  |
+| sıradan:Anchor | 2012-13 | Jared Sullinger | PF | Anchor | 0.8 | Anchor | Anchor |  |
+| sıradan:Anchor | 2011-12 | Omer Asik |  | Anchor | 0.5 | Anchor | Anchor |  |
+| sıradan:Anchor | 2001-02 | Tom Gugliotta | PF | Anchor | 1.8 | Anchor | Anchor |  |
+| sıradan:Spacer | 2001-02 | Vladimir Radmanovic |  | Spacer | 1.3 | Spacer | Spacer |  |
+| sıradan:Spacer | 1996-97 | Keith Askins | SF | Spacer | 1.0 | Spacer | Spacer |  |
+| sıradan:Spacer | 2005-06 | Sasha Vujacic |  | Spacer | 1.7 | Spacer | Spacer |  |
+| sıradan:Finisher | 2010-11 | Dante Cunningham | PF | Finisher | 0.6 | Finisher | Finisher |  |
+| sıradan:Finisher | 2006-07 | Mickael Gelabale |  | Finisher | 0.8 | Finisher | Finisher |  |
+| sıradan:Finisher | 2010-11 | Nick Collison | C | Finisher | 1.0 | Finisher | Finisher |  |
+| sıradan:Force | 1999-00 | Tony Farmer | PF | Force | 1.0 | Force | Force |  |
+| sıradan:Force | 1997-98 | Reggie Slater | PF | Force | 0.9 | Force | Force |  |
+| sıradan:Force | 2010-11 | Tyler Hansbrough | PF | Force | 0.6 | Force | Force |  |
+| sıradan:Stopper | 1997-98 | Malik Sealy | SF | Stopper | 1.3 | Stopper | Stopper |  |
+| sıradan:Stopper | 1999-00 | Ron Harper | PG | Stopper | 3.4 | Playmaking Stopper | Playmaking Stopper |  |
+| sıradan:Stopper | 2012-13 | DeMarre Carroll | SF | Stopper | 0.9 | Stopper | Stopper |  |
+| sıradan:Rim Runner | 2002-03 | Zach Randolph | PF | Rim Runner | 0.5 | Rim Runner | Rim Runner |  |
+| sıradan:Rim Runner | 1997-98 | Stanley Roberts | C | Rim Runner | 0.4 | Rim Runner | Rim Runner |  |
+| sıradan:Rim Runner | 2011-12 | Derrick Brown | SF | Rim Runner | 1.0 | Rim Runner | Rim Runner |  |
+
+## v3.7 Garip / eksik görünen etiketler (dürüst liste)
+
+| sezon | oyuncu | isim | v3 +öneri | neden garip / eksik |
+|---|---|---|---|---|
+| 1996-97 | Hakeem Olajuwon | Force | Playmaking Force | AST yalnız 3.0: Playmaking bu dönemde SADECE AST sıralaması (AST_PCT/PASSES_MADE/POTENTIAL_AST yok); lig sıralamasında üst %24 ama 'oyun kuran' demek abartı |
+| 1996-97 | Dennis Rodman | Anchor | Playmaking Anchor | AST yalnız 3.1: Playmaking bu dönemde SADECE AST sıralaması (AST_PCT/PASSES_MADE/POTENTIAL_AST yok); lig sıralamasında üst %24 ama 'oyun kuran' demek abartı |
+| 2003-04 | Tim Duncan | Anchor | Playmaking Anchor | AST yalnız 3.1: Playmaking bu dönemde SADECE AST sıralaması (AST_PCT/PASSES_MADE/POTENTIAL_AST yok); lig sıralamasında üst %24 ama 'oyun kuran' demek abartı |
+| 1984-85 | Lewis Lloyd | Finisher | Playmaking Finisher | AST yalnız 3.4: Playmaking bu dönemde SADECE AST sıralaması (AST_PCT/PASSES_MADE/POTENTIAL_AST yok); lig sıralamasında üst %24 ama 'oyun kuran' demek abartı |
+| 1999-00 | Ron Harper | Stopper | Playmaking Stopper | AST yalnız 3.4: Playmaking bu dönemde SADECE AST sıralaması (AST_PCT/PASSES_MADE/POTENTIAL_AST yok); lig sıralamasında üst %24 ama 'oyun kuran' demek abartı |
+| 1992-93 | Hakeem Olajuwon | Anchor | Playmaking Anchor | AST yalnız 3.5: Playmaking bu dönemde SADECE AST sıralaması (AST_PCT/PASSES_MADE/POTENTIAL_AST yok); lig sıralamasında üst %24 ama 'oyun kuran' demek abartı |
+| 1989-90 | John Stockton | Ecosystem | Ecosystem | AST 14.5 ile bilinen dağıtıcı ama sıfatsız: Ecosystem×Playmaking yasak (isim zaten dağıtımı söylüyor) ya da başka sıfat için veri yok |
+| 1984-85 | Isiah Thomas | Hub | Hub | AST 13.9 ile bilinen dağıtıcı ama sıfatsız: Hub×Playmaking yasak (isim zaten dağıtımı söylüyor) ya da başka sıfat için veri yok |
+| 2006-07 | Steve Nash | Ecosystem | Ecosystem | AST 11.6 ile bilinen dağıtıcı ama sıfatsız: Ecosystem×Playmaking yasak (isim zaten dağıtımı söylüyor) ya da başka sıfat için veri yok |
+| 1989-90 | Magic Johnson | Ecosystem | Ecosystem | AST 11.5 ile bilinen dağıtıcı ama sıfatsız: Ecosystem×Playmaking yasak (isim zaten dağıtımı söylüyor) ya da başka sıfat için veri yok |
+| 2008-09 | Chris Paul | Ecosystem | Ecosystem | AST 11.0 ile bilinen dağıtıcı ama sıfatsız: Ecosystem×Playmaking yasak (isim zaten dağıtımı söylüyor) ya da başka sıfat için veri yok |
+| 2008-09 | Deron Williams | Ecosystem | Ecosystem | AST 10.7 ile bilinen dağıtıcı ama sıfatsız: Ecosystem×Playmaking yasak (isim zaten dağıtımı söylüyor) ya da başka sıfat için veri yok |
+| 1989-90 | Muggsy Bogues | Creator | Creator | AST 10.7 ile bilinen dağıtıcı ama sıfatsız: Creator×Playmaking yasak (isim zaten dağıtımı söylüyor) ya da başka sıfat için veri yok |
+| 1996-97 | John Stockton | Connector | Connector | AST 10.5 ile bilinen dağıtıcı ama sıfatsız: Connector×Playmaking yasak (isim zaten dağıtımı söylüyor) ya da başka sıfat için veri yok |
+| 2005-06 | Allen Iverson | Ecosystem | Ecosystem | bilinen skorer: sıfatı Scoring/Shotmaker/Heliocentric olurdu ama bu dönemde o özelliklerin skoru kısıtlı veriyle güvenilir değil → sıfatsız (yanlış sıfat yerine boş) |
+| 2006-07 | Dirk Nowitzki | Engine | Engine | bilinen skorer: sıfatı Scoring/Shotmaker/Heliocentric olurdu ama bu dönemde o özelliklerin skoru kısıtlı veriyle güvenilir değil → sıfatsız (yanlış sıfat yerine boş) |
+| 2002-03 | Kobe Bryant | Ecosystem | Ecosystem | bilinen skorer: sıfatı Scoring/Shotmaker/Heliocentric olurdu ama bu dönemde o özelliklerin skoru kısıtlı veriyle güvenilir değil → sıfatsız (yanlış sıfat yerine boş) |
+| 1987-88 | Michael Jordan | Engine | Engine | bilinen skorer: sıfatı Scoring/Shotmaker/Heliocentric olurdu ama bu dönemde o özelliklerin skoru kısıtlı veriyle güvenilir değil → sıfatsız (yanlış sıfat yerine boş) |
+| 1996-97 | Michael Jordan | Engine | Engine | bilinen skorer: sıfatı Scoring/Shotmaker/Heliocentric olurdu ama bu dönemde o özelliklerin skoru kısıtlı veriyle güvenilir değil → sıfatsız (yanlış sıfat yerine boş) |
+| 1994-95 | Reggie Miller | Engine | Engine | bilinen skorer: sıfatı Scoring/Shotmaker/Heliocentric olurdu ama bu dönemde o özelliklerin skoru kısıtlı veriyle güvenilir değil → sıfatsız (yanlış sıfat yerine boş) |
+| 1996-97 | Reggie Miller | Spacer | Spacer | bilinen skorer: sıfatı Scoring/Shotmaker/Heliocentric olurdu ama bu dönemde o özelliklerin skoru kısıtlı veriyle güvenilir değil → sıfatsız (yanlış sıfat yerine boş) |
+| 1993-94 | Shaquille O'Neal | Force | Force | bilinen skorer: sıfatı Scoring/Shotmaker/Heliocentric olurdu ama bu dönemde o özelliklerin skoru kısıtlı veriyle güvenilir değil → sıfatsız (yanlış sıfat yerine boş) |
+
+22 etiket işaretli. Genel not: eski dönemde sıfat yalnız 'Playmaking' olduğu için etiket çeşitliliği çok düşük; 'bugün ekranda sıfat yok' ile kıyaslandığında bilgi kazancı küçük.
+
+## v3.8 Tek net öneri: eski sezonlar için
+
+1. **Sıfat çıkabilecek tek özellik: Playmaking** (kesinlik ≥ .80 ve veri kapsamı tam; her iki dönemde de). Bunun dışındaki tüm özellikler **sade kalmalı**: Heliocentric, Pressure, Shotmaker, Scoring, Stretch, 3-and-D kısmi veriyle güvenilmez (kesinlik ≤ .56); Speed, Gravity, Pick-and-Roll, Slashing, Three-Level için 2013 öncesi veri yok; All-Around v2 kararıyla yok.
+2. Playmaking de **yalnız AST sıralamasına** dayanıyor (AST_PCT, PASSES_MADE, POTENTIAL_AST yok), bu yüzden metin 'Playmaking' yerine kullanıcıya 'yüksek asist' gibi dürüst bir ad ile sunulabilir (karar Gökdeniz'in) ve yalnız ham AST≥ gibi ek güvence aranabilir (eşik uydurmamak için bu raporda eklenmedi).
+3. Eski sezonların kartı: **1983-2012 = çoğunlukla isim tek başına** (sıfatsız %91-96), 2013-14'ten itibaren 'sıfat + isim'. Kullanıcıya bu açıkça söylenmeli ('2013-14 öncesi sıfat verisi sınırlı'); canlıdaki sabit-.70 tarihsel yol (bugün zaten boş görünüyor) bu iş için **kullanılmamalı**; sıfatlar `sifatli_etiket` mantığıyla (kısıtlı skor + kabul kapısı) ayrı üretilmeli. Bu rapor canlıya hiçbir şey bağlamaz; onay beklenir.
