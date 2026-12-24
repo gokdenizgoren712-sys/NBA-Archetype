@@ -1,0 +1,306 @@
+season,group,player_id,player,team,today,labeled,adj1,adj2,est,label_a,label_b,label_c,active_all,adj_v2,adj2_v2,est_v2,label_v2_A,label_v2_B,era,label_v3,label_v3_base,adj_v3,adj2_v3,restricted,pos,AST
+2025-26,tanınan,201143,Al Horford,GSW,Anchor,Playmaking Anchor,Playmaking,,,Playmaking Anchor,Playmaking Anchor,Playmaking Anchor,All-Around|Playmaking,Playmaking,,False,Playmaking Anchor,Playmaking Anchor,2013+,Anchor,Playmaking Anchor,,,False,,
+2025-26,tanınan,1627936,Alex Caruso,OKC,Stopper,Stopper,,,,Stopper,Stopper,Stopper,,,,False,Stopper,Stopper,2013+,Stopper,Stopper,,,False,,
+2025-26,tanınan,203076,Anthony Davis,WAS,Force,Force,,,,Force,Force,Force,All-Around,,,False,Force,Force,2013+,Force,Force,,,False,,
+2025-26,tanınan,1630162,Anthony Edwards,MIN,Engine,Three-Level 3-and-D Engine,Three-Level,3-and-D,,Gravity Three-Level Engine,Gravity Scoring Engine,Three-Level 3-and-D Engine,Heliocentric|Pressure|Shotmaker|Three-Level|Scoring|All-Around|Gravity|Pick-and-Roll|3-and-D|Playmaking,Gravity,Three-Level,False,Gravity Engine,Gravity Engine,2013+,Gravity Engine,Gravity Engine,Gravity,Three-Level,False,,
+2025-26,tanınan,1628389,Bam Adebayo,MIA,Force,Pressure Three-Level Force,Pressure,Three-Level,,Pressure Three-Level Force,Pressure Three-Level Force,Pressure Three-Level Force,Pressure|Three-Level|All-Around,Three-Level,,False,Three-Level Force,Three-Level Force,2013+,Three-Level Force,Three-Level Force,Three-Level,,False,,
+2025-26,tanınan,201572,Brook Lopez,LAC,Anchor,Anchor,,,,Anchor,Anchor,Anchor,,,,False,Anchor,Anchor,2013+,Anchor,Anchor,,,False,,
+2025-26,tanınan,101108,Chris Paul,LAC,Creator,Creator,,,,Creator,Creator,Creator,Playmaking,,,False,Creator,Creator,2013+,Creator,Creator,,,False,,
+2025-26,tanınan,203991,Clint Capela,HOU,Anchor,Anchor,,,,Anchor,Anchor,Anchor,,,,False,Anchor,Anchor,2013+,Anchor,Anchor,,,False,,
+2025-26,tanınan,201599,DeAndre Jordan,NOP,Finisher,Slashing Finisher,Slashing,,,Slashing Finisher,Slashing Finisher,Slashing Finisher,Slashing,,,False,Finisher,Finisher,2013+,Finisher,Finisher,,,False,,
+2025-26,tanınan,201942,DeMar DeRozan,SAC,Creator,Shotmaker Gravity Creator,Shotmaker,Gravity,,Gravity Shotmaker Creator,Shotmaker Gravity Creator,Shotmaker Gravity Creator,Shotmaker|All-Around|Gravity|Playmaking,Gravity,Shotmaker,False,Gravity Creator,Gravity Creator,2013+,Gravity Creator,Gravity Creator,Gravity,Shotmaker,False,,
+2025-26,tanınan,1626164,Devin Booker,PHX,Engine,Shotmaker Gravity Engine,Shotmaker,Gravity,,Gravity Shotmaker Engine,Gravity Shotmaker Engine,Shotmaker Gravity Engine,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Pick-and-Roll|Playmaking,Gravity,Shotmaker,False,Gravity Engine,Gravity Engine,2013+,Gravity Engine,Gravity Engine,Gravity,Shotmaker,False,,
+2025-26,tanınan,1627734,Domantas Sabonis,SAC,Hub,Hub,,,,Hub,Hub,Hub,Playmaking,,,False,Hub,Hub,2013+,Hub,Hub,,,False,,
+2025-26,tanınan,1628378,Donovan Mitchell,CLE,Engine,Three-Level 3-and-D Engine,Three-Level,3-and-D,,Gravity Three-Level Engine,Three-Level Gravity Engine,Three-Level 3-and-D Engine,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Pick-and-Roll|3-and-D|Playmaking,Gravity,Three-Level,False,Gravity Engine,Gravity Engine,2013+,Gravity Engine,Gravity Engine,Gravity,Three-Level,False,,
+2025-26,tanınan,203110,Draymond Green,GSW,Connector,Playmaking Connector,Playmaking,,,Playmaking Connector,Playmaking Connector,Playmaking Connector,All-Around|Playmaking,,,False,Connector,Connector,2013+,Connector,Connector,,,False,,
+2025-26,tanınan,203507,Giannis Antetokounmpo,MIL,Force,Playmaking Pressure Force,Playmaking,Pressure,,Heliocentric Playmaking Force,Pressure Heliocentric Force,Playmaking Pressure Force,Heliocentric|Pressure|All-Around|Playmaking,Heliocentric,Playmaking,False,Heliocentric Force,Heliocentric Force,2013+,Heliocentric Force,Heliocentric Force,Heliocentric,Playmaking,False,,
+2025-26,tanınan,1629630,Ja Morant,MEM,Engine,Pressure Engine,Pressure,,,Pressure Engine,Pressure Engine,Pressure Engine,Heliocentric|Pressure|All-Around|Playmaking,Pressure,,False,Pressure Engine,Pressure Engine,2013+,Pressure Engine,Pressure Engine,Pressure,,False,,
+2025-26,tanınan,1628973,Jalen Brunson,NYK,Engine,Shotmaker Pick-and-Roll Engine,Shotmaker,Pick-and-Roll,,Gravity Three-Level Engine,Shotmaker Pick-and-Roll Engine,Shotmaker Pick-and-Roll Engine,Heliocentric|Shotmaker|Three-Level|Gravity|Pick-and-Roll|Playmaking,Gravity,Pick-and-Roll,False,Gravity Engine,Gravity Engine,2013+,Gravity Engine,Gravity Engine,Gravity,Pick-and-Roll,False,,
+2025-26,tanınan,201935,James Harden,CLE,Engine,Gravity Pressure Engine,Gravity,Pressure,,Gravity Shotmaker Engine,Gravity Three-Level Engine,Gravity Pressure Engine,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Pick-and-Roll|Playmaking,Gravity,Pressure,False,Gravity Engine,Gravity Engine,2013+,Gravity Engine,Gravity Engine,Gravity,Pressure,False,,
+2025-26,tanınan,1628369,Jayson Tatum,BOS,Force,Pick-and-Roll Three-Level Force,Pick-and-Roll,Three-Level,,Heliocentric Playmaking Force,Pick-and-Roll Heliocentric Force,Pick-and-Roll Three-Level Force,Heliocentric|Shotmaker|Three-Level|Pick-and-Roll|Playmaking,Pick-and-Roll,Heliocentric,False,Pick-and-Roll Force,Pick-and-Roll Force,2013+,Pick-and-Roll Force,Pick-and-Roll Force,Pick-and-Roll,Heliocentric,False,,
+2025-26,tanınan,203954,Joel Embiid,PHI,Force,Shotmaker Playmaking Force,Shotmaker,Playmaking,,Shotmaker Playmaking Force,Shotmaker Playmaking Force,Shotmaker Playmaking Force,Pressure|Shotmaker|Playmaking,Shotmaker,Playmaking,False,Shotmaker Force,Shotmaker Force,2013+,Shotmaker Force,Shotmaker Force,Shotmaker,Playmaking,False,,
+2025-26,tanınan,201950,Jrue Holiday,POR,Engine,3-and-D Three-Level Engine,3-and-D,Three-Level,,Shotmaker 3-and-D Engine,3-and-D Three-Level Engine,3-and-D Three-Level Engine,Shotmaker|Three-Level|3-and-D|Playmaking,Three-Level,Shotmaker,False,Three-Level Engine,Three-Level Engine,2013+,Three-Level Engine,Three-Level Engine,Three-Level,Shotmaker,False,,
+2025-26,tanınan,1626157,Karl-Anthony Towns,NYK,Force,Scoring Three-Level Force,Scoring,Three-Level,,Pressure Scoring Force,Scoring Pressure Force,Scoring Three-Level Force,Pressure|Three-Level|Scoring|All-Around,Scoring,Three-Level,False,Scoring Force,Scoring Force,2013+,Scoring Force,Scoring Force,Scoring,Three-Level,False,,
+2025-26,tanınan,202695,Kawhi Leonard,LAC,Engine,Shotmaker 3-and-D Engine,Shotmaker,3-and-D,,Gravity Three-Level Engine,Shotmaker Scoring Engine,Shotmaker 3-and-D Engine,Heliocentric|Pressure|Shotmaker|Three-Level|Scoring|All-Around|Gravity|Pick-and-Roll|3-and-D|Playmaking,Gravity,Shotmaker,False,Gravity Engine,Gravity Engine,2013+,Gravity Engine,Gravity Engine,Gravity,Shotmaker,False,,
+2025-26,tanınan,201142,Kevin Durant,HOU,Ecosystem,Gravity Scoring Ecosystem,Gravity,Scoring,,Gravity Scoring Ecosystem,Gravity Scoring Ecosystem,Gravity Scoring Ecosystem,Shotmaker|Three-Level|Scoring|All-Around|Gravity|Playmaking,Gravity,Scoring,False,Gravity Ecosystem,Gravity Ecosystem,2013+,Gravity Ecosystem,Gravity Ecosystem,Gravity,Scoring,False,,
+2025-26,tanınan,201567,Kevin Love,UTA,Connector,Connector,,,,Connector,Connector,Connector,,,,False,Connector,Connector,2013+,Connector,Connector,,,False,,
+2025-26,tanınan,202691,Klay Thompson,DAL,Spacer,Gravity Spacer,Gravity,,,Gravity Spacer,Gravity Spacer,Gravity Spacer,Gravity,Gravity,,False,Gravity Spacer,Gravity Spacer,2013+,Gravity Spacer,Gravity Spacer,Gravity,,False,,
+2025-26,tanınan,200768,Kyle Lowry,PHI,Spacer,Spacer,,,,Spacer,Spacer,Spacer,,,,False,Spacer,Spacer,2013+,Spacer,Spacer,,,False,,
+2025-26,tanınan,2544,LeBron James,LAL,Engine,Pressure Shotmaker Engine,Pressure,Shotmaker,,Pressure Shotmaker Engine,Pressure Shotmaker Engine,Pressure Shotmaker Engine,Pressure|Shotmaker|All-Around|Playmaking,Pressure,Shotmaker,False,Pressure Engine,Pressure Engine,2013+,Pressure Engine,Pressure Engine,Pressure,Shotmaker,False,,
+2025-26,tanınan,1629029,Luka Dončić,LAL,Ecosystem,Pick-and-Roll Gravity Ecosystem,Pick-and-Roll,Gravity,,Gravity Pick-and-Roll Ecosystem,Pick-and-Roll Gravity Ecosystem,Pick-and-Roll Gravity Ecosystem,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Pick-and-Roll|Playmaking,Gravity,Pick-and-Roll,False,Gravity Ecosystem,Gravity Ecosystem,2013+,Gravity Ecosystem,Gravity Ecosystem,Gravity,Pick-and-Roll,False,,
+2025-26,tanınan,201144,Mike Conley,MIN,Creator,Creator,,,,Creator,Creator,Creator,Playmaking,,,False,Creator,Creator,2013+,Creator,Creator,,,False,,
+2025-26,tanınan,203999,Nikola Jokić,DEN,Ecosystem,Stretch Ecosystem,Stretch,,,Stretch Ecosystem,Stretch Ecosystem,Stretch Ecosystem,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Stretch|Playmaking,Stretch,,False,Stretch Ecosystem,Stretch Ecosystem,2013+,Ecosystem,Stretch Ecosystem,,,False,,
+2025-26,tanınan,202331,Paul George,PHI,Stopper,Shotmaker Stretch Stopper,Shotmaker,Stretch,,3-and-D Shotmaker Stopper,Stretch Shotmaker Stopper,Shotmaker Stretch Stopper,Shotmaker|All-Around|Stretch|3-and-D|Playmaking,Shotmaker,3-and-D,False,Shotmaker Stopper,Shotmaker Stopper,2013+,Shotmaker Stopper,Shotmaker Stopper,Shotmaker,3-and-D,False,,
+2025-26,tanınan,203497,Rudy Gobert,MIN,Anchor,All-Around Anchor,All-Around,,,All-Around Anchor,All-Around Anchor,All-Around Anchor,All-Around,,,False,Anchor,Anchor,2013+,Anchor,Anchor,,,False,,
+2025-26,tanınan,201566,Russell Westbrook,SAC,Engine,Three-Level Engine,Three-Level,,,Three-Level Engine,Three-Level Engine,Three-Level Engine,Three-Level|Playmaking,Three-Level,,False,Three-Level Engine,Three-Level Engine,2013+,Three-Level Engine,Three-Level Engine,Three-Level,,False,,
+2025-26,tanınan,1628983,Shai Gilgeous-Alexander,OKC,Engine,Shotmaker Pick-and-Roll Engine,Shotmaker,Pick-and-Roll,,Gravity Shotmaker Engine,Shotmaker Pick-and-Roll Engine,Shotmaker Pick-and-Roll Engine,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Pick-and-Roll|Playmaking,Gravity,Shotmaker,False,Gravity Engine,Gravity Engine,2013+,Gravity Engine,Gravity Engine,Gravity,Shotmaker,False,,
+2025-26,tanınan,201939,Stephen Curry,GSW,Engine,3-and-D Gravity (est.) Engine,3-and-D,Gravity,Gravity,Gravity (est.) Shotmaker Engine,Gravity (est.) Scoring Engine,3-and-D Gravity (est.) Engine,Heliocentric|Shotmaker|Three-Level|Scoring|All-Around|Gravity|3-and-D|Playmaking,Gravity,Shotmaker,True,Gravity Engine,Gravity Engine,2013+,Gravity Engine,Gravity Engine,Gravity,Shotmaker,False,,
+2025-26,tanınan,203500,Steven Adams,HOU,Anchor,Anchor,,,,Anchor,Anchor,Anchor,,,,False,Anchor,Anchor,2013+,Anchor,Anchor,,,False,,
+2025-26,tanınan,1629027,Trae Young,WAS,Engine,Pick-and-Roll Shotmaker Engine,Pick-and-Roll,Shotmaker,,Pick-and-Roll Shotmaker Engine,Pick-and-Roll Shotmaker Engine,Pick-and-Roll Shotmaker Engine,Pressure|Shotmaker|Three-Level|Pick-and-Roll|Playmaking,Pick-and-Roll,Shotmaker,False,Pick-and-Roll Engine,Pick-and-Roll Engine,2013+,Pick-and-Roll Engine,Pick-and-Roll Engine,Pick-and-Roll,Shotmaker,False,,
+2025-26,tanınan,1641705,Victor Wembanyama,SAS,Anchor,Three-Level Gravity Anchor,Three-Level,Gravity,,Gravity Three-Level Anchor,Gravity Three-Level Anchor,Three-Level Gravity Anchor,Pressure|Three-Level|Scoring|All-Around|Gravity|Stretch,Gravity,Three-Level,False,Gravity Anchor,Gravity Anchor,2013+,Gravity Anchor,Gravity Anchor,Gravity,Three-Level,False,,
+2025-26,tanınan,1629627,Zion Williamson,NOP,Force,Pressure Slashing Force,Pressure,Slashing,,Pressure Slashing Force,Pressure Slashing Force,Pressure Slashing Force,Pressure|All-Around|Slashing,Slashing,,False,Slashing Force,Slashing Force,2013+,Slashing Force,Slashing Force,Slashing,,False,,
+2025-26,sıradan:Engine,1642849,Nolan Traore,BKN,Engine,Speed Engine,Speed,,,Speed Engine,Speed Engine,Speed Engine,Speed|Playmaking,Speed,,False,Speed Engine,Speed Engine,2013+,Speed Engine,Speed Engine,Speed,,False,,
+2025-26,sıradan:Engine,1642847,Jeremiah Fears,NOP,Engine,All-Around Engine,All-Around,,,All-Around Engine,All-Around Engine,All-Around Engine,All-Around|Playmaking,,,False,Engine,Engine,2013+,Engine,Engine,,,False,,
+2025-26,sıradan:Engine,1631213,Tyrese Martin,PHI,Engine,Engine,,,,Engine,Engine,Engine,,,,False,Engine,Engine,2013+,Engine,Engine,,,False,,
+2025-26,sıradan:Hub,1626171,Bobby Portis,MIL,Hub,Stretch Hub,Stretch,,,Stretch Hub,Stretch Hub,Stretch Hub,Stretch,Stretch,,False,Stretch Hub,Stretch Hub,2013+,Stretch Hub,Stretch Hub,Stretch,,False,,
+2025-26,sıradan:Hub,1641716,Jarace Walker,IND,Hub,Hub,,,,Hub,Hub,Hub,All-Around,,,False,Hub,Hub,2013+,Hub,Hub,,,False,,
+2025-26,sıradan:Connector,1628971,Bruce Brown,DEN,Connector,Connector,,,,Connector,Connector,Connector,,,,False,Connector,Connector,2013+,Connector,Connector,,,False,,
+2025-26,sıradan:Connector,1630549,Day'Ron Sharpe,BKN,Connector,Connector,,,,Connector,Connector,Connector,All-Around,,,False,Connector,Connector,2013+,Connector,Connector,,,False,,
+2025-26,sıradan:Connector,1642363,Nique Clifford,SAC,Connector,Speed Connector,Speed,,,Speed Connector,Speed Connector,Speed Connector,Speed|All-Around,Speed,,False,Speed Connector,Speed Connector,2013+,Speed Connector,Speed Connector,Speed,,False,,
+2025-26,sıradan:Creator,1626145,Tyus Jones,DEN,Creator,Creator,,,,Creator,Creator,Creator,,,,False,Creator,Creator,2013+,Creator,Creator,,,False,,
+2025-26,sıradan:Creator,1630570,Trendon Watford,PHI,Creator,Creator,,,,Creator,Creator,Creator,,,,False,Creator,Creator,2013+,Creator,Creator,,,False,,
+2025-26,sıradan:Creator,1628997,Caleb Martin,DAL,Creator,Creator,,,,Creator,Creator,Creator,,,,False,Creator,Creator,2013+,Creator,Creator,,,False,,
+2025-26,sıradan:Anchor,1629048,Goga Bitadze,ORL,Anchor,Slashing Anchor,Slashing,,,Slashing Anchor,Slashing Anchor,Slashing Anchor,Slashing,,,False,Anchor,Anchor,2013+,Anchor,Anchor,,,False,,
+2025-26,sıradan:Anchor,1631243,Mouhamed Gueye,ATL,Anchor,Anchor,,,,Anchor,Anchor,Anchor,,,,False,Anchor,Anchor,2013+,Anchor,Anchor,,,False,,
+2025-26,sıradan:Anchor,1642274,Yves Missi,NOP,Anchor,Anchor,,,,Anchor,Anchor,Anchor,,,,False,Anchor,Anchor,2013+,Anchor,Anchor,,,False,,
+2025-26,sıradan:Spacer,1641783,Tristan da Silva,ORL,Spacer,Speed Spacer,Speed,,,Speed Spacer,Speed Spacer,Speed Spacer,Speed|All-Around,Speed,,False,Speed Spacer,Speed Spacer,2013+,Speed Spacer,Speed Spacer,Speed,,False,,
+2025-26,sıradan:Spacer,1629013,Landry Shamet,NYK,Spacer,Speed Spacer,Speed,,,Speed Spacer,Speed Spacer,Speed Spacer,Speed,Speed,,False,Speed Spacer,Speed Spacer,2013+,Speed Spacer,Speed Spacer,Speed,,False,,
+2025-26,sıradan:Spacer,1642856,Egor Dëmin,BKN,Spacer,Playmaking Speed Spacer,Playmaking,Speed,,Speed Playmaking Spacer,Playmaking Speed Spacer,Playmaking Speed Spacer,Speed|All-Around|Playmaking,Playmaking,Speed,False,Playmaking Spacer,Playmaking Spacer,2013+,Speed Spacer,Playmaking Spacer,Speed,,False,,
+2025-26,sıradan:Finisher,1631250,Pete Nance,MIL,Finisher,Finisher,,,,Finisher,Finisher,Finisher,,,,False,Finisher,Finisher,2013+,Finisher,Finisher,,,False,,
+2025-26,sıradan:Finisher,1628436,Luke Kornet,SAS,Finisher,Slashing Finisher,Slashing,,,Slashing Finisher,Slashing Finisher,Slashing Finisher,Slashing,,,False,Finisher,Finisher,2013+,Finisher,Finisher,,,False,,
+2025-26,sıradan:Finisher,1627824,Guerschon Yabusele,CHI,Finisher,Finisher,,,,Finisher,Finisher,Finisher,,,,False,Finisher,Finisher,2013+,Finisher,Finisher,,,False,,
+2025-26,sıradan:Force,1641713,GG Jackson,MEM,Force,Force,,,,Force,Force,Force,,,,False,Force,Force,2013+,Force,Force,,,False,,
+2025-26,sıradan:Force,1629640,Keldon Johnson,SAS,Force,Force,,,,Force,Force,Force,,,,False,Force,Force,2013+,Force,Force,,,False,,
+2025-26,sıradan:Force,1630173,Precious Achiuwa,SAC,Force,Force,,,,Force,Force,Force,,,,False,Force,Force,2013+,Force,Force,,,False,,
+2025-26,sıradan:Initiator,1642877,Micah Peavy,NOP,Initiator,Initiator,,,,Initiator,Initiator,Initiator,,,,False,Initiator,Initiator,2013+,Initiator,Initiator,,,False,,
+2025-26,sıradan:Stopper,1630696,Dru Smith,MIA,Stopper,Stopper,,,,Stopper,Stopper,Stopper,,,,False,Stopper,Stopper,2013+,Stopper,Stopper,,,False,,
+2025-26,sıradan:Stopper,1631222,Jake LaRavia,LAL,Stopper,All-Around Stopper,All-Around,,,All-Around Stopper,All-Around Stopper,All-Around Stopper,All-Around,,,False,Stopper,Stopper,2013+,Stopper,Stopper,,,False,,
+2025-26,sıradan:Stopper,1630598,Aaron Wiggins,OKC,Stopper,Speed Stopper,Speed,,,Speed Stopper,Speed Stopper,Speed Stopper,Speed|All-Around,Speed,,False,Speed Stopper,Speed Stopper,2013+,Stopper,Speed Stopper,,,False,,
+2025-26,sıradan:Rim Runner,1629020,Jarred Vanderbilt,LAL,Rim Runner,Rim Runner,,,,Rim Runner,Rim Runner,Rim Runner,,,,False,Rim Runner,Rim Runner,2013+,Rim Runner,Rim Runner,,,False,,
+2025-26,sıradan:Rim Runner,1631159,Leonard Miller,CHI,Rim Runner,Rim Runner,,,,Rim Runner,Rim Runner,Rim Runner,,,,False,Rim Runner,Rim Runner,2013+,Rim Runner,Rim Runner,,,False,,
+2025-26,sıradan:Rim Runner,1627751,Jakob Poeltl,TOR,Rim Runner,Slashing Rim Runner,Slashing,,,Slashing Rim Runner,Slashing Rim Runner,Slashing Rim Runner,All-Around|Slashing,,,False,Rim Runner,Rim Runner,2013+,Rim Runner,Rim Runner,,,False,,
+2026-27,tanınan,1641705,Victor Wembanyama,SAS,Anchor,Three-Level Shotmaker Anchor,Three-Level,Shotmaker,,Three-Level Shotmaker Anchor,Shotmaker Three-Level Anchor,Three-Level Shotmaker Anchor,Pressure|Shotmaker|Three-Level|Scoring|All-Around|Stretch,Shotmaker,Three-Level,False,Shotmaker Anchor,Shotmaker Anchor,2013+,Shotmaker Anchor,Shotmaker Anchor,Shotmaker,Three-Level,False,,
+2026-27,tanınan,1629029,Luka Dončić,LAL,Ecosystem,Gravity Pick-and-Roll Ecosystem,Gravity,Pick-and-Roll,,Gravity Pick-and-Roll Ecosystem,Gravity Pick-and-Roll Ecosystem,Gravity Pick-and-Roll Ecosystem,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Pick-and-Roll|3-and-D|Playmaking,Gravity,Pick-and-Roll,False,Gravity Ecosystem,Gravity Ecosystem,2013+,Gravity Ecosystem,Gravity Ecosystem,Gravity,Pick-and-Roll,False,,
+2026-27,tanınan,203999,Nikola Jokić,DEN,Connector,Playmaking Connector,Playmaking,,,Playmaking Connector,Playmaking Connector,Playmaking Connector,All-Around|Playmaking,,,False,Connector,Connector,2013+,Connector,Connector,,,False,,
+2026-27,tanınan,203507,Giannis Antetokounmpo,MIA,Force,Pressure Playmaking Force,Pressure,Playmaking,,Playmaking Pressure Force,Pressure Playmaking Force,Pressure Playmaking Force,Pressure|Shotmaker|All-Around|Playmaking,Playmaking,Shotmaker,False,Playmaking Force,Playmaking Force,2013+,Playmaking Force,Playmaking Force,Playmaking,Shotmaker,False,,
+2026-27,tanınan,1628369,Jayson Tatum,BOS,Force,Pick-and-Roll Three-Level Force,Pick-and-Roll,Three-Level,,Heliocentric Gravity Force,Pick-and-Roll Playmaking Force,Pick-and-Roll Three-Level Force,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Stretch|Pick-and-Roll|Playmaking,Gravity,Pick-and-Roll,False,Gravity Force,Gravity Force,2013+,Gravity Force,Gravity Force,Gravity,Pick-and-Roll,False,,
+2026-27,tanınan,201939,Stephen Curry,GSW,Engine,3-and-D Scoring Engine,3-and-D,Scoring,,Shotmaker Pick-and-Roll Engine,Scoring 3-and-D Engine,3-and-D Scoring Engine,Heliocentric|Pressure|Shotmaker|Three-Level|Scoring|Pick-and-Roll|3-and-D|Playmaking,Scoring,Shotmaker,False,Scoring Engine,Scoring Engine,2013+,Scoring Engine,Scoring Engine,Scoring,Shotmaker,False,,
+2026-27,tanınan,1628378,Donovan Mitchell,CLE,Engine,Three-Level Gravity Engine,Three-Level,Gravity,,Gravity Three-Level Engine,Three-Level Gravity Engine,Three-Level Gravity Engine,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Pick-and-Roll|Playmaking,Gravity,Three-Level,False,Gravity Engine,Gravity Engine,2013+,Gravity Engine,Gravity Engine,Gravity,Three-Level,False,,
+2026-27,tanınan,1628983,Shai Gilgeous-Alexander,OKC,Engine,Shotmaker Gravity Engine,Shotmaker,Gravity,,Gravity Shotmaker Engine,Shotmaker Gravity Engine,Shotmaker Gravity Engine,Heliocentric|Pressure|Shotmaker|Three-Level|All-Around|Gravity|Pick-and-Roll|Playmaking,Gravity,Shotmaker,False,Gravity Engine,Gravity Engine,2013+,Gravity Engine,Gravity Engine,Gravity,Shotmaker,False,,
+2026-27,tanınan,1628973,Jalen Brunson,NYK,Engine,Shotmaker Three-Level Engine,Shotmaker,Three-Level,,Gravity Three-Level Engine,Three-Level Shotmaker Engine,Shotmaker Three-Level Engine,Heliocentric|Shotmaker|Three-Level|All-Around|Gravity|Playmaking,Gravity,Three-Level,False,Gravity Engine,Gravity Engine,2013+,Gravity Engine,Gravity Engine,Gravity,Three-Level,False,,
+2026-27,tanınan,1626164,Devin Booker,PHX,Engine,Shotmaker Gravity Engine,Shotmaker,Gravity,,Gravity Shotmaker Engine,Shotmaker Gravity Engine,Shotmaker Gravity Engine,Heliocentric|Pressure|Shotmaker|Three-Level|Gravity|Pick-and-Roll|Playmaking,Gravity,Shotmaker,False,Gravity Engine,Gravity Engine,2013+,Gravity Engine,Gravity Engine,Gravity,Shotmaker,False,,
+2026-27,tanınan,2544,LeBron James,PHI,Ecosystem,Ecosystem,,,,Ecosystem,Ecosystem,Ecosystem,Three-Level|All-Around|Playmaking,,,False,Ecosystem,Three-Level Ecosystem,2013+,Ecosystem,Ecosystem,,,False,,
+2026-27,tanınan,1629027,Trae Young,WAS,Engine,Pick-and-Roll Shotmaker Engine,Pick-and-Roll,Shotmaker,,Gravity Pick-and-Roll Engine,Pick-and-Roll Gravity Engine,Pick-and-Roll Shotmaker Engine,Pressure|Shotmaker|Gravity|Pick-and-Roll|Playmaking,Gravity,Pick-and-Roll,False,Gravity Engine,Gravity Engine,2013+,Gravity Engine,Gravity Engine,Gravity,Pick-and-Roll,False,,
+2026-27,tanınan,201935,James Harden,CLE,Engine,3-and-D Gravity Engine,3-and-D,Gravity,,Gravity Shotmaker Engine,3-and-D Gravity Engine,3-and-D Gravity Engine,Pressure|Shotmaker|All-Around|Gravity|3-and-D|Playmaking,Gravity,Pressure,False,Gravity Engine,Gravity Engine,2013+,Gravity Engine,Gravity Engine,Gravity,Pressure,False,,
+2026-27,tanınan,202681,Kyrie Irving,DAL,Engine,Gravity Three-Level Engine,Gravity,Three-Level,,Gravity Three-Level Engine,Gravity Three-Level Engine,Gravity Three-Level Engine,Shotmaker|Three-Level|All-Around|Gravity|Playmaking,Gravity,Three-Level,False,Gravity Engine,Gravity Engine,2013+,Gravity Engine,Gravity Engine,Gravity,Three-Level,False,,
+2026-27,tanınan,203081,Damian Lillard,POR,Engine,Pick-and-Roll Shotmaker Engine,Pick-and-Roll,Shotmaker,,Pick-and-Roll Shotmaker Engine,Pick-and-Roll Shotmaker Engine,Pick-and-Roll Shotmaker Engine,Pressure|Shotmaker|Pick-and-Roll|Playmaking,Pick-and-Roll,Shotmaker,False,Pick-and-Roll Engine,Pick-and-Roll Engine,2013+,Pick-and-Roll Engine,Pick-and-Roll Engine,Pick-and-Roll,Shotmaker,False,,
+2026-27,tanınan,203954,Joel Embiid,PHI,Force,Playmaking Pressure Force,Playmaking,Pressure,,Playmaking Pressure Force,Playmaking Pressure Force,Playmaking Pressure Force,Pressure|All-Around|Playmaking,Playmaking,,False,Playmaking Force,Playmaking Force,2013+,Playmaking Force,Playmaking Force,Playmaking,,False,,
+2026-27,tanınan,202331,Paul George,BOS,Stopper,Stretch Shotmaker Stopper,Stretch,Shotmaker,,Gravity 3-and-D Stopper,Stretch Shotmaker Stopper,Stretch Shotmaker Stopper,Shotmaker|All-Around|Gravity|Stretch|3-and-D,Gravity,Shotmaker,False,Gravity Stopper,Gravity Stopper,2013+,Gravity Stopper,Gravity Stopper,Gravity,Shotmaker,False,,
+2026-27,tanınan,1626157,Karl-Anthony Towns,NYK,Connector,Three-Level Pressure Connector,Three-Level,Pressure,,Three-Level Stretch Connector,Three-Level Pressure Connector,Three-Level Pressure Connector,Pressure|Three-Level|All-Around|Stretch|Playmaking,Three-Level,Pressure,False,Three-Level Connector,Three-Level Connector,2013+,Three-Level Connector,Three-Level Connector,Three-Level,Pressure,False,,
+2026-27,tanınan,1629630,Ja Morant,POR,Engine,Pick-and-Roll Three-Level Engine,Pick-and-Roll,Three-Level,,Pick-and-Roll Shotmaker Engine,Pick-and-Roll Three-Level Engine,Pick-and-Roll Three-Level Engine,Shotmaker|Three-Level|Pick-and-Roll|Playmaking,Pick-and-Roll,Three-Level,False,Pick-and-Roll Engine,Pick-and-Roll Engine,2013+,Pick-and-Roll Engine,Pick-and-Roll Engine,Pick-and-Roll,Three-Level,False,,
+2026-27,tanınan,1628389,Bam Adebayo,MIA,Force,Pressure Shotmaker Force,Pressure,Shotmaker,,Shotmaker Pressure Force,Shotmaker Pressure Force,Pressure Shotmaker Force,Pressure|Shotmaker|All-Around,Shotmaker,,False,Shotmaker Force,Shotmaker Force,2013+,Shotmaker Force,Shotmaker Force,Shotmaker,,False,,
+2026-27,tanınan,203076,Anthony Davis,WAS,Force,Scoring Shotmaker Force,Scoring,Shotmaker,,Shotmaker Scoring Force,Scoring Shotmaker Force,Scoring Shotmaker Force,Shotmaker|Scoring|All-Around,Scoring,Shotmaker,False,Scoring Force,Scoring Force,2013+,Scoring Force,Scoring Force,Scoring,Shotmaker,False,,
+2026-27,tanınan,201142,Kevin Durant,HOU,Force,Gravity Shotmaker Force,Gravity,Shotmaker,,Gravity Shotmaker Force,Gravity Shotmaker Force,Gravity Shotmaker Force,Pressure|Shotmaker|Three-Level|All-Around|Gravity,Gravity,Shotmaker,False,Gravity Force,Gravity Force,2013+,Gravity Force,Gravity Force,Gravity,Shotmaker,False,,
+2026-27,tanınan,201950,Jrue Holiday,POR,Engine,3-and-D Engine,3-and-D,,,3-and-D Engine,3-and-D Engine,3-and-D Engine,All-Around|3-and-D|Playmaking,,,False,Engine,Engine,2013+,Engine,Engine,,,False,,
+2026-27,tanınan,1629627,Zion Williamson,NOP,Force,Pressure Scoring Force,Pressure,Scoring,,Pressure Scoring Force,Scoring Pressure Force,Pressure Scoring Force,Pressure|Scoring|All-Around,Scoring,,False,Scoring Force,Scoring Force,2013+,Scoring Force,Scoring Force,Scoring,,False,,
+2026-27,tanınan,1627734,Domantas Sabonis,SAC,Hub,Hub,,,,Hub,Hub,Hub,Playmaking,,,False,Hub,Hub,2013+,Hub,Hub,,,False,,
+2026-27,tanınan,203497,Rudy Gobert,MIN,Anchor,All-Around Anchor,All-Around,,,All-Around Anchor,All-Around Anchor,All-Around Anchor,All-Around,,,False,Anchor,Anchor,2013+,Anchor,Anchor,,,False,,
+2026-27,tanınan,1627936,Alex Caruso,OKC,Stopper,3-and-D Stopper,3-and-D,,,3-and-D Stopper,3-and-D Stopper,3-and-D Stopper,All-Around|3-and-D,3-and-D,,False,3-and-D Stopper,3-and-D Stopper,2013+,3-and-D Stopper,3-and-D Stopper,3-and-D,,False,,
+2026-27,tanınan,201572,Brook Lopez,LAC,Anchor,Stretch Anchor,Stretch,,,Stretch Anchor,Stretch Anchor,Stretch Anchor,All-Around|Stretch,Stretch,,False,Stretch Anchor,Stretch Anchor,2013+,Stretch Anchor,Stretch Anchor,Stretch,,False,,
+2026-27,tanınan,202691,Klay Thompson,MIA,Spacer,Gravity Spacer,Gravity,,,Gravity Spacer,Gravity Spacer,Gravity Spacer,Gravity,Gravity,,False,Gravity Spacer,Gravity Spacer,2013+,Gravity Spacer,Gravity Spacer,Gravity,,False,,
+2026-27,tanınan,203110,Draymond Green,GSW,Connector,Playmaking Connector,Playmaking,,,Playmaking Connector,Playmaking Connector,Playmaking Connector,Playmaking,,,False,Connector,Connector,2013+,Connector,Connector,,,False,,
+2026-27,tanınan,201942,DeMar DeRozan,DEN,Creator,Creator,,,,Creator,Creator,Creator,,,,False,Creator,Creator,2013+,Creator,Creator,,,False,,
+2026-27,tanınan,201143,Al Horford,GSW,Anchor,Anchor,,,,Anchor,Anchor,Anchor,,,,False,Anchor,Anchor,2013+,Anchor,Anchor,,,False,,
+2026-27,tanınan,1630162,Anthony Edwards,MIN,Engine,3-and-D Three-Level Engine,3-and-D,Three-Level,,Three-Level Shotmaker Engine,3-and-D Three-Level Engine,3-and-D Three-Level Engine,Heliocentric|Shotmaker|Three-Level|Scoring|All-Around|3-and-D,Three-Level,Scoring,False,Three-Level Engine,Three-Level Engine,2013+,Three-Level Engine,Three-Level Engine,Three-Level,Scoring,False,,
+2026-27,tanınan,203991,Clint Capela,HOU,Rim Runner,Rim Runner,,,,Rim Runner,Rim Runner,Rim Runner,,,,False,Rim Runner,Rim Runner,2013+,Rim Runner,Rim Runner,,,False,,
+2026-27,tanınan,201599,DeAndre Jordan,NOP,Rim Runner,Rim Runner,,,,Rim Runner,Rim Runner,Rim Runner,,,,False,Rim Runner,Rim Runner,2013+,Rim Runner,Rim Runner,,,False,,
+2026-27,tanınan,202695,Kawhi Leonard,TOR,Stopper,Pressure Scoring Stopper,Pressure,Scoring,,Speed Three-Level Stopper,Pressure Scoring Stopper,Pressure Scoring Stopper,Pressure|Three-Level|Scoring|Speed|All-Around,Pressure,Scoring,False,Pressure Stopper,Pressure Stopper,2013+,Pressure Stopper,Pressure Stopper,Pressure,Scoring,False,,
+2026-27,tanınan,201144,Mike Conley,BOS,Creator,3-and-D Creator,3-and-D,,,3-and-D Creator,3-and-D Creator,3-and-D Creator,3-and-D|Playmaking,,,False,Creator,Creator,2013+,Creator,Creator,,,False,,
+2026-27,tanınan,203500,Steven Adams,HOU,Rim Runner,Rim Runner,,,,Rim Runner,Rim Runner,Rim Runner,,,,False,Rim Runner,Rim Runner,2013+,Rim Runner,Rim Runner,,,False,,
+2026-27,tanınan,1630169,Tyrese Haliburton,IND,Engine,Shotmaker Pick-and-Roll Engine,Shotmaker,Pick-and-Roll,,Pick-and-Roll Shotmaker Engine,Shotmaker Pick-and-Roll Engine,Shotmaker Pick-and-Roll Engine,Shotmaker|Three-Level|All-Around|Pick-and-Roll|Playmaking,Shotmaker,Pick-and-Roll,False,Shotmaker Engine,Shotmaker Engine,2013+,Shotmaker Engine,Shotmaker Engine,Shotmaker,Pick-and-Roll,False,,
+2026-27,sıradan:Engine,1630703,Scoot Henderson,POR,Engine,Engine,,,,Engine,Engine,Engine,,,,False,Engine,Engine,2013+,Engine,Engine,,,False,,
+2026-27,sıradan:Engine,1642856,Egor Dëmin,BKN,Engine,Speed Engine,Speed,,,Speed Engine,Speed Engine,Speed Engine,Speed,Speed,,False,Speed Engine,Speed Engine,2013+,Speed Engine,Speed Engine,Speed,,False,,
+2026-27,sıradan:Engine,1643415,Brayden Burries,MIL,Engine,Speed Engine,Speed,,,Speed Engine,Speed Engine,Speed Engine,Speed,Speed,,False,Speed Engine,Speed Engine,2013+,Speed Engine,Speed Engine,Speed,,False,,
+2026-27,sıradan:Connector,1627739,Kris Dunn,DEN,Connector,Playmaking Connector,Playmaking,,,Playmaking Connector,Playmaking Connector,Playmaking Connector,Playmaking,,,False,Connector,Connector,2013+,Connector,Connector,,,False,,
+2026-27,sıradan:Connector,1630549,Day'Ron Sharpe,BKN,Connector,Playmaking Connector,Playmaking,,,Playmaking Connector,Playmaking Connector,Playmaking Connector,All-Around|Playmaking,,,False,Connector,Connector,2013+,Connector,Connector,,,False,,
+2026-27,sıradan:Connector,1641842,Ronald Holland II,DET,Connector,Connector,,,,Connector,Connector,Connector,All-Around,,,False,Connector,Connector,2013+,Connector,Connector,,,False,,
+2026-27,sıradan:Creator,203924,Jerami Grant,MEM,Creator,Creator,,,,Creator,Creator,Creator,,,,False,Creator,Creator,2013+,Creator,Creator,,,False,,
+2026-27,sıradan:Creator,1629640,Keldon Johnson,SAS,Creator,Creator,,,,Creator,Creator,Creator,,,,False,Creator,Creator,2013+,Creator,Creator,,,False,,
+2026-27,sıradan:Creator,1642347,Jamal Shead,TOR,Creator,Creator,,,,Creator,Creator,Creator,Playmaking,,,False,Creator,Creator,2013+,Creator,Creator,,,False,,
+2026-27,sıradan:Anchor,1642274,Yves Missi,NOP,Anchor,Anchor,,,,Anchor,Anchor,Anchor,,,,False,Anchor,Anchor,2013+,Anchor,Anchor,,,False,,
+2026-27,sıradan:Anchor,1628964,Mo Bamba,UTA,Anchor,Anchor,,,,Anchor,Anchor,Anchor,,,,False,Anchor,Anchor,2013+,Anchor,Anchor,,,False,,
+2026-27,sıradan:Anchor,1629011,Mitchell Robinson,BOS,Anchor,Anchor,,,,Anchor,Anchor,Anchor,,,,False,Anchor,Anchor,2013+,Anchor,Anchor,,,False,,
+2026-27,sıradan:Spacer,1643417,Nate Ament,MIL,Spacer,Spacer,,,,Spacer,Spacer,Spacer,,,,False,Spacer,Spacer,2013+,Spacer,Spacer,,,False,,
+2026-27,sıradan:Spacer,1642267,Bub Carrington,WAS,Spacer,Spacer,,,,Spacer,Spacer,Spacer,,,,False,Spacer,Spacer,2013+,Spacer,Spacer,,,False,,
+2026-27,sıradan:Spacer,1642419,Jamison Battle,TOR,Spacer,Spacer,,,,Spacer,Spacer,Spacer,,,,False,Spacer,Spacer,2013+,Spacer,Spacer,,,False,,
+2026-27,sıradan:Finisher,1630573,Sam Hauser,BOS,Finisher,Speed 3-and-D Finisher,Speed,3-and-D,,Speed 3-and-D Finisher,Speed 3-and-D Finisher,Speed 3-and-D Finisher,Speed|3-and-D,Speed,3-and-D,False,Speed Finisher,Speed Finisher,2013+,Speed Finisher,Speed Finisher,Speed,3-and-D,False,,
+2026-27,sıradan:Finisher,1627780,Gary Payton II,GSW,Finisher,Slashing Finisher,Slashing,,,Slashing Finisher,Slashing Finisher,Slashing Finisher,Slashing,Slashing,,False,Slashing Finisher,Slashing Finisher,2013+,Slashing Finisher,Slashing Finisher,Slashing,,False,,
+2026-27,sıradan:Finisher,1641731,Bilal Coulibaly,WAS,Finisher,Finisher,,,,Finisher,Finisher,Finisher,,,,False,Finisher,Finisher,2013+,Finisher,Finisher,,,False,,
+2026-27,sıradan:Force,1627826,Ivica Zubac,IND,Force,Force,,,,Force,Force,Force,,,,False,Force,Force,2013+,Force,Force,,,False,,
+2026-27,sıradan:Force,1630173,Precious Achiuwa,SAC,Force,Force,,,,Force,Force,Force,,,,False,Force,Force,2013+,Force,Force,,,False,,
+2026-27,sıradan:Force,1642852,Derik Queen,NOP,Force,Pressure Force,Pressure,,,Pressure Force,Pressure Force,Pressure Force,Pressure|All-Around,,,False,Force,Force,2013+,Force,Force,,,False,,
+2026-27,sıradan:Initiator,1642868,Carter Bryant,SAS,Initiator,Initiator,,,,Initiator,Initiator,Initiator,,,,False,Initiator,Initiator,2013+,Initiator,Initiator,,,False,,
+2026-27,sıradan:Stopper,1642877,Micah Peavy,OKC,Stopper,Stopper,,,,Stopper,Stopper,Stopper,,,,False,Stopper,Stopper,2013+,Stopper,Stopper,,,False,,
+2026-27,sıradan:Stopper,1629006,Josh Okogie,UTA,Stopper,Stopper,,,,Stopper,Stopper,Stopper,,,,False,Stopper,Stopper,2013+,Stopper,Stopper,,,False,,
+2026-27,sıradan:Stopper,1631248,Baylor Scheierman,BOS,Stopper,3-and-D Stopper,3-and-D,,,3-and-D Stopper,3-and-D Stopper,3-and-D Stopper,3-and-D,3-and-D,,False,3-and-D Stopper,3-and-D Stopper,2013+,3-and-D Stopper,3-and-D Stopper,3-and-D,,False,,
+2026-27,sıradan:Rim Runner,1629048,Goga Bitadze,ORL,Rim Runner,Slashing Rim Runner,Slashing,,,Slashing Rim Runner,Slashing Rim Runner,Slashing Rim Runner,Slashing,,,False,Rim Runner,Rim Runner,2013+,Rim Runner,Rim Runner,,,False,,
+2026-27,sıradan:Rim Runner,1642863,Khaman Maluach,PHX,Rim Runner,Slashing Rim Runner,Slashing,,,Slashing Rim Runner,Slashing Rim Runner,Slashing Rim Runner,Slashing,,,False,Rim Runner,Rim Runner,2013+,Rim Runner,Rim Runner,,,False,,
+2026-27,sıradan:Rim Runner,1627751,Jakob Poeltl,TOR,Rim Runner,All-Around Rim Runner,All-Around,,,All-Around Rim Runner,All-Around Rim Runner,All-Around Rim Runner,All-Around,,,False,Rim Runner,Rim Runner,2013+,Rim Runner,Rim Runner,,,False,,
+1983-84,tanınan (zirve sezon),2050636358,Alex English,DEN,Ecosystem,,,,,,,,,,,,,,1983-95,Scoring Ecosystem,Scoring Ecosystem,Scoring,,True,SF,5.0
+1983-84,tanınan (zirve sezon),4105542622,Julius Erving,PHI,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,SF,4.0
+1984-85,tanınan (zirve sezon),615514955,Bernard King,NYK,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,SF,3.7
+1984-85,tanınan (zirve sezon),4114523158,Isiah Thomas,DET,Hub,,,,,,,,,,,,,,1983-95,Hub,Hub,,,True,PG,13.9
+1985-86,tanınan (zirve sezon),2659278793,James Worthy,LAL,Finisher,,,,,,,,,,,,,,1983-95,Scoring Finisher,Scoring Finisher,Scoring,,True,SF,2.7
+1985-86,tanınan (zirve sezon),2547006418,Kareem Abdul-Jabbar,LAL,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,C,3.5
+1985-86,tanınan (zirve sezon),485006689,Sidney Moncrief,MIL,Hub,,,,,,,,,,,,,,1983-95,Hub,Hub,,,True,PG,4.9
+1986-87,tanınan (zirve sezon),100876920,Dominique Wilkins,ATL,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,SF,3.3
+1986-87,tanınan (zirve sezon),1016462426,Kevin McHale,BOS,Finisher,,,,,,,,,,,,,,1983-95,Scoring Finisher,Scoring Finisher,Scoring,,True,PF,2.6
+1986-87,tanınan (zirve sezon),1427887665,Larry Bird,BOS,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,SF,7.6
+1986-87,tanınan (zirve sezon),643328399,Moses Malone,WSB,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,C,1.6
+1987-88,tanınan (zirve sezon),4028904519,Michael Jordan,CHI,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,SG,5.9
+1988-89,tanınan (zirve sezon),1573265563,Robert Parish,BOS,Finisher,,,,,,,,,,,,,,1983-95,Scoring Finisher,Scoring Finisher,Scoring,,True,C,2.2
+1988-89,tanınan (zirve sezon),1181102790,Chris Mullin,GSW,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,SF,5.1
+1988-89,tanınan (zirve sezon),3370227154,Patrick Ewing,NYK,Finisher,,,,,,,,,,,,,,1983-95,Scoring Finisher,Scoring Finisher,Scoring,,True,C,2.4
+1988-89,tanınan (zirve sezon),2024114856,Dennis Rodman,DET,Finisher,,,,,,,,,,,,,,1983-95,Finisher,Finisher,,,True,SF,1.2
+1988-89,tanınan (zirve sezon),865930862,Mark Jackson,NYK,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,PG,8.6
+1989-90,tanınan (zirve sezon),2332713754,Magic Johnson,LAL,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,PG,11.5
+1989-90,tanınan (zirve sezon),3660587286,John Stockton,UTA,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,PG,14.5
+1989-90,tanınan (zirve sezon),1702183196,Muggsy Bogues,CHH,Creator,,,,,,,,,,,,,,1983-95,Creator,Creator,,,True,PG,10.7
+1990-91,tanınan (zirve sezon),220879450,Charles Barkley,PHI,Connector,,,,,,,,,,,,,,1983-95,Scoring Connector,Scoring Connector,Scoring,,True,SF,4.2
+1990-91,tanınan (zirve sezon),1897778140,Joe Dumars,DET,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,SG,5.5
+1990-91,tanınan (zirve sezon),2597335345,Kevin Johnson,PHO,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,PG,10.1
+1990-91,tanınan (zirve sezon),3321422735,Tim Hardaway,GSW,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,PG,9.7
+1991-92,tanınan (zirve sezon),3111647163,Clyde Drexler,POR,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,SG,6.7
+1992-93,tanınan (zirve sezon),1587104361,Hakeem Olajuwon,HOU,Anchor,,,,,,,,,,,,,,1983-95,Scoring Anchor,Scoring Anchor,Scoring,,True,C,3.5
+1993-94,tanınan (zirve sezon),732502874,Mark Price,CLE,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,PG,7.8
+1993-94,tanınan (zirve sezon),312056998,David Robinson,SAS,Anchor,,,,,,,,,,,,,,1983-95,Scoring Anchor,Scoring Anchor,Scoring,Stretch,True,C,4.8
+1993-94,tanınan (zirve sezon),2370692689,Shaquille O'Neal,ORL,Force,,,,,,,,,,,,,,1983-95,Scoring Force,Scoring Force,Scoring,,True,C,2.4
+1994-95,tanınan (zirve sezon),103581790,Reggie Miller,IND,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,SG,3.0
+1994-95,tanınan (zirve sezon),895165494,Scottie Pippen,CHI,Stopper,,,,,,,,,,,,,,1983-95,Playmaking Stopper,Playmaking Stopper,Playmaking,,True,SF,5.2
+1994-95,tanınan (zirve sezon),3070427093,Gary Payton,SEA,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,PG,7.1
+1994-95,tanınan (zirve sezon),438029902,Dikembe Mutombo,DEN,Rim Runner,,,,,,,,,,,,,,1983-95,Rim Runner,Rim Runner,,,True,C,1.4
+1995-96,tanınan (zirve sezon),706811173,Karl Malone,UTA,Force,,,,,,,,,,,,,,1983-95,Playmaking Force,Playmaking Force,Playmaking,Scoring,True,PF,4.2
+1995-96,tanınan (zirve sezon),1831198950,Mitch Richmond,SAC,Engine,,,,,,,,,,,,,,1983-95,Scoring Engine,Scoring Engine,Scoring,,True,SG,3.1
+1995-96,tanınan (zirve sezon),862582901,Sam Cassell,HOU,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,PG,4.6
+1995-96,tanınan (zirve sezon),2340290795,Grant Hill,DET,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,SF,6.9
+1995-96,tanınan (zirve sezon),315194955,Jason Kidd,DAL,Ecosystem,,,,,,,,,,,,,,1983-95,Ecosystem,Ecosystem,,,True,PG,9.7
+1995-96,tanınan (zirve sezon),735039108,Kevin Garnett,MIN,Anchor,,,,,,,,,,,,,,1983-95,Anchor,Anchor,,,True,SF,1.8
+1995-96,tanınan (zirve sezon),3634628626,Rasheed Wallace,WSB,Anchor,,,,,,,,,,,,,,1983-95,Anchor,Anchor,,,True,PF,1.3
+1988-89,sıradan:Engine,1202123616,Walter Davis,DEN,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,SG,2.3
+1995-96,sıradan:Engine,1418255541,Don MacLean,DEN,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,SF,1.6
+1991-92,sıradan:Engine,2440339283,Kevin Edwards,MIA,Engine,,,,,,,,,,,,,,1983-95,Engine,Engine,,,True,PG,2.1
+1983-84,sıradan:Hub,2303371682,Alvan Adams,PHO,Hub,,,,,,,,,,,,,,1983-95,Hub,Hub,,,True,C,3.1
+1995-96,sıradan:Hub,3718488555,Doug West,MIN,Hub,,,,,,,,,,,,,,1983-95,Hub,Hub,,,True,SG,1.6
+1988-89,sıradan:Hub,374336152,Scott Skiles,IND,Hub,,,,,,,,,,,,,,1983-95,Hub,Hub,,,True,PG,4.9
+1993-94,sıradan:Connector,1292238501,Tyrone Hill,CLE,Connector,,,,,,,,,,,,,,1983-95,Connector,Connector,,,True,PF,0.8
+1987-88,sıradan:Connector,3354457187,Sidney Green,NYK,Connector,,,,,,,,,,,,,,1983-95,Connector,Connector,,,True,PF,1.1
+1984-85,sıradan:Connector,3949928486,Mickey Johnson,GSW,Connector,,,,,,,,,,,,,,1983-95,Connector,Connector,,,True,PF,2.3
+1983-84,sıradan:Creator,2431894654,Steve Hawes,SEA,Creator,,,,,,,,,,,,,,1983-95,Creator,Creator,,,True,PF,1.3
+1983-84,sıradan:Creator,932354703,Derek Harper,DAL,Creator,,,,,,,,,,,,,,1983-95,Creator,Creator,,,True,PG,2.9
+1990-91,sıradan:Creator,3547135810,Kendall Gill,CHH,Creator,,,,,,,,,,,,,,1983-95,Creator,Creator,,,True,SG,3.7
+1984-85,sıradan:Anchor,2328080098,Dave Corzine,CHI,Anchor,,,,,,,,,,,,,,1983-95,Anchor,Anchor,,,True,C,1.7
+1989-90,sıradan:Anchor,3171318540,Vlade Divac,LAL,Anchor,,,,,,,,,,,,,,1983-95,Anchor,Anchor,,,True,C,0.9
+1991-92,sıradan:Anchor,4070195313,Felton Spencer,MIN,Anchor,,,,,,,,,,,,,,1983-95,Anchor,Anchor,,,True,C,0.9
+1990-91,sıradan:Spacer,140095472,Brian Quinnett,NYK,Spacer,,,,,,,,,,,,,,1983-95,Spacer,Spacer,,,True,SG,0.8
+1989-90,sıradan:Spacer,819755182,Mike Woodson,HOU,Spacer,,,,,,,,,,,,,,1983-95,Spacer,Spacer,,,True,SG,1.1
+1983-84,sıradan:Spacer,1931646056,Mike Evans,DEN,Spacer,,,,,,,,,,,,,,1983-95,Spacer,Playmaking Spacer,,,True,PG,3.7
+1984-85,sıradan:Finisher,2859230855,Lewis Lloyd,HOU,Finisher,,,,,,,,,,,,,,1983-95,Playmaking Finisher,Playmaking Finisher,Playmaking,,True,SG,3.4
+1995-96,sıradan:Finisher,3183968535,Anthony Bowie,ORL,Finisher,,,,,,,,,,,,,,1983-95,Finisher,Finisher,,,True,SG,1.4
+1990-91,sıradan:Finisher,2616756127,Greg Dreiling,IND,Finisher,,,,,,,,,,,,,,1983-95,Finisher,Finisher,,,True,C,0.7
+1990-91,sıradan:Force,3749173478,Jerome Lane,DEN,Force,,,,,,,,,,,,,,1983-95,Force,Force,,,True,PF,2.0
+1990-91,sıradan:Force,3336445817,Alec Kessler,MIA,Force,,,,,,,,,,,,,,1983-95,Force,Force,,,True,C,0.4
+1991-92,sıradan:Force,2415457818,James Edwards,LAC,Force,,,,,,,,,,,,,,1983-95,Force,Force,,,True,C,0.7
+1983-84,sıradan:Initiator,3254685068,Brook Steppe,IND,Initiator,,,,,,,,,,,,,,1983-95,Initiator,Initiator,,,True,SG,1.3
+1987-88,sıradan:Stopper,1324920403,Otis Smith,2TM,Stopper,,,,,,,,,,,,,,1983-95,Stopper,Stopper,,,True,SG,2.2
+1986-87,sıradan:Stopper,645187004,Jerry Reynolds,MIL,Stopper,,,,,,,,,,,,,,1983-95,Stopper,Stopper,,,True,SF,1.8
+1992-93,sıradan:Stopper,1375339611,John Williams,LAC,Stopper,,,,,,,,,,,,,,1983-95,Stopper,Stopper,,,True,SF,1.9
+1992-93,sıradan:Rim Runner,2802092911,Buck Johnson,WSB,Rim Runner,,,,,,,,,,,,,,1983-95,Rim Runner,Rim Runner,,,True,SF,1.2
+1990-91,sıradan:Rim Runner,3269220388,Mark West,PHO,Rim Runner,,,,,,,,,,,,,,1983-95,Rim Runner,Rim Runner,,,True,C,0.5
+1991-92,sıradan:Rim Runner,4271286349,Olden Polynice,LAC,Rim Runner,,,,,,,,,,,,,,1983-95,Rim Runner,Rim Runner,,,True,C,0.6
+1996-97,tanınan (zirve sezon),787,Charles Barkley,HOU,Force,,,,,,,,,,,,,,1996-2012,Playmaking Force,Playmaking Force,Playmaking,,True,PF,4.7
+1996-97,tanınan (zirve sezon),23,Dennis Rodman,CHI,Anchor,,,,,,,,,,,,,,1996-2012,Anchor,Anchor,,,True,PF,3.1
+1996-97,tanınan (zirve sezon),87,Dikembe Mutombo,ATL,Anchor,,,,,,,,,,,,,,1996-2012,Anchor,Anchor,,,True,C,1.4
+1996-97,tanınan (zirve sezon),1122,Dominique Wilkins,SAS,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,SF,1.9
+1996-97,tanınan (zirve sezon),255,Grant Hill,DET,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,SF,7.3
+1996-97,tanınan (zirve sezon),165,Hakeem Olajuwon,HOU,Force,,,,,,,,,,,,,,1996-2012,Scoring Force,Scoring Force,Scoring,,True,C,3.0
+1996-97,tanınan (zirve sezon),247,Joe Dumars,DET,Spacer,,,,,,,,,,,,,,1996-2012,Spacer,Playmaking Spacer,,,True,SG,4.0
+1996-97,tanınan (zirve sezon),304,John Stockton,UTA,Connector,,,,,,,,,,,,,,1996-2012,Connector,Connector,,,True,PG,10.5
+1996-97,tanınan (zirve sezon),252,Karl Malone,UTA,Force,,,,,,,,,,,,,,1996-2012,Playmaking Force,Playmaking Force,Playmaking,Scoring,True,PF,4.5
+1996-97,tanınan (zirve sezon),134,Kevin Johnson,PHX,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,9.3
+1996-97,tanınan (zirve sezon),893,Michael Jordan,CHI,Engine,,,,,,,,,,,,,,1996-2012,Scoring Engine,Scoring Engine,Scoring,,True,SG,4.3
+1996-97,tanınan (zirve sezon),782,Mitch Richmond,SAC,Engine,,,,,,,,,,,,,,1996-2012,Scoring Engine,Scoring Engine,Scoring,,True,SG,4.2
+1996-97,tanınan (zirve sezon),177,Muggsy Bogues,CHH,Hub,,,,,,,,,,,,,,1996-2012,Hub,Hub,,,True,PG,7.2
+1996-97,tanınan (zirve sezon),121,Patrick Ewing,NYK,Force,,,,,,,,,,,,,,1996-2012,Scoring Force,Scoring Force,Scoring,,True,C,2.0
+1996-97,tanınan (zirve sezon),397,Reggie Miller,IND,Spacer,,,,,,,,,,,,,,1996-2012,Scoring Spacer,Scoring Spacer,Scoring,,True,SG,3.4
+1996-97,tanınan (zirve sezon),937,Scottie Pippen,CHI,Stopper,,,,,,,,,,,,,,1996-2012,Playmaking Stopper,Playmaking Stopper,Playmaking,,True,SF,5.7
+1996-97,tanınan (zirve sezon),896,Tim Hardaway,MIA,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,8.6
+1997-98,tanınan (zirve sezon),904,Chris Mullin,IND,Spacer,,,,,,,,,,,,,,1996-2012,Spacer,Spacer,,,True,SF,2.3
+1997-98,tanınan (zirve sezon),17,Clyde Drexler,HOU,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,SG,5.5
+1997-98,tanınan (zirve sezon),349,Mark Jackson,IND,Creator,,,,,,,,,,,,,,1996-2012,Creator,Creator,,,True,PG,8.7
+1997-98,tanınan (zirve sezon),899,Mark Price,ORL,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,PG,4.7
+1997-98,tanınan (zirve sezon),764,David Robinson,SAS,Anchor,,,,,,,,,,,,,,1996-2012,Scoring Anchor,Scoring Anchor,Scoring,,True,C,2.7
+1999-00,tanınan (zirve sezon),56,Gary Payton,SEA,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,8.9
+1999-00,tanınan (zirve sezon),406,Shaquille O'Neal,LAL,Anchor,,,,,,,,,,,,,,1996-2012,Scoring Anchor,Playmaking Anchor,Scoring,,True,C,3.8
+2000-01,tanınan (zirve sezon),739,Rasheed Wallace,POR,Force,,,,,,,,,,,,,,1996-2012,Stretch Force,Stretch Force,Stretch,Scoring,True,PF,2.8
+2000-01,tanınan (zirve sezon),951,Ray Allen,MIL,Engine,,,,,,,,,,,,,,1996-2012,Scoring Engine,Scoring Engine,Scoring,,True,SG,4.6
+2000-01,tanınan (zirve sezon),1713,Vince Carter,TOR,Force,,,,,,,,,,,,,,1996-2012,Playmaking Force,Playmaking Force,Playmaking,Scoring,True,SF,3.9
+2000-01,tanınan (zirve sezon),1890,Shawn Marion,PHX,Anchor,,,,,,,,,,,,,,1996-2012,Scoring Anchor,Scoring Anchor,Scoring,,True,SF,2.0
+2000-01,tanınan (zirve sezon),1883,Steve Francis,HOU,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,6.5
+2002-03,tanınan (zirve sezon),467,Jason Kidd,NJN,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,8.9
+2002-03,tanınan (zirve sezon),977,Kobe Bryant,LAL,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,SG,5.9
+2002-03,tanınan (zirve sezon),1503,Tracy McGrady,ORL,Ecosystem,,,,,,,,,,,,,,1996-2012,Scoring Ecosystem,Scoring Ecosystem,Scoring,,True,SG,5.5
+2003-04,tanınan (zirve sezon),708,Kevin Garnett,MIN,Force,,,,,,,,,,,,,,1996-2012,Playmaking Force,Playmaking Force,Playmaking,Scoring,True,PF,5.0
+2003-04,tanınan (zirve sezon),208,Sam Cassell,MIN,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,7.3
+2003-04,tanınan (zirve sezon),1495,Tim Duncan,SAS,Anchor,,,,,,,,,,,,,,1996-2012,Scoring Anchor,Scoring Anchor,Scoring,,True,PF,3.1
+2003-04,tanınan (zirve sezon),978,Peja Stojakovic,SAC,Spacer,,,,,,,,,,,,,,1996-2012,Scoring Spacer,Scoring Spacer,Scoring,,True,,2.1
+2003-04,tanınan (zirve sezon),1884,Baron Davis,NOH,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,7.5
+2004-05,tanınan (zirve sezon),2405,Amar'e Stoudemire,PHX,Force,,,,,,,,,,,,,,1996-2012,Scoring Force,Scoring Force,Scoring,,True,C,1.6
+2005-06,tanınan (zirve sezon),947,Allen Iverson,PHI,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,7.4
+2005-06,tanınan (zirve sezon),1112,Ben Wallace,DET,Anchor,,,,,,,,,,,,,,1996-2012,Anchor,Anchor,,,True,C,1.9
+2005-06,tanınan (zirve sezon),1477,Bruce Bowen,SAS,Spacer,,,,,,,,,,,,,,1996-2012,Spacer,Spacer,,,True,SF,1.5
+2005-06,tanınan (zirve sezon),979,Jermaine O'Neal,IND,Force,,,,,,,,,,,,,,1996-2012,Force,Force,,,True,PF,2.6
+2005-06,tanınan (zirve sezon),1718,Paul Pierce,BOS,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,SF,4.7
+2005-06,tanınan (zirve sezon),1882,Elton Brand,LAC,Force,,,,,,,,,,,,,,1996-2012,Scoring Force,Scoring Force,Scoring,,True,PF,2.6
+2005-06,tanınan (zirve sezon),2200,Pau Gasol,MEM,Force,,,,,,,,,,,,,,1996-2012,Playmaking Force,Playmaking Force,Playmaking,,True,PF,4.6
+2006-07,tanınan (zirve sezon),959,Steve Nash,PHX,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,11.6
+2006-07,tanınan (zirve sezon),1717,Dirk Nowitzki,DAL,Engine,,,,,,,,,,,,,,1996-2012,Stretch Engine,Stretch Engine,Stretch,Scoring,True,PF,3.4
+2006-07,tanınan (zirve sezon),1888,Richard Hamilton,DET,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,SG,3.8
+2006-07,tanınan (zirve sezon),2240,Gilbert Arenas,WAS,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,6.0
+2006-07,tanınan (zirve sezon),2397,Yao Ming,HOU,Anchor,,,,,,,,,,,,,,1996-2012,Scoring Anchor,Scoring Anchor,Scoring,,True,C,2.0
+2007-08,tanınan (zirve sezon),1497,Chauncey Billups,DET,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,6.8
+2007-08,tanınan (zirve sezon),1938,Manu Ginobili,SAS,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,,4.5
+2007-08,tanınan (zirve sezon),2738,Andre Iguodala,PHI,Force,,,,,,,,,,,,,,1996-2012,Playmaking Force,Playmaking Force,Playmaking,,True,SF,4.8
+2008-09,tanınan (zirve sezon),2548,Dwyane Wade,MIA,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,SG,7.5
+2008-09,tanınan (zirve sezon),2544,LeBron James,CLE,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,SF,7.2
+2008-09,tanınan (zirve sezon),101108,Chris Paul,NOH,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,11.0
+2008-09,tanınan (zirve sezon),101114,Deron Williams,UTA,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,10.7
+2008-09,tanınan (zirve sezon),200750,Brandon Roy,POR,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,SG,5.1
+2009-10,tanınan (zirve sezon),200765,Rajon Rondo,BOS,Creator,,,,,,,,,,,,,,1996-2012,Creator,Creator,,,True,PG,9.8
+2010-11,tanınan (zirve sezon),2730,Dwight Howard,ORL,Force,,,,,,,,,,,,,,1996-2012,Scoring Force,Scoring Force,Scoring,,True,C,1.4
+2010-11,tanınan (zirve sezon),201565,Derrick Rose,CHI,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,7.7
+2011-12,tanınan (zirve sezon),2546,Carmelo Anthony,NYK,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,SF,3.6
+2011-12,tanınan (zirve sezon),201567,Kevin Love,MIN,Force,,,,,,,,,,,,,,1996-2012,Stretch Force,Stretch Force,Stretch,Scoring,True,PF,2.0
+2012-13,tanınan (zirve sezon),2225,Tony Parker,SAS,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,7.6
+2012-13,tanınan (zirve sezon),201142,Kevin Durant,OKC,Force,,,,,,,,,,,,,,1996-2012,Scoring Force,Scoring Force,Scoring,Playmaking,True,SF,4.6
+2012-13,tanınan (zirve sezon),201566,Russell Westbrook,OKC,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,7.4
+1998-99,sıradan:Engine,187,Terry Cummings,GSW,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,PF,1.2
+2010-11,sıradan:Engine,202348,Jordan Crawford,WAS,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,SG,2.8
+1996-97,sıradan:Engine,353,Darrell Armstrong,ORL,Engine,,,,,,,,,,,,,,1996-2012,Engine,Engine,,,True,PG,2.6
+2007-08,sıradan:Ecosystem,2551,T.J. Ford,TOR,Ecosystem,,,,,,,,,,,,,,1996-2012,Ecosystem,Ecosystem,,,True,PG,6.1
+2005-06,sıradan:Hub,101181,Jose Calderon,TOR,Hub,,,,,,,,,,,,,,1996-2012,Hub,Hub,,,True,,4.5
+2001-02,sıradan:Hub,180,John Crotty,UTA,Hub,,,,,,,,,,,,,,1996-2012,Hub,Hub,,,True,PG,3.4
+1997-98,sıradan:Hub,727,Eric Snow,PHI,Hub,,,,,,,,,,,,,,1996-2012,Hub,Hub,,,True,PG,2.8
+2010-11,sıradan:Connector,201177,Josh McRoberts,IND,Connector,,,,,,,,,,,,,,1996-2012,Connector,Connector,,,True,PF,2.1
+2000-01,sıradan:Connector,3,Grant Long,VAN,Connector,,,,,,,,,,,,,,1996-2012,Connector,Connector,,,True,PF,1.3
+2001-02,sıradan:Connector,363,Christian Laettner,WAS,Connector,,,,,,,,,,,,,,1996-2012,Connector,Connector,,,True,PF,2.6
+1996-97,sıradan:Creator,734,Lawrence Moten,VAN,Creator,,,,,,,,,,,,,,1996-2012,Creator,Creator,,,True,SG,1.9
+2004-05,sıradan:Creator,2742,Sebastian Telfair,POR,Creator,,,,,,,,,,,,,,1996-2012,Creator,Creator,,,True,PG,3.3
+2009-10,sıradan:Creator,201953,Eric Maynor,OKC,Creator,,,,,,,,,,,,,,1996-2012,Creator,Creator,,,True,PG,3.3
+2012-13,sıradan:Anchor,203096,Jared Sullinger,BOS,Anchor,,,,,,,,,,,,,,1996-2012,Anchor,Anchor,,,True,PF,0.8
+2011-12,sıradan:Anchor,201600,Omer Asik,CHI,Anchor,,,,,,,,,,,,,,1996-2012,Anchor,Anchor,,,True,,0.5
+2001-02,sıradan:Anchor,339,Tom Gugliotta,PHX,Anchor,,,,,,,,,,,,,,1996-2012,Anchor,Anchor,,,True,PF,1.8
+2001-02,sıradan:Spacer,2209,Vladimir Radmanovic,SEA,Spacer,,,,,,,,,,,,,,1996-2012,Spacer,Spacer,,,True,,1.3
+1996-97,sıradan:Spacer,173,Keith Askins,MIA,Spacer,,,,,,,,,,,,,,1996-2012,Spacer,Spacer,,,True,SF,1.0
+2005-06,sıradan:Spacer,2756,Sasha Vujacic,LAL,Spacer,,,,,,,,,,,,,,1996-2012,Spacer,Spacer,,,True,,1.7
+2010-11,sıradan:Finisher,201967,Dante Cunningham,CHA,Finisher,,,,,,,,,,,,,,1996-2012,Finisher,Finisher,,,True,PF,0.6
+2006-07,sıradan:Finisher,101153,Mickael Gelabale,SEA,Finisher,,,,,,,,,,,,,,1996-2012,Finisher,Finisher,,,True,,0.8
+2010-11,sıradan:Finisher,2555,Nick Collison,OKC,Finisher,,,,,,,,,,,,,,1996-2012,Finisher,Finisher,,,True,C,1.0
+1999-00,sıradan:Force,1108,Tony Farmer,GSW,Force,,,,,,,,,,,,,,1996-2012,Force,Force,,,True,PF,1.0
+1997-98,sıradan:Force,1073,Reggie Slater,TOR,Force,,,,,,,,,,,,,,1996-2012,Force,Force,,,True,PF,0.9
+2010-11,sıradan:Force,201946,Tyler Hansbrough,IND,Force,,,,,,,,,,,,,,1996-2012,Force,Force,,,True,PF,0.6
+1997-98,sıradan:Stopper,907,Malik Sealy,DET,Stopper,,,,,,,,,,,,,,1996-2012,Stopper,Stopper,,,True,SF,1.3
+1999-00,sıradan:Stopper,166,Ron Harper,LAL,Stopper,,,,,,,,,,,,,,1996-2012,Playmaking Stopper,Playmaking Stopper,Playmaking,,True,PG,3.4
+2012-13,sıradan:Stopper,201960,DeMarre Carroll,UTA,Stopper,,,,,,,,,,,,,,1996-2012,Stopper,Stopper,,,True,SF,0.9
+2002-03,sıradan:Rim Runner,2216,Zach Randolph,POR,Rim Runner,,,,,,,,,,,,,,1996-2012,Rim Runner,Rim Runner,,,True,PF,0.5
+1997-98,sıradan:Rim Runner,914,Stanley Roberts,MIN,Rim Runner,,,,,,,,,,,,,,1996-2012,Rim Runner,Rim Runner,,,True,C,0.4
+2011-12,sıradan:Rim Runner,201974,Derrick Brown,CHA,Rim Runner,,,,,,,,,,,,,,1996-2012,Rim Runner,Rim Runner,,,True,SF,1.0
