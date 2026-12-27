@@ -187,3 +187,24 @@ test("defenseView: bayrak kapalı/alan yok → satır yok; kurallar", () => {
   assert.equal(defenseView({ defense_score: 40, defense_note: "early_season" }).early, true);
   assert.deepEqual(defenseView({ defense_score: null, defense_note: "low_minutes" }), { score: null, pos: null, early: false, lowMinutes: true });
 });
+
+import { archLabel, traitAdj, traitAdj2, traitEst, traitOf, isBeforeTraitData } from "../src/lib/trait.js";
+test("trait: alanlı/alansız/est/adj2/eski sezon", () => {
+  assert.equal(archLabel({ primary_arch: "Engine", trait_adj: "Gravity" }), "Gravity Engine");
+  assert.equal(archLabel({ primary_arch: "Engine" }), "Engine");                 // alan yok → bugünkü görünüm
+  assert.equal(archLabel({ primary_arch: "Engine", trait_adj: null }), "Engine");
+  assert.equal(archLabel({ primary_arch: "Engine", trait_adj: "  " }), "Engine");
+  assert.equal(archLabel({ primary_arch: "Ecosystem", trait_adj: "Pick-and-Roll" }), "Pick-and-Roll Ecosystem");
+  assert.equal(archLabel(undefined, "Hub"), "Hub");
+  assert.equal(traitEst({ trait_adj: "Gravity", trait_est: true }), true);
+  assert.equal(traitEst({ trait_adj: null, trait_est: true }), false);           // sıfat yoksa işaret yok
+  assert.equal(traitEst({ trait_adj: "Gravity" }), false);
+  assert.equal(traitAdj2({ trait_adj2: "Shotmaker" }), "Shotmaker");
+  assert.equal(traitAdj2({}), null);
+  assert.equal(traitAdj({}), null);
+  assert.deepEqual(traitOf({ trait_adj: "A" }, { trait_adj: "B", trait_est: true }), { trait_adj: "A", trait_adj2: undefined, trait_est: true });
+  assert.equal(isBeforeTraitData("2012-13"), true);
+  assert.equal(isBeforeTraitData("2013-14"), false);
+  assert.equal(isBeforeTraitData("2025-26"), false);
+  assert.equal(isBeforeTraitData(undefined), false);
+});
