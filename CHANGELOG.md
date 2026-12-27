@@ -9,6 +9,14 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.16.1 — 2026-12-27
+
+### basketball
+- Düzeltildi: oyuncu ve gerçek lineup uçlarında sıfat, dönen verinin gerçek sezonundan alınır.
+
+### frontend
+- Düzeltildi: oyuncu sayfasında "Found in N lineups" notu telefonda kartın altında; 768–1023 px'te ad ile puan üst üste binmiyor.
+
 ## v2.16.0 — 2026-12-27
 
 ### basketball
