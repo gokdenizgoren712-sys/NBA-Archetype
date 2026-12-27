@@ -11,6 +11,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.16.0 — 2026-12-27 (main'e çıktı)
+
+### Eklendi
+- **Arketip etiketine sıfat ("Gravity Engine")**: NBA yanıtlarındaki `trait_adj` / `trait_adj2` / `trait_est` alanlarıyla etiket `{sıfat} {arketip}` görünür (yardımcı: `lib/trait.js`, bileşen: `components/ArchLabel.jsx`). Alan yoksa/null ise bugünkü görünüm birebir. Kartta tek sıfat; `trait_adj2` yalnız oyuncu sayfasında "Also: …"; `trait_est` → ayrı "est."/"tahmini" işareti (metne gömülü değil; kartta/profilde dokunma-klavye ile açılır). Filtre/renk/URL/sözlük anahtarları `primary_arch` ile çalışmaya devam eder. 2013-14 öncesi sezon seçiminde (Players, Compare) tek satır not; Glossary'de kısa açıklama. Gösterildiği yerler: oyuncu kartı (yüz, radar özeti, benzerler, kariyer satırları), oyuncu sayfası (rozet, ikinci sıfat, benzer oyuncular, SEO açıklaması), Compare (seçici + başlık), Explore (harita ipucu + seçili oyuncu). Kart meta satırı uzun etikette sarar. TR/EN.
+
 ## v2.15.12 — 2026-12-23 (main'e çıktı)
 
 ### Eklendi

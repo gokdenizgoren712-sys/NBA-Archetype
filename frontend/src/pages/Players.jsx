@@ -1,3 +1,4 @@
+import { isBeforeTraitData } from "../lib/trait";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
@@ -235,6 +236,7 @@ export default function Players() {
           blurb={blurb}
           aside={<><span className="pa-flabel">{t("ui.sort")}</span>{sortSelect}</>}
         />
+        {isBeforeTraitData(season) && <p className="pa-trait-note">{t("trait.early_note")}</p>}
 
         {error ? (
           <ErrorState onRetry={load} />

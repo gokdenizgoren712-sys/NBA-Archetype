@@ -2,6 +2,8 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import PlayerCard from "../components/PlayerCard";
+import ArchLabel from "../components/ArchLabel";
+import { isBeforeTraitData, traitOf } from "../lib/trait";
 import PaIcon from "../components/shell/PaIcon";
 import ExploreHeader from "../components/explore/ExploreHeader";
 import { useLang } from "../contexts/LanguageContext";
@@ -25,7 +27,7 @@ function toCardShape(d) {
   if (!d) return null;
   return {
     PLAYER_NAME: d.name, TEAM_ABBREVIATION: d.team, POSITION: d.position,
-    primary_arch: d.primary_arch, overall_score: d.overall_score, overall_pct: d.overall_pct,
+    primary_arch: d.primary_arch, ...traitOf(d), overall_score: d.overall_score, overall_pct: d.overall_pct,
     PTS: d.pts, REB: d.reb, AST: d.ast, GP: d.gp, overall_tier: d.overall_tier || "",
   };
 }
@@ -71,6 +73,7 @@ function Picker({ season, seasons, onSeason, onPick, color }) {
 
   return (
     <div ref={ref} className="cmp-picker" style={{ "--c": color }}>
+      {isBeforeTraitData(season) && <p className="cmp-trait-note">{t("trait.early_note")}</p>}
       <label className="cmp-season">
         <select value={season} onChange={e => onSeason(e.target.value)} aria-label={t("cmp.season")}>
           {seasons.map(s => <option key={s} value={s}>{s}</option>)}
@@ -87,7 +90,7 @@ function Picker({ season, seasons, onSeason, onPick, color }) {
           {res.map(p => (
             <button key={p.PLAYER_NAME} role="option" onClick={() => { setOpen(false); setQ(""); onPick(p.PLAYER_NAME); }}>
               <span className="nm" lang="en">{p.PLAYER_NAME}<em>{p.TEAM_ABBREVIATION} · {p.POSITION}</em></span>
-              <span className="ar" lang="en" style={{ color: ARCH_COLOR[p.primary_arch] || "var(--text-muted)" }}>{p.primary_arch}</span>
+              <span className="ar" lang="en" style={{ color: ARCH_COLOR[p.primary_arch] || "var(--text-muted)" }}><ArchLabel p={p} /></span>
             </button>
           ))}
         </div>
@@ -228,7 +231,7 @@ export default function CompareContent() {
       <div className="cmp-av" lang="en" style={{ "--c": color }}>
         <span className="av">{d ? initials(d.name) : "?"}</span>
         <b>{d?.name || t("cmp.pick")}</b>
-        {d && <em>{d.primary_arch}</em>}
+        {d && <em><ArchLabel p={d} /></em>}
       </div>
       <Picker season={side[k].season || CURRENT} seasons={seasons.length ? seasons : [CURRENT]} color={color}
         onSeason={(s) => setSide(st => ({ ...st, [k]: { ...st[k], season: s } }))}

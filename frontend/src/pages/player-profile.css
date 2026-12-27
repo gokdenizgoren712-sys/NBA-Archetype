@@ -151,3 +151,5 @@
 .pp-def .pcard-def-line { font-size: 13px; }
 .pp-def .pcard-def-val { font-size: 18px; }
 .pp-def .pcard-def-note { font-size: 12px; }
+
+.pp-fine + .pp-fine { margin-top: 4px; }

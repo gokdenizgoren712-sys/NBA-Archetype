@@ -6,6 +6,8 @@ import { getAwardBadges } from "../game/awards";
 import { useCurrentSeason } from "../hooks/useCurrentSeason";
 import { useLang } from "../contexts/LanguageContext";
 import { defenseView, evidenceLevel } from "../lib/evidence";
+import ArchLabel, { EstimatedMark } from "./ArchLabel";
+import { traitOf } from "../lib/trait";
 import "./PlayerCard.css";
 
 const AWARD_STYLE = {
@@ -238,16 +240,6 @@ const ALL_FIELDS = ["name", "photo", "arch", "rating", "pts", "reb", "ast", "tea
    PTS/REB/AST yerine OFF/DEF/CHEM, nadirlik çerçevesi, ≤2 rozet (+N), maaş. Verilmezse kart AYNEN eskisi gibi (Players/Compare/Profil değişmez).
    hidden: true (tüm alanlar) veya alan listesi (name, photo, arch, rating, pts, reb, ast, team, toppct) —
    gizli alanın verisi DOM'a hiç yazılmaz (sızıntı yok); API göndermediyse kart zaten boş görünür. */
-/* Tahmini özellik işareti (örn. 2025-26 Gravity): renge/hover'a bağlı değil — görünür metin + dokunma/klavye ile açılan açıklama. */
-export function EstimatedMark({ open, onToggle }) {
-  const { t } = useLang();
-  return (
-    <button type="button" className="pcard-est" aria-expanded={open} onClick={(e) => { e.stopPropagation(); onToggle(); }} title={t("card.est_note")}>
-      {t("card.est_mark")}
-    </button>
-  );
-}
-
 /* Savunma puanı: genel puandan ayrı küçük satır; alan yoksa/null+başka neden → hiç görünmez. */
 export function DefenseRow({ detail }) {
   const { t, fmtNumber } = useLang();
@@ -453,7 +445,7 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
               {H("team") ? "—" : <>{player.TEAM_ABBREVIATION}{player.POSITION ? ` · ${player.POSITION}` : ""}
               {seasonTag ? ` · ${seasonTag}` : ""}</>}
             </span>
-            {arch && <><span className="pcard-dot">·</span><span className="pcard-arch" lang="en">{arch}</span></>}
+            {arch && <><span className="pcard-dot">·</span><span className="pcard-arch" lang="en"><ArchLabel p={traitOf(detail, player)} arch={arch} /></span></>}
           </div>
         </div>
 
@@ -512,7 +504,7 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
                           ))}
                         </div>
                         <div className="pcard-radar-summary">
-                          <span lang="en" style={{ color: "var(--accent)", fontWeight: 700 }}>{detail.primary_arch || arch}</span>
+                          <span lang="en" style={{ color: "var(--accent)", fontWeight: 700 }}><ArchLabel p={traitOf(detail, player)} arch={detail.primary_arch || arch} interactive /></span>
                           {detail.overall_score != null && (
                             <>
                               {" · "}
@@ -580,7 +572,7 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
                         <div key={i} className="pcard-sim-row">
                           <div>
                             <div className="pcard-sim-name" lang="en">{p.name}</div>
-                            <div className="pcard-sim-meta" lang="en">{p.team} · {p.position} · <span className="a">{p.primary_arch}</span></div>
+                            <div className="pcard-sim-meta" lang="en">{p.team} · {p.position} · <span className="a"><ArchLabel p={p} /></span></div>
                           </div>
                           <div className="pcard-sim-pct">
                             <div className="v">{Math.round(p.similarity * 100)}%</div>
@@ -605,7 +597,7 @@ export default function PlayerCard({ player, rank, onClick, discover, season, ex
                               <div key={i} className={`pcard-season-row${isCur ? " cur" : ""}`}>
                                 <span className="yr">{s.season}</span>
                                 <span className="tm" lang="en">{s.team}</span>
-                                <span className="arc" lang="en">{s.primary_arch || "—"}</span>
+                                <span className="arc" lang="en">{s.primary_arch ? <ArchLabel p={s} /> : "—"}</span>
                                 <span className="stat">
                                   {s.pts != null ? `${s.pts}p` : ""}{s.reb != null ? ` ${s.reb}r` : ""}{s.ast != null ? ` ${s.ast}a` : ""}
                                 </span>

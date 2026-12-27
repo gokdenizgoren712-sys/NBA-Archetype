@@ -680,3 +680,13 @@
 .pcard-def-pos b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .pcard-def-tag { padding: 0 5px; border: 1px solid var(--frame); border-radius: var(--radius); font-size: 10px; line-height: 16px; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
 .pcard-def-note { font-size: 11px; line-height: 1.35; color: var(--text-muted); }
+
+/* Arketip etiketi yanındaki tahmini işareti: statik (liste/kart yüzü) ve açıklama (satır içi) */
+.pcard-est.static { cursor: help; text-decoration: none; }
+.pcard-est-inline { display: block; margin-top: 4px; font: 400 12px/1.4 var(--font-sans, inherit); letter-spacing: 0; text-transform: none; color: var(--text-secondary); }
+.pa-trait-note, .cmp-trait-note { margin: 0 0 12px; font-size: 12px; color: var(--text-muted); }
+
+/* Uzun arketip etiketi (sıfat + est.) kart yüzünde sarabilir; takım·pozisyon bölünmez */
+.pcard-meta { flex-wrap: wrap; row-gap: 2px; }
+.pcard-team { white-space: nowrap; }
+.pcard-arch { text-align: center; }

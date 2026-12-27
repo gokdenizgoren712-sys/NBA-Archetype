@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useLang } from "../contexts/LanguageContext";
 import PlayerCard from "../components/PlayerCard";
+import ArchLabel from "../components/ArchLabel";
 import PaIcon from "../components/shell/PaIcon";
 import ExploreHeader from "../components/explore/ExploreHeader";
 import { ARCHETYPE_COLOR as ARCH_COLORS } from "../constants/archetypeColors";
@@ -314,7 +315,7 @@ export default function ExploreContent() {
               <div className="ex-tip">
                 <b lang="en">{hover.PLAYER_NAME}</b>
                 <span>
-                  <span style={{ color: ARCH_COLORS[hover.primary_arch] }}>{hover.primary_arch}</span>
+                  <span style={{ color: ARCH_COLORS[hover.primary_arch] }}><ArchLabel p={hover} /></span>
                   {" · "}{hover.TEAM_ABBREVIATION}
                   {hover.overall_score != null && t("map.overall", { n: Math.round(hover.overall_score * 100) })}
                 </span>
@@ -356,7 +357,7 @@ export default function ExploreContent() {
           <span className="av">{initials(selected.PLAYER_NAME)}</span>
           <span className="tx">
             <b lang="en">{selected.PLAYER_NAME}</b>
-            <span><em lang="en">{selected.primary_arch}</em>{nearest[0] ? t("map.nearest", { name: nearest[0].p.PLAYER_NAME.split(" ").slice(-1)[0] }) : ""}</span>
+            <span><em lang="en"><ArchLabel p={selected} /></em>{nearest[0] ? t("map.nearest", { name: nearest[0].p.PLAYER_NAME.split(" ").slice(-1)[0] }) : ""}</span>
           </span>
           {selected.overall_score != null && <span className="ov">{Math.round(selected.overall_score * 100)}</span>}
         </button>

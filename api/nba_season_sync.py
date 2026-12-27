@@ -166,6 +166,11 @@ def run_build(season: str, runner=None) -> dict:
     _save_last(season, ok, summary)
     if ok:
         season_data.invalidate()
+        try:                                                  # sıfatlı etiketler: güncel sezon (static'te yoksa) ayrı süreçte; hata etiketi bozmaz, sağlıkta görünür
+            from . import trait_labels_live
+            trait_labels_live.refresh_current()
+        except Exception as exc:                              # noqa: BLE001
+            print(f"[nba-season] trait labels failed: {exc}", flush=True)
     print(f"[nba-season] {season}: {summary}", flush=True)
     return summary
 

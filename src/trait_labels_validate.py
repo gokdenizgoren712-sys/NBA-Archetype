@@ -27,7 +27,7 @@ from src import sifatli_etiket_v3 as v3                              # noqa: E40
 
 FOLDER = "trait_labels"
 FILE = "_trait_labels.json"
-VERSION = 1
+VERSION = 2
 TABLES = rh.OLD_TABLE_NAMES                                          # Base, Advanced, Usage, Misc, Scoring (eski+yeni sezonda AYNI küme → metrik kümesi aynı)
 PRECISION_MIN = 0.80
 WORST_FLAG = 0.70

@@ -912,7 +912,12 @@ def rankit_sync_health(detail: str | None = None):
             raw_history = _rh_health()
         except Exception as exc:  # noqa: BLE001
             raw_history = {"state": "error", "error": f"{type(exc).__name__}: {exc}"[:300]}
-        resp = {"providers": out, "catalog": totals, "pbp": pbp, "gravity_history": gravity_history, "raw_history": raw_history}
+        try:
+            from . import trait_labels_live as _tl
+            trait_live = _tl.health()
+        except Exception as exc:  # noqa: BLE001
+            trait_live = {"enabled": None, "error": f"{type(exc).__name__}"}
+        resp = {"providers": out, "catalog": totals, "pbp": pbp, "gravity_history": gravity_history, "raw_history": raw_history, "trait_labels_live": trait_live}
         if detail in ("era_players", "era_analysis", "trait_labels"):    # bilinmeyen detail değeri yok sayılır; parametresiz yanıt değişmez
             try:
                 from . import raw_history_sync as _rhs

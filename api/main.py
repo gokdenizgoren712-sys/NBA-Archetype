@@ -16,6 +16,7 @@ import numpy as np
 from fastapi import FastAPI, Query, HTTPException, Request, Depends, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, PlainTextResponse, JSONResponse, Response
 from .errors import api_error
@@ -321,6 +322,25 @@ def _check_rate(ip: str) -> bool:
             for k in [k for k, v in _RL.items() if not v or now - v[-1] >= RL_WINDOW]:
                 _RL.pop(k, None)
         return len(hits) > RL_LIMIT
+
+@app.middleware("http")
+async def trait_labels_fields(request: Request, call_next):
+    """NBA arketip dönen uçlara EK alanlar trait_adj/trait_adj2/trait_est (api/trait_labels_live.py). Kapalıyken/ilgisiz yolda yanıta DOKUNMAZ."""
+    from . import trait_labels_live as _tl
+    if request.method != "GET" or not _tl.enabled() or not request.url.path.startswith(_tl.PREFIXES):
+        return await call_next(request)
+    response = await call_next(request)
+    if response.status_code != 200 or "application/json" not in (response.headers.get("content-type") or "") or not hasattr(response, "body_iterator"):
+        return response
+    body = b"".join([chunk async for chunk in response.body_iterator])         # bundan sonra HER yol yeni Response döner (gövde tüketildi)
+    headers = {k: v for k, v in response.headers.items() if k.lower() != "content-length"}
+    gz = (response.headers.get("content-encoding") or "").lower() == "gzip"       # GZipMiddleware daha içte olduğundan gövde sıkıştırılmış gelebilir
+    try:                                                       # iş parçacığında: büyük liste yanıtı olay döngüsünü bekletmesin
+        body = await run_in_threadpool(_tl.annotate_body, body, gz, request.url.path, dict(request.query_params))
+    except Exception:                                          # noqa: BLE001  (ayrıştırılamayan/NaN/sezon bulunamadı: eski gövde aynen)
+        pass
+    return Response(content=body, status_code=200, headers=headers, media_type="application/json")
+
 
 @app.middleware("http")
 async def rate_limit(request: Request, call_next):
