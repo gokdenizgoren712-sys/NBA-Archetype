@@ -435,6 +435,13 @@
    "409"
   ]
  },
+ "auth.app_pkce_required": {
+  "detail": "This app must send a PKCE challenge",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
  "auth.google_disabled": {
   "detail": "Google sign-in is turned off for this account. Sign in with your password.",
   "params": [],
@@ -599,6 +606,14 @@
    "429"
   ]
  },
+ "auth.unknown_app": {
+  "detail": "Unknown app",
+  "params": [],
+  "status": [
+   "400",
+   "404"
+  ]
+ },
  "auth.update_rankit": {
   "detail": "Update RankIt to sign in",
   "params": [],
@@ -683,6 +698,70 @@
   "params": [],
   "status": [
    "404"
+  ]
+ },
+ "companion.doc_limit": {
+  "detail": "Document limit reached",
+  "params": [
+   "limit"
+  ],
+  "status": [
+   "413"
+  ]
+ },
+ "companion.doc_not_found": {
+  "detail": "Document not found",
+  "params": [],
+  "status": [
+   "404"
+  ]
+ },
+ "companion.doc_too_large": {
+  "detail": "Document is too large",
+  "params": [
+   "limit"
+  ],
+  "status": [
+   "413"
+  ]
+ },
+ "companion.invalid_body": {
+  "detail": "Body must be JSON: {\"base_rev\": <int>, \"body\": <any JSON>}",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "companion.invalid_doc_id": {
+  "detail": "Invalid document id",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
+ "companion.rate_limited": {
+  "detail": "Too many requests — slow down",
+  "params": [],
+  "status": [
+   "429"
+  ]
+ },
+ "companion.rev_conflict": {
+  "detail": "The document changed on the server",
+  "params": [
+   "rev"
+  ],
+  "status": [
+   "409"
+  ]
+ },
+ "companion.storage_limit": {
+  "detail": "Storage limit reached",
+  "params": [
+   "limit"
+  ],
+  "status": [
+   "413"
   ]
  },
  "corrections.invalid_archetype": {
