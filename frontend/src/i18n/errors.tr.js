@@ -66,6 +66,8 @@ export const errorsTr = {
   "err.auth.google_only_login": "Tek giriş yönteminiz Google. Önce bir parola belirleyin (sıfırlama bağlantısını kullanın).",
   "err.auth.google_unavailable": "Google ile giriş şu an kullanılamıyor",
   "err.auth.google_unreachable": "Google'a ulaşılamadı — tekrar deneyin",
+  "err.auth.app_pkce_required": "Bu uygulama bir PKCE özeti göndermeli",
+  "err.auth.unknown_app": "Bilinmeyen uygulama",
   "err.auth.invalid_app_challenge": "Geçersiz uygulama doğrulaması — girişi uygulamadan yeniden başlatın",
   "err.auth.invalid_credentials": "E-posta veya parola yanlış",
   "err.auth.invalid_email_address": "Geçersiz e-posta adresi",

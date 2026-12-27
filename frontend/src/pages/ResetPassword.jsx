@@ -6,6 +6,7 @@ import { passwordProblem, PASSWORD_MIN, PASSWORD_MAX } from "../lib/passwordRule
 import { useLang } from "../contexts/LanguageContext";
 import AuthLayout, { AuthField } from "../components/auth/AuthLayout";
 import { errorText } from "../i18n/apiError";
+import { pendingTake } from "../lib/appAuth";
 
 // Handoff 17d (Reset) — ipucu ve eşleşme hatası alanların altında.
 export default function ResetPassword() {
@@ -39,7 +40,7 @@ export default function ResetPassword() {
       const d = await res.json();
       if (!res.ok) throw new Error(errorText(t, d) || t("auth.reset.fail"));
       login(d.token, d.user);
-      navigate("/profile");
+      navigate(pendingTake() || "/profile");      // eşlik uygulaması girişinden gelindiyse o ekrana dön
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }
   };

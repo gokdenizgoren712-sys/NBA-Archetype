@@ -66,6 +66,8 @@ export const errorsEn = {
   "err.auth.google_only_login": "Google is your only sign-in method. Set a password first (use the reset link).",
   "err.auth.google_unavailable": "Google sign-in is not available right now",
   "err.auth.google_unreachable": "Could not reach Google — try again",
+  "err.auth.app_pkce_required": "This app must send a PKCE challenge",
+  "err.auth.unknown_app": "Unknown app",
   "err.auth.invalid_app_challenge": "Invalid app challenge — start sign-in from the app again",
   "err.auth.invalid_credentials": "Incorrect email or password",
   "err.auth.invalid_email_address": "Invalid email address",
