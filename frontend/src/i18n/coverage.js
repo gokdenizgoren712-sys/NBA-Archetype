@@ -3,7 +3,7 @@
 // "FİLTERS"). Her faz çevirdiği rotayı buraya ekler; parity testi şablonu denetler.
 export const TRANSLATED_ROUTES = [
   /^\/$/,                                                   // Home
-  /^\/(login|register|forgot-password|reset-password|confirm-email)$/,
+  /^\/(login|register|forgot-password|reset-password|confirm-email|app-auth)$/,
   /^\/(settings|profile)$/,
   /^\/account\/delete$/,
   /^\/(privacy-policy|terms-of-service|community-guidelines|contact|affiliate-disclosure)$/,   // yasal sayfalar (TR gövde: pages/legal/legalTr.jsx)

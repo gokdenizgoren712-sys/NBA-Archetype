@@ -93,6 +93,7 @@ const RankItPrototype = lazy(() => import("./rankit/RankItPrototype"));
 const MatchCardPreview = lazy(() => import("./rankit/redesign/MatchCardPreview"));
 const RankItWeb = lazy(() => import("./rankit/web/RankItWeb"));
 const RankItMobileAuth = lazy(() => import("./pages/RankItMobileAuth"));
+const AppAuth = lazy(() => import("./pages/AppAuth"));
 const PrivacyPolicy      = lazy(() => import("./pages/legal/PrivacyPolicy"));
 const TermsOfService     = lazy(() => import("./pages/legal/TermsOfService"));
 const CommunityGuidelines = lazy(() => import("./pages/legal/CommunityGuidelines"));
@@ -275,6 +276,7 @@ function AppInner() {
               {/* Auth */}
               <Route path="/login"                    element={<Login />} />
               <Route path="/rankit/mobile-auth"       element={<RankItMobileAuth />} />
+              <Route path="/app-auth"                 element={<AppAuth />} />
               <Route path="/rankit/download"          element={<RankItDownload />} />
               <Route path="/register"                 element={<Register />} />
               <Route path="/profile"                  element={<Profile />} />

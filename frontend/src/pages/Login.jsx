@@ -55,7 +55,7 @@ export default function Login() {
           <AuthField label={t("auth.email")} type="email" required autoFocus autoComplete="email"
             value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
           <AuthField label={t("auth.password")} type="password" required autoComplete="current-password"
-            aside={<Link to="/forgot-password">{t("auth.login.forgot")}</Link>}
+            aside={<Link to={nextPath ? `/forgot-password?next=${encodeURIComponent(nextPath)}` : "/forgot-password"}>{t("auth.login.forgot")}</Link>}
             value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
           {error && <p className="au-error" role="alert">{error}</p>}
           <button type="submit" disabled={loading} className="pa-btn primary s54 block au-cta">
