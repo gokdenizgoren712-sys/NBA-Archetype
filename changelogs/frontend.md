@@ -11,6 +11,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.17.0 — 2026-12-27 (main'e çıktı)
+
+### Eklendi
+- **Eşlik uygulamaları için "sitede giriş → uygulamaya dön" ekranı (`/app-auth?app=<id>&challenge=<43 karakter>`)**: `/rankit/mobile-auth` akışının genel hali; RankIt yolu ve davranışı değişmedi. Oturum yoksa mevcut giriş/kayıt (Google, şifre, şifre sıfırlama) sonrası app + challenge korunarak bu ekrana dönülür (şifre sıfırlama e-postası başka sekmede açılırsa 1 saatlik yerel kayıtla). Oturum varsa hangi hesapla devam edileceği gösterilir, "başka hesap kullan" düğmesi vardır; kod yalnız düğmeye basınca istenir. Dönüş adresi yalnız sunucunun verdiği `deep_link` (web/script scheme'leri reddedilir; URL'den adres alınmaz). Eksik/bozuk bağlantı, bilinmeyen uygulama, ağ/sunucu hatası, kodun süresinin dolması ve "uygulama açılmadı / kurulu olmayabilir" halleri açık mesaj + yeniden dene ile. Uygulama adı yazılmaz (genel metin). Yeni hata kodları `auth.unknown_app`, `auth.app_pkce_required` sözlükte (backend dalı birleşince json'a düşer). Dosyalar: `pages/AppAuth.jsx`, `lib/appAuth.js`. TR/EN.
+
+
 ## v2.16.1 — 2026-12-27 (main'e çıktı)
 
 ### Düzeltildi

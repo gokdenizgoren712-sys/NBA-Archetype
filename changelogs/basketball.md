@@ -11,6 +11,14 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.17.0 — 2026-12-27 (main'e çıktı)
+
+### Eklendi
+- **Ortak hesap: eşlik (companion) uygulamalar için giriş devri + belge eşitleme:** `/api/auth/mobile-code` ve `mobile-exchange` isteğe bağlı `app` alanı alır (izinli uygulamalar env `COMPANION_APPS`=`kimlik=scheme,...`; boşsa yalnız mevcut uygulama; bilinmeyen app 400; scheme asla istemciden alınmaz). Kod üretildiği uygulamaya bağlıdır (`mobile_auth_codes.app`, güvenli migration) ve takasta eşleşmelidir; mevcut uygulama dışındakilerde PKCE challenge ZORUNLU. Mevcut uygulamanın akışı ve deep link'i birebir aynı. `/api/companion/{app}/docs` (oturum zorunlu, yalnız kendi verisi): liste (`since` seq imleciyle artımlı), oku, PUT (`base_rev` iyimser kilit; çakışmada 409 + sunucudaki rev, sessiz ezme yok), DELETE (mezar taşı, 90 gün). Sınırlar: belge 512 KB, hesap+uygulama başına 500 belge / 25 MB, kullanıcı başına hız sınırı. Hesap silinince belgeler CASCADE ile gider, veri dışa aktarımına girer. CORS değişmedi (mevcut MOBILE_ORIGINS).
+
+### Düzeltildi
+- **Belge eşitleme:** aynı anda gelen iki istekten biri diğerinin değişikliğini ezemez (yazma ve silme tek kilit altında).
+
 ## v2.16.1 — 2026-12-27 (main'e çıktı)
 
 ### Düzeltildi

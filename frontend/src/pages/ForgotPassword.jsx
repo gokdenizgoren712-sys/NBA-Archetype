@@ -1,15 +1,19 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { SEO } from "../hooks/useSEO";
 import AuthLayout, { AuthField } from "../components/auth/AuthLayout";
 import { useLang } from "../contexts/LanguageContext";
 import { rich } from "../i18n/rich.jsx";
 import { errorText } from "../i18n/apiError";
+import { safeNextPath } from "../lib/safeNext";
 
 // Handoff 17d (Forgot). Hesabın var olup olmadığını söylemiyoruz — gönderildi
 // ekranı her durumda aynı (e-posta avlamaya karşı).
 export default function ForgotPassword() {
   const { t } = useLang();
+  const [searchParams] = useSearchParams();
+  const nextPath = safeNextPath(searchParams.get("next"));
+  const signin = nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : "/login";
   const [email, setEmail]     = useState("");
   const [sent, setSent]       = useState(false);
   const [loading, setLoading] = useState(false);
@@ -36,7 +40,7 @@ export default function ForgotPassword() {
       <SEO title={t("auth.forgot.title")} path="/forgot-password" noindex />
       <AuthLayout eyebrow={t("auth.forgot.eyebrow")} title={sent ? t("auth.forgot.title_sent") : t("auth.forgot.title")}
         sub={sent ? null : t("auth.forgot.sub")}
-        foot={rich(t("auth.forgot.foot"), { link: <Link to="/login">{t("auth.back_to_signin")}</Link> })}>
+        foot={rich(t("auth.forgot.foot"), { link: <Link to={signin}>{t("auth.back_to_signin")}</Link> })}>
         {sent ? (
           <div className="au-sent" role="status">
             <b>{t("auth.sent_b")}</b>

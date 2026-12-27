@@ -856,6 +856,23 @@ def init_db():
             created_at  TEXT DEFAULT (datetime('now'))
         );
 
+        -- Eşlik (companion) uygulama belgeleri: hesaba bağlı, hesap silinince CASCADE ile gider (api/companion.py)
+        CREATE TABLE IF NOT EXISTS companion_docs (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            app         TEXT NOT NULL,
+            doc_id      TEXT NOT NULL,
+            rev         INTEGER NOT NULL DEFAULT 1,
+            body        TEXT,
+            size        INTEGER NOT NULL DEFAULT 0,
+            deleted     INTEGER NOT NULL DEFAULT 0,
+            deleted_at  TEXT,
+            seq         INTEGER NOT NULL DEFAULT 0,
+            updated_at  TEXT DEFAULT (datetime('now')),
+            UNIQUE(user_id, app, doc_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_companion_docs_seq ON companion_docs(user_id, app, seq);
+
         CREATE INDEX IF NOT EXISTS idx_rankit_matches_start ON rankit_matches(starts_at);
         CREATE INDEX IF NOT EXISTS idx_rankit_matches_comp_status_start
             ON rankit_matches(competition_id,status,starts_at);
@@ -1301,6 +1318,11 @@ def init_db():
         # başka bir uygulama kodu kullanamaz).
         try:
             conn.execute("ALTER TABLE mobile_auth_codes ADD COLUMN challenge TEXT")
+        except Exception:
+            pass
+        # Eşlik uygulamaları: kod üretildiği uygulamaya bağlanır (NULL = rankit, eski satırlar).
+        try:
+            conn.execute("ALTER TABLE mobile_auth_codes ADD COLUMN app TEXT")
         except Exception:
             pass
         # Google'la açılan hesapların şifresi yok; e-postaları Google'ca doğrulanmış.
