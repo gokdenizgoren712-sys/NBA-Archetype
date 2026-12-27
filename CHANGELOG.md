@@ -9,6 +9,15 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.17.0 — 2026-12-27
+
+### basketball
+- Eklendi: eşlik uygulamaları için ortak hesapla giriş devri (uygulamaya bağlı tek kullanımlık kod, PKCE zorunlu) ve belge eşitleme uçları (`/api/companion/{app}/docs`). `COMPANION_APPS` ayarı boşken yalnız RankIt çalışır.
+- Eklendi: eşitlenen belgeler hesap silinince silinir, veri dışa aktarımına girer.
+
+### frontend
+- Eklendi: "sitede giriş, uygulamaya dön" ekranı (`/app-auth`); şifre sıfırlamadan sonra da aynı ekrana dönülür. RankIt girişi değişmedi.
+
 ## v2.16.1 — 2026-12-27
 
 ### basketball

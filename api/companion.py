@@ -139,6 +139,7 @@ async def put_doc(app: str, doc_id: str, request: Request, user=Depends(get_curr
     if size > DOC_MAX_BYTES:
         raise api_error(413, "companion.doc_too_large", "Document is too large", limit=DOC_MAX_BYTES)
     with get_conn() as conn:
+        conn.execute("BEGIN IMMEDIATE")                      # oku-karşılaştır-yaz tek yazma kilidinde: eşzamanlı istek ezemez
         _purge(conn, uid, a)
         cur = conn.execute("SELECT rev,size,deleted FROM companion_docs WHERE user_id=? AND app=? AND doc_id=?", (uid, a, doc_id)).fetchone()
         server_rev = cur["rev"] if cur else 0
@@ -166,6 +167,7 @@ def delete_doc(app: str, doc_id: str, base_rev: Optional[int] = Query(None, ge=0
     a, uid = _ctx(app, user, "w")
     _doc_id(doc_id)
     with get_conn() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         r = conn.execute("SELECT rev,deleted FROM companion_docs WHERE user_id=? AND app=? AND doc_id=?", (uid, a, doc_id)).fetchone()
         if not r or r["deleted"]:
             raise api_error(404, "companion.doc_not_found", "Document not found")
