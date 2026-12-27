@@ -11,6 +11,9 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Düzeltildi
+- **Sıfat sezonu:** `/api/players` `season` parametresini yok saydığı için güncel sezon oyuncusuna eski sezonun sıfatı yazılabiliyordu; gerçek lineup ucu güncel sezon yerine kendi sezonunun sıfatını alıyor.
+
 ## v2.16.0 — 2026-12-27 (main'e çıktı)
 
 ### Eklendi
