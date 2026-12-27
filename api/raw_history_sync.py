@@ -227,6 +227,22 @@ def _live_old_locked(out: Path) -> None:
         print(f"[raw-history] live old labels failed: {exc}", flush=True)
 
 
+def ensure_live_labels() -> bool:
+    """Yeni sürüm açılışında eksik canlı etiket dosyalarını (1996-2012 + güncel sezon) çekim gecikmesini beklemeden üretir; ağ isteği yok."""
+    if not nba_season_sync.take("raw_history"):
+        return False
+    try:
+        from . import trait_labels_live as tl
+        _live_old_locked(Path(season_data.SEASON_DIR))
+        tl.ensure_current()
+        return True
+    except Exception as exc:                                  # noqa: BLE001
+        print(f"[raw-history] live labels failed: {exc}", flush=True)
+        return False
+    finally:
+        nba_season_sync.drop()
+
+
 def trait_validate_if_needed(runner=None) -> bool:
     if not enabled():
         return False
@@ -414,6 +430,7 @@ def _worker() -> None:
         validate_if_needed()                               # çekim gecikmesini beklemeden
     except Exception as exc:                               # noqa: BLE001
         print(f"[raw-history] validation failed: {exc}", flush=True)
+    ensure_live_labels()
     time.sleep(max(STARTUP_DELAY_SECONDS - VALIDATION_STARTUP_SECONDS, 0))
     while True:
         try:

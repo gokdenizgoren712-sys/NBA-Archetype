@@ -14,6 +14,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.16.0", date: "December 2026",
+    label: "Players",
+    items: ["Archetypes now come with the trait that stands out most, like \"Gravity Engine\", for NBA seasons back to 1983-84", "A second trait appears on the player page when there is one", "Trait data is limited before 2013-14, so most older players show the archetype alone"],
+  },
+  {
     version: "v2.15.15", date: "December 2026",
     label: "Under the hood",
     items: ["Collecting more official stats for the 1996-97 to 2012-13 seasons. Nothing changes on player pages"],

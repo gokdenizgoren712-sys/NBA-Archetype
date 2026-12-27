@@ -16,6 +16,7 @@ import numpy as np
 from fastapi import FastAPI, Query, HTTPException, Request, Depends, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, PlainTextResponse, JSONResponse, Response
 from .errors import api_error
@@ -334,13 +335,8 @@ async def trait_labels_fields(request: Request, call_next):
     body = b"".join([chunk async for chunk in response.body_iterator])         # bundan sonra HER yol yeni Response döner (gövde tüketildi)
     headers = {k: v for k, v in response.headers.items() if k.lower() != "content-length"}
     gz = (response.headers.get("content-encoding") or "").lower() == "gzip"       # GZipMiddleware daha içte olduğundan gövde sıkıştırılmış gelebilir
-    try:
-        import gzip as _gzip
-        raw = _gzip.decompress(body) if gz else body
-        season = _tl.context_season(request.url.path, dict(request.query_params))
-        data = _tl.annotate(json.loads(raw), season)
-        new = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
-        body = _gzip.compress(new, 5) if gz else new
+    try:                                                       # iş parçacığında: büyük liste yanıtı olay döngüsünü bekletmesin
+        body = await run_in_threadpool(_tl.annotate_body, body, gz, request.url.path, dict(request.query_params))
     except Exception:                                          # noqa: BLE001  (ayrıştırılamayan/NaN/sezon bulunamadı: eski gövde aynen)
         pass
     return Response(content=body, status_code=200, headers=headers, media_type="application/json")

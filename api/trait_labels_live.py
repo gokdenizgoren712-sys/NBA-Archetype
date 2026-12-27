@@ -6,6 +6,8 @@ Kapsam: NBA arketip dönen uçlar (yol önekleri aşağıda); G-League/NCAA/Euro
 """
 from __future__ import annotations
 
+import gzip
+import hashlib
 import json
 import os
 import re
@@ -13,6 +15,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections import OrderedDict
 from pathlib import Path
 
 import pandas as pd
@@ -72,7 +75,7 @@ def _load() -> dict:
                 by.pop(s, None)
             for r in df.sort_values("gp").itertuples():       # gp artan: aynı isimde en çok oynayan sonda kalıp yazılır
                 m = by.setdefault(r.season, {})
-                val = (r.adj, r.adj2 or None, bool(r.est))
+                val = (r.adj, r.adj2 or None, bool(r.est), r.arch)
                 m[(r.nm, r.team)] = val
                 m[(r.nm, None)] = val
                 seasons.add(r.season)
@@ -101,6 +104,8 @@ def annotate(obj, season: str | None, name: str | None = None):
         if nm and obj.get("primary_arch") and "trait_adj" not in obj and s:
             tk = next((k for k in TEAM_KEYS if isinstance(obj.get(k), str)), None)
             v = lookup(s, nm, obj.get(tk) if tk else None)
+            if v and v[3] != obj["primary_arch"]:                 # arketip yeni hesaplandı, sıfat henüz eski arketipe ait → yanlış/yasaklı çift gösterme
+                v = None
             obj["trait_adj"], obj["trait_adj2"], obj["trait_est"] = (v[0], v[1], v[2]) if v else (None, None, False)
         for k, x in list(obj.items()):
             if isinstance(x, (list, dict)):
@@ -119,6 +124,31 @@ def context_season(path: str, query: dict) -> str | None:
     if q and _SEASON_RE.match(q):
         return q
     return season_data.current_season()
+
+
+_BODY_MAX, _BODY_BYTES = 64, 512 * 1024                      # aynı yanıt gövdesi tekrar tekrar ayrıştırılmasın (yalnız küçük sonuçlar saklanır)
+_bodies: OrderedDict = OrderedDict()
+
+
+def annotate_body(body: bytes, gz: bool, path: str, query: dict) -> bytes:
+    """JSON gövdesine ek alanları yazar. Sonuç (ham gövde + etiket dosyaları + sezon) anahtarıyla saklanır; içerik değişince anahtar da değişir."""
+    raw = gzip.decompress(body) if gz else body
+    season = context_season(path, query)
+    key = (hashlib.blake2b(raw, digest_size=16).digest(), _load()["key"], season, gz)
+    with _lock:
+        hit = _bodies.get(key)
+        if hit is not None:
+            _bodies.move_to_end(key)
+            return hit
+    new = json.dumps(annotate(json.loads(raw), season), ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
+    if gz:
+        new = gzip.compress(new, 5)
+    if len(new) <= _BODY_BYTES:
+        with _lock:
+            _bodies[key] = new
+            while len(_bodies) > _BODY_MAX:
+                _bodies.popitem(last=False)
+    return new
 
 
 def health() -> dict:
@@ -175,6 +205,16 @@ def refresh_current(runner=None) -> dict | None:
     if s in have or not (Path(season_data.SEASON_DIR) / "trait_labels").parent.exists():
         return None
     return _run(["--current", s, "--out", str(season_data.SEASON_DIR)], f"current:{s}", runner)
+
+
+def ensure_current(runner=None) -> dict | None:
+    """Açılışta: güncel sezonun etiketi hiç üretilmemişse günlük turu bekleme (skor dosyası varsa). Kilit çağıranda."""
+    if not enabled():
+        return None
+    s = season_data.current_season()
+    if s in _load()["by"] or not season_data.season_file(s, "player_scores").exists():
+        return None
+    return refresh_current(runner)
 
 
 def build_old(runner=None) -> dict | None:

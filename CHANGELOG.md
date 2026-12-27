@@ -9,6 +9,14 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.16.0 — 2026-12-27
+
+### basketball
+- Eklendi: NBA oyuncularının arketip adının önünde, 1983-84'ten bugüne, canlı özelliklerinden en çok öne çıkanı sıfat olarak yer alır ("Gravity Engine"). Arketip, puan, eşik ve uyum hesapları değişmez. Veri yetmezse sıfat yazılmaz. Kapatma anahtarı: `TRAIT_LABELS_ENABLED=0`.
+
+### frontend
+- Eklendi: sıfatlı etiket kartlarda, oyuncu sayfasında, karşılaştırmada ve Explore'da; ikinci sıfat yalnız oyuncu sayfasında. 2013-14 öncesi için veri notu ve sözlükte açıklama (EN/TR).
+
 ## v2.15.15 — 2026-12-24
 
 ### basketball

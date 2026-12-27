@@ -167,3 +167,42 @@ def test_kariyer_zaman_cizelgesi_ad_ustten_miras(vol):
     j = TestClient(m.app).get("/api/player/career?name=Michael Jordan").json()
     by = {e["season"]: e for e in j["seasons"]}
     assert by["1987-88"]["trait_adj"] == "Scoring" and all("trait_est" in e for e in j["seasons"] if e.get("primary_arch"))
+
+
+def test_arketip_degistiyse_eski_sifat_gosterilmez(vol):
+    """Sıfat, üretildiği arketibe aittir: yanıtın primary_arch'ı farklıysa (yeni hesap) sıfat boş döner."""
+    _, tl = vol
+    row = {"PLAYER_NAME": "Shai Gilgeous-Alexander", "TEAM_ABBREVIATION": "OKC"}
+    same = tl.annotate({**row, "primary_arch": "Engine"}, "2025-26")
+    other = tl.annotate({**row, "primary_arch": "Force"}, "2025-26")
+    assert same["trait_adj"] == "Gravity"
+    assert other["trait_adj"] is None and other["trait_adj2"] is None and other["trait_est"] is False
+
+
+def test_acilista_eksik_guncel_sezon_bir_kez_uretilir(vol, monkeypatch):
+    out, tl = vol
+    from api import season_data as sd
+    calls = []
+    monkeypatch.setattr(tl, "refresh_current", lambda runner=None: calls.append(1))
+    monkeypatch.setattr(sd, "current_season", lambda: "2026-27")
+    skor = out / "2026-27__player_scores.parquet"
+    monkeypatch.setattr(sd, "season_file", lambda s, k: skor)
+    tl.ensure_current(); assert calls == []                              # skor dosyası yok
+    skor.write_bytes(b"x"); tl.ensure_current(); assert calls == [1]
+    f = out / "trait_labels"; f.mkdir()
+    pd.DataFrame([{"season": "2026-27", "nm": "a", "team": "X", "pid": 1, "gp": 20, "arch": "Hub", "adj": "Scoring", "adj2": "", "est": False}]).to_parquet(f / "live_current.parquet")
+    tl.ensure_current(); assert calls == [1]                             # zaten var
+
+
+def test_govde_onbellegi_icerik_degisince_yenilenir(vol):
+    """Aynı gövde saklanan sonucu alır; gövde değişirse yeni sonuç üretilir; gzip'li gövde de aynı alanları taşır."""
+    import gzip
+    _, tl = vol
+    tl._bodies.clear()
+    def b(arch):
+        return json.dumps({"PLAYER_NAME": "Shai Gilgeous-Alexander", "primary_arch": arch}).encode()
+    a1 = tl.annotate_body(b("Engine"), False, "/api/players", {"season": "2025-26"})
+    assert tl.annotate_body(b("Engine"), False, "/api/players", {"season": "2025-26"}) is a1
+    assert json.loads(a1)["trait_adj"] == "Gravity"
+    assert json.loads(tl.annotate_body(b("Force"), False, "/api/players", {"season": "2025-26"}))["trait_adj"] is None
+    assert json.loads(gzip.decompress(tl.annotate_body(gzip.compress(b("Engine")), True, "/api/players", {"season": "2025-26"})))["trait_adj"] == "Gravity"
