@@ -211,6 +211,22 @@ def _trait_locked(out: Path, runner=None) -> bool:
         return False
 
 
+def _live_old_locked(out: Path) -> None:
+    """1996-2012 CANLI etiket dosyası: eski tablolar tamam ve dosya yok/tablolardan eski ise ayrı süreçte üretir (atomik; hata sağlıkta)."""
+    from src import raw_history as rh
+    try:
+        if not rh.old_complete(out):
+            return
+        from . import trait_labels_live as tl
+        p = Path(out) / "trait_labels" / "live_old.parquet"
+        newest = max((Path(out) / rh.FOLDER / s_ / "_manifest.json").stat().st_mtime for s_ in rh.old_seasons())
+        if p.exists() and p.stat().st_mtime >= newest:
+            return
+        tl.build_old()
+    except Exception as exc:                                  # noqa: BLE001
+        print(f"[raw-history] live old labels failed: {exc}", flush=True)
+
+
 def trait_validate_if_needed(runner=None) -> bool:
     if not enabled():
         return False
@@ -258,6 +274,11 @@ def refresh(force: bool = False, fetch=None, sleep: float = 1.5, max_requests: i
     if (not rh.pending(out) and not rh.pending_old(out)) or rh.waiting_until(out):       # çekim bitti ya da bekliyor (force da atlayamaz): doğrulama yine de gerekebilir
         validate_if_needed()
         trait_validate_if_needed()
+        if nba_season_sync.take("raw_history"):
+            try:
+                _live_old_locked(Path(season_data.SEASON_DIR))
+            finally:
+                nba_season_sync.drop()
         return None
     try:
         from . import pbp_derive
@@ -276,6 +297,7 @@ def refresh(force: bool = False, fetch=None, sleep: float = 1.5, max_requests: i
         note = f"{halted['season']} {halted['table']}: {halted['kind']} {halted['error']}"[:300] if halted else ""
         _validate_locked(out)
         _trait_locked(out)
+        _live_old_locked(out)
         _record_run(PROVIDER, "1996-97:2024-25", not halted, {"players": summary["requests"]}, note, int((time.time() - started) * 1000))
         _mark(not halted, note)
         print(f"[raw-history] {summary['requests']} istek, kalan {summary['remaining']}" + (f", DURDU: {note}" if halted else ""), flush=True)

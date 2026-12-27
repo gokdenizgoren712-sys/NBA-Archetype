@@ -35,6 +35,8 @@ data/*
 
 # ── Kritik runtime dosyaları (API için zorunlu) ──────────────────────────────
 !data/2025-26__player_scores.parquet
+!data/trait_labels.parquet
+!data/trait_labels_meta.json
 !data/historical__labeled.parquet
 # Daily Player tarihsel boy kaynağı (B-Ref oyuncu dizini, src/fetch_bref_heights.py)
 !data/bref_player_heights.parquet
