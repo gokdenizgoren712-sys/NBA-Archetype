@@ -157,6 +157,8 @@ app.include_router(_fantasy_router)
 # PBP / maç kaydı geri doldurma — yönetici start/pause uçları (api/pbp_sync.py; PBP_BACKFILL=1 ile açılır)
 from .pbp_history import router as _history_router   # F1: /api/history/* (Elo, Scorigami, Margins, One of One)
 from .pbp_sync import router as _pbp_router
+from .companion import router as _companion_router
+app.include_router(_companion_router)
 app.include_router(_pbp_router)
 app.include_router(_history_router)
 from .content_studio import router as _content_router      # admin Content Studio (/api/admin/content/*)
@@ -3510,9 +3512,11 @@ class GoogleAuthBody(BaseModel):
 class MobileAuthExchangeBody(BaseModel):
     code: str
     verifier: Optional[str] = None   # PKCE; eski APK'lar göndermez
+    app: Optional[str] = None        # eşlik uygulaması; boş = rankit (api/companion.py)
 
 class MobileCodeBody(BaseModel):
     challenge: Optional[str] = None  # base64url(SHA-256(verifier)), 43 karakter
+    app: Optional[str] = None        # eşlik uygulaması; boş = rankit. İzinli liste env COMPANION_APPS
 
 class DeleteAccountBody(BaseModel):
     password: str = ""   # şifreli hesap: şifre
@@ -4083,6 +4087,8 @@ def _build_export(uid: int) -> dict:
         lineups = q("SELECT players, score, grade, pct, label, created_at FROM saved_lineups WHERE user_id=? ORDER BY id", 1000)
         rosters = q("SELECT name, sport, mode, source_mode, sim_era, overall_pct, grade, roster_json, created_at FROM saved_rosters WHERE user_id=? ORDER BY id", 1000)
         games = q("SELECT mode, pct, grade, wins, season_result, sim_era, created_at FROM lineup_games WHERE user_id=? ORDER BY id", 5000)
+        from . import companion as _cmp
+        companion_docs = _cmp.export_docs(conn, uid)
         diary = q("""SELECT e.id, e.match_id, e.watched_date, e.rating, e.review, e.is_rewatch, e.visibility, e.classic, e.spoiler, e.created_at,
                             (SELECT group_concat(tag, ',') FROM rankit_entry_tags t WHERE t.entry_id=e.id) AS tags
                      FROM rankit_diary_entries e WHERE e.user_id=? ORDER BY e.id""", 20000)
@@ -4093,7 +4099,7 @@ def _build_export(uid: int) -> dict:
     for r in diary:
         r["tags"] = [t for t in (r.pop("tags") or "").split(",") if t]
     return {"exported_at": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "profile": dict(prof) if prof else None,
-            "saved_players": players, "saved_lineups": lineups, "saved_rosters": rosters, "game_results": games, "rankit_diary": diary}
+            "saved_players": players, "saved_lineups": lineups, "saved_rosters": rosters, "game_results": games, "rankit_diary": diary, "companion_docs": companion_docs}
 
 
 def _email_export(uid: int, to: str) -> None:
@@ -4144,7 +4150,11 @@ def create_mobile_auth_code(body: Optional[MobileCodeBody] = None, user=Depends(
     boyunca kullanilabilir. Veritabaninda da kodun sadece SHA-256 ozeti tutulur.
     """
     uid = int(user["sub"])
+    from . import companion as _cmp
+    app_id, scheme = _cmp.resolve_app(body.app if body else None)        # bilinmeyen uygulama 400; scheme env'den, istemciden asla
     challenge = (body.challenge or "").strip() if body else ""
+    if app_id != _cmp.DEFAULT_APP and not challenge:
+        raise api_error(400, "auth.app_pkce_required", "This app must send a PKCE challenge")
     if challenge and not _PKCE_RX.match(challenge):
         raise api_error(400, "auth.invalid_app_challenge", "Invalid app challenge — start sign-in from the app again")
     raw_code = secrets.token_urlsafe(32)
@@ -4153,10 +4163,13 @@ def create_mobile_auth_code(body: Optional[MobileCodeBody] = None, user=Depends(
     with get_conn() as conn:
         conn.execute("DELETE FROM mobile_auth_codes WHERE expires_at < datetime('now') OR used_at IS NOT NULL")
         conn.execute(
-            "INSERT INTO mobile_auth_codes(code_hash,user_id,expires_at,challenge) VALUES(?,?,?,?)",
-            (code_hash, uid, expires_at, challenge or None),
+            "INSERT INTO mobile_auth_codes(code_hash,user_id,expires_at,challenge,app) VALUES(?,?,?,?,?)",
+            (code_hash, uid, expires_at, challenge or None, None if app_id == _cmp.DEFAULT_APP else app_id),
         )
-    return {"code": raw_code, "expires_in": 300, "deep_link": f"rankit://auth?code={raw_code}"}
+    out = {"code": raw_code, "expires_in": 300, "deep_link": f"{scheme}://auth?code={raw_code}"}
+    if app_id != _cmp.DEFAULT_APP:
+        out["app"] = app_id                                               # rankit yanıtı eskisiyle birebir aynı
+    return out
 
 @app.post("/api/auth/mobile-exchange")
 def exchange_mobile_auth_code(body: MobileAuthExchangeBody):
@@ -4164,7 +4177,7 @@ def exchange_mobile_auth_code(body: MobileAuthExchangeBody):
         raise api_error(400, "auth.invalid_mobile_code", "Invalid mobile authorization code")
     code_hash = hashlib.sha256(body.code.encode("utf-8")).hexdigest()
     with get_conn() as conn:
-        row = conn.execute("""SELECT c.id,c.user_id,c.challenge,u.email,u.username,u.role,u.is_banned
+        row = conn.execute("""SELECT c.id,c.user_id,c.challenge,c.app,u.email,u.username,u.role,u.is_banned
             FROM mobile_auth_codes c JOIN users u ON u.id=c.user_id
             WHERE c.code_hash=? AND c.used_at IS NULL AND c.expires_at >= datetime('now')""",
             (code_hash,),
@@ -4178,6 +4191,11 @@ def exchange_mobile_auth_code(body: MobileAuthExchangeBody):
         ).rowcount
         if changed != 1:
             raise api_error(401, "auth.mobile_code_used", "Mobile authorization code already used")
+    # Uygulama eşleşmesi: kod hangi uygulama için üretildiyse yalnız onunla takas edilir (kod yine de harcandı); rankit dışı uygulamada PKCE zorunlu.
+    from . import companion as _cmp
+    want = (body.app or _cmp.DEFAULT_APP).strip().lower() or _cmp.DEFAULT_APP
+    if want != (row["app"] or _cmp.DEFAULT_APP) or (want != _cmp.DEFAULT_APP and not row["challenge"]):
+        raise api_error(401, "auth.mobile_code_expired", "Mobile authorization code expired or already used")
     # PKCE: kod bir doğrulayıcı özetine bağlıysa, yalnız o doğrulayıcıyı
     # bilen (akışı başlatan uygulama) takas edebilir. Özetsiz kod = eski APK;
     # MOBILE_PKCE_REQUIRED=1 olunca onlar da reddedilir.
@@ -4330,6 +4348,7 @@ def delete_all_users(_user=Depends(require_admin)):
         conn.execute("DELETE FROM saved_lineups")
         conn.execute("DELETE FROM saved_players")
         conn.execute("DELETE FROM comments")
+        conn.execute("DELETE FROM companion_docs")
         conn.execute("DELETE FROM users")
     return {"deleted": count}
 
