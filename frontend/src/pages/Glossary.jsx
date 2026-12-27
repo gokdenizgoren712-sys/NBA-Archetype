@@ -213,6 +213,7 @@ export default function GlossaryContent() {
           </div>
         ) : (
           <>
+            {kind === "core" && <p className="fg-note">{t("gl.trait_note")}</p>}
             <div className="fg-grid">
               {comps.map(c => (
                 <GlossCard key={c.name} comp={c} lang={lang}

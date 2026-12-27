@@ -3,6 +3,8 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { api } from "../api";
 import { SEO } from "../hooks/useSEO";
 import PlayerCard, { DefenseRow } from "../components/PlayerCard";
+import ArchLabel from "../components/ArchLabel";
+import { archLabel, traitAdj2, traitOf } from "../lib/trait";
 import { useAuth } from "../contexts/AuthContext";
 import { EmptyState } from "../components/states/States";
 import { Button } from "../components/ui";
@@ -86,7 +88,7 @@ function CareerChart({ seasons, tint }) {
 }
 
 export default function PlayerProfile() {
-  const { t, lang, fmtPct } = useLang();
+  const { t, tl, lang, fmtPct } = useLang();
   const CURRENT = useCurrentSeason();
   const { name: rawName } = useParams();
   const navigate = useNavigate();
@@ -167,11 +169,11 @@ export default function PlayerProfile() {
   const topLabel = topPct == null ? null
     : t("pp.top_label", { pct: topPct < 1 ? `<${fmtPct(0.01)}` : fmtPct(topPct / 100) });
 
-  const seoDesc = `${name} (${arch})${pts != null ? `: ${fmt1(pts)} PTS · ${fmt1(reb)} REB · ${fmt1(ast)} AST` : ""}${overall != null ? ` · ${t("pp.seo_overall", { n: overall })}` : ""}. ${t("pp.seo_tail")}`;
+  const seoDesc = `${name} (${archLabel(detail, arch)})${pts != null ? `: ${fmt1(pts)} PTS · ${fmt1(reb)} REB · ${fmt1(ast)} AST` : ""}${overall != null ? ` · ${t("pp.seo_overall", { n: overall })}` : ""}. ${t("pp.seo_tail")}`;
 
   const cardPlayer = row ? { ...row, overall_tier: row.overall_tier || "" } : {
     PLAYER_NAME: detail.name || name, TEAM_ABBREVIATION: detail.team, POSITION: detail.pos5,
-    primary_arch: arch, overall_score: detail.overall_score, overall_pct: detail.overall_pct,
+    primary_arch: arch, ...traitOf(detail), overall_score: detail.overall_score, overall_pct: detail.overall_pct,
     PTS: pts, REB: reb, AST: ast, GP: gp,
   };
 
@@ -227,7 +229,7 @@ export default function PlayerProfile() {
               <section className={sec("overview")}>
                 {arch && (
                   <div className="pp-panel pp-about">
-                    <span className="pp-chip" style={{ "--c": tint }}><i /><En>{arch}</En></span>
+                    <span className="pp-chip" style={{ "--c": tint }}><i /><En><ArchLabel p={detail} arch={arch} interactive /></En></span>
                     <div className="pp-about-copy">
                       {detail.role_text
                         ? <p>{detail.role_text}</p>
@@ -246,6 +248,7 @@ export default function PlayerProfile() {
                           {(detail.weaknesses || []).map(m => <span key={m.key} className="pp-ev bad"><i>{m.label}</i><b>{m.value}</b><em>{t("pp.pctile", { n: m.percentile })}</em></span>)}
                         </div>
                       )}
+                      {traitAdj2(detail) && <p className="pp-fine">{t("trait.also", { trait: tl(traitAdj2(detail)) })}</p>}
                       {detail.confidence && <p className="pp-fine">{detail.confidence === "solid" ? t("pp.conf_solid") : t("pp.conf_early")}</p>}
                     </div>
                   </div>
@@ -312,7 +315,7 @@ export default function PlayerProfile() {
                 {similar.map(s => (
                   <Link key={s.name} to={`/basketball/players/${encodeURIComponent(s.name)}`} className="pp-sim">
                     <b lang="en">{s.name}</b>
-                    {s.row.primary_arch && <span className="pp-chip" style={{ "--c": ARCHETYPE_COLOR[s.row.primary_arch] }}><i /><En>{s.row.primary_arch}</En></span>}
+                    {s.row.primary_arch && <span className="pp-chip" style={{ "--c": ARCHETYPE_COLOR[s.row.primary_arch] }}><i /><En><ArchLabel p={s.row} arch={s.row.primary_arch} /></En></span>}
                     <strong>{(s.similarity * 100).toFixed(0)}%<small>{t("pp.match")}</small></strong>
                   </Link>
                 ))}

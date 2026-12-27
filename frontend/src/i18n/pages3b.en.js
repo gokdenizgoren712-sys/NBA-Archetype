@@ -277,4 +277,7 @@ export const pages3bEn = {
   "ab.disc": "Not an official NBA product. Data comes from stats.nba.com via the nba_api library, with Basketball-Reference BPM for NBA seasons. Archetype definitions and tags are original interpretive work.",
   "ab.colors": "Archetype colors",
   "ab.releases": "Release notes",
+  "trait.early_note": "Trait data is limited before 2013-14, so most players show the archetype alone.",
+  "trait.also": "Also: {trait}",
+  "gl.trait_note": "A word in front of an archetype, like \"Gravity Engine\", is the trait that stands out most for that player compared with others of the same archetype. If there isn't enough data, no word is shown.",
 };

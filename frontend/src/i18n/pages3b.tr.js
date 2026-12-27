@@ -277,4 +277,7 @@ export const pages3bTr = {
   "ab.disc": "Resmi bir NBA ürünü değildir. Veri, nba_api kütüphanesi aracılığıyla stats.nba.com'dan gelir; NBA sezonları için Basketball-Reference BPM kullanılır. Arketip tanımları ve etiketler özgün yorum çalışmasıdır.",
   "ab.colors": "Arketip renkleri",
   "ab.releases": "Sürüm notları",
+  "trait.early_note": "2013-14 öncesi için özellik verisi sınırlı; çoğu oyuncuda yalnız arketip görünür.",
+  "trait.also": "Ayrıca: {trait}",
+  "gl.trait_note": "Arketip adının önündeki sözcük (ör. \"Gravity Engine\"), oyuncunun aynı arketipteki diğer oyunculara göre en çok öne çıkan özelliğidir. Veri yetmezse sözcük gösterilmez.",
 };
