@@ -323,6 +323,30 @@ def _check_rate(ip: str) -> bool:
         return len(hits) > RL_LIMIT
 
 @app.middleware("http")
+async def trait_labels_fields(request: Request, call_next):
+    """NBA arketip dönen uçlara EK alanlar trait_adj/trait_adj2/trait_est (api/trait_labels_live.py). Kapalıyken/ilgisiz yolda yanıta DOKUNMAZ."""
+    from . import trait_labels_live as _tl
+    if request.method != "GET" or not _tl.enabled() or not request.url.path.startswith(_tl.PREFIXES):
+        return await call_next(request)
+    response = await call_next(request)
+    if response.status_code != 200 or "application/json" not in (response.headers.get("content-type") or "") or not hasattr(response, "body_iterator"):
+        return response
+    body = b"".join([chunk async for chunk in response.body_iterator])         # bundan sonra HER yol yeni Response döner (gövde tüketildi)
+    headers = {k: v for k, v in response.headers.items() if k.lower() != "content-length"}
+    gz = (response.headers.get("content-encoding") or "").lower() == "gzip"       # GZipMiddleware daha içte olduğundan gövde sıkıştırılmış gelebilir
+    try:
+        import gzip as _gzip
+        raw = _gzip.decompress(body) if gz else body
+        season = _tl.context_season(request.url.path, dict(request.query_params))
+        data = _tl.annotate(json.loads(raw), season)
+        new = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
+        body = _gzip.compress(new, 5) if gz else new
+    except Exception:                                          # noqa: BLE001  (ayrıştırılamayan/NaN/sezon bulunamadı: eski gövde aynen)
+        pass
+    return Response(content=body, status_code=200, headers=headers, media_type="application/json")
+
+
+@app.middleware("http")
 async def rate_limit(request: Request, call_next):
     if request.url.path.startswith("/api"):
         ip = client_ip(request)
