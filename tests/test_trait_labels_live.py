@@ -206,3 +206,15 @@ def test_govde_onbellegi_icerik_degisince_yenilenir(vol):
     assert json.loads(a1)["trait_adj"] == "Gravity"
     assert json.loads(tl.annotate_body(b("Force"), False, "/api/players", {"season": "2025-26"}))["trait_adj"] is None
     assert json.loads(gzip.decompress(tl.annotate_body(gzip.compress(b("Engine")), True, "/api/players", {"season": "2025-26"})))["trait_adj"] == "Gravity"
+
+
+def test_baglam_sezonu_ucun_gercekten_dondurdugu_sezondur(vol, monkeypatch):
+    """/api/players 'season' parametresini yok sayar → güncel sezon; gerçek lineup'lar LINEUP_SEASON; diğerleri parametreye uyar."""
+    _, tl = vol
+    from api import season_data as sd
+    monkeypatch.setattr(sd, "current_season", lambda: "2026-27")
+    assert tl.context_season("/api/players", {"season": "2025-26"}) == "2026-27"
+    assert tl.context_season("/api/real-lineups", {}) == sd.LINEUP_SEASON
+    assert tl.context_season("/api/lineup-compat", {}) == "2026-27"
+    assert tl.context_season("/api/teams/CHI/players", {"season": "1995-96"}) == "1995-96"
+    assert tl.context_season("/api/historical/1987-88", {}) == "1987-88"

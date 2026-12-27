@@ -120,6 +120,10 @@ def context_season(path: str, query: dict) -> str | None:
     m = re.match(r"^/api/historical/(\d{4}-\d{2})", path)
     if m:
         return m.group(1)
+    if path.startswith("/api/real-lineups"):
+        return season_data.LINEUP_SEASON                         # oyuncuların arketipi o sezonun skorlarından gelir
+    if path.startswith("/api/players"):
+        return season_data.current_season()                      # uç 'season' parametresini yok sayar: hep güncel sezon döner
     q = query.get("season")
     if q and _SEASON_RE.match(q):
         return q
