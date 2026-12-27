@@ -191,6 +191,9 @@ cd frontend && npm run dev        # frontend
 - Türkçe yorumlar (kullanıcı Türkçe çalışıyor), kısa ve öz.
 - Frontend kullanıcı-karşı TÜM metin İNGİLİZCE olmalı (i18n/en.js + tr.js dil anahtarlarıyla
   toggle edilen bilinçli çeviriler hariç) — yorumlar Türkçe kalabilir.
+- **UI skill kuralı (Gökdeniz, 2026-12-27):** Frontend'de yapılan HER işte (sayfa, bileşen, stil, animasyon, oyun ekranı, RankIt)
+  değişiklikten önce uygun UI skill'i yükle (genel: impeccable, ui-ux-pro-max; hareket: animate; token/bileşen: design-system, ui-styling)
+  ve bitirirken onun ölçütleriyle ekrana bak. Sitenin kendi tasarım dili (sert köşeler, dokunulmaz oyuncu kartları) skill önerisinden önce gelir.
 - Hesaplamaları hardcode etme; persantil/eşik mantığını koru.
 - Her yeni sezon/tablo için cache kontrolü yap (gereksiz API çağrısı yapma).
 - Yeni bir lig eklerken POSITION alanını mutlaka PG/SG/SF/PF/C kısa koduna normalize et

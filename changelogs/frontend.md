@@ -11,6 +11,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.16.1 — 2026-12-27 (main'e çıktı)
+
+### Düzeltildi
+- **Oyuncu sayfası, telefon**: "Found in N lineups · sezon" notu kartın sağındaki dar bir sütuna sıkışıyordu; artık kartın altında tam genişlikte, ortalı.
+- **Oyuncu sayfası, 768–1023 px (kenar çubuğu açık)**: kart + başlık yan yana sığmıyordu (ad ile puan çakışıyor, sağ taraf kesiliyordu); bu aralıkta tek sütuna (başlık → kart → gövde) alındı. 360/390/768/1440 px, EN/TR kontrol edildi; 1440 px değişmedi.
+
 ## v2.16.0 — 2026-12-27 (main'e çıktı)
 
 ### Eklendi
