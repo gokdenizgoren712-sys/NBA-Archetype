@@ -9,6 +9,12 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.18.1 — 2026-12-28
+
+### Kaldırıldı
+
+- RankIt telefon menüsü: seçili sekmenin üstündeki altın çizgi kalktı. Seçili sekme altın renk ve büyüyen simgeyle belli olur.
+
 ## v2.18.0 — 2026-12-28
 
 ### basketball

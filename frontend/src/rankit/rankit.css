@@ -743,8 +743,7 @@ button.ri-member-follow{width:100%;min-height:48px;margin-bottom:18px;border:0;b
    isaretleyicisi — ikisi ayni bolgenin tek altin isi. */
 .ri-bottom-nav button.active{color:var(--ri-gold)}
 .ri-bottom-nav button.active small{color:var(--ri-gold)}
-/* Aktif sekmenin ustunde ince bir altin cizgi: renk tek basina tasimasin. */
-.ri-bottom-nav button.active:not(.rank):before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:22px;height:2px;border-radius:0 0 6px 6px;background:var(--ri-gold)}
+/* Aktif sekme: altin renk + buyuyen simge (rankit-motion.css). Ustte cizgi YOK (Gokdeniz, 2026-12-28). */
 .ri-bottom-nav button{position:relative}
 
 /* Ekran 3j — hizli puanlama */

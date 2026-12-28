@@ -14,6 +14,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.18.1", date: "December 2026",
+    label: "RankIt",
+    items: ["Cleaner bottom menu in RankIt: the small line above the selected tab is gone"],
+  },
+  {
     version: "v2.18.0", date: "December 2026",
     label: "Google sign-in",
     items: ["Connect any Google account to your Primary Arch account in Settings, even if its email is different", "See which Google address is connected, and disconnect it"],
