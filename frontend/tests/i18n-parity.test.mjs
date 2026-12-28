@@ -163,15 +163,28 @@ test("arch.blurb EN, ARCHETYPE_BLURB ile aynı", async () => {
 import fs from "node:fs";
 import path from "node:path";
 // Kullanıcıya görünen metinlerde bitmemiş editör notu kalmasın (yasal sayfalarda "[PLACEHOLDER: …]" vardı).
-test("kullanıcıya görünen metinlerde PLACEHOLDER / TODO / FILL IN / YER TUTUCU notu yok", () => {
+test("kullanıcıya görünen metinlerde PLACEHOLDER / TODO / FILL IN / YER TUTUCU / DOLDUR / ⚖ notu yok", () => {
   const files = [];
   const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(jsx?|mjs)$/.test(e.name)) files.push(p); } };
   walk(path.resolve(import.meta.dirname, "../src"));
   const bad = [];
   for (const f of files) {
     const code = fs.readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1");
-    for (const m of code.matchAll(/\[(?:PLACEHOLDER|TODO|FILL IN|YER TUTUCU)\b[^\]]*\]?/g)) bad.push(`${path.relative(process.cwd(), f)}: ${m[0].slice(0, 60)}`);
-    for (const m of code.matchAll(/(["'`>])\s*(?:PLACEHOLDER|TODO|FILL IN|YER TUTUCU)\b[^"'`<]*/g)) bad.push(`${path.relative(process.cwd(), f)}: ${m[0].slice(0, 60)}`);
+    if (code.includes("⚖")) bad.push(`${path.relative(process.cwd(), f)}: ⚖`);
+    for (const m of code.matchAll(/\[(?:PLACEHOLDER|TODO|FILL IN|YER TUTUCU|DOLDUR)\b[^\]]*\]?/g)) bad.push(`${path.relative(process.cwd(), f)}: ${m[0].slice(0, 60)}`);
+    for (const m of code.matchAll(/(["'`>])\s*(?:PLACEHOLDER|TODO|FILL IN|YER TUTUCU|DOLDUR)\b[^"'`<]*/g)) bad.push(`${path.relative(process.cwd(), f)}: ${m[0].slice(0, 60)}`);
   }
   assert.deepEqual(bad, []);
+});
+
+// /nerdy-privacy: girişsiz, rotası var; alt bilgi/yasal menü/sitemap'te bağlantısı YOK; taslak bölümleri sayfada yok.
+test("/nerdy-privacy: rota var, hiçbir yerden bağlanmıyor, sitemap'te yok, taslak bölümleri yok", () => {
+  const root = path.resolve(import.meta.dirname, "..");
+  const src = (...p) => fs.readFileSync(path.join(root, "src", ...p), "utf8");
+  assert.match(src("App.jsx"), /path="\/nerdy-privacy"\s+element=\{<NerdyPrivacy \/>\}/);
+  for (const f of [["components", "Footer.jsx"], ["pages", "legal", "LegalPageLayout.jsx"], ["components", "shell", "nav.js"]]) assert.doesNotMatch(src(...f), /nerdy-privacy/, f.join("/"));
+  assert.doesNotMatch(fs.readFileSync(path.join(root, "..", "api", "main.py"), "utf8"), /nerdy-privacy/);
+  const page = src("pages", "legal", "NerdyPrivacy.jsx").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1");
+  assert.match(page, /noindex/);
+  for (const bad of ["Added later", "Before publishing", "Açılınca eklenecek", "Yayımlamadan önce", "applies to versions that offer sign-in", "giriş özelliği olan sürümler", "Android backup", "Android yedek"]) assert.ok(!page.includes(bad), bad);
 });

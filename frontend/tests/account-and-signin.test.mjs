@@ -90,3 +90,18 @@ test("/app-auth: bozuk bağlantı reddi, güvenli deep_link, bekleyen yol (RankI
   assert.doesNotMatch(page, /useEffect\([^)]*authorize/);
   assert.match(src("App.jsx"), /path="\/app-auth"\s+element=\{<AppAuth \/>\}/);
 });
+
+// Google bağlama: şifre adımı + google_email gösterimi + /app-auth ikincil öneri (sunucu sözleşmesi a42fbc0)
+test("Google bağlama arayüzü: password_required adımı, google_email, /app-auth önerisi", async () => {
+  const fs = await import("node:fs");
+  const read = (p) => fs.readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
+  const g = read("components/GoogleSignIn.jsx");
+  assert.match(g, /account\.password_required/);
+  assert.match(g, /password: pw/);
+  assert.match(read("pages/Settings.jsx"), /google_email/);
+  const a = read("pages/AppAuth.jsx");
+  assert.match(a, /mode="link"/);
+  assert.match(a, /appauth\.google_title/);
+  // /rankit/mobile-auth akışına dokunulmadı: orada Google bağlama önerisi yok
+  assert.doesNotMatch(read("rankit/web/SettingsPanel.jsx"), /GoogleSignIn/);
+});

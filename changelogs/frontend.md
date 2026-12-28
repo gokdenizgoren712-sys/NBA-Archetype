@@ -11,6 +11,13 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.18.0 — 2026-12-28 (main'e çıktı)
+
+### Eklendi
+- **Google hesabı bağlama (e-postası farklı olabilir)**: Ayarlar > Bağlantılar'da "Bağlı: <adres>" gösterilir; hesabın e-postası farklıysa not düşülür; "Bağlantıyı kes" etiketi. E-postası farklı Google'da şifreli hesap şifre adımı görür (şifre alanı, Google'ı bağla / Vazgeç); yanlış şifre, çok deneme, başka hesapta kullanımda, zaten başka Google bağlı, e-posta uyuşmazlığı hataları EN+TR metinlerle gösterilir.
+- **`/app-auth`: "Google'ı da bağla" önerisi**: ana düğmenin altında, isteğe bağlı; aynı ekranda bağlanır, ardından uygulamaya devam edilebilir; zaten bağlıysa bağlı adres gösterilir (`google_email` yoksa öneri çıkmaz). `/rankit/mobile-auth` akışına dokunulmadı.
+- **`/nerdy-privacy` (Football Nerdy / Basketball Nerdy gizlilik politikası)**: girişsiz, noindex, alt bilgide/yasal menüde bağlantısı ve sitemap kaydı YOK. EN + TR. Taslaktaki [DOLDUR]/⚖ işaretleri, "açılınca eklenecek" ve "yayımlamadan önce" bölümleri ile giriş notu çıkarıldı; bilinmeyen (yasal ad, ülke, dayanak, kayıt süresi sayısı, yaş, yanıt süresi) alanlar metne konmadı; yürürlük tarihi 28 Aralık 2026 (sürümde düzeltilecek), IP/istek kayıtları "standart sunucu günlüğü" olarak listelendi. Veri sorumlusu: Primary Arch (sitedeki gizlilik sayfası gibi). Google bağlama cümlesi eklendi. Test: sayfada DOLDUR/⚖/PLACEHOLDER kalmasın, hiçbir yerden bağlanmasın.
+
 ## v2.17.1 — 2026-12-28 (main'e çıktı)
 
 ### Düzeltildi

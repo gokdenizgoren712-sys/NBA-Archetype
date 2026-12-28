@@ -216,18 +216,19 @@ function ConnectionsTab({ me, token, onSaved }) {
       const r = await fetch("/api/account/google/unlink", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(errorText(t, d) || t("settings.unlink_fail"));
-      onSaved({ google_linked: false });
+      onSaved({ google_linked: false, google_email: null });
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
   return (
     <>
       <Panel pad>
         <p className="pa-eyebrow">{t("settings.signin")}</p>
-        <Row label="Google" action={me.google_linked && <Button variant="outline" disabled={busy || !me.has_password} onClick={unlink}>{busy ? t("settings.working") : t("settings.turn_off")}</Button>}>
-          {me.google_linked ? t("settings.google_on") : t("settings.google_off")}
+        <Row label="Google" action={me.google_linked && <Button variant="outline" disabled={busy || !me.has_password} onClick={unlink}>{busy ? t("settings.working") : t("settings.g_disconnect")}</Button>}>
+          {me.google_linked ? (me.google_email ? t("settings.g_connected", { email: me.google_email }) : t("settings.google_on")) : t("settings.google_off")}
           <small>{me.has_password ? (me.google_linked ? t("settings.g_hint_on") : t("settings.g_hint_off")) : t("settings.g_only")}</small>
+          {me.google_linked && me.google_email && me.email && me.google_email.toLowerCase() !== me.email.toLowerCase() && <small>{t("settings.g_other_email", { email: me.email })}</small>}
         </Row>
-        {!me.google_linked && GOOGLE_CONFIGURED && <GoogleSignIn mode="link" onLinked={() => onSaved({ google_linked: true })} />}
+        {!me.google_linked && GOOGLE_CONFIGURED && <GoogleSignIn mode="link" onLinked={(d) => onSaved({ google_linked: true, google_email: d?.google_email ?? null })} />}
         {!me.google_linked && !GOOGLE_CONFIGURED && <p className="st-note">{t("settings.g_not_configured")}</p>}
         {err && <p className="st-note err" role="alert">{err}</p>}
       </Panel>

@@ -104,3 +104,15 @@
   .ct-grid { grid-template-columns: minmax(0, 1fr); }
 }
 .lg-trnote { margin: 0 0 18px; font-size: 14px; color: var(--text-secondary); }
+
+/* Tek sütun yasal sayfa (nav yok) + tablo (/nerdy-privacy) */
+.lg-grid.lg-solo { grid-template-columns: minmax(0, 720px); }
+.lg-table-wrap { overflow-x: auto; border: 1px solid var(--panel-border); border-radius: var(--radius); }
+.lg-table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lg-table { width: 100%; min-width: 520px; border-collapse: collapse; }
+.lg-table th { padding: 10px 14px; text-align: left; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); background: var(--field); border-bottom: 1px solid var(--panel-border); }
+.lg-table td { padding: 12px 14px; vertical-align: top; font-size: 14px; line-height: 1.55; color: var(--text-secondary); border-bottom: 1px solid var(--hairline); }
+.lg-table tr:last-child td { border-bottom: 0; }
+.lg-table td:first-child { color: var(--text-primary); }
+.lg-solo ul { list-style: disc; }
+.lg-solo li::marker { color: var(--accent); }

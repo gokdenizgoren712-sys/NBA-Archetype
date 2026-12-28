@@ -99,6 +99,7 @@ const TermsOfService     = lazy(() => import("./pages/legal/TermsOfService"));
 const CommunityGuidelines = lazy(() => import("./pages/legal/CommunityGuidelines"));
 const ContactDisclaimer  = lazy(() => import("./pages/legal/ContactDisclaimer"));
 const AffiliateDisclosure = lazy(() => import("./pages/legal/AffiliateDisclosure"));
+const NerdyPrivacy = lazy(() => import("./pages/legal/NerdyPrivacy"));
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { LanguageProvider, useLang } from "./contexts/LanguageContext";
 import { contentLang } from "./i18n/coverage.js";
@@ -308,6 +309,7 @@ function AppInner() {
               <Route path="/community-guidelines"     element={<CommunityGuidelines />} />
               <Route path="/contact"                  element={<ContactDisclaimer />} />
               <Route path="/affiliate-disclosure"     element={<AffiliateDisclosure />} />
+              <Route path="/nerdy-privacy"            element={<NerdyPrivacy />} />   {/* girişsiz; alt bilgide ve sitemap'te YOK, noindex */}
               <Route path="*"                         element={<NotFound />} />
             </Routes>
             </Suspense>
