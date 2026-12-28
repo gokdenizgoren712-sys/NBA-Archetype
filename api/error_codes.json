@@ -557,6 +557,13 @@
    "400"
   ]
  },
+ "auth.refresh_invalid": {
+  "detail": "Refresh token is invalid or expired — sign in again",
+  "params": [],
+  "status": [
+   "401"
+  ]
+ },
  "auth.register_failed": {
   "detail": "Could not create the account. Try again in a moment.",
   "params": [],
@@ -744,6 +751,15 @@
   "params": [],
   "status": [
    "429"
+  ]
+ },
+ "companion.resync_required": {
+  "detail": "Your copy is too old — fetch the full list again",
+  "params": [
+   "floor"
+  ],
+  "status": [
+   "410"
   ]
  },
  "companion.rev_conflict": {
