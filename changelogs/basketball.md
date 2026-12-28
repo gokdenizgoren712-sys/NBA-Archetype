@@ -11,12 +11,16 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
-## v2.17.0 — 2026-12-27 (main'e çıktı)
+## v2.17.1 — 2026-12-28 (main'e çıktı)
 
 ### Eklendi
 - **Companion app yenileme: kısa tekrar penceresi:** yenileme yanıtı ağda kaybolursa istemci eski anahtarla yeniden deneyebilir. Harcanmış anahtar, kullanımından sonraki 60 sn içinde ve zincirde ondan sonraki anahtar hiç kullanılmamışken gelirse aile iptal EDİLMEZ; o kullanılmamış anahtar iptal edilip yenisi verilir. Pencere dışı ya da sonraki anahtar kullanılmışsa aile iptal (401) davranışı aynı; aile süre sınırı uzamaz; karar tek yazma kilidinde (eşzamanlı iki istek güvenli).
 - **Companion app oturum yenileme (yalnız companion uygulamalar; web ve mevcut uygulama oturumu DEĞİŞMEDİ):** mevcut mobil akış yenileme sunmuyordu (7 günlük anahtar), bu yüzden yalnız companion uygulamalar için `POST /api/companion/{app}/auth/refresh` ve `/auth/logout` eklendi. Takas (`mobile-exchange`) companion uygulamada ayrıca `refresh_token` + `expires_in` + `refresh_expires_in` döner; yenileme anahtarı kullanılınca döner (60 gün kayar, ilk girişten en çok 180 gün), DB'de yalnız SHA-256 özeti tutulur, şifre değişince (token_version)/çıkışta/hesap silinince geçersizdir; eski anahtar ikinci kez kullanılırsa tüm aile iptal olur (401).
 - **Companion belge sayacı kalıcı:** `rev` ve `seq` artık hesap+uygulama başına hiç geri gitmeyen sayaçtan (`companion_counters`) verilir; 90 günlük silme izi temizlense de baştan başlamaz (mevcut satırlardan başlatan, idempotent geçiş her açılışta). Temizlik `purged_through` kaydeder; bunun altında kalan `since` ile gelen istemciye 410 `companion.resync_required` (params.floor) döner, istemci `since=0` ile tam listeyi alır (sayfalarda `floor` taşınır).
+
+## v2.17.0 — 2026-12-27 (main'e çıktı)
+
+### Eklendi
 - **Ortak hesap: eşlik (companion) uygulamalar için giriş devri + belge eşitleme:** `/api/auth/mobile-code` ve `mobile-exchange` isteğe bağlı `app` alanı alır (izinli uygulamalar env `COMPANION_APPS`=`kimlik=scheme,...`; boşsa yalnız mevcut uygulama; bilinmeyen app 400; scheme asla istemciden alınmaz). Kod üretildiği uygulamaya bağlıdır (`mobile_auth_codes.app`, güvenli migration) ve takasta eşleşmelidir; mevcut uygulama dışındakilerde PKCE challenge ZORUNLU. Mevcut uygulamanın akışı ve deep link'i birebir aynı. `/api/companion/{app}/docs` (oturum zorunlu, yalnız kendi verisi): liste (`since` seq imleciyle artımlı), oku, PUT (`base_rev` iyimser kilit; çakışmada 409 + sunucudaki rev, sessiz ezme yok), DELETE (mezar taşı, 90 gün). Sınırlar: belge 512 KB, hesap+uygulama başına 500 belge / 25 MB, kullanıcı başına hız sınırı. Hesap silinince belgeler CASCADE ile gider, veri dışa aktarımına girer. CORS değişmedi (mevcut MOBILE_ORIGINS).
 
 ### Düzeltildi

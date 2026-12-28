@@ -9,6 +9,16 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.17.1 — 2026-12-28
+
+### basketball
+- Eklendi: eşlik uygulamaları için dönen oturum yenileme anahtarı ve çıkış ucu; web ve RankIt oturumu değişmedi.
+- Değişti: belge eşitleme sayacı hiç geri gitmez; çok eski kopya tam listeyi yeniden alır.
+
+### frontend
+- Düzeltildi: yasal sayfalarda ziyaretçiye görünen bitmemiş editör notları kaldırıldı; geri gelmesin diye test eklendi.
+- Düzeltildi: telefonda alt bilgi bağlantıları kesilmiyor, alt satıra geçiyor.
+
 ## v2.17.0 — 2026-12-27
 
 ### basketball
