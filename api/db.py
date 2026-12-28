@@ -873,6 +873,32 @@ def init_db():
         );
         CREATE INDEX IF NOT EXISTS idx_companion_docs_seq ON companion_docs(user_id, app, seq);
 
+        -- Hesap+uygulama başına HİÇ GERİ GİTMEYEN sayaç (rev ve seq buradan verilir); purged_through = silme izi temizliğiyle kaybolan en yüksek seq.
+        CREATE TABLE IF NOT EXISTS companion_counters (
+            user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            app            TEXT NOT NULL,
+            counter        INTEGER NOT NULL DEFAULT 0,
+            purged_through INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (user_id, app)
+        );
+
+        -- Eşlik uygulamaları için yenileme anahtarı: yalnız SHA-256 özeti; kullanılınca döner (aile = zincir); ikinci kullanım aileyi iptal eder.
+        CREATE TABLE IF NOT EXISTS companion_refresh_tokens (
+            id                INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id           INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            app               TEXT NOT NULL,
+            family            TEXT NOT NULL,
+            token_hash        TEXT UNIQUE NOT NULL,
+            tv                INTEGER NOT NULL DEFAULT 0,
+            expires_at        TEXT NOT NULL,
+            family_expires_at TEXT NOT NULL,
+            used_at           TEXT,
+            revoked           INTEGER NOT NULL DEFAULT 0,
+            created_at        TEXT DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS idx_companion_refresh_family ON companion_refresh_tokens(family);
+        CREATE INDEX IF NOT EXISTS idx_companion_refresh_user ON companion_refresh_tokens(user_id, app);
+
         CREATE INDEX IF NOT EXISTS idx_rankit_matches_start ON rankit_matches(starts_at);
         CREATE INDEX IF NOT EXISTS idx_rankit_matches_comp_status_start
             ON rankit_matches(competition_id,status,starts_at);
@@ -1320,6 +1346,10 @@ def init_db():
             conn.execute("ALTER TABLE mobile_auth_codes ADD COLUMN challenge TEXT")
         except Exception:
             pass
+        # Eşlik belge sayacı geçişi (İDEMPOTENT, her açılışta): mevcut satırların en yüksek rev/seq'inden başlatır; sayaç asla düşürülmez.
+        conn.execute("""INSERT INTO companion_counters(user_id, app, counter)
+                        SELECT user_id, app, MAX(MAX(seq), MAX(rev)) FROM companion_docs GROUP BY user_id, app
+                        ON CONFLICT(user_id, app) DO UPDATE SET counter = MAX(counter, excluded.counter)""")
         # Eşlik uygulamaları: kod üretildiği uygulamaya bağlanır (NULL = rankit, eski satırlar).
         try:
             conn.execute("ALTER TABLE mobile_auth_codes ADD COLUMN app TEXT")

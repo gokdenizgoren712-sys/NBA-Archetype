@@ -6,16 +6,20 @@ Sınırlar: belge 512 KB, hesap+uygulama başına 500 belge ve 25 MB, kullanıc�
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
+import secrets
 import threading
 import time
+from datetime import datetime, timedelta
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel
 
-from .auth import get_current_user
+from .auth import TOKEN_EXPIRE_DAYS, create_token, get_current_user
 from .db import get_conn
 from .errors import api_error
 
@@ -87,7 +91,20 @@ def _doc_id(doc_id: str) -> str:
 
 
 def _purge(conn, uid: int, app: str) -> None:
-    conn.execute("DELETE FROM companion_docs WHERE user_id=? AND app=? AND deleted=1 AND deleted_at < datetime('now', ?)", (uid, app, f"-{TOMBSTONE_DAYS} days"))
+    """90 günden eski mezar taşlarını siler; silinenin en yüksek seq'i purged_through'a yazılır (istemci 'tam yeniden al' kararı için). Sayaç GERİ GİTMEZ."""
+    cut = f"-{TOMBSTONE_DAYS} days"
+    top = conn.execute("SELECT MAX(seq) FROM companion_docs WHERE user_id=? AND app=? AND deleted=1 AND deleted_at < datetime('now', ?)", (uid, app, cut)).fetchone()[0]
+    if top is None:
+        return
+    conn.execute("""INSERT INTO companion_counters(user_id, app, counter, purged_through) VALUES(?,?,?,?)
+                    ON CONFLICT(user_id, app) DO UPDATE SET purged_through = MAX(purged_through, excluded.purged_through), counter = MAX(counter, excluded.counter)""", (uid, app, top, top))
+    conn.execute("DELETE FROM companion_docs WHERE user_id=? AND app=? AND deleted=1 AND deleted_at < datetime('now', ?)", (uid, app, cut))
+
+
+def _next(conn, uid: int, app: str) -> int:
+    """Hesap+uygulama sayacını artırır ve yeni değeri verir (rev ve seq). İlk DML yazma kilidini alır: eşzamanlı yazıcılar sıraya girer."""
+    conn.execute("INSERT INTO companion_counters(user_id, app, counter) VALUES(?,?,1) ON CONFLICT(user_id, app) DO UPDATE SET counter = counter + 1", (uid, app))
+    return conn.execute("SELECT counter FROM companion_counters WHERE user_id=? AND app=?", (uid, app)).fetchone()[0]
 
 
 def _meta(r) -> dict:
@@ -96,14 +113,18 @@ def _meta(r) -> dict:
 
 @router.get("/{app}/docs")
 def list_docs(app: str, since: int = Query(0, ge=0, description="seq imleci: yalnız bundan sonra değişenler (silinenler dahil)"), limit: int = Query(200, ge=1, le=LIST_MAX),
-              user=Depends(get_current_user)):
+              floor: Optional[int] = Query(None, ge=0, description="önceki yanıttaki 'floor'; tam listeyi yeniden alırken sayfalar arasında taşınır"), user=Depends(get_current_user)):
     a, uid = _ctx(app, user, "r")
     with get_conn() as conn:
         _purge(conn, uid, a)
+        pt = conn.execute("SELECT purged_through FROM companion_counters WHERE user_id=? AND app=?", (uid, a)).fetchone()
+        pt = pt[0] if pt else 0
+        if since > 0 and since < pt and (floor is None or floor < pt):                   # silme izi temizlendi: istemci silinenleri kaçırmış olabilir
+            raise api_error(410, "companion.resync_required", "Your copy is too old — fetch the full list again", floor=pt)
         rows = conn.execute("SELECT doc_id,rev,updated_at,size,deleted,seq FROM companion_docs WHERE user_id=? AND app=? AND seq>? ORDER BY seq LIMIT ?", (uid, a, since, limit + 1)).fetchall()
     more = len(rows) > limit
     rows = rows[:limit]
-    return {"docs": [_meta(r) for r in rows], "cursor": rows[-1]["seq"] if rows else since, "has_more": more}
+    return {"docs": [_meta(r) for r in rows], "cursor": rows[-1]["seq"] if rows else since, "has_more": more, "floor": pt}
 
 
 @router.get("/{app}/docs/{doc_id}")
@@ -141,6 +162,7 @@ async def put_doc(app: str, doc_id: str, request: Request, user=Depends(get_curr
     with get_conn() as conn:
         conn.execute("BEGIN IMMEDIATE")                      # oku-karşılaştır-yaz tek yazma kilidinde: eşzamanlı istek ezemez
         _purge(conn, uid, a)
+        seq = _next(conn, uid, a)                                    # yazma kilidi burada alınır; doğrulama başarısızsa istisna geri alır (sayaç harcanmaz)
         cur = conn.execute("SELECT rev,size,deleted FROM companion_docs WHERE user_id=? AND app=? AND doc_id=?", (uid, a, doc_id)).fetchone()
         server_rev = cur["rev"] if cur else 0
         if base_rev != server_rev:
@@ -151,12 +173,11 @@ async def put_doc(app: str, doc_id: str, request: Request, user=Depends(get_curr
             raise api_error(413, "companion.doc_limit", "Document limit reached", limit=MAX_DOCS)
         if total - own + size > MAX_TOTAL_BYTES:
             raise api_error(413, "companion.storage_limit", "Storage limit reached", limit=MAX_TOTAL_BYTES)
-        seq = conn.execute("SELECT COALESCE(MAX(seq),0)+1 FROM companion_docs WHERE user_id=? AND app=?", (uid, a)).fetchone()[0]
         if cur:
-            conn.execute("""UPDATE companion_docs SET rev=rev+1, body=?, size=?, deleted=0, deleted_at=NULL, seq=?, updated_at=datetime('now')
-                            WHERE user_id=? AND app=? AND doc_id=? AND rev=?""", (text, size, seq, uid, a, doc_id, server_rev))
+            conn.execute("""UPDATE companion_docs SET rev=?, body=?, size=?, deleted=0, deleted_at=NULL, seq=?, updated_at=datetime('now')
+                            WHERE user_id=? AND app=? AND doc_id=? AND rev=?""", (seq, text, size, seq, uid, a, doc_id, server_rev))
         else:
-            conn.execute("INSERT INTO companion_docs(user_id,app,doc_id,rev,body,size,deleted,seq,updated_at) VALUES(?,?,?,?,?,?,0,?,datetime('now'))", (uid, a, doc_id, 1, text, size, seq))
+            conn.execute("INSERT INTO companion_docs(user_id,app,doc_id,rev,body,size,deleted,seq,updated_at) VALUES(?,?,?,?,?,?,0,?,datetime('now'))", (uid, a, doc_id, seq, text, size, seq))
         r = conn.execute("SELECT doc_id,rev,updated_at,size,deleted,seq FROM companion_docs WHERE user_id=? AND app=? AND doc_id=?", (uid, a, doc_id)).fetchone()
     return _meta(r)
 
@@ -168,14 +189,14 @@ def delete_doc(app: str, doc_id: str, base_rev: Optional[int] = Query(None, ge=0
     _doc_id(doc_id)
     with get_conn() as conn:
         conn.execute("BEGIN IMMEDIATE")
+        seq = _next(conn, uid, a)
         r = conn.execute("SELECT rev,deleted FROM companion_docs WHERE user_id=? AND app=? AND doc_id=?", (uid, a, doc_id)).fetchone()
         if not r or r["deleted"]:
             raise api_error(404, "companion.doc_not_found", "Document not found")
         if base_rev is not None and base_rev != r["rev"]:
             raise api_error(409, "companion.rev_conflict", "The document changed on the server", rev=r["rev"])
-        seq = conn.execute("SELECT COALESCE(MAX(seq),0)+1 FROM companion_docs WHERE user_id=? AND app=?", (uid, a)).fetchone()[0]
-        conn.execute("UPDATE companion_docs SET rev=rev+1, body=NULL, size=0, deleted=1, deleted_at=datetime('now'), seq=?, updated_at=datetime('now') WHERE user_id=? AND app=? AND doc_id=?",
-                     (seq, uid, a, doc_id))
+        conn.execute("UPDATE companion_docs SET rev=?, body=NULL, size=0, deleted=1, deleted_at=datetime('now'), seq=?, updated_at=datetime('now') WHERE user_id=? AND app=? AND doc_id=?",
+                     (seq, seq, uid, a, doc_id))
         out = conn.execute("SELECT doc_id,rev,updated_at,size,deleted,seq FROM companion_docs WHERE user_id=? AND app=? AND doc_id=?", (uid, a, doc_id)).fetchone()
     return _meta(out)
 
@@ -190,3 +211,87 @@ def export_docs(conn, uid: int) -> list[dict]:
             body = None
         out.append({"app": r["app"], "id": r["doc_id"], "rev": r["rev"], "updated_at": r["updated_at"], "body": body})
     return out
+
+
+# ── Oturum yenileme (YALNIZ eşlik uygulamaları; web ve mevcut uygulama oturumu DEĞİŞMEZ) ─────────────────────────────────────────────
+REFRESH_DAYS = 60                # her yenilemede kayar
+FAMILY_MAX_DAYS = 180            # ilk girişten itibaren mutlak üst sınır
+_TS = "%Y-%m-%d %H:%M:%S"
+
+
+class RefreshBody(BaseModel):
+    refresh_token: str
+
+
+def _h(raw: str) -> str:
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def issue_refresh(conn, uid: int, app: str, tv: int, family: Optional[str] = None, family_expires_at: Optional[str] = None) -> tuple[str, int]:
+    """Yeni yenileme anahtarı (ham değer yalnız bir kez döner; DB'de yalnız özeti). Döner (ham, geçerlilik_saniyesi)."""
+    raw = secrets.token_urlsafe(48)
+    now = datetime.utcnow()
+    fam_exp = family_expires_at or (now + timedelta(days=FAMILY_MAX_DAYS)).strftime(_TS)
+    exp = min(now + timedelta(days=REFRESH_DAYS), datetime.strptime(fam_exp, _TS))
+    conn.execute("INSERT INTO companion_refresh_tokens(user_id,app,family,token_hash,tv,expires_at,family_expires_at) VALUES(?,?,?,?,?,?,?)",
+                 (uid, app, family or secrets.token_hex(16), _h(raw), tv, exp.strftime(_TS), fam_exp))
+    return raw, max(int((exp - now).total_seconds()), 0)
+
+
+def _revoke_family(conn, family: str) -> None:
+    conn.execute("UPDATE companion_refresh_tokens SET revoked=1 WHERE family=?", (family,))
+
+
+def _session(uid: int, role: str, refresh: str, ttl: int, user: dict) -> dict:
+    return {"token": create_token(uid, role), "expires_in": TOKEN_EXPIRE_DAYS * 86400, "refresh_token": refresh, "refresh_expires_in": ttl, "user": user}
+
+
+@router.post("/{app}/auth/refresh")
+def refresh_session(app: str, body: RefreshBody):
+    """Yenileme anahtarı → yeni oturum anahtarı + YENİ yenileme anahtarı (eskisi harcanır). Eski anahtar ikinci kez gelirse aile iptal (tüm zincir), 401.
+    Şifre değişimi/hesap silme/çıkış sonrası da 401. Paralel iki yenileme isteği göndermeyin: ikincisi 'yeniden kullanım' sayılır."""
+    a = (app or "").strip().lower()
+    if a not in apps() or a == DEFAULT_APP:
+        raise api_error(404, "auth.unknown_app", "Unknown app")
+    raw = (body.refresh_token or "").strip()
+    bad = api_error(401, "auth.refresh_invalid", "Refresh token is invalid or expired — sign in again")
+    if not raw or len(raw) > 200:
+        raise bad
+    with get_conn() as conn:
+        conn.execute("DELETE FROM companion_refresh_tokens WHERE family_expires_at < datetime('now', '-1 day')")
+        row = conn.execute("""SELECT t.id,t.user_id,t.family,t.tv,t.expires_at,t.family_expires_at,t.used_at,t.revoked,t.app,u.role,u.email,u.username,u.is_banned,u.token_version
+                              FROM companion_refresh_tokens t JOIN users u ON u.id=t.user_id WHERE t.token_hash=?""", (_h(raw),)).fetchone()
+        if not row or row["app"] != a:
+            raise bad
+        if row["used_at"] is not None or row["revoked"]:
+            _revoke_family(conn, row["family"])                            # yeniden kullanım: çalınmış olabilir → tüm aile
+            conn.commit()
+            raise bad
+        if int(row["tv"]) != int(row["token_version"] or 0) or row["expires_at"] < datetime.utcnow().strftime(_TS):
+            _revoke_family(conn, row["family"])
+            conn.commit()
+            raise bad
+        if row["is_banned"]:
+            _revoke_family(conn, row["family"])
+            conn.commit()
+            raise api_error(403, "auth.suspended", "This account has been suspended")
+        claimed = conn.execute("UPDATE companion_refresh_tokens SET used_at=datetime('now') WHERE id=? AND used_at IS NULL AND revoked=0", (row["id"],)).rowcount
+        if claimed != 1:                                                   # eşzamanlı ikinci kullanım
+            _revoke_family(conn, row["family"])
+            conn.commit()
+            raise bad
+        new, ttl = issue_refresh(conn, row["user_id"], a, int(row["token_version"] or 0), row["family"], row["family_expires_at"])
+    return _session(row["user_id"], row["role"], new, ttl, {"id": row["user_id"], "email": row["email"], "username": row["username"], "role": row["role"]})
+
+
+@router.post("/{app}/auth/logout")
+def logout_session(app: str, body: RefreshBody):
+    """Çıkış: anahtarın ailesini iptal eder (tüm zincir). Bilinmeyen/zaten iptal anahtar da 200 (sızıntı yok)."""
+    a = (app or "").strip().lower()
+    if a not in apps() or a == DEFAULT_APP:
+        raise api_error(404, "auth.unknown_app", "Unknown app")
+    with get_conn() as conn:
+        row = conn.execute("SELECT family FROM companion_refresh_tokens WHERE token_hash=? AND app=?", ((_h((body.refresh_token or "")[:200])), a)).fetchone()
+        if row:
+            _revoke_family(conn, row["family"])
+    return {"ok": True}
