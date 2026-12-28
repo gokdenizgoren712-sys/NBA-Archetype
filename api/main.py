@@ -4208,6 +4208,11 @@ def exchange_mobile_auth_code(body: MobileAuthExchangeBody):
     if row["is_banned"]:
         raise api_error(403, "auth.suspended", "This account has been suspended")
     account = {"id": row["user_id"], "email": row["email"], "username": row["username"], "role": row["role"]}
+    if want != _cmp.DEFAULT_APP:                                           # eşlik uygulaması: oturum + dönen yenileme anahtarı (web/rankit yanıtı değişmez)
+        from .auth import _token_version
+        with get_conn() as conn:
+            refresh, ttl = _cmp.issue_refresh(conn, row["user_id"], want, _token_version(row["user_id"]))
+        return _cmp._session(row["user_id"], row["role"], refresh, ttl, account)
     return {"token": create_token(row["user_id"], row["role"]), "user": account}
 
 # ── Articles (public) ─────────────────────────────────────────────────────────

@@ -30,7 +30,7 @@ export const legalEn = {
   "lg.ct.disc_1": "Primary Arch is an independent stats and entertainment project. It is not affiliated with, endorsed by, or sponsored by the NBA, WNBA, NCAA, EuroLeague, any G-League team, or any of their players, teams, or leagues. All team names, player names, and league names are used for identification and commentary purposes only.",
   "lg.ct.disc_2": "Player archetypes and scores are the site's own statistical opinions, generated algorithmically from public data — they are not official league statistics or endorsed rankings.",
   "lg.ct.src_h": "Data sources",
-  "lg.ct.src_t": "Statistics are sourced from publicly available data (e.g. stats.nba.com and other public basketball-statistics providers). [PLACEHOLDER: a reviewer should confirm each data source's terms of use permit this kind of public, non-commercial-or-commercial (whichever applies) redisplay and derived scoring.]",
+  "lg.ct.src_t": "Statistics are sourced from publicly available data (e.g. stats.nba.com and other public basketball-statistics providers).",
   "lg.ct.topic": "Topic",
   "lg.ct.topic_wrong": "Wrong stat",
   "lg.ct.topic_missing": "Missing player",

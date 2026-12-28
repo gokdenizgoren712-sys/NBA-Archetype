@@ -11,6 +11,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.17.1 — 2026-12-28 (main'e çıktı)
+
+### Eklendi
+- **Companion app oturum yenileme (yalnız companion uygulamalar; web ve mevcut uygulama oturumu DEĞİŞMEDİ):** mevcut mobil akış yenileme sunmuyordu (7 günlük anahtar), bu yüzden yalnız companion uygulamalar için `POST /api/companion/{app}/auth/refresh` ve `/auth/logout` eklendi. Takas (`mobile-exchange`) companion uygulamada ayrıca `refresh_token` + `expires_in` + `refresh_expires_in` döner; yenileme anahtarı kullanılınca döner (60 gün kayar, ilk girişten en çok 180 gün), DB'de yalnız SHA-256 özeti tutulur, şifre değişince (token_version)/çıkışta/hesap silinince geçersizdir; eski anahtar ikinci kez kullanılırsa tüm aile iptal olur (401).
+- **Companion belge sayacı kalıcı:** `rev` ve `seq` artık hesap+uygulama başına hiç geri gitmeyen sayaçtan (`companion_counters`) verilir; 90 günlük silme izi temizlense de baştan başlamaz (mevcut satırlardan başlatan, idempotent geçiş her açılışta). Temizlik `purged_through` kaydeder; bunun altında kalan `since` ile gelen istemciye 410 `companion.resync_required` (params.floor) döner, istemci `since=0` ile tam listeyi alır (sayfalarda `floor` taşınır).
+
 ## v2.17.0 — 2026-12-27 (main'e çıktı)
 
 ### Eklendi
