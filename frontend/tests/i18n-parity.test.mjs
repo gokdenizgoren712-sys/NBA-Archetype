@@ -159,3 +159,19 @@ test("arch.blurb EN, ARCHETYPE_BLURB ile aynı", async () => {
   const { archetypeEn } = await import("../src/i18n/archetype.en.js");
   for (const [k, v] of Object.entries(ARCHETYPE_BLURB)) assert.equal(archetypeEn[`arch.blurb.${k}`], v, k);
 });
+
+import fs from "node:fs";
+import path from "node:path";
+// Kullanıcıya görünen metinlerde bitmemiş editör notu kalmasın (yasal sayfalarda "[PLACEHOLDER: …]" vardı).
+test("kullanıcıya görünen metinlerde PLACEHOLDER / TODO / FILL IN / YER TUTUCU notu yok", () => {
+  const files = [];
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(jsx?|mjs)$/.test(e.name)) files.push(p); } };
+  walk(path.resolve(import.meta.dirname, "../src"));
+  const bad = [];
+  for (const f of files) {
+    const code = fs.readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1");
+    for (const m of code.matchAll(/\[(?:PLACEHOLDER|TODO|FILL IN|YER TUTUCU)\b[^\]]*\]?/g)) bad.push(`${path.relative(process.cwd(), f)}: ${m[0].slice(0, 60)}`);
+    for (const m of code.matchAll(/(["'`>])\s*(?:PLACEHOLDER|TODO|FILL IN|YER TUTUCU)\b[^"'`<]*/g)) bad.push(`${path.relative(process.cwd(), f)}: ${m[0].slice(0, 60)}`);
+  }
+  assert.deepEqual(bad, []);
+});
