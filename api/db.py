@@ -1350,6 +1350,11 @@ def init_db():
         conn.execute("""INSERT INTO companion_counters(user_id, app, counter)
                         SELECT user_id, app, MAX(MAX(seq), MAX(rev)) FROM companion_docs GROUP BY user_id, app
                         ON CONFLICT(user_id, app) DO UPDATE SET counter = MAX(counter, excluded.counter)""")
+        # Yenileme anahtarı zinciri: harcanan anahtarın yerine verilen SONRAKİ anahtar (ağda kaybolan yanıt için kısa tekrar penceresi).
+        try:
+            conn.execute("ALTER TABLE companion_refresh_tokens ADD COLUMN next_id INTEGER")
+        except Exception:
+            pass
         # Eşlik uygulamaları: kod üretildiği uygulamaya bağlanır (NULL = rankit, eski satırlar).
         try:
             conn.execute("ALTER TABLE mobile_auth_codes ADD COLUMN app TEXT")

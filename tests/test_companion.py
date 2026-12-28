@@ -392,3 +392,75 @@ def test_aile_mutlak_ust_sinir_ve_kayan_sure(client):
     with get_conn() as conn:
         conn.execute("UPDATE companion_refresh_tokens SET expires_at=datetime('now','-1 minute')")
     assert client.post("/api/companion/alpha/auth/refresh", json={"refresh_token": r["refresh_token"]}).status_code == 401      # süresi geçmiş
+
+
+# ── kısa tekrar penceresi (yanıt ağda kaybolursa) ────────────────────────────
+
+def _rf(client, tok, app="alpha"):
+    return client.post(f"/api/companion/{app}/auth/refresh", json={"refresh_token": tok})
+
+
+def _age_used(minutes_sec):
+    from api.db import get_conn
+    with get_conn() as conn:
+        conn.execute("UPDATE companion_refresh_tokens SET used_at=datetime('now', ?) WHERE used_at IS NOT NULL", (f"-{minutes_sec} seconds",))
+
+
+def test_pencere_icinde_tekrar_kabul_edilir_sonraki_iptal_yenisi_verilir(client):
+    token, _ = _register(client)
+    d = _first(client, token)
+    r1 = _rf(client, d["refresh_token"]).json()                                      # yanıt kayboldu varsay
+    r1b = _rf(client, d["refresh_token"])                                            # istemci eski anahtarla yeniden dener
+    assert r1b.status_code == 200 and r1b.json()["refresh_token"] not in (r1["refresh_token"], d["refresh_token"])
+    assert _rf(client, r1b.json()["refresh_token"]).status_code == 200                # yeni zincir sürüyor (aile iptal olmadı)
+    assert _rf(client, r1["refresh_token"]).status_code == 401                       # replay'de iptal edilen anahtar sonradan gelirse: anomali → aile iptal
+
+
+def test_pencere_disi_aileyi_iptal_eder(client):
+    token, _ = _register(client)
+    d = _first(client, token)
+    r1 = _rf(client, d["refresh_token"]).json()
+    _age_used(120)
+    assert _rf(client, d["refresh_token"]).status_code == 401
+    assert _rf(client, r1["refresh_token"]).status_code == 401                       # aile iptal
+
+
+def test_sonraki_anahtar_kullanilmissa_aile_iptal(client):
+    token, _ = _register(client)
+    d = _first(client, token)
+    r1 = _rf(client, d["refresh_token"]).json()
+    r2 = _rf(client, r1["refresh_token"]).json()                                     # zincirde ilerledi
+    assert _rf(client, d["refresh_token"]).status_code == 401                        # pencere içinde olsa da sonraki kullanılmış
+    assert _rf(client, r2["refresh_token"]).status_code == 401                       # aile iptal
+
+
+def test_tekrar_penceresi_aile_suresini_uzatmaz_ve_eszamanli_iki_istek(client):
+    import threading
+    from api.db import get_conn
+    token, _ = _register(client)
+    d = _first(client, token)
+    with get_conn() as conn:
+        conn.execute("UPDATE companion_refresh_tokens SET family_expires_at=datetime('now','+3 days')")
+    _rf(client, d["refresh_token"])
+    r = _rf(client, d["refresh_token"]).json()
+    assert r["refresh_expires_in"] <= 3 * 86400 + 5
+    with get_conn() as conn:
+        assert conn.execute("SELECT COUNT(DISTINCT family_expires_at) FROM companion_refresh_tokens").fetchone()[0] == 1
+    # eşzamanlı iki istek: ikisi de hata vermeden biter; sonuç tutarlı (200/401), ardından en çok bir kullanılabilir anahtar
+    d2 = _first(client, token)
+    out = []
+    th = [threading.Thread(target=lambda: out.append(_rf(client, d2["refresh_token"]))) for _ in range(2)]
+    [x.start() for x in th]; [x.join() for x in th]
+    assert all(o.status_code in (200, 401) for o in out) and any(o.status_code == 200 for o in out)
+    live = [o.json()["refresh_token"] for o in out if o.status_code == 200]
+    assert sum(_rf(client, k).status_code == 200 for k in live) <= 1 or len(live) == 1
+
+
+def test_pencere_icinde_bile_sifre_degisince_reddedilir(client):
+    from api.db import get_conn
+    token, _ = _register(client)
+    d = _first(client, token)
+    _rf(client, d["refresh_token"])
+    with get_conn() as conn:
+        conn.execute("UPDATE users SET token_version=token_version+1")
+    assert _rf(client, d["refresh_token"]).status_code == 401
