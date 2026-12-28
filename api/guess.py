@@ -24,6 +24,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Header, HTTPException
+from .errors import api_error
 from pydantic import BaseModel, Field
 
 from .db import get_conn
@@ -95,16 +96,16 @@ def _clean_name(raw: str) -> str:
     name = re.sub(r"\s+", " ", (raw or "").strip())
     name = "".join(ch for ch in name if ch.isprintable())[:NAME_MAX].strip()
     if not name:
-        raise HTTPException(400, "Enter a name.")
+        raise api_error(400, "guess.name_required", "Enter a name.")
     if moderation_words.blocked_word(name):
-        raise HTTPException(400, "That name isn't allowed.")
+        raise api_error(400, "guess.name_not_allowed", "That name isn't allowed.")
     return name
 
 
 def _clean_picks(raw: object) -> dict:
     """Beklenen şekle zorla; bilinmeyen anahtar/takım sessizce atılır."""
     if not isinstance(raw, dict):
-        raise HTTPException(400, "picks must be an object.")
+        raise api_error(400, "guess.invalid_picks", "picks must be an object.")
     out: dict = {}
     ou = raw.get("ou")
     if isinstance(ou, dict):
@@ -162,13 +163,13 @@ def _insert_member(c, room_id: str, name: str, picks: dict) -> tuple[int, str]:
 def create_room(body: RoomIn):
     _ensure_tables()
     if _locked():
-        raise HTTPException(423, "Picks are locked for this season.")
+        raise api_error(423, "guess.picks_locked", "Picks are locked for this season.")
     title = re.sub(r"\s+", " ", body.title.strip())[:TITLE_MAX]
     if title and moderation_words.blocked_word(title):
-        raise HTTPException(400, "That title isn't allowed.")
+        raise api_error(400, "guess.title_not_allowed", "That title isn't allowed.")
     names = [_clean_name(m.name) for m in body.members]
     if len({n.lower() for n in names}) != len(names):
-        raise HTTPException(400, "Names must be different.")
+        raise api_error(400, "guess.names_must_be_different", "Names must be different.")
     room_id = secrets.token_urlsafe(6)
     members = []
     with get_conn() as c:
@@ -185,7 +186,7 @@ def get_room(room_id: str):
     with get_conn() as c:
         room = c.execute("SELECT id, title, created_at FROM guess_rooms WHERE id=?", (room_id,)).fetchone()
         if not room:
-            raise HTTPException(404, "Room not found.")
+            raise api_error(404, "guess.room_not_found", "Room not found.")
         rows = c.execute(
             "SELECT id, name, picks, updated_at FROM guess_members WHERE room_id=? ORDER BY id", (room_id,)
         ).fetchall()
@@ -200,17 +201,17 @@ def get_room(room_id: str):
 def join_room(room_id: str, body: MemberIn):
     _ensure_tables()
     if _locked():
-        raise HTTPException(423, "Picks are locked for this season.")
+        raise api_error(423, "guess.picks_locked", "Picks are locked for this season.")
     name = _clean_name(body.name)
     with get_conn() as c:
         if not c.execute("SELECT 1 FROM guess_rooms WHERE id=?", (room_id,)).fetchone():
-            raise HTTPException(404, "Room not found.")
+            raise api_error(404, "guess.room_not_found", "Room not found.")
         n = c.execute("SELECT COUNT(*) FROM guess_members WHERE room_id=?", (room_id,)).fetchone()[0]
         if n >= MAX_MEMBERS:
-            raise HTTPException(409, f"This room is full ({MAX_MEMBERS} people).")
+            raise api_error(409, "guess.room_full", f"This room is full ({MAX_MEMBERS} people).", max_members=MAX_MEMBERS)
         if c.execute("SELECT 1 FROM guess_members WHERE room_id=? AND name=? COLLATE NOCASE",
                      (room_id, name)).fetchone():
-            raise HTTPException(409, "That name is already taken in this room.")
+            raise api_error(409, "guess.name_taken", "That name is already taken in this room.")
         mid, key = _insert_member(c, room_id, name, _clean_picks(body.picks or {}))
     return {"id": mid, "name": name, "key": key}
 
@@ -219,9 +220,9 @@ def _auth_member(c, room_id: str, member_id: int, key: Optional[str]):
     row = c.execute("SELECT id, key_hash FROM guess_members WHERE id=? AND room_id=?",
                     (member_id, room_id)).fetchone()
     if not row:
-        raise HTTPException(404, "Person not found.")
+        raise api_error(404, "guess.person_not_found", "Person not found.")
     if not key or not secrets.compare_digest(row["key_hash"], _hash(key)):
-        raise HTTPException(403, "This pick sheet belongs to someone else.")
+        raise api_error(403, "guess.not_your_sheet", "This pick sheet belongs to someone else.")
     return row
 
 
@@ -229,7 +230,7 @@ def _auth_member(c, room_id: str, member_id: int, key: Optional[str]):
 def save_picks(room_id: str, member_id: int, body: PicksIn, x_guess_key: Optional[str] = Header(None)):
     _ensure_tables()
     if _locked():
-        raise HTTPException(423, "Picks are locked for this season.")
+        raise api_error(423, "guess.picks_locked", "Picks are locked for this season.")
     picks = _clean_picks(body.picks)
     with get_conn() as c:
         _auth_member(c, room_id, member_id, x_guess_key)
@@ -242,7 +243,7 @@ def save_picks(room_id: str, member_id: int, body: PicksIn, x_guess_key: Optiona
 def remove_member(room_id: str, member_id: int, x_guess_key: Optional[str] = Header(None)):
     _ensure_tables()
     if _locked():
-        raise HTTPException(423, "Picks are locked for this season.")
+        raise api_error(423, "guess.picks_locked", "Picks are locked for this season.")
     with get_conn() as c:
         _auth_member(c, room_id, member_id, x_guess_key)
         c.execute("DELETE FROM guess_members WHERE id=?", (member_id,))

@@ -82,7 +82,7 @@ export default function RankSheet({ onClose, onPick, hideScores }) {
               {data.tonight.map((m) => {
                 const card = fromApiMatch(m);
                 return <Row key={card.id} match={card} streak={night.keepsStreak} onPick={pick}
-                  note={night.keepsStreak ? "Keeps your streak alive" : `${hidesScore(hideScores, card) ? "Played" : "Full time"} · ${card.time}`} />;
+                  note={night.keepsStreak ? "Keeps your streak alive" : `${hidesScore(hideScores, card) ? "Played" : "Full time"}${card.time ? ` · ${card.time}` : ""}`} />;
               })}
             </div>
           )}

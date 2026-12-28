@@ -1,18 +1,21 @@
 // Oyuncu havuzu (mockup 3c): başlık, sıralama chip'leri, satırlar.
 //   rows: [{ id, pos, name, arch, archColor, stats, right, sub, disabled }]
 //   Sıralama chip'leri GERÇEKTEN sıralar: seçili chip tekrar basılınca Default'a döner.
+import { useLang } from "../../contexts/LanguageContext";
+
 export default function PoolPanel({
   title = "Pick one player", count, sortChips, sortKey, onSort, rows, selectedId, onPick,
   reveal, rowsIn = true, stagger = false, blocked = false, empty, note, filters, filterKey, onFilter,
 }) {
+  const { t: tr } = useLang();
   return (
     <section className="sb-panel sb-pool">
       <div className="sb-pool-head">
         <span className="sb-card-title" style={{ fontSize: 18 }}>{title}</span>
-        <span className="count">{count} IN SQUAD</span>
+        <span className="count">{tr("gm.pool.in_squad", { n: count })}</span>
       </div>
-      <div className="sb-sort" role="group" aria-label="Sort players">
-        <span className="lbl">SORT</span>
+      <div className="sb-sort" role="group" aria-label={tr("gm.pool.sort_aria")}>
+        <span className="lbl">{tr("gm.pool.sort")}</span>
         {sortChips.map((c) => (
           <button key={c.key} type="button" aria-pressed={sortKey === c.key}
             onClick={() => onSort(sortKey === c.key ? "default" : c.key)}>
@@ -21,8 +24,8 @@ export default function PoolPanel({
         ))}
       </div>
       {filters && (
-        <div className="sb-sort" role="group" aria-label="Filter by position">
-          <span className="lbl">POS</span>
+        <div className="sb-sort" role="group" aria-label={tr("gm.pool.filter_aria")}>
+          <span className="lbl">{tr("gm.pool.pos")}</span>
           {filters.map((f) => (
             <button key={f.key} type="button" aria-pressed={filterKey === f.key}
               onClick={() => onFilter(filterKey === f.key ? "all" : f.key)}>{f.label}</button>

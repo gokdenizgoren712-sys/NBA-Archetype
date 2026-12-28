@@ -59,7 +59,7 @@ function huntTitle(c) {
 /* 7a'nın takip satırı elması: kulüp rengi → aynı rengin koyusu. */
 function shade(hex, factor = 0.45) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
-  if (!m) return "#1a1b1e";
+  if (!m) return "#321f21";
   const n = parseInt(m[1], 16);
   const part = shift => Math.round(((n >> shift) & 255) * factor).toString(16).padStart(2, "0");
   return `#${part(16)}${part(8)}${part(0)}`;

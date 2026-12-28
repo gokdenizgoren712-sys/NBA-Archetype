@@ -120,6 +120,287 @@ def init_db():
             created_at  TEXT DEFAULT (datetime('now'))
         );
 
+        -- Games bölümü (Higher/Lower, Chemistry, Daily hidden player, Deal or Dunk): src/arcade + api/arcade.py.
+        -- Günlük modda (mode='daily') aynı kullanıcı + oyun + gün için TEK kayıt (kısmi benzersiz dizin);
+        -- Practice / endless koşuları her seferinde yeni satır. score sunucuda doğrulanmış sonuçtur.
+        CREATE TABLE IF NOT EXISTS arcade_runs (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            game        TEXT NOT NULL,
+            day         TEXT NOT NULL,
+            mode        TEXT NOT NULL,
+            score       REAL NOT NULL,
+            detail_json TEXT,
+            created_at  TEXT DEFAULT (datetime('now'))
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_arcade_daily ON arcade_runs(user_id, game, day) WHERE mode = 'daily';
+        CREATE INDEX IF NOT EXISTS ix_arcade_board ON arcade_runs(game, mode, day, score DESC);
+
+        -- Kart Düellosu dereceli (src/arcade/duel_rank.py + api/arcade_rooms.py): mevsim (takvim çeyreği) başına Elo. Sonuç sunucu motorundan.
+        CREATE TABLE IF NOT EXISTS duel_ratings (
+            user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            season_key TEXT NOT NULL,
+            rating     INTEGER NOT NULL DEFAULT 1000,
+            games      INTEGER NOT NULL DEFAULT 0,
+            wins       INTEGER NOT NULL DEFAULT 0,
+            updated    TEXT DEFAULT (datetime('now')),
+            PRIMARY KEY (user_id, season_key)
+        );
+        CREATE INDEX IF NOT EXISTS ix_duel_ratings_board ON duel_ratings(season_key, rating DESC);
+
+        -- Franchise Roguelike koşuları (src/arcade/franchise.py + api/arcade.py /franchise/*): durum düz JSON, sunucu-otoriter.
+        -- Girişsiz de oynanır: koşu id'si + gizli token (yalnız SHA-256 özeti saklanır). Tohum bitene dek istemciye gitmez.
+        CREATE TABLE IF NOT EXISTS franchise_runs (
+            id          TEXT PRIMARY KEY,
+            user_id     INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            token_hash  TEXT NOT NULL,
+            seed        TEXT NOT NULL,
+            state_json  TEXT NOT NULL,
+            created     TEXT DEFAULT (datetime('now')),
+            updated     TEXT DEFAULT (datetime('now')),
+            finished    INTEGER NOT NULL DEFAULT 0,
+            score       REAL NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS ix_franchise_user ON franchise_runs(user_id, finished);
+        -- Cap Space (günlük bütçe-beşli): gün tahtası + aralığı bir kez hesaplanıp saklanır (hesap 3–40 sn; yeniden başlatmada kaybolmasın).
+        -- capspace_entries: günde TEK gönderim — girişlide kullanıcı, misafirde imzalı çerez kimliği. Girişliler ayrıca arcade_runs'a yazılır.
+        CREATE TABLE IF NOT EXISTS capspace_days (
+            day        TEXT PRIMARY KEY,
+            season     TEXT NOT NULL,
+            board_json TEXT NOT NULL,
+            lo         REAL NOT NULL,
+            hi         REAL NOT NULL,
+            created_at TEXT DEFAULT (datetime('now'))
+        );
+        CREATE TABLE IF NOT EXISTS capspace_entries (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            day        TEXT NOT NULL,
+            user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
+            guest_id   TEXT,
+            ip_hash    TEXT,
+            ids_json   TEXT NOT NULL,
+            score      INTEGER NOT NULL,
+            detail_json TEXT,
+            created_at TEXT DEFAULT (datetime('now'))
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_capspace_user ON capspace_entries(user_id, day) WHERE user_id IS NOT NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_capspace_guest ON capspace_entries(guest_id, day) WHERE guest_id IS NOT NULL;
+        CREATE INDEX IF NOT EXISTS ix_capspace_ip ON capspace_entries(ip_hash, day);
+
+        -- Kart Düellosu günlük meydan okuma (D3b): günde TEK deneme — girişlide kullanıcı, misafirde imzalı çerez kimliği.
+        -- finished=0: deneme başladı (maç bellekte; sunucu yeniden başlarsa aynı tohumla yeniden kurulur). score = sayı farkı (replay ile doğrulanmış).
+        CREATE TABLE IF NOT EXISTS duel_daily (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            day        TEXT NOT NULL,
+            user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
+            guest_id   TEXT,
+            ip_hash    TEXT,
+            match_id   TEXT,
+            finished   INTEGER NOT NULL DEFAULT 0,
+            score      INTEGER,
+            detail_json TEXT,
+            created_at TEXT DEFAULT (datetime('now'))
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_duel_daily_user ON duel_daily(user_id, day) WHERE user_id IS NOT NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_duel_daily_guest ON duel_daily(guest_id, day) WHERE guest_id IS NOT NULL;
+        CREATE INDEX IF NOT EXISTS ix_duel_daily_board ON duel_daily(day, finished, score);
+        -- Tarih modu merdiveni (yalnız girişliler kalıcı): rung = açılan en yüksek basamak (10 = bitti), ladder_seed kullanıcıya kalıcı.
+        CREATE TABLE IF NOT EXISTS duel_ladder (
+            user_id     INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            rung        INTEGER NOT NULL DEFAULT 0,
+            ladder_seed TEXT NOT NULL,
+            updated     TEXT DEFAULT (datetime('now'))
+        );
+
+        -- Franchise R3: meta ağaç "Front Office" (koşular arası, yalnız girişli) + günlük koşu (günde TEK deneme; girişli user_id / misafir imzalı çerez).
+        CREATE TABLE IF NOT EXISTS franchise_meta (
+            user_id     INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            points      INTEGER NOT NULL DEFAULT 0,
+            unlocks_json TEXT NOT NULL DEFAULT '[]',
+            updated     TEXT DEFAULT (datetime('now'))
+        );
+        CREATE TABLE IF NOT EXISTS franchise_daily (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            day        TEXT NOT NULL,
+            user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
+            guest_id   TEXT,
+            ip_hash    TEXT,
+            run_id     TEXT,
+            finished   INTEGER NOT NULL DEFAULT 0,
+            score      INTEGER,
+            detail_json TEXT,
+            created_at TEXT DEFAULT (datetime('now'))
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_fr_daily_user ON franchise_daily(user_id, day) WHERE user_id IS NOT NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_fr_daily_guest ON franchise_daily(guest_id, day) WHERE guest_id IS NOT NULL;
+        CREATE INDEX IF NOT EXISTS ix_fr_daily_board ON franchise_daily(day, finished, score);
+
+        -- Franchise R4: Aynı Tohum Yarışı katılımcıları (replay ile doğrulanmış sonuçlar). Kod jeton (imzalı+gizli); tohum DB'de değil jetonda/koşuda.
+        CREATE TABLE IF NOT EXISTS franchise_races (
+            code        TEXT NOT NULL,
+            run_id      TEXT NOT NULL,
+            user_id     INTEGER REFERENCES users(id) ON DELETE CASCADE,
+            score       INTEGER NOT NULL,
+            summary_json TEXT NOT NULL,
+            created     TEXT DEFAULT (datetime('now')),
+            PRIMARY KEY (code, run_id)
+        );
+        CREATE INDEX IF NOT EXISTS ix_fr_race_code ON franchise_races(code, score);
+
+        -- Çok oyunculu oda özetleri (api/arcade_rooms.py): canlı durum bellekte, burası yalnız denetim/anlık görüntü.
+        -- Token ve gizli oyun verisi BURAYA YAZILMAZ. Sunucu açılışında bitmemiş odalar 'abandoned' olur.
+        CREATE TABLE IF NOT EXISTS arcade_rooms (
+            code        TEXT PRIMARY KEY,
+            game        TEXT NOT NULL,
+            state       TEXT NOT NULL,
+            players     INTEGER NOT NULL DEFAULT 0,
+            round       INTEGER NOT NULL DEFAULT 0,
+            data_json   TEXT,
+            created_at  TEXT DEFAULT (datetime('now')),
+            updated_at  TEXT DEFAULT (datetime('now'))
+        );
+        UPDATE arcade_rooms SET state = 'abandoned' WHERE state IN ('lobby', 'playing', 'round_reveal');
+
+        -- Oda KURTARMA kaydı (api/arcade_rooms.py): sunucu yeniden başlayınca (Railway deploy) odalar geri yüklensin.
+        -- Token'lar ve gizli sürücü verisi İÇERİR → yalnız sunucu içi; hiçbir endpoint bunu dönmez. Oda silinince satır da silinir.
+        CREATE TABLE IF NOT EXISTS arcade_room_state (
+            code        TEXT PRIMARY KEY,
+            state_json  TEXT NOT NULL,
+            saved_at    REAL NOT NULL,
+            updated_at  TEXT DEFAULT (datetime('now'))
+        );
+
+        -- Predictions: MVP merdiveni günlük anlık görüntü (yükselen/düşen oklar için). api/predictions.py.
+        CREATE TABLE IF NOT EXISTS user_predictions (
+            user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            kind         TEXT NOT NULL,
+            season       TEXT NOT NULL,
+            payload      TEXT NOT NULL,
+            updated_at   TEXT DEFAULT (datetime('now')),
+            PRIMARY KEY (user_id, kind, season)
+        );
+        CREATE INDEX IF NOT EXISTS idx_user_predictions_ks ON user_predictions(kind, season);
+
+        CREATE TABLE IF NOT EXISTS prediction_snapshots (
+            kind         TEXT NOT NULL,
+            season       TEXT NOT NULL,
+            day          TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            created_at   TEXT DEFAULT (datetime('now')),
+            PRIMARY KEY (kind, season, day)
+        );
+
+        -- Daily Player tahmin token'ı için tek kullanımlık nonce (api/arcade.py): eski token tekrar gönderilip
+        -- fazladan tahmin alınmasın. Tüketilince silinir; kullanılmayanlar 2 gün sonra temizlenir.
+        CREATE TABLE IF NOT EXISTS dp_nonces (
+            nonce       TEXT PRIMARY KEY,
+            created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS ix_dp_nonces_age ON dp_nonces(created_at);
+
+        -- Deal or Dunk oturumları (api/arcade.py): kutu içerikleri ve durum SUNUCUDA. Misafir = user_id NULL, id rastgele
+        -- bir sır (istemci yalnızca bunu tutar). Girişli günlük oyun için (user_id, game, key) tek oturum.
+        CREATE TABLE IF NOT EXISTS deal_sessions (
+            id          TEXT PRIMARY KEY,
+            user_id     INTEGER REFERENCES users(id) ON DELETE CASCADE,
+            game        TEXT NOT NULL,
+            mode        TEXT NOT NULL,
+            day         TEXT NOT NULL,
+            key         TEXT NOT NULL,
+            state_json  TEXT NOT NULL,
+            done        INTEGER NOT NULL DEFAULT 0,
+            created_at  TEXT DEFAULT (datetime('now')),
+            updated_at  TEXT DEFAULT (datetime('now'))
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_deal_daily ON deal_sessions(user_id, game, key) WHERE mode = 'daily' AND user_id IS NOT NULL;
+        CREATE INDEX IF NOT EXISTS ix_deal_sessions_age ON deal_sessions(updated_at);
+
+        -- Fantasy Assistant (api/fantasy_assistant.py): kullanicinin GERCEK ligi. Gorsel saklanmaz, yalniz cikarilan kadro.
+        CREATE TABLE IF NOT EXISTS fa_leagues (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            name        TEXT NOT NULL,
+            platform    TEXT NOT NULL DEFAULT 'other',
+            scoring     TEXT NOT NULL DEFAULT '9-cat',
+            created_at  TEXT DEFAULT (datetime('now'))
+        );
+        CREATE TABLE IF NOT EXISTS fa_teams (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            league_id  INTEGER NOT NULL REFERENCES fa_leagues(id) ON DELETE CASCADE,
+            name       TEXT NOT NULL,
+            is_mine    INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS fa_roster (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            team_id    INTEGER NOT NULL REFERENCES fa_teams(id) ON DELETE CASCADE,
+            raw_name   TEXT NOT NULL,
+            player_id  INTEGER
+        );
+        -- Paylasilan lig: uyelik (owner|member). my_team_id = bu uyenin sahiplendigi takim (is_mine'in uye bazli hali).
+        CREATE TABLE IF NOT EXISTS fa_league_members (
+            league_id  INTEGER NOT NULL REFERENCES fa_leagues(id) ON DELETE CASCADE,
+            user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            role       TEXT NOT NULL DEFAULT 'member',
+            my_team_id INTEGER REFERENCES fa_teams(id) ON DELETE SET NULL,
+            joined_at  TEXT DEFAULT (datetime('now')),
+            PRIMARY KEY (league_id, user_id)
+        );
+        CREATE INDEX IF NOT EXISTS ix_fa_members_user ON fa_league_members(user_id);
+        CREATE INDEX IF NOT EXISTS ix_fa_teams_league ON fa_teams(league_id);
+        CREATE INDEX IF NOT EXISTS ix_fa_roster_team ON fa_roster(team_id);
+        -- LLM harcamasi (USD response.usage'dan). counts=0: kota saymayan yeniden deneme (Haiku -> Sonnet).
+        CREATE TABLE IF NOT EXISTS llm_usage (
+            id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id            INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            kind               TEXT NOT NULL,            -- screenshot | chat
+            model              TEXT NOT NULL,
+            input_tokens       INTEGER NOT NULL DEFAULT 0,
+            output_tokens      INTEGER NOT NULL DEFAULT 0,
+            cache_read_tokens  INTEGER NOT NULL DEFAULT 0,
+            cache_write_tokens INTEGER NOT NULL DEFAULT 0,
+            usd                REAL NOT NULL DEFAULT 0,
+            counts             INTEGER NOT NULL DEFAULT 1,
+            created_at         TEXT NOT NULL
+        );
+        -- Fantasy "geçen hafta" tablosu anlık görüntüleri (admin Content Studio; her Pazartesi otomatik): api/fantasy_week.py
+        CREATE TABLE IF NOT EXISTS fantasy_week_snapshots (
+            week_label   TEXT NOT NULL,
+            season       TEXT NOT NULL,
+            payload      TEXT NOT NULL,
+            generated_at TEXT NOT NULL,
+            PRIMARY KEY (season, week_label)
+        );
+        -- Yahoo Fantasy bağlantısı (api/fantasy_yahoo.py): token'lar FERNET ile şifreli (anahtar sunucu sırrından türetilir)
+        CREATE TABLE IF NOT EXISTS yahoo_connections (
+            user_id      INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            guid         TEXT,
+            access_enc   TEXT NOT NULL,
+            refresh_enc  TEXT NOT NULL,
+            expires_at   INTEGER NOT NULL,
+            connected_at TEXT DEFAULT (datetime('now'))
+        );
+        CREATE TABLE IF NOT EXISTS yahoo_oauth_pending (
+            nonce      TEXT PRIMARY KEY,
+            user_id    INTEGER NOT NULL,
+            verifier   TEXT NOT NULL,
+            expires_at INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS yahoo_pct_owned (
+            player_id INTEGER NOT NULL,
+            day       TEXT NOT NULL,
+            pct       REAL NOT NULL,
+            PRIMARY KEY (player_id, day)
+        );
+        CREATE TABLE IF NOT EXISTS yahoo_league_data (
+            league_id  INTEGER NOT NULL REFERENCES fa_leagues(id) ON DELETE CASCADE,
+            kind       TEXT NOT NULL,
+            payload    TEXT NOT NULL,
+            fetched_at TEXT NOT NULL,
+            PRIMARY KEY (league_id, kind)
+        );
+        CREATE INDEX IF NOT EXISTS ix_llm_usage_time ON llm_usage(created_at);
+        CREATE INDEX IF NOT EXISTS ix_llm_usage_user ON llm_usage(user_id, kind, created_at);
+
         CREATE TABLE IF NOT EXISTS lineup_games (
             id          INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id     INTEGER REFERENCES users(id) ON DELETE CASCADE,
@@ -575,6 +856,49 @@ def init_db():
             created_at  TEXT DEFAULT (datetime('now'))
         );
 
+        -- Eşlik (companion) uygulama belgeleri: hesaba bağlı, hesap silinince CASCADE ile gider (api/companion.py)
+        CREATE TABLE IF NOT EXISTS companion_docs (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            app         TEXT NOT NULL,
+            doc_id      TEXT NOT NULL,
+            rev         INTEGER NOT NULL DEFAULT 1,
+            body        TEXT,
+            size        INTEGER NOT NULL DEFAULT 0,
+            deleted     INTEGER NOT NULL DEFAULT 0,
+            deleted_at  TEXT,
+            seq         INTEGER NOT NULL DEFAULT 0,
+            updated_at  TEXT DEFAULT (datetime('now')),
+            UNIQUE(user_id, app, doc_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_companion_docs_seq ON companion_docs(user_id, app, seq);
+
+        -- Hesap+uygulama başına HİÇ GERİ GİTMEYEN sayaç (rev ve seq buradan verilir); purged_through = silme izi temizliğiyle kaybolan en yüksek seq.
+        CREATE TABLE IF NOT EXISTS companion_counters (
+            user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            app            TEXT NOT NULL,
+            counter        INTEGER NOT NULL DEFAULT 0,
+            purged_through INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (user_id, app)
+        );
+
+        -- Eşlik uygulamaları için yenileme anahtarı: yalnız SHA-256 özeti; kullanılınca döner (aile = zincir); ikinci kullanım aileyi iptal eder.
+        CREATE TABLE IF NOT EXISTS companion_refresh_tokens (
+            id                INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id           INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            app               TEXT NOT NULL,
+            family            TEXT NOT NULL,
+            token_hash        TEXT UNIQUE NOT NULL,
+            tv                INTEGER NOT NULL DEFAULT 0,
+            expires_at        TEXT NOT NULL,
+            family_expires_at TEXT NOT NULL,
+            used_at           TEXT,
+            revoked           INTEGER NOT NULL DEFAULT 0,
+            created_at        TEXT DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS idx_companion_refresh_family ON companion_refresh_tokens(family);
+        CREATE INDEX IF NOT EXISTS idx_companion_refresh_user ON companion_refresh_tokens(user_id, app);
+
         CREATE INDEX IF NOT EXISTS idx_rankit_matches_start ON rankit_matches(starts_at);
         CREATE INDEX IF NOT EXISTS idx_rankit_matches_comp_status_start
             ON rankit_matches(competition_id,status,starts_at);
@@ -862,6 +1186,14 @@ def init_db():
         # elle degistirilmis bir deger her acilista geri alinmaz.
         from .rankit_rank import seed_rules
         seed_rules(conn)
+        # Deal or Dunk misafir günlük tek oturum: imzalı çerez kimliği (guest_id) + IP özeti (ip_hash, ham IP saklanmaz).
+        for col in ("guest_id", "ip_hash"):
+            try:
+                conn.execute(f"ALTER TABLE deal_sessions ADD COLUMN {col} TEXT")
+            except Exception:
+                pass
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_deal_daily_guest ON deal_sessions(guest_id, game, key) WHERE mode = 'daily' AND guest_id IS NOT NULL")
+        conn.execute("CREATE INDEX IF NOT EXISTS ix_deal_daily_ip ON deal_sessions(ip_hash, game, key)")
         # RankIt katalog senkronizasyonu: dis veri kaynagindaki mac kimligi
         # tekrar calistirmalarda ayni maci gunceller, kopya uretmez.
         # events_polled_at: canli olay yoklamasinda SIRA icin. En eski
@@ -880,6 +1212,29 @@ def init_db():
             conn.execute("ALTER TABLE rankit_moments ADD COLUMN side TEXT")
         except Exception:
             pass
+        # Fantasy Assistant paylasilan lig: davet kodu + takim guncelleme izi (idempotent ALTER).
+        for tbl, col, dfn in [("fa_leagues", "invite_code", "TEXT"), ("fa_teams", "updated_by", "INTEGER"),
+                              ("fa_teams", "updated_at", "TEXT")]:
+            try:
+                conn.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {dfn}")
+            except Exception:
+                pass
+        for tbl, col, dfn in [("fa_leagues", "yahoo_league_key", "TEXT"), ("fa_leagues", "yahoo_user_id", "INTEGER"),
+                              ("fa_leagues", "yahoo_synced_at", "TEXT"), ("fa_leagues", "yahoo_settings", "TEXT"), ("fa_teams", "yahoo_team_key", "TEXT")]:
+            try:
+                conn.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {dfn}")
+            except Exception:
+                pass
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_yahoo_guid ON yahoo_connections(guid) WHERE guid IS NOT NULL")
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_fa_yahoo ON fa_leagues(yahoo_user_id, yahoo_league_key) WHERE yahoo_user_id IS NOT NULL AND yahoo_league_key IS NOT NULL")
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_fa_invite ON fa_leagues(invite_code) WHERE invite_code IS NOT NULL")
+        # Eski tek-kullanicili ligler: sahibi owner uyeligine, is_mine takimi my_team_id'ye. Yalniz uyeligi OLMAYAN
+        # ligler icin (INSERT ... WHERE NOT EXISTS) -> tekrar calistirmada kullanicinin sonraki secimini ezmez.
+        conn.execute("""INSERT INTO fa_league_members (league_id, user_id, role, my_team_id)
+            SELECT l.id, l.user_id, 'owner',
+                   (SELECT t.id FROM fa_teams t WHERE t.league_id = l.id AND t.is_mine = 1 ORDER BY t.id LIMIT 1)
+            FROM fa_leagues l
+            WHERE NOT EXISTS (SELECT 1 FROM fa_league_members m WHERE m.league_id = l.id AND m.user_id = l.user_id)""")
         # Beklenen isi (2h/16c): izleme listesine ekleyenin "bunu ne kadar
         # istiyorsun" okumasi, 1-5 isi basamagi. NULL = okuma vermedi; listede
         # olmak tek basina okuma degil. Bkz. rankit.set_appetite. Ekleme
@@ -977,11 +1332,15 @@ def init_db():
             ("google_linked", "INTEGER NOT NULL DEFAULT 0"),
             ("google_blocked", "INTEGER NOT NULL DEFAULT 0"),
             ("last_export_at", "TEXT"),
+            # Google hesabı kimliği (tokeninfo 'sub'; e-posta değişse de sabit) ve bağlı Google adresi. Benzersiz (aşağıdaki kısmi indeks), NULL olabilir.
+            ("google_sub", "TEXT"),
+            ("google_email", "TEXT"),
         ]:
             try:
                 conn.execute(f"ALTER TABLE users ADD COLUMN {col} {dfn}")
             except Exception:
                 pass
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL")
         # Google'la açılan hesaplar (şifresiz) zaten Google'a bağlı.
         conn.execute("UPDATE users SET google_linked=1 WHERE hashed_password='' AND google_linked=0")
         # PKCE (2026-09): uygulamanın gönderdiği doğrulayıcı özeti. Doluysa kod
@@ -989,6 +1348,20 @@ def init_db():
         # başka bir uygulama kodu kullanamaz).
         try:
             conn.execute("ALTER TABLE mobile_auth_codes ADD COLUMN challenge TEXT")
+        except Exception:
+            pass
+        # Eşlik belge sayacı geçişi (İDEMPOTENT, her açılışta): mevcut satırların en yüksek rev/seq'inden başlatır; sayaç asla düşürülmez.
+        conn.execute("""INSERT INTO companion_counters(user_id, app, counter)
+                        SELECT user_id, app, MAX(MAX(seq), MAX(rev)) FROM companion_docs GROUP BY user_id, app
+                        ON CONFLICT(user_id, app) DO UPDATE SET counter = MAX(counter, excluded.counter)""")
+        # Yenileme anahtarı zinciri: harcanan anahtarın yerine verilen SONRAKİ anahtar (ağda kaybolan yanıt için kısa tekrar penceresi).
+        try:
+            conn.execute("ALTER TABLE companion_refresh_tokens ADD COLUMN next_id INTEGER")
+        except Exception:
+            pass
+        # Eşlik uygulamaları: kod üretildiği uygulamaya bağlanır (NULL = rankit, eski satırlar).
+        try:
+            conn.execute("ALTER TABLE mobile_auth_codes ADD COLUMN app TEXT")
         except Exception:
             pass
         # Google'la açılan hesapların şifresi yok; e-postaları Google'ca doğrulanmış.
@@ -1020,6 +1393,28 @@ def init_db():
         except Exception:
             pass
         conn.execute("CREATE INDEX IF NOT EXISTS idx_rankit_matches_comp_stage ON rankit_matches(competition_id,stage)")
+        # Elle / tek tek eklenen eski maçlarda başlama SAATİ bilinmeyebilir. date_only=1:
+        # starts_at öğlen UTC'ye sabitlenir ve arayüz YALNIZCA tarihi (UTC takvim günü,
+        # yani arenanın günü) gösterir; saat dilimi kaymasıyla gün değişmez, sahte saat
+        # de yazılmaz.
+        try:
+            conn.execute("ALTER TABLE rankit_matches ADD COLUMN date_only INTEGER NOT NULL DEFAULT 0")
+        except Exception:
+            pass
+        # Tarihsel NBA: dönemin adıyla ayrı takım satırı (Seattle SuperSonics) bugünkü
+        # franchise satırına (OKC) franchise_id ile bağlanır; takım sayfası tüm geçmişi
+        # gösterir. Bugünkü takım satırlarında NULL.
+        try:
+            conn.execute("ALTER TABLE rankit_teams ADD COLUMN franchise_id INTEGER REFERENCES rankit_teams(id)")
+        except Exception:
+            pass
+        # Tarihsel maçlarda sezon kadrosu: maç başına satır yazmak ~1 milyon satır
+        # demek; (sezon, takım, oyuncu) ~16 bin satır ve POTM için yeterli.
+        conn.execute("""CREATE TABLE IF NOT EXISTS rankit_season_rosters (
+            season    TEXT NOT NULL,
+            team_id   INTEGER NOT NULL REFERENCES rankit_teams(id) ON DELETE CASCADE,
+            player_id INTEGER NOT NULL REFERENCES rankit_players(id) ON DELETE CASCADE,
+            PRIMARY KEY(season, team_id, player_id))""")
         # 2026-07 dayanıklılık: canlı oyun state'i (ROOM_STATES, önceden sadece
         # bellekte) her değişiklikte buraya JSON olarak yazılır — sunucu restart
         # olursa (deploy/crash) aktif maçlar artık kaybolmuyor, DB'den geri
@@ -1063,7 +1458,7 @@ def init_db():
         # (sıra, havuz, iki kadro). Basketbolun game_rooms.state_json'ıyla aynı
         # gerekçe: durum yalnız bellekte dururken deploy/çökme aktif draftı
         # siliyordu. Her seçimde buraya yazılıyor, bağlantı yeniden kurulunca
-        # buradan geri yükleniyor (bkz. api/football_ws.py).
+        # buradan geri yükleniyordu (api/football_ws.py, 2026-12 kaldırıldı; tablo eski veri için duruyor).
         try:
             conn.execute("ALTER TABLE football_h2h_rooms ADD COLUMN draft_state_json TEXT")
         except Exception:

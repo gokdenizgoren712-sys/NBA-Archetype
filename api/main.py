@@ -3,7 +3,7 @@ NBA Arketip API — FastAPI backend
 Parquet dosyalarını okuyup JSON olarak sunar.
 """
 
-import sys, json, os, re, time, logging, secrets, unicodedata, hashlib, hmac
+import sqlite3, sys, json, os, re, time, logging, secrets, unicodedata, hashlib, hmac
 from pathlib import Path
 from functools import lru_cache
 from typing import Optional
@@ -16,8 +16,10 @@ import numpy as np
 from fastapi import FastAPI, Query, HTTPException, Request, Depends, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, PlainTextResponse, JSONResponse, Response
+from .errors import api_error
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -71,6 +73,9 @@ app = FastAPI(title="NBA Arketip API", version="1.0.0",
 
 # Tüm unhandled exception'ları JSON olarak döndür (Starlette'in plain-text 500'ünü geç)
 import traceback as _tb
+from .errors import install as _install_api_errors
+_install_api_errors(app)      # ApiError → {detail, code, params}; 422 doğrulama → code=validation.invalid_input
+
 @app.exception_handler(Exception)
 async def _json_500(request: Request, exc: Exception):
     logging.error(f"Unhandled exception: {type(exc).__name__}: {exc}\n{_tb.format_exc()}")
@@ -137,12 +142,6 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 from .game_ws import router as _game_ws_router
 app.include_router(_game_ws_router)
 
-# Futbol oda ici canli draft (WebSocket) — api/football_ws.py
-# Basketbolun game_ws'iyle ayni gerekce: iki cihazda sira/havuz/gecerlilik
-# kararlari sunucunun olmali. Kurallar src/football/draft_rules.py'de.
-from .football_ws import router as _football_ws_router
-app.include_router(_football_ws_router)
-
 # RankIt Android yayinlari (APK deposu + dagitim) — api/rankit_releases.py
 from .rankit_releases import router as _rankit_releases_router
 app.include_router(_rankit_releases_router)
@@ -154,6 +153,40 @@ app.include_router(_rankit_router)
 # Basketbol fantezi (Yahoo formatları) — api/fantasy.py, plan: docs/FANTASY_PLAN.md
 from .fantasy import router as _fantasy_router
 app.include_router(_fantasy_router)
+
+# PBP / maç kaydı geri doldurma — yönetici start/pause uçları (api/pbp_sync.py; PBP_BACKFILL=1 ile açılır)
+from .pbp_history import router as _history_router   # F1: /api/history/* (Elo, Scorigami, Margins, One of One)
+from .pbp_sync import router as _pbp_router
+from .companion import router as _companion_router
+app.include_router(_companion_router)
+app.include_router(_pbp_router)
+app.include_router(_history_router)
+from .content_studio import router as _content_router      # admin Content Studio (/api/admin/content/*)
+app.include_router(_content_router)
+
+# Fantasy Assistant — kullanıcının gerçek ligi için chatbot (ANTHROPIC_API_KEY yoksa 503, site etkilenmez)
+from .fantasy_assistant import router as _fantasy_assistant_router
+app.include_router(_fantasy_assistant_router)
+from .fantasy_week import router as _fantasy_week_router
+app.include_router(_fantasy_week_router)
+from .fantasy_yahoo import router as _fantasy_yahoo_router
+app.include_router(_fantasy_yahoo_router)
+
+# Games — günlük / sınırsız mini oyunlar (Higher/Lower, ...) — api/arcade.py, mantık src/arcade/
+from .arcade import router as _arcade_router
+app.include_router(_arcade_router)
+from .arcade_rooms import router as _arcade_rooms_router  # noqa: E402  (çok oyunculu odalar — M0)
+app.include_router(_arcade_rooms_router)
+from .arcade_duel_modes import router as _arcade_duel_modes_router  # noqa: E402  (Kart Düellosu günlük + Tarih modu — D3b)
+app.include_router(_arcade_duel_modes_router)
+from .arcade_franchise_meta import router as _arcade_franchise_meta_router  # noqa: E402  (Franchise R3 meta + günlük)
+app.include_router(_arcade_franchise_meta_router)
+from .arcade_admin import router as _arcade_admin_router  # noqa: E402  (Admin › Arcade balance — İŞ-22)
+app.include_router(_arcade_admin_router)
+from .prediction_lists import router as _prediction_lists_router  # noqa: E402  (Predictions B+C — kullanıcı listeleri)
+from .predictions import router as _predictions_router  # noqa: E402  (Predictions — veri destekli MVP/All-Star/All-NBA)
+app.include_router(_predictions_router)
+app.include_router(_prediction_lists_router)
 
 # Guess — sezon öncesi tahmin odaları (link ile paylaşım) — api/guess.py
 from .guess import router as _guess_router
@@ -291,6 +324,25 @@ def _check_rate(ip: str) -> bool:
             for k in [k for k, v in _RL.items() if not v or now - v[-1] >= RL_WINDOW]:
                 _RL.pop(k, None)
         return len(hits) > RL_LIMIT
+
+@app.middleware("http")
+async def trait_labels_fields(request: Request, call_next):
+    """NBA arketip dönen uçlara EK alanlar trait_adj/trait_adj2/trait_est (api/trait_labels_live.py). Kapalıyken/ilgisiz yolda yanıta DOKUNMAZ."""
+    from . import trait_labels_live as _tl
+    if request.method != "GET" or not _tl.enabled() or not request.url.path.startswith(_tl.PREFIXES):
+        return await call_next(request)
+    response = await call_next(request)
+    if response.status_code != 200 or "application/json" not in (response.headers.get("content-type") or "") or not hasattr(response, "body_iterator"):
+        return response
+    body = b"".join([chunk async for chunk in response.body_iterator])         # bundan sonra HER yol yeni Response döner (gövde tüketildi)
+    headers = {k: v for k, v in response.headers.items() if k.lower() != "content-length"}
+    gz = (response.headers.get("content-encoding") or "").lower() == "gzip"       # GZipMiddleware daha içte olduğundan gövde sıkıştırılmış gelebilir
+    try:                                                       # iş parçacığında: büyük liste yanıtı olay döngüsünü bekletmesin
+        body = await run_in_threadpool(_tl.annotate_body, body, gz, request.url.path, dict(request.query_params))
+    except Exception:                                          # noqa: BLE001  (ayrıştırılamayan/NaN/sezon bulunamadı: eski gövde aynen)
+        pass
+    return Response(content=body, status_code=200, headers=headers, media_type="application/json")
+
 
 @app.middleware("http")
 async def rate_limit(request: Request, call_next):
@@ -516,69 +568,10 @@ def _confidence_margin(gp: int) -> float:
 
 
 def _assign_pos5(df: pd.DataFrame) -> pd.Series:
-    """
-    POSITION string → birincil PG/SG/SF/PF/C.
-    Boy heuristiği KULLANILMAZ — API'nin position designation'ı öncelikli.
-    Listedeki ilk kelime birincil rolü gösterir (ör. "Forward-Center" → PF).
-
-      Center            → C
-      Center-Forward    → C  (Center birincil)
-      Forward-Center    → PF (Forward birincil, ama paint oyuncusu)
-      Forward           → PF (REB≥6.5) veya SF
-      Forward-Guard     → SF (forward leaning)
-      Guard-Forward     → SG (REB≥5.0) veya SF → SG
-      Guard             → PG (AST≥5.0) veya SG
-    """
-    def _s(col, default=""):
-        return df[col].fillna(default) if col in df.columns else pd.Series([default]*len(df), index=df.index)
-    def _n(col):
-        return pd.to_numeric(_s(col, 0), errors="coerce").fillna(0)
-    pos = _s("POSITION","").str.strip()
-    ast = _n("AST"); reb = _n("REB")
-
-    result = []
-    for p, a, r in zip(pos, ast, reb):
-        pu = p.upper().strip()
-        # --- BBR kısa kodları (C, PG, SG, SF, PF, PG-SG, vb.) ---
-        if pu in ("C",):
-            result.append("C")
-        elif pu in ("PG",):
-            result.append("PG")
-        elif pu in ("SG",):
-            result.append("SG")
-        elif pu in ("SF",):
-            result.append("SF")
-        elif pu in ("PF",):
-            result.append("PF")
-        elif pu in ("PG-SG",):
-            # BBref PG-SG: PG birincil — yüksek eşik ile gerçek playmaker'ları seç
-            result.append("PG" if a >= 6.5 else "SG")
-        elif pu in ("SG-PG",):
-            # BBref SG-PG: SG birincil — sadece çok yüksek AST'ta PG ver
-            result.append("PG" if a >= 7.5 else "SG")
-        elif pu in ("SG-SF", "SF-SG"):
-            result.append("SF" if r >= 5.0 else "SG")
-        elif pu in ("SF-PF", "PF-SF"):
-            result.append("PF" if r >= 6.5 else "SF")
-        elif pu in ("PF-C", "C-PF"):
-            result.append("C" if r >= 8.5 else "PF")
-        # --- nba_api uzun string'leri (fallback) ---
-        elif "CENTER-FORWARD" in pu or pu in ("CENTER",):
-            result.append("C")
-        elif "FORWARD-CENTER" in pu:
-            result.append("PF")
-        elif "FORWARD-GUARD" in pu:
-            result.append("SF")
-        elif "GUARD-FORWARD" in pu:
-            result.append("SF" if r >= 5.0 else "SG")
-        elif "FORWARD" in pu:
-            result.append("PF" if r >= 6.5 else "SF")
-        elif "GUARD" in pu:
-            # nba_api "Guard": gerçek playmaker eşiği daha yüksek tutulur
-            result.append("PG" if a >= 6.5 else "SG")
-        else:
-            result.append("SF")
-    return pd.Series(result, index=df.index)
+    """POSITION -> birincil PG/SG/SF/PF/C. Tek kaynak: score_compat.assign_pos5
+    (skor motoru da aynı eşlemeyi kullanır, ikisi ayrışmasın)."""
+    from score_compat import assign_pos5
+    return assign_pos5(df)
 
 
 def _assign_secondary_pos(df: pd.DataFrame, primary: pd.Series) -> pd.Series:
@@ -643,6 +636,11 @@ def _load_scores_cached(season: str, path: str, _mtime: float) -> pd.DataFrame:
     df = pd.read_parquet(path)
     score_cols = [c for c in df.columns if c.startswith("score_")]
     df[score_cols] = df[score_cols].fillna(0)
+    if "evidence" not in df.columns:      # A3 öncesi sezon dosyası: GP×MIN'den aynı eşiklerle türet (yoksa None → alan null)
+        from score_compat import evidence_from_frame
+        _ev = evidence_from_frame(df)
+        if _ev is not None:
+            df["evidence"] = _ev.values
     df["POS5"]           = _assign_pos5(df)
     df["POS5_SECONDARY"] = _assign_secondary_pos(df, df["POS5"])
     df["POS5_TERTIARY"]  = _assign_tertiary_pos(df["POS5"], df["POS5_SECONDARY"])
@@ -698,7 +696,27 @@ def _load_scores_cached(season: str, path: str, _mtime: float) -> pd.DataFrame:
                 return "Role Player"
             df["overall_tier"] = df["overall_pct"].apply(_tier)
 
-    return df
+    return _with_defense_score(_with_gravity_estimates(df, season), season)
+
+
+def _with_defense_score(df: pd.DataFrame, season: str) -> pd.DataFrame:
+    """Savunma puanı alanları (defense_score, defense_score_pos, defense_confidence, defense_note, defense_pos_note). DEFENSE_SCORE_ENABLED=0 iken df AYNEN döner
+    (yeni sütun yok, yanıtlar değişmez). overall/tier/primary_arch'a dokunmaz. Bkz. src/defense_score.py."""
+    try:
+        from defense_score import apply_fields
+        return apply_fields(df, season, season_data.dirs())
+    except Exception:                                     # noqa: BLE001
+        return df
+
+
+def _with_gravity_estimates(df: pd.DataFrame, season: str) -> pd.DataFrame:
+    """2025-26'da NBA.com Gravity listesinde olmayan, onaylı kuralı geçen oyuncuya TAHMİNİ Gravity özelliği kaplar (src/gravity_estimate.py).
+    Parquet'e yazılmaz; gerçek değer varsa kaplanmaz; yalnız 2025-26. Başka sezonlarda yalnız boş şema alanları eklenir."""
+    try:
+        from gravity_estimate import apply
+        return apply(df, season)
+    except Exception:                                     # noqa: BLE001
+        return df
 
 
 @lru_cache(maxsize=16)
@@ -730,7 +748,7 @@ def _load_scores_for_season(season: str) -> pd.DataFrame | None:
                 if pct >= 0.50: return "Starter"
                 return "Role Player"
             df["overall_tier"] = df["overall_pct"].apply(_tier)
-    return df
+    return _with_defense_score(_with_gravity_estimates(df, season), season)
 
 
 # Eski çağıranlar (_auto_invalidate, apply-corrections, bakım modu) cache_clear() kullanıyor.
@@ -812,15 +830,15 @@ def get_comparables(
         "euroleague": lambda: _load_euroleague_scores(season),
     }
     if league not in loaders:
-        raise HTTPException(400, f"Unknown league '{league}'. Use nba|gleague|ncaa|euroleague")
+        raise api_error(400, "players.unknown_league", f"Unknown league '{league}'. Use nba|gleague|ncaa|euroleague", league=league)
     try:
         df = loaders[league]()
     except FileNotFoundError:
-        raise HTTPException(503, f"{league} data not available")
+        raise api_error(503, "players.league_data_unavailable", f"{league} data not available", league=league)
 
     match = _match_player(df, name)
     if match.empty:
-        raise HTTPException(404, f"{name} not found in {league}")
+        raise api_error(404, "players.not_found_in_league", f"{name} not found in {league}", name=name, league=league)
     row = match.iloc[0]
 
     from comparables import find_comparables, SC as _SC
@@ -836,24 +854,39 @@ def get_comparables(
 
 
 def _league_seasons(league: str) -> list[str]:
-    """Diskte cache'lenmiş {league}__{season}__player_scores.parquet dosyalarından
-    mevcut sezon listesini çıkarır (en yeni önce)."""
+    """{league}__{season}__player_scores.parquet dosyalarından mevcut sezon listesi
+    (en yeni önce). Önce volume (sunucuda üretilen sezonlar, season_data.SEASON_DIR),
+    sonra repo data/'sı: ikisinin birleşimi — volume'daki yeni sezon görünsün."""
     prefix = f"{league}__"
     suffix = "__player_scores.parquet"
-    out = []
-    for p in DATA.glob(f"{prefix}*{suffix}"):
-        season = p.name[len(prefix):-len(suffix)]
-        out.append(season)
+    out = set()
+    for d in season_data.dirs():
+        if not d.is_dir():
+            continue
+        for p in d.glob(f"{prefix}*{suffix}"):
+            out.add(p.name[len(prefix):-len(suffix)])
     return sorted(out, reverse=True)
 
 
-@lru_cache(maxsize=8)
+def _league_scores_path(league: str, season: str) -> Path:
+    """Lig skor dosyasının okunacağı yer: önce volume, sonra repo data/'sı
+    (season_data.path). Hiçbirinde yoksa repo yolu döner (çağıran .exists() bakar)."""
+    return season_data.path(f"{league}__{season}__player_scores.parquet")
+
+
 def _load_gleague_scores(season: str = "2025-26") -> pd.DataFrame:
-    """G-League player scores — gleague__{season}__player_scores.parquet."""
-    p = DATA / f"gleague__{season}__player_scores.parquet"
+    """G-League player scores — gleague__{season}__player_scores.parquet.
+    Önbellek anahtarı (yol, mtime): sunucudaki günlük iş (api/gleague_season_sync.py)
+    dosyayı yenileyince kendiliğinden yeniden okunur; cache_clear gerekmez."""
+    p = _league_scores_path("gleague", season)
     if not p.exists():
         raise FileNotFoundError(f"G-League {season} data not found. Run: python src/fetch_gleague.py --season {season}")
-    df = pd.read_parquet(p)
+    return _load_gleague_scores_cached(season, str(p), p.stat().st_mtime)
+
+
+@lru_cache(maxsize=8)
+def _load_gleague_scores_cached(season: str, path: str, _mtime: float) -> pd.DataFrame:
+    df = pd.read_parquet(path)
     score_cols = [c for c in df.columns if c.startswith("score_")]
     df[score_cols] = df[score_cols].fillna(0)
     df["POS5"] = _assign_pos5(df)
@@ -868,6 +901,9 @@ def _load_gleague_scores(season: str = "2025-26") -> pd.DataFrame:
         df["overall_tier"] = df["overall_pct"].apply(_tier)
     df = _apply_prospect(df)   # P3: floor/ceiling/grade/tier + güçlü/zayıf
     return df
+
+
+_load_gleague_scores.cache_clear = _load_gleague_scores_cached.cache_clear   # clear-cache ucu ve eski çağıranlar
 
 
 @lru_cache(maxsize=8)
@@ -946,8 +982,8 @@ def _load_duo_compat_for(key: tuple) -> pd.DataFrame:
     if p.exists():
         return pd.read_parquet(p)
     scores = _load_scores()
-    from score_compat import duo_compatibility, season_min_games
-    return duo_compatibility(scores, affinity_matrix=_affinity_or_none(), min_games=season_min_games(scores, 20))
+    from score_compat import duo_compatibility, scaled_min_gp
+    return duo_compatibility(scores, affinity_matrix=_affinity_or_none(), min_games=scaled_min_gp(scores, 20))
 
 
 def _load_lineup_compat() -> pd.DataFrame:
@@ -957,9 +993,8 @@ def _load_lineup_compat() -> pd.DataFrame:
 @lru_cache(maxsize=2)
 def _load_lineup_compat_for(key: tuple) -> pd.DataFrame:
     scores = _load_scores()
-    from score_compat import top_lineup_combos, season_min_games
-    # Sezon başında kimse 35 maça ulaşmamış olur (2026-27 Aralık: liste boştu)
-    return top_lineup_combos(scores, top_n=3000, min_gp=season_min_games(scores, 35), min_mpg=22.0, pool_size=40,
+    from score_compat import top_lineup_combos, scaled_min_gp
+    return top_lineup_combos(scores, top_n=3000, min_gp=scaled_min_gp(scores, 35), min_mpg=22.0, pool_size=40,
                              affinity_matrix=_affinity_or_none())
 
 
@@ -970,9 +1005,9 @@ def _load_lineup_compat_positional() -> pd.DataFrame:
 @lru_cache(maxsize=2)
 def _load_lineup_compat_positional_for(key: tuple) -> pd.DataFrame:
     scores = _load_scores()
-    from score_compat import top_lineup_combos_positional, season_min_games
+    from score_compat import top_lineup_combos_positional, scaled_min_gp
     # top_n=50: greedy inline tüm 248K üzerinde çalışıyor, 50 unique lineup döner
-    return top_lineup_combos_positional(scores, top_n=50, min_gp=season_min_games(scores, 35), min_mpg=22.0, pool_per_pos=12,
+    return top_lineup_combos_positional(scores, top_n=50, min_gp=scaled_min_gp(scores, 35), min_mpg=22.0, pool_per_pos=12,
                                         affinity_matrix=_affinity_or_none())
 
 
@@ -1021,19 +1056,12 @@ def _blended_affinity_matrix() -> tuple[pd.DataFrame, dict]:
     pair_min: dict = {}
     sample_counts: dict = {}
     try:
-        lu = _load_lineups_with_archs()
-        if not lu.empty and "_archs" in lu.columns:
-            from itertools import combinations as _comb
-            for _, row in lu.iterrows():
-                archs = [a for a in row["_archs"] if a]
-                mins  = float(row.get("MIN", 0) or 0)
-                for a, b in _comb(sorted(set(archs)), 2):
-                    pair_min[(a, b)] = pair_min.get((a, b), 0) + mins
-            for (a, b), total_min in pair_min.items():
-                sample_counts.setdefault(a, {})[b] = round(total_min)
-                sample_counts.setdefault(b, {})[a] = round(total_min)
+        pair_min = _lineup_pair_minutes()
+        for (a, b), total_min in pair_min.items():
+            sample_counts.setdefault(a, {})[b] = round(total_min)
+            sample_counts.setdefault(b, {})[a] = round(total_min)
     except Exception:
-        pass
+        pair_min = {}
 
     if empirical.empty:
         return PRIOR, sample_counts
@@ -1106,8 +1134,7 @@ def _safe(df: pd.DataFrame) -> list[dict]:
 BASE_URL = SITE_URL   # env-driven (Render: onrender default; Railway: SITE_URL set edilir)
 # 2026-08: site tek domainde iki bağımsız spora ayrıldı — spor sayfaları artık
 # /basketball/* altında (eski öneksiz URL'ler frontend'de kalıcı yönlendiriliyor,
-# bkz. App.jsx Legacy). /football henüz geliştirme aşamasında ve noindex, o yüzden
-# sitemap'e girmiyor; yayına hazır olunca buraya eklenmeli.
+# bkz. App.jsx Legacy). Futbol 2026-12'de siteden kaldırıldı.
 STATIC_ROUTES = [
     "/", "/blog",
     "/basketball/game", "/basketball/players", "/basketball/explore", "/basketball/compare",
@@ -1219,15 +1246,9 @@ def clear_cache(_user=Depends(_require_admin_early)):
     _load_hist_base_stats.cache_clear()
     _load_real_lineups.cache_clear()
     _load_lineups_with_archs.cache_clear()
+    _lineup_pair_minutes.cache_clear()
     _load_position_lookup.cache_clear()
     _load_role_stats.cache_clear()
-    # Oda draftının çark havuzu da önbellekli — yeni sezon çekildikten sonra
-    # temizlenmezse odalar eski kulüp listesiyle dönmeye devam eder.
-    try:
-        from .football_ws import _pairs_cached
-        _pairs_cached.cache_clear()
-    except Exception:
-        pass
     global _SCORES_MTIME, _HIST_MTIME
     _SCORES_MTIME = 0.0
     _HIST_MTIME   = 0.0
@@ -1410,7 +1431,7 @@ def get_player_scores(player_name: str):
     df = _load_scores()
     match = _match_player(df, player_name)
     if match.empty:
-        raise HTTPException(status_code=404, detail=f"{player_name} not found")
+        raise api_error(404, "players.not_found", f"{player_name} not found", player_name=player_name)
 
     row = match.iloc[0]
     score_cols = [c for c in df.columns if c.startswith("score_")]
@@ -1447,12 +1468,16 @@ def get_player_scores(player_name: str):
         "overall_score": round(float(row["overall_score"]),3) if pd.notna(row.get("overall_score")) else None,
         "overall_pct":   round(float(row["overall_pct"]),3) if pd.notna(row.get("overall_pct")) else None,
         "overall_tier":  row.get("overall_tier",""),
+        "evidence":      (row.get("evidence") if "evidence" in row.index and pd.notna(row.get("evidence")) else None),
         "bpm":           round(float(row["BPM"]),1)  if "BPM"  in row.index and pd.notna(row.get("BPM"))  else None,
         "obpm":          round(float(row["OBPM"]),1) if "OBPM" in row.index and pd.notna(row.get("OBPM")) else None,
         "dbpm":          round(float(row["DBPM"]),1) if "DBPM" in row.index and pd.notna(row.get("DBPM")) else None,
         "scores":        core_scores,
         "modifier_scores": mod_scores,
         "active_modifiers": active_modifiers,
+        "estimated_modifiers": list(row.get("estimated_modifiers") or []) if "estimated_modifiers" in row.index else [],
+        **({k: (None if pd.isna(row.get(k)) else (int(row[k]) if k.startswith("defense_score") else row[k])) for k in
+            ("defense_score", "defense_score_pos", "defense_confidence", "defense_note", "defense_pos_note") if k in row.index}),   # bayrak kapalıyken sütun yok → anahtar yok
         "role_scores":   role_scores,
         "confidence_margin": _confidence_margin(int(row.get("GP", 70)) if pd.notna(row.get("GP")) else 70),
         # UI v3 (B7/B13/B14): sıra, yaş, beşli sayısı, açıklama girdileri, son üç sezon — hepsi eklemeli alanlar
@@ -1708,12 +1733,12 @@ def custom_lineup_compat(body: dict):
     """
     names = body.get("players", [])
     if len(names) < 2:
-        raise HTTPException(400, "En az 2 oyuncu gerekli")
+        raise api_error(400, "lineups.need_two_players", "En az 2 oyuncu gerekli")
     from score_compat import lineup_score_from_names
     scores = _load_scores()
     result = lineup_score_from_names(names, scores, affinity_matrix=_affinity_or_none())
     if not result:
-        raise HTTPException(404, "Players not found — check the name list")
+        raise api_error(404, "lineups.players_not_found", "Players not found — check the name list")
 
     # Per-player skor verileri (era-adjusted frontend scoring için)
     SCORE_KEYS = ["Engine","Ecosystem","Hub","Creator","Connector","Initiator",
@@ -1771,7 +1796,37 @@ def custom_lineup_compat(body: dict):
 @lru_cache(maxsize=1)
 def _load_lineups_with_archs() -> pd.DataFrame:
     """Real lineup'ları arketip bilgisiyle zenginleştirir; /api/affinity/lineups için."""
-    lineups = _load_real_lineups()
+    return _attach_lineup_archs(_load_real_lineups())
+
+
+def _raw_real_lineups() -> pd.DataFrame:
+    """_load_real_lineups ile aynı filtre (MIN >= 50), fit_score HESAPLAMADAN."""
+    p5 = season_data.season_file(season_data.LINEUP_SEASON, "lineups_5man")
+    if not p5.exists():
+        return pd.DataFrame()
+    lu = pd.read_parquet(p5)
+    return lu[lu["MIN"] >= 50].copy().reset_index(drop=True)
+
+
+@lru_cache(maxsize=1)
+def _lineup_pair_minutes() -> dict:
+    """Arketip çifti -> toplam lineup dakikası (affinity harmanının alpha'sı için).
+    fit_score'a İHTİYAÇ YOK: önceden _load_lineups_with_archs() üzerinden okunuyordu ve
+    _load_real_lineups -> _affinity_or_none -> _blended -> _load_lineups_with_archs ->
+    _load_real_lineups döngüsü RecursionError'a kadar yüzlerce kez tüm lineup'ları
+    yeniden skorluyordu (soğuk ilk istek dakikalar; Chemistry 524, 2026-12-07)."""
+    from itertools import combinations as _comb
+    pair_min: dict = {}
+    lu = _attach_lineup_archs(_raw_real_lineups())
+    if lu.empty or "_archs" not in lu.columns:
+        return pair_min
+    for archs, mins in zip(lu["_archs"], lu["MIN"]):
+        for a, b in _comb(sorted({x for x in archs if x}), 2):
+            pair_min[(a, b)] = pair_min.get((a, b), 0) + float(mins or 0)
+    return pair_min
+
+
+def _attach_lineup_archs(lineups: pd.DataFrame) -> pd.DataFrame:
     if lineups.empty:
         return lineups
     scores = _load_scores()
@@ -1896,9 +1951,10 @@ def _load_role_stats_for(key: tuple) -> dict:
     (bkz. _load_duo_compat/_load_lineup_compat) buraya da uygulandı.
     """
     from roles import ROLE_SLOTS, compute_role_vec
+    from score_compat import scaled_min_gp
     season = key[0]
     df = _load_scores()
-    qualified = df[df["GP"].fillna(0) >= 35].copy().reset_index(drop=True)
+    qualified = df[df["GP"].fillna(0) >= scaled_min_gp(df, 35)].copy().reset_index(drop=True)
 
     # NET_RATING için merged dosyasına bak
     merged_p = season_data.season_file(season, "merged_bref")
@@ -2002,7 +2058,7 @@ def get_historical(
             hist = _load_historical()
             df = hist[hist["SEASON"] == season].copy()
             if df.empty:
-                raise HTTPException(404, f"Season {season} not found")
+                raise api_error(404, "players.season_not_found", f"Season {season} not found", season=season)
             # hist_Base'den ek stat sütunlarını merge et (STL, BLK, FG_PCT, FG3_PCT)
             base_stats = _load_hist_base_stats(season)
             if not base_stats.empty and "PLAYER_ID" in df.columns:
@@ -2039,6 +2095,9 @@ def get_historical(
     extra = ["overall_score","primary_arch","TEAM_ABBREVIATION","POSITION"]
     score_cols = [c for c in df.columns if c.startswith("score_")]
     keep = [c for c in base_cols + extra if c in df.columns] + score_cols
+    if "estimated_modifiers" in df.columns:               # tahmini özellik işareti (yalnız 2025-26'da dolu)
+        keep += ["estimated_modifiers", "gravity_estimated"]
+    keep += [c for c in ("defense_score", "defense_score_pos", "defense_confidence", "defense_note", "defense_pos_note") if c in df.columns]
 
     total = len(df)
 
@@ -2119,7 +2178,7 @@ def get_historical_teams(season: str):
     ve 2026-08 plan dosyası)."""
     wp = _team_win_pcts(season)
     if not wp:
-        raise HTTPException(404, f"No team standings for season {season}")
+        raise api_error(404, "players.no_standings", f"No team standings for season {season}", season=season)
     teams = [
         {"abbr": ab, "wins": v["wins"], "losses": v["losses"], "win_pct": round(v["win_pct"], 4)}
         for ab, v in wp.items()
@@ -2137,11 +2196,11 @@ def get_historical_team_schedule(season: str, abbr: str):
     burada sadece ham win_pct + lig ortalama/std döndürülüyor)."""
     sched = _load_schedule(season)
     if sched.empty:
-        raise HTTPException(404, f"No schedule data for season {season}")
+        raise api_error(404, "players.no_schedule", f"No schedule data for season {season}", season=season)
     abbr = abbr.upper()
     team_games = sched[sched["TEAM_ABBREVIATION"] == abbr].reset_index(drop=True)
     if team_games.empty:
-        raise HTTPException(404, f"Team {abbr} not found in {season} schedule")
+        raise api_error(404, "players.team_not_in_schedule", f"Team {abbr} not found in {season} schedule", abbr=abbr, season=season)
 
     wp = _team_win_pcts(season)
     pct_series = pd.Series([v["win_pct"] for v in wp.values()])
@@ -2276,7 +2335,7 @@ def get_historical_duo(season: str, limit: int = Query(50, ge=1, le=200)):
         df = _load_historical()
         df = df[df["SEASON"] == season]
     if df.empty:
-        raise HTTPException(404, f"Season {season} not found")
+        raise api_error(404, "players.season_not_found", f"Season {season} not found", season=season)
     rows = _bool_duo_compat(df, top_n=limit)
     return {"season": season, "total": len(rows), "duos": rows}
 
@@ -2290,7 +2349,7 @@ def get_historical_lineup(season: str, limit: int = Query(30, ge=1, le=100)):
         df = _load_historical()
         df = df[df["SEASON"] == season]
     if df.empty:
-        raise HTTPException(404, f"Season {season} not found")
+        raise api_error(404, "players.season_not_found", f"Season {season} not found", season=season)
     rows = _bool_lineup_compat(df, top_n=limit)
     return {"season": season, "total": len(rows), "lineups": rows}
 
@@ -2364,11 +2423,11 @@ def get_gleague_player_scores(player_name: str, season: str = "2025-26"):
     try:
         df = _load_gleague_scores(season)
     except FileNotFoundError:
-        raise HTTPException(status_code=503, detail="G-League data not available")
+        raise api_error(503, "players.gleague_data_unavailable", "G-League data not available")
 
     match = _match_player(df, player_name)
     if match.empty:
-        raise HTTPException(status_code=404, detail=f"{player_name} not found in G-League")
+        raise api_error(404, "players.not_found_gleague", f"{player_name} not found in G-League", player_name=player_name)
 
     row = match.iloc[0]
     score_cols = [c for c in df.columns if c.startswith("score_")]
@@ -2464,11 +2523,11 @@ def get_euroleague_player_scores(player_name: str, season: str = "2025-26"):
     try:
         df = _load_euroleague_scores(season)
     except FileNotFoundError:
-        raise HTTPException(status_code=503, detail="EuroLeague data not available")
+        raise api_error(503, "players.euroleague_data_unavailable", "EuroLeague data not available")
 
     match = _match_player(df, player_name)
     if match.empty:
-        raise HTTPException(status_code=404, detail=f"{player_name} not found in EuroLeague")
+        raise api_error(404, "players.not_found_euroleague", f"{player_name} not found in EuroLeague", player_name=player_name)
 
     row = match.iloc[0]
     score_cols = [c for c in df.columns if c.startswith("score_")]
@@ -2567,11 +2626,11 @@ def get_ncaa_player_scores(player_name: str, season: str = "2025-26"):
     try:
         df = _load_ncaa_scores(season)
     except FileNotFoundError:
-        raise HTTPException(status_code=503, detail="NCAA data not available")
+        raise api_error(503, "players.ncaa_data_unavailable", "NCAA data not available")
 
     match = _match_player(df, player_name)
     if match.empty:
-        raise HTTPException(status_code=404, detail=f"{player_name} not found in NCAA")
+        raise api_error(404, "players.not_found_ncaa", f"{player_name} not found in NCAA", player_name=player_name)
 
     row = match.iloc[0]
     score_cols = [c for c in df.columns if c.startswith("score_")]
@@ -2676,7 +2735,7 @@ def get_historical_player_scores(season: str, player_name: str):
 
     match = _match_player(df, player_name)
     if match.empty:
-        raise HTTPException(404, f"{player_name} not found ({season})")
+        raise api_error(404, "players.not_found_in_season", f"{player_name} not found ({season})", player_name=player_name, season=season)
     row = match.iloc[0]
 
     if rich is not None:
@@ -2744,6 +2803,17 @@ def get_historical_player_scores(season: str, player_name: str):
     if rich is None:
         result["modifier_scores"]  = modifier_scores
         result["active_modifiers"] = active_modifiers
+    else:
+        # Zengin sezon: aktif modifier'lar get_player_scores ile AYNI kuralla (skor >= imzanın eşiği); tahmini olanlar ayrı işaretli
+        from signatures import COMPONENT_SIGNATURES as _CS2, MODIFIER_TAGS as _MT2
+        _ms = {c.replace("score_", ""): round(float(row[c] or 0), 3) for c in df.columns
+               if c.startswith("score_") and c.replace("score_", "") in _MT2 and pd.notna(row[c])}
+        result["modifier_scores"] = _ms
+        result["active_modifiers"] = [m for m, v in _ms.items() if v >= _CS2.get(m, {}).get("percentile_threshold", 0.75)]
+        result["estimated_modifiers"] = list(row.get("estimated_modifiers") or []) if "estimated_modifiers" in row.index else []
+        for _k in ("defense_score", "defense_score_pos", "defense_confidence", "defense_note", "defense_pos_note"):     # bayrak kapalıyken sütun yok → alan yok
+            if _k in row.index:
+                result[_k] = None if pd.isna(row.get(_k)) else (int(row[_k]) if _k.startswith("defense_score") else row[_k])
     return result
 
 
@@ -2752,7 +2822,7 @@ def post_historical_custom_lineup(season: str, body: dict):
     """Tarihsel sezon için özel 5'li lineup uyumu. Body: {players: [name, ...]}"""
     names = body.get("players", [])
     if len(names) < 2:
-        raise HTTPException(400, "En az 2 oyuncu gerekli")
+        raise api_error(400, "lineups.need_two_players", "En az 2 oyuncu gerekli")
 
     rich = _season_scores(season)
     if rich is not None:
@@ -2761,7 +2831,7 @@ def post_historical_custom_lineup(season: str, body: dict):
         hist = _load_historical()
         df = hist[hist["SEASON"] == season].copy()
         if df.empty:
-            raise HTTPException(404, f"Season {season} not found")
+            raise api_error(404, "players.season_not_found", f"Season {season} not found", season=season)
 
     score_cols = [c for c in df.columns if c.startswith("score_") and c.replace("score_","") in ALL_COMP_COLS]
     matched = []
@@ -2771,7 +2841,7 @@ def post_historical_custom_lineup(season: str, body: dict):
             matched.append(hit.iloc[0])
 
     if len(matched) < 2:
-        raise HTTPException(404, "Players not found in dataset")
+        raise api_error(404, "lineups.players_not_in_dataset", "Players not found in dataset")
 
     from roles import compute_role_vec, ROLE_SLOTS
     players_out = []
@@ -3026,7 +3096,7 @@ def get_similar_players(player_name: str, n: int = Query(10, ge=1, le=50)):
     # Sorgu oyuncusunu bul
     match = _match_player(df, player_name)
     if match.empty:
-        raise HTTPException(status_code=404, detail=f"{player_name} not found")
+        raise api_error(404, "players.not_found", f"{player_name} not found", player_name=player_name)
 
     # Vektör: core (ağırlık 1.0) + modifier (ağırlık 0.4)
     core_cols = [f"score_{c}" for c in CORE_NOUNS    if f"score_{c}" in df.columns]
@@ -3076,12 +3146,12 @@ def get_player_career(name: str = Query(..., description="Oyuncu adı")):
     _auto_invalidate()
     hist = _load_historical()
     if hist.empty:
-        raise HTTPException(status_code=503, detail="historical__labeled.parquet yok")
+        raise api_error(503, "players.historical_data_missing", "historical__labeled.parquet yok")
 
     # Önce tam isim eşleştirme (aksan/harf duyarsız)
     match = _match_player(hist, name)
     if match.empty:
-        raise HTTPException(status_code=404, detail=f"{name} not found in career data")
+        raise api_error(404, "players.not_found_in_career", f"{name} not found in career data", name=name)
 
     player_name_canonical = match.iloc[0]["PLAYER_NAME"]
 
@@ -3145,7 +3215,7 @@ def get_pca_loadings():
     df = _load_scores()
     score_cols = [f"score_{c}" for c in CORE_NOUNS if f"score_{c}" in df.columns]
     if len(score_cols) < 3:
-        raise HTTPException(503, "Yeterli skor kolonu yok")
+        raise api_error(503, "players.explore_data_missing", "Yeterli skor kolonu yok")
 
     mat = df[score_cols].fillna(0).values.astype(float)
     # Merkezi hale getir
@@ -3218,9 +3288,33 @@ def _rankit_logo_backfill_worker():
         print(f"[startup] RankIt logo backfill failed: {_e}", flush=True)
 
 import threading as _threading
+
+
+def _arcade_warm_worker():
+    try:
+        from .arcade import warm as _arcade_warm
+        print(f"[startup] Games cache warm-up: {_arcade_warm()}", flush=True)
+    except Exception as _e:
+        print(f"[startup] Games cache warm-up failed: {_e}", flush=True)
+
+
+_threading.Thread(target=_arcade_warm_worker, daemon=True).start()
 from .rankit_live_sync import background_jobs_enabled as _rankit_jobs_on
 if _rankit_jobs_on():
     _threading.Thread(target=_rankit_logo_backfill_worker, daemon=True).start()
+
+
+def _franchise_warm_worker():
+    """Franchise Roguelike: kart evreni + comparables havuzu arka planda ısınır (ilk koşu beklemesin). Testlerde kapalı."""
+    try:
+        from src.arcade import franchise as _fr
+        print(f"[startup] Franchise warm-up: {_fr.warm()}", flush=True)
+    except Exception as _e:
+        print(f"[startup] Franchise warm-up failed: {_e}", flush=True)
+
+
+if _rankit_jobs_on() and os.environ.get("FRANCHISE_ENABLED", "0") == "1":   # Franchise canlıda kapalı → ısıtma yok
+    _threading.Thread(target=_franchise_warm_worker, daemon=True).start()
 
 try:
     from .rankit_live_sync import start_rankit_live_sync as _start_rankit_live_sync
@@ -3241,16 +3335,70 @@ except Exception as _e:
     print(f"[startup] Fantasy live update failed to start: {_e}", flush=True)
 
 try:
+    from .fantasy_yahoo import start_yahoo_sync as _start_yahoo_sync
+    _start_yahoo_sync()
+except Exception as _e:
+    print(f"[startup] Fantasy Yahoo sync failed to start: {_e}", flush=True)
+
+try:
+    from .fantasy_week import start_fantasy_week_snapshots as _start_fantasy_week
+    _start_fantasy_week()
+except Exception as _e:
+    print(f"[startup] Fantasy week snapshots failed to start: {_e}", flush=True)
+
+try:
     from .rankit_catalog_sync import start_rankit_catalog_sync as _start_rankit_catalog_sync
     _start_rankit_catalog_sync()
 except Exception as _e:
     print(f"[startup] RankIt catalog sync failed to start: {_e}", flush=True)
 
 try:
+    from .rankit_hist_import import start_hist_import as _start_hist_import
+    _start_hist_import()
+except Exception as _e:
+    print(f"[startup] RankIt history import failed to start: {_e}", flush=True)
+
+try:
     from .nba_season_sync import start_nba_season_sync as _start_nba_season_sync
     _start_nba_season_sync()
 except Exception as _e:
     print(f"[startup] NBA season sync failed to start: {_e}", flush=True)
+
+try:
+    from .gleague_season_sync import start_gleague_season_sync as _start_gleague_season_sync
+    _start_gleague_season_sync()
+except Exception as _e:
+    print(f"[startup] G-League season sync failed to start: {_e}", flush=True)
+
+try:
+    from .raw_history_sync import start_raw_history_sync as _start_raw_history_sync   # geçmiş ham tablolar (varsayılan açık; RAW_HISTORY_BACKFILL=0 kapatır)
+    _start_raw_history_sync()
+except Exception as _e:
+    print(f"[startup] Raw history sync failed to start: {_e}", flush=True)
+
+try:
+    from .gravity_history_sync import start_gravity_history_sync as _start_gravity_history_sync   # geçmiş Gravity (ölçüm için veri toplama)
+    _start_gravity_history_sync()
+except Exception as _e:
+    print(f"[startup] Gravity history sync failed to start: {_e}", flush=True)
+
+try:
+    from .content_sync import start_content_sync as _start_content_sync   # Content Studio günlük maç kaydı
+    _start_content_sync()
+except Exception as _e:
+    print(f"[startup] Content Studio sync failed to start: {_e}", flush=True)
+
+try:
+    from .pbp_derive import start_pbp_derive as _start_pbp_derive    # ham maç kaydı → derived/ (günlük)
+    _start_pbp_derive()
+except Exception as _e:
+    print(f"[startup] PBP derive failed to start: {_e}", flush=True)
+
+try:
+    from .pbp_sync import start_pbp_sync as _start_pbp_sync       # PBP_BACKFILL=1 yoksa hiçbir şey yapmaz
+    _start_pbp_sync()
+except Exception as _e:
+    print(f"[startup] PBP sync failed to start: {_e}", flush=True)
 
 # Faz 4 sonrası tek-seferlik otomatik migration'lar — deploy'da HER başlangıçta
 # çalışır, admin'in elle bir endpoint çağırmasına gerek YOK (ikisi de idempotent,
@@ -3266,12 +3414,6 @@ try:
     print(f"[startup] stale room sweep: {_n_swept} room(s) marked abandoned", flush=True)
 except Exception as _e:
     print(f"[startup] stale room sweep failed: {_e}", flush=True)
-try:
-    from .football_ws import sweep_stale_football_rooms as _sweep_football_rooms
-    _n_fb = _sweep_football_rooms()
-    print(f"[startup] football room sweep: {_n_fb} room(s) marked abandoned", flush=True)
-except Exception as _e:
-    print(f"[startup] football room sweep failed: {_e}", flush=True)
 
 # Teşhis: app.db gerçekte nereye yazıyor + kaç satır var? Volume kalıcılığını
 # loglardan doğrulamak için. Restart sonrası sayılar 0'a düşüyorsa persistence bozuk.
@@ -3310,6 +3452,10 @@ _CRITICAL_DATA_FILES = [
     "gleague__2025-26__player_scores.parquet",
     "euroleague__2025-26__player_scores.parquet",
     "ncaa__2025-26__player_scores.parquet",
+    # gleague__2026-27__player_scores.parquet burada YOK: repoda değil, sunucuda günlük
+    # üretilir (api/gleague_season_sync.py → volume); G-League normal sezonu geç başlar.
+    "euroleague__2026-27__player_scores.parquet",
+    "ncaa__2026-27__player_scores.parquet",
 ]
 _missing = []
 for _fname in _CRITICAL_DATA_FILES:
@@ -3366,9 +3512,11 @@ class GoogleAuthBody(BaseModel):
 class MobileAuthExchangeBody(BaseModel):
     code: str
     verifier: Optional[str] = None   # PKCE; eski APK'lar göndermez
+    app: Optional[str] = None        # eşlik uygulaması; boş = rankit (api/companion.py)
 
 class MobileCodeBody(BaseModel):
     challenge: Optional[str] = None  # base64url(SHA-256(verifier)), 43 karakter
+    app: Optional[str] = None        # eşlik uygulaması; boş = rankit. İzinli liste env COMPANION_APPS
 
 class DeleteAccountBody(BaseModel):
     password: str = ""   # şifreli hesap: şifre
@@ -3398,22 +3546,19 @@ class SaveLineupBody(BaseModel):
 class SaveRosterBody(BaseModel):
     name: str
     source_mode: str = "single"    # 'single' | 'same_screen' | 'with_a_friend'
-    mode: str = "classic"          # basketbol: 'classic'|'salarycap' — futbol: diziliş
+    mode: str = "classic"          # 'classic' | 'salarycap'
     sim_era: str = None
-    roster: list                   # basketbol 9, futbol 18 satır (bkz. ROSTER_SIZE)
+    roster: list                   # 9 satır (bkz. ROSTER_SIZE)
     overall_pct: float = None
     grade: str = None
-    sport: str = "basketball"      # 'basketball' | 'football'
+    sport: str = "basketball"      # yalnız 'basketball' (futbol 2026-12'de kaldırıldı)
 
 _VALID_SOURCE_MODES = {"single", "same_screen", "with_a_friend"}
 _VALID_ROSTER_MODES = {"classic", "salarycap"}
-# Futbol kadrosu 18 kişi (11 ilk + 7 yedek) ve `mode` diziliş kodu taşıyor
-# ('4-3-3'). Uç nokta basketbolun 9/classic kuralını sabit kodladığı için
-# futbolda Save HİÇ çalışmıyordu — istek 400 dönüyor, arayüz sadece
-# "Could not save." yazıyordu. Kurallar artık spora göre.
-_VALID_SPORTS = {"basketball", "football"}
-ROSTER_SIZE = {"basketball": 9, "football": 18}
-_FOOTBALL_SHAPES = {"4-3-3", "4-2-3-1", "4-4-2", "3-5-2", "3-4-2-1", "4-1-4-1", "5-3-2"}
+# Futbol kadroları 2026-12'de kaldırıldı; DB'deki eski sport='football' satırları
+# dokunulmadan kalır ama artık yeni kayıt kabul edilmez.
+_VALID_SPORTS = {"basketball"}
+ROSTER_SIZE = {"basketball": 9}
 
 # ── Yardımcı ─────────────────────────────────────────────────────────────────
 
@@ -3493,7 +3638,7 @@ TERMS_VERSION = "2026-09-26"
 
 def _check_new_password(password: str) -> None:
     if not PASSWORD_MIN <= len(password or "") <= PASSWORD_MAX:
-        raise HTTPException(400, f"Password must be {PASSWORD_MIN}–{PASSWORD_MAX} characters")
+        raise api_error(400, "auth.password_length", f"Password must be {PASSWORD_MIN}–{PASSWORD_MAX} characters", password_min=PASSWORD_MIN, password_max=PASSWORD_MAX)
 
 
 @app.post("/api/auth/register")
@@ -3502,15 +3647,15 @@ def register(body: RegisterBody):
     # kuvvetle denenebiliyordu). Admin yalnız sunucuda src/make_admin.py ile.
     role = "user"
     if not body.email or "@" not in body.email:
-        raise HTTPException(400, "Invalid email address")
+        raise api_error(400, "auth.invalid_email_address", "Invalid email address")
     _check_new_password(body.password)
     if len(body.username) < 2:
-        raise HTTPException(400, "Username must be at least 2 characters")
+        raise api_error(400, "auth.username_too_short", "Username must be at least 2 characters")
     if body.accept_terms is False:
-        raise HTTPException(400, "Agree to the Terms of Service and Community Guidelines to continue")
+        raise api_error(400, "auth.terms_required", "Agree to the Terms of Service and Community Guidelines to continue")
     # Kullanıcı adı herkese görünen içerik: küfür/hakaret filtresi (B4).
     if moderation_words.blocked_word(body.username):
-        raise HTTPException(400, "Choose a different username")
+        raise api_error(400, "auth.username_not_allowed", "Choose a different username")
     hashed = hash_password(body.password)
     try:
         with get_conn() as conn:
@@ -3523,10 +3668,10 @@ def register(body: RegisterBody):
             user_id = cur.lastrowid
     except Exception as e:
         if "UNIQUE" in str(e):
-            raise HTTPException(409, "Email or username already taken")
+            raise api_error(409, "auth.already_registered", "Email or username already taken")
         # DB hata metni istemciye gitmesin (tablo/kolon adı sızdırıyordu)
         logging.error("register failed: %s", e)
-        raise HTTPException(500, "Could not create the account. Try again in a moment.")
+        raise api_error(500, "auth.register_failed", "Could not create the account. Try again in a moment.")
     token = create_token(user_id, role)
     return {"token": token, "user": {"id": user_id, "email": body.email, "username": body.username, "role": role}}
 
@@ -3535,19 +3680,18 @@ def login(body: LoginBody):
     email = body.email.lower()
     fail_key = f"login:{email}"
     if _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=False) >= LOGIN_FAIL_LIMIT:
-        raise HTTPException(429, "Too many sign-in attempts. Try again in 15 minutes.",
-                            headers={"Retry-After": str(LOGIN_FAIL_WINDOW)})
+        raise api_error(429, "auth.too_many_sign_ins", "Too many sign-in attempts. Try again in 15 minutes.", headers={"Retry-After": str(LOGIN_FAIL_WINDOW)})
     with get_conn() as conn:
         row = conn.execute("SELECT * FROM users WHERE email=?", (email,)).fetchone()
     if not row or not row["hashed_password"]:
         burn_password_check(body.password)   # hesap yokken de aynı süre
         _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=True)
-        raise HTTPException(401, "Incorrect email or password")
+        raise api_error(401, "auth.invalid_credentials", "Incorrect email or password")
     if not verify_password(body.password, row["hashed_password"]):
         _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=True)
-        raise HTTPException(401, "Incorrect email or password")
+        raise api_error(401, "auth.invalid_credentials", "Incorrect email or password")
     if row["is_banned"]:
-        raise HTTPException(403, "This account has been suspended")
+        raise api_error(403, "auth.suspended", "This account has been suspended")
     _auth_reset(fail_key)
     token = create_token(row["id"], row["role"])
     return {"token": token, "user": {"id": row["id"], "email": row["email"],
@@ -3558,25 +3702,25 @@ def _google_identity(credential: str) -> dict:
     # Hedef kitle kontrolü ZORUNLU: GOOGLE_CLIENT_ID yokken başka herhangi bir
     # uygulama için üretilmiş bir Google token'ı da kabul ediliyordu.
     if not GOOGLE_CLIENT_ID:
-        raise HTTPException(503, "Google sign-in is not available right now")
+        raise api_error(503, "auth.google_unavailable", "Google sign-in is not available right now")
     if not credential or len(credential) > 4096:
-        raise HTTPException(400, "Invalid Google token")
+        raise api_error(400, "auth.invalid_google_token", "Invalid Google token")
     try:
         resp = httpx.get("https://oauth2.googleapis.com/tokeninfo",
                          params={"id_token": credential}, timeout=10)
     except httpx.HTTPError:
-        raise HTTPException(502, "Could not reach Google — try again")
+        raise api_error(502, "auth.google_unreachable", "Could not reach Google — try again")
     if resp.status_code != 200:
-        raise HTTPException(400, "Invalid Google token")
+        raise api_error(400, "auth.invalid_google_token", "Invalid Google token")
     info = resp.json()
     if info.get("aud") != GOOGLE_CLIENT_ID:
-        raise HTTPException(400, "Token audience mismatch")
+        raise api_error(400, "auth.token_audience_mismatch", "Token audience mismatch")
     if info.get("iss") not in ("accounts.google.com", "https://accounts.google.com"):
-        raise HTTPException(400, "Invalid Google token")
+        raise api_error(400, "auth.invalid_google_token", "Invalid Google token")
     if str(info.get("email_verified", "")).lower() != "true":
-        raise HTTPException(400, "Your Google email address is not verified")
+        raise api_error(400, "auth.google_email_unverified", "Your Google email address is not verified")
     if not info.get("email", ""):
-        raise HTTPException(400, "No email in Google token")
+        raise api_error(400, "auth.no_email_in_google_token", "No email in Google token")
     return info
 
 
@@ -3587,25 +3731,37 @@ def google_auth(body: GoogleAuthBody):
     base = _re.sub(r"[^A-Za-z0-9_]", "", info.get("given_name", email.split("@")[0]))[:20] or "user"
     if moderation_words.blocked_word(base):
         base = "member"
+    sub = str(info.get("sub") or "") or None
     with get_conn() as conn:
-        row = conn.execute("SELECT * FROM users WHERE email=?", (email.lower(),)).fetchone()
+        row = conn.execute("SELECT * FROM users WHERE google_sub=?", (sub,)).fetchone() if sub else None   # önce Google kimliğiyle (e-postası farklı bağlı hesap)
+        by_sub = row is not None
+        if not row:
+            row = conn.execute("SELECT * FROM users WHERE email=?", (email.lower(),)).fetchone()
         if row:
             if row["is_banned"]:
-                raise HTTPException(403, "Account suspended")
+                raise api_error(403, "auth.account_suspended", "Account suspended")
             if row["google_blocked"]:
                 # Kullanıcı Ayarlar'dan Google bağlantısını kendisi kesti: e-posta eşleşse bile Google ile girilmez.
-                raise HTTPException(403, "Google sign-in is turned off for this account. Sign in with your password.")
+                raise api_error(403, "auth.google_disabled", "Google sign-in is turned off for this account. Sign in with your password.")
+            if not by_sub and row["google_sub"] and sub and row["google_sub"] != sub:
+                # Aynı e-posta, başka Google hesabı (örn. e-posta adresi başkasına geçmiş): girişe izin yok.
+                raise api_error(403, "auth.google_account_mismatch", "This email is linked to a different Google account")
             user_id, role = row["id"], row["role"]
-            if row["hashed_password"] and not row["email_verified"]:
+            if not by_sub and row["hashed_password"] and not row["email_verified"]:
                 # Önden ele geçirme: biri bu e-postayla şifreli bir hesap açmış
                 # ama e-postanın sahibi olduğunu hiç kanıtlamamış olabilir.
                 # E-postanın gerçek sahibi (Google) gelince o şifre ve açık
                 # oturumlar düşer; şifre gerekirse sıfırlama e-postasıyla alınır.
                 conn.execute("""UPDATE users SET hashed_password='', email_verified=1,
                                 token_version=token_version+1 WHERE id=?""", (user_id,))
-            elif not row["email_verified"]:
+            elif not by_sub and not row["email_verified"]:
                 conn.execute("UPDATE users SET email_verified=1 WHERE id=?", (user_id,))
-            conn.execute("UPDATE users SET google_linked=1 WHERE id=?", (user_id,))
+            conn.execute("UPDATE users SET google_linked=1, google_email=? WHERE id=?", (email.lower(), user_id))
+            if sub and not row["google_sub"]:
+                try:
+                    conn.execute("UPDATE users SET google_sub=? WHERE id=?", (sub, user_id))      # e-postayla ilk eşleşmede kimliği de yaz
+                except sqlite3.IntegrityError:
+                    pass
         else:
             username = base
             for i in range(1, 100):
@@ -3615,9 +3771,9 @@ def google_auth(body: GoogleAuthBody):
                 username = f"{base}{i}"
             # Google düğmesinin altındaki "By continuing you agree…" satırı kabul sayılır.
             cur = conn.execute(
-                "INSERT INTO users (email, username, hashed_password, role, email_verified, terms_version, terms_accepted_at, google_linked)"
-                " VALUES (?,?,?,?,1,?,datetime('now'),1)",
-                (email.lower(), username, "", "user", TERMS_VERSION),
+                "INSERT INTO users (email, username, hashed_password, role, email_verified, terms_version, terms_accepted_at, google_linked, google_sub, google_email)"
+                " VALUES (?,?,?,?,1,?,datetime('now'),1,?,?)",
+                (email.lower(), username, "", "user", TERMS_VERSION, sub, email.lower()),
             )
             user_id, role = cur.lastrowid, "user"
         user_row = conn.execute(
@@ -3657,14 +3813,14 @@ def forgot_password(body: ForgotBody):
 def reset_password(body: ResetBody):
     _check_new_password(body.password)
     if not body.token or len(body.token) > 200:
-        raise HTTPException(400, "Invalid or expired reset link")
+        raise api_error(400, "auth.reset_link_invalid", "Invalid or expired reset link")
     with get_conn() as conn:
         row = conn.execute(
             "SELECT id, role FROM users WHERE reset_token=? AND reset_expires > datetime('now')",
             (_reset_hash(body.token),),
         ).fetchone()
     if not row:
-        raise HTTPException(400, "Invalid or expired reset link")
+        raise api_error(400, "auth.reset_link_invalid", "Invalid or expired reset link")
     hashed = hash_password(body.password)
     with get_conn() as conn:
         # token_version+1: şifre değişti, o ana kadarki TÜM oturumlar düşer.
@@ -3735,18 +3891,22 @@ def _has_password(hashed) -> bool:
 def _account_payload(conn, uid: int) -> dict:
     """/api/auth/me ve hesap uçlarının ortak yanıtı (eklemeli: eski alanlar aynen duruyor)."""
     row = conn.execute("""SELECT id,email,username,role,created_at,hashed_password,terms_version,terms_accepted_at,
-                                 pending_email,google_linked
+                                 pending_email,google_linked,google_email
                           FROM users WHERE id=?""", (uid,)).fetchone()
     if not row:
-        raise HTTPException(404, "User not found")
+        raise api_error(404, "auth.user_not_found", "User not found")
     out = _row(row)
     # Hesap silme formu neyi soracağını bilsin: şifre mi, kullanıcı adı mı.
     out["has_password"] = _has_password(out.pop("hashed_password", ""))
     # Güncel şartlar kabul edilmediyse site engellemeyen bir bant gösterir.
     out["terms_current"] = out.pop("terms_version", None) == TERMS_VERSION
     out["google_linked"] = bool(out["google_linked"])
-    # Basketbol + futbol kayıtlı kadroları birlikte (mobil çekmece profil kartı)
-    out["saved_roster_count"] = conn.execute("SELECT COUNT(*) FROM saved_rosters WHERE user_id=?", (uid,)).fetchone()[0]
+    # Bağlı Google adresi (yalnız bağlıysa); eski bağlı hesaplarda kayıt yoksa hesabın e-postası.
+    out["google_email"] = (out.get("google_email") or out["email"]) if out["google_linked"] else None
+    # Kayıtlı basketbol kadroları (mobil çekmece profil kartı). Eski futbol satırları sayılmaz.
+    out["saved_roster_count"] = conn.execute(
+        "SELECT COUNT(*) FROM saved_rosters WHERE user_id=? AND COALESCE(sport, 'basketball') = 'basketball'", (uid,)
+    ).fetchone()[0]
     return out
 
 
@@ -3790,6 +3950,7 @@ class ConfirmEmailBody(BaseModel):
 
 class LinkGoogleBody(BaseModel):
     credential: str
+    password: Optional[str] = None          # farklı e-postalı Google bağlarken şifreli hesapta zorunlu
 
 
 @app.patch("/api/account")
@@ -3798,40 +3959,40 @@ def patch_account(body: PatchAccountBody, user=Depends(get_current_user)):
     o zamana kadar `pending_email` döner ve eski e-posta geçerli kalır."""
     uid = int(user["sub"])
     if body.username is None and body.email is None:
-        raise HTTPException(400, "Nothing to update")
+        raise api_error(400, "account.nothing_to_update", "Nothing to update")
     if _auth_hits(f"acct:{uid}", ACCOUNT_EDIT_WINDOW, add=True) > ACCOUNT_EDIT_LIMIT:
-        raise HTTPException(429, "Too many changes. Try again later.", headers={"Retry-After": str(ACCOUNT_EDIT_WINDOW)})
+        raise api_error(429, "account.too_many_changes", "Too many changes. Try again later.", headers={"Retry-After": str(ACCOUNT_EDIT_WINDOW)})
     mail_to_send = None
     with get_conn() as conn:
         row = conn.execute("SELECT id,email,username FROM users WHERE id=?", (uid,)).fetchone()
         if not row:
-            raise HTTPException(404, "User not found")
+            raise api_error(404, "auth.user_not_found", "User not found")
         if body.username is not None:
             name = body.username.strip()
             if not USERNAME_RX.match(name):
-                raise HTTPException(400, "Username must be 3–24 characters: letters, numbers and underscores")
+                raise api_error(400, "account.username_invalid", "Username must be 3–24 characters: letters, numbers and underscores")
             if moderation_words.blocked_word(name):
-                raise HTTPException(400, "Choose a different username")
+                raise api_error(400, "auth.username_not_allowed", "Choose a different username")
             taken = conn.execute("SELECT id FROM users WHERE lower(username)=lower(?) AND id!=?", (name, uid)).fetchone()
             if taken:
-                raise HTTPException(409, "That username is taken")
+                raise api_error(409, "account.username_taken", "That username is taken")
             if name != row["username"]:
                 try:
                     conn.execute("UPDATE users SET username=? WHERE id=?", (name, uid))
                 except Exception as e:                       # UNIQUE (büyük/küçük harf duyarlı kısıt) yarışı
                     if "UNIQUE" in str(e):
-                        raise HTTPException(409, "That username is taken")
+                        raise api_error(409, "account.username_taken", "That username is taken")
                     raise
         if body.email is not None:
             new = body.email.strip().lower()
             if len(new) > 254 or not EMAIL_RX.match(new):
-                raise HTTPException(400, "Invalid email address")
+                raise api_error(400, "auth.invalid_email_address", "Invalid email address")
             if new == row["email"].lower():
-                raise HTTPException(400, "That is already your email address")
+                raise api_error(400, "account.email_unchanged", "That is already your email address")
             if conn.execute("SELECT id FROM users WHERE lower(email)=? AND id!=?", (new, uid)).fetchone():
-                raise HTTPException(409, "That email address is already in use")
+                raise api_error(409, "account.email_in_use", "That email address is already in use")
             if _auth_hits(f"email-change:{uid}", 3600, add=True) > EMAIL_CHANGE_LIMIT:
-                raise HTTPException(429, "Too many email change requests. Try again later.", headers={"Retry-After": "3600"})
+                raise api_error(429, "account.too_many_email_changes", "Too many email change requests. Try again later.", headers={"Retry-After": "3600"})
             token = secrets.token_urlsafe(32)
             expires = (datetime.utcnow() + timedelta(hours=EMAIL_CHANGE_TTL_H)).strftime("%Y-%m-%d %H:%M:%S")
             conn.execute("UPDATE users SET pending_email=?, email_change_token=?, email_change_expires=? WHERE id=?",
@@ -3854,14 +4015,14 @@ def patch_account(body: PatchAccountBody, user=Depends(get_current_user)):
 def confirm_email_change(body: ConfirmEmailBody):
     """Onay bağlantısındaki token (giriş gerekmez: bağlantıyı açan yeni posta kutusunun sahibidir)."""
     if not body.token or len(body.token) > 200:
-        raise HTTPException(400, "Invalid or expired confirmation link")
+        raise api_error(400, "account.confirmation_link_invalid", "Invalid or expired confirmation link")
     with get_conn() as conn:
         row = conn.execute("""SELECT id,pending_email FROM users WHERE email_change_token=? AND email_change_expires > datetime('now')
                               AND pending_email IS NOT NULL""", (_reset_hash(body.token),)).fetchone()
         if not row:
-            raise HTTPException(400, "Invalid or expired confirmation link")
+            raise api_error(400, "account.confirmation_link_invalid", "Invalid or expired confirmation link")
         if conn.execute("SELECT id FROM users WHERE lower(email)=? AND id!=?", (row["pending_email"], row["id"])).fetchone():
-            raise HTTPException(409, "That email address is already in use")
+            raise api_error(409, "account.email_in_use", "That email address is already in use")
         conn.execute("""UPDATE users SET email=?, email_verified=1, pending_email=NULL, email_change_token=NULL,
                         email_change_expires=NULL WHERE id=?""", (row["pending_email"], row["id"]))
     return {"ok": True, "email": row["pending_email"]}
@@ -3875,18 +4036,18 @@ def change_password(body: ChangePasswordBody, user=Depends(get_current_user)):
     with get_conn() as conn:
         row = conn.execute("SELECT id,email,role,hashed_password FROM users WHERE id=?", (uid,)).fetchone()
     if not row:
-        raise HTTPException(404, "User not found")
+        raise api_error(404, "auth.user_not_found", "User not found")
     if not _has_password(row["hashed_password"]):
-        raise HTTPException(400, "No password set — use the reset link to create one")
+        raise api_error(400, "account.no_password_set", "No password set — use the reset link to create one")
     fail_key = f"login:{row['email'].lower()}"                     # giriş sayacıyla ortak: ikinci bir kaba kuvvet kapısı olmasın
     if _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=False) >= LOGIN_FAIL_LIMIT:
-        raise HTTPException(429, "Too many attempts. Try again in 15 minutes.", headers={"Retry-After": str(LOGIN_FAIL_WINDOW)})
+        raise api_error(429, "account.too_many_attempts", "Too many attempts. Try again in 15 minutes.", headers={"Retry-After": str(LOGIN_FAIL_WINDOW)})
     if not verify_password(body.current_password, row["hashed_password"]):
         _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=True)
-        raise HTTPException(400, "Your current password is incorrect")
+        raise api_error(400, "account.current_password_incorrect", "Your current password is incorrect")
     _check_new_password(body.new_password)
     if body.new_password == body.current_password:
-        raise HTTPException(400, "Choose a password you are not using now")
+        raise api_error(400, "account.password_unchanged", "Choose a password you are not using now")
     with get_conn() as conn:
         conn.execute("UPDATE users SET hashed_password=?, token_version=token_version+1 WHERE id=?",
                      (hash_password(body.new_password), uid))
@@ -3896,33 +4057,63 @@ def change_password(body: ChangePasswordBody, user=Depends(get_current_user)):
 
 @app.post("/api/account/google/unlink")
 def unlink_google(user=Depends(get_current_user)):
-    """Google ile girişi kapatır. Tek giriş yöntemi Google ise (şifre yok) 400; kullanıcı önce şifre belirlemeli."""
+    """Google ile girişi kapatır. Tek giriş yöntemi Google ise (şifre yok) 400; kullanıcı önce şifre belirlemeli.
+    Google kimliği (sub) ve bağlı adres temizlenir; google_blocked yalnız e-posta eşleşmesiyle girişi engeller."""
     uid = int(user["sub"])
     with get_conn() as conn:
         row = conn.execute("SELECT hashed_password, google_linked FROM users WHERE id=?", (uid,)).fetchone()
         if not row:
-            raise HTTPException(404, "User not found")
+            raise api_error(404, "auth.user_not_found", "User not found")
         if not row["google_linked"]:
-            raise HTTPException(400, "Google is not connected to this account")
+            raise api_error(400, "auth.google_not_connected", "Google is not connected to this account")
         if not _has_password(row["hashed_password"]):
-            raise HTTPException(400, "Google is your only sign-in method. Set a password first (use the reset link).")
-        conn.execute("UPDATE users SET google_linked=0, google_blocked=1 WHERE id=?", (uid,))
+            raise api_error(400, "auth.google_only_login", "Google is your only sign-in method. Set a password first (use the reset link).")
+        conn.execute("UPDATE users SET google_linked=0, google_blocked=1, google_sub=NULL, google_email=NULL WHERE id=?", (uid,))
         return _account_payload(conn, uid)
 
 
 @app.post("/api/account/google/link")
 def link_google(body: LinkGoogleBody, user=Depends(get_current_user)):
-    """Google ile girişi yeniden açar: Google hesabının e-postası bu hesabınkiyle aynı olmalı."""
+    """Google hesabını bağlar. E-posta aynıysa eskisi gibi (e-posta doğrulanmış sayılır). E-posta FARKLIysa: şifreli hesapta mevcut şifre
+    gerekir (çalınmış oturumla kalıcı arka kapı açılmasın), hesabın e-postası ve email_verified DEĞİŞMEZ, hesabın e-postasına bildirim gider.
+    Bu Google hesabı başka bir hesaba aitse 409 auth.google_in_use; hesaplar birleştirilmez."""
     uid = int(user["sub"])
     info = _google_identity(body.credential)
+    sub = str(info.get("sub") or "") or None
+    gmail = info["email"].lower()
+    notify = None
     with get_conn() as conn:
-        row = conn.execute("SELECT email FROM users WHERE id=?", (uid,)).fetchone()
+        conn.execute("BEGIN IMMEDIATE")                                    # iki eşzamanlı bağlama sıraya girer
+        row = conn.execute("SELECT email,hashed_password,google_linked,google_sub FROM users WHERE id=?", (uid,)).fetchone()
         if not row:
-            raise HTTPException(404, "User not found")
-        if info["email"].lower() != row["email"].lower():
-            raise HTTPException(400, "That Google account uses a different email address")
-        conn.execute("UPDATE users SET google_linked=1, google_blocked=0, email_verified=1 WHERE id=?", (uid,))
-        return _account_payload(conn, uid)
+            raise api_error(404, "auth.user_not_found", "User not found")
+        same = gmail == row["email"].lower()
+        if (sub and conn.execute("SELECT 1 FROM users WHERE google_sub=? AND id!=?", (sub, uid)).fetchone()) or \
+           (not same and conn.execute("SELECT 1 FROM users WHERE id!=? AND (lower(email)=? OR (google_linked=1 AND lower(google_email)=?))", (uid, gmail, gmail)).fetchone()):
+            raise api_error(409, "auth.google_in_use", "That Google account is already connected to another Primary Arch account")
+        if row["google_linked"] and row["google_sub"] and sub and row["google_sub"] != sub:
+            raise api_error(409, "auth.google_already_linked", "A different Google account is already connected. Disconnect it first.")
+        if not same:
+            if not _has_password(row["hashed_password"]):
+                raise api_error(400, "auth.google_email_mismatch", "That Google account uses a different email address")
+            fail_key = f"login:{row['email'].lower()}"                     # şifre denemesi giriş sayacıyla ortak: ikinci bir kaba kuvvet kapısı olmasın
+            if _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=False) >= LOGIN_FAIL_LIMIT:
+                raise api_error(429, "account.too_many_attempts", "Too many attempts. Try again in 15 minutes.", headers={"Retry-After": str(LOGIN_FAIL_WINDOW)})
+            if not body.password:
+                raise api_error(400, "account.password_required", "Enter your password to connect a Google account with a different email")
+            if not verify_password(body.password, row["hashed_password"]):
+                _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=True)
+                raise api_error(400, "account.current_password_incorrect", "Your current password is incorrect")
+            _auth_reset(fail_key)
+            notify = row["email"]
+        conn.execute("UPDATE users SET google_linked=1, google_blocked=0, google_email=?, google_sub=COALESCE(?, google_sub), email_verified=CASE WHEN ? THEN 1 ELSE email_verified END WHERE id=?",
+                     (gmail, sub, 1 if same else 0, uid))
+        out = _account_payload(conn, uid)
+    if notify:
+        _send_email(notify, "Primary Arch — A Google account was connected",
+                    f"<p>The Google account {gmail} was just connected to your Primary Arch account, so it can now be used to sign in. "
+                    "If this was not you, change your password and disconnect it in Settings.</p>")
+    return out
 
 
 def _parse_json(v):
@@ -3935,12 +4126,14 @@ def _parse_json(v):
 def _build_export(uid: int) -> dict:
     """Kullanıcının kendi verisi: profil, kayıtlı oyuncu / beşli / kadro, oyun sonuçları, RankIt günlüğü."""
     with get_conn() as conn:
-        prof = conn.execute("SELECT id,email,username,role,created_at,terms_version,terms_accepted_at FROM users WHERE id=?", (uid,)).fetchone()
+        prof = conn.execute("SELECT id,email,username,role,created_at,terms_version,terms_accepted_at,google_linked,google_email FROM users WHERE id=?", (uid,)).fetchone()
         q = lambda sql, lim: [dict(r) for r in conn.execute(sql + f" LIMIT {lim}", (uid,)).fetchall()]   # noqa: E731
         players = q("SELECT player_name, season, created_at FROM saved_players WHERE user_id=? ORDER BY id", 2000)
         lineups = q("SELECT players, score, grade, pct, label, created_at FROM saved_lineups WHERE user_id=? ORDER BY id", 1000)
         rosters = q("SELECT name, sport, mode, source_mode, sim_era, overall_pct, grade, roster_json, created_at FROM saved_rosters WHERE user_id=? ORDER BY id", 1000)
         games = q("SELECT mode, pct, grade, wins, season_result, sim_era, created_at FROM lineup_games WHERE user_id=? ORDER BY id", 5000)
+        from . import companion as _cmp
+        companion_docs = _cmp.export_docs(conn, uid)
         diary = q("""SELECT e.id, e.match_id, e.watched_date, e.rating, e.review, e.is_rewatch, e.visibility, e.classic, e.spoiler, e.created_at,
                             (SELECT group_concat(tag, ',') FROM rankit_entry_tags t WHERE t.entry_id=e.id) AS tags
                      FROM rankit_diary_entries e WHERE e.user_id=? ORDER BY e.id""", 20000)
@@ -3951,7 +4144,7 @@ def _build_export(uid: int) -> dict:
     for r in diary:
         r["tags"] = [t for t in (r.pop("tags") or "").split(",") if t]
     return {"exported_at": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "profile": dict(prof) if prof else None,
-            "saved_players": players, "saved_lineups": lineups, "saved_rosters": rosters, "game_results": games, "rankit_diary": diary}
+            "saved_players": players, "saved_lineups": lineups, "saved_rosters": rosters, "game_results": games, "rankit_diary": diary, "companion_docs": companion_docs}
 
 
 def _email_export(uid: int, to: str) -> None:
@@ -3972,7 +4165,7 @@ def request_data_export(background: BackgroundTasks, user=Depends(get_current_us
     with get_conn() as conn:
         row = conn.execute("SELECT email, last_export_at FROM users WHERE id=?", (uid,)).fetchone()
         if not row:
-            raise HTTPException(404, "User not found")
+            raise api_error(404, "auth.user_not_found", "User not found")
         claimed = conn.execute(
             f"UPDATE users SET last_export_at=datetime('now') WHERE id=? AND (last_export_at IS NULL OR last_export_at <= datetime('now','-{EXPORT_COOLDOWN_H} hours'))",
             (uid,)).rowcount
@@ -3980,8 +4173,7 @@ def request_data_export(background: BackgroundTasks, user=Depends(get_current_us
             wait = conn.execute(
                 "SELECT CAST((julianday(last_export_at, ?) - julianday('now')) * 86400 AS INTEGER) FROM users WHERE id=?",
                 (f"+{EXPORT_COOLDOWN_H} hours", uid)).fetchone()[0]
-            raise HTTPException(429, "You can request one export every 24 hours.",
-                                headers={"Retry-After": str(max(int(wait or 0), 60))})
+            raise api_error(429, "account.export_rate_limited", "You can request one export every 24 hours.", headers={"Retry-After": str(max(int(wait or 0), 60))})
     background.add_task(_email_export, uid, row["email"])
     return {"ok": True, "email": row["email"]}
 
@@ -4003,52 +4195,69 @@ def create_mobile_auth_code(body: Optional[MobileCodeBody] = None, user=Depends(
     boyunca kullanilabilir. Veritabaninda da kodun sadece SHA-256 ozeti tutulur.
     """
     uid = int(user["sub"])
+    from . import companion as _cmp
+    app_id, scheme = _cmp.resolve_app(body.app if body else None)        # bilinmeyen uygulama 400; scheme env'den, istemciden asla
     challenge = (body.challenge or "").strip() if body else ""
+    if app_id != _cmp.DEFAULT_APP and not challenge:
+        raise api_error(400, "auth.app_pkce_required", "This app must send a PKCE challenge")
     if challenge and not _PKCE_RX.match(challenge):
-        raise HTTPException(400, "Invalid app challenge — start sign-in from the app again")
+        raise api_error(400, "auth.invalid_app_challenge", "Invalid app challenge — start sign-in from the app again")
     raw_code = secrets.token_urlsafe(32)
     code_hash = hashlib.sha256(raw_code.encode("utf-8")).hexdigest()
     expires_at = (datetime.utcnow() + timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
     with get_conn() as conn:
         conn.execute("DELETE FROM mobile_auth_codes WHERE expires_at < datetime('now') OR used_at IS NOT NULL")
         conn.execute(
-            "INSERT INTO mobile_auth_codes(code_hash,user_id,expires_at,challenge) VALUES(?,?,?,?)",
-            (code_hash, uid, expires_at, challenge or None),
+            "INSERT INTO mobile_auth_codes(code_hash,user_id,expires_at,challenge,app) VALUES(?,?,?,?,?)",
+            (code_hash, uid, expires_at, challenge or None, None if app_id == _cmp.DEFAULT_APP else app_id),
         )
-    return {"code": raw_code, "expires_in": 300, "deep_link": f"rankit://auth?code={raw_code}"}
+    out = {"code": raw_code, "expires_in": 300, "deep_link": f"{scheme}://auth?code={raw_code}"}
+    if app_id != _cmp.DEFAULT_APP:
+        out["app"] = app_id                                               # rankit yanıtı eskisiyle birebir aynı
+    return out
 
 @app.post("/api/auth/mobile-exchange")
 def exchange_mobile_auth_code(body: MobileAuthExchangeBody):
     if not body.code or len(body.code) > 200:
-        raise HTTPException(400, "Invalid mobile authorization code")
+        raise api_error(400, "auth.invalid_mobile_code", "Invalid mobile authorization code")
     code_hash = hashlib.sha256(body.code.encode("utf-8")).hexdigest()
     with get_conn() as conn:
-        row = conn.execute("""SELECT c.id,c.user_id,c.challenge,u.email,u.username,u.role,u.is_banned
+        row = conn.execute("""SELECT c.id,c.user_id,c.challenge,c.app,u.email,u.username,u.role,u.is_banned
             FROM mobile_auth_codes c JOIN users u ON u.id=c.user_id
             WHERE c.code_hash=? AND c.used_at IS NULL AND c.expires_at >= datetime('now')""",
             (code_hash,),
         ).fetchone()
         if not row:
-            raise HTTPException(401, "Mobile authorization code expired or already used")
+            raise api_error(401, "auth.mobile_code_expired", "Mobile authorization code expired or already used")
         # Kod ÖNCE harcanır: yanlış doğrulayıcıyla bir deneme hakkı bile kalmaz.
         changed = conn.execute(
             "UPDATE mobile_auth_codes SET used_at=datetime('now') WHERE id=? AND used_at IS NULL",
             (row["id"],),
         ).rowcount
         if changed != 1:
-            raise HTTPException(401, "Mobile authorization code already used")
+            raise api_error(401, "auth.mobile_code_used", "Mobile authorization code already used")
+    # Uygulama eşleşmesi: kod hangi uygulama için üretildiyse yalnız onunla takas edilir (kod yine de harcandı); rankit dışı uygulamada PKCE zorunlu.
+    from . import companion as _cmp
+    want = (body.app or _cmp.DEFAULT_APP).strip().lower() or _cmp.DEFAULT_APP
+    if want != (row["app"] or _cmp.DEFAULT_APP) or (want != _cmp.DEFAULT_APP and not row["challenge"]):
+        raise api_error(401, "auth.mobile_code_expired", "Mobile authorization code expired or already used")
     # PKCE: kod bir doğrulayıcı özetine bağlıysa, yalnız o doğrulayıcıyı
     # bilen (akışı başlatan uygulama) takas edebilir. Özetsiz kod = eski APK;
     # MOBILE_PKCE_REQUIRED=1 olunca onlar da reddedilir.
     if row["challenge"]:
         if not body.verifier or len(body.verifier) > 200 or not hmac.compare_digest(
                 _pkce_challenge(body.verifier), row["challenge"]):
-            raise HTTPException(401, "This sign-in was started on another device — try again from the app")
+            raise api_error(401, "auth.sign_in_other_device", "This sign-in was started on another device — try again from the app")
     elif os.environ.get("MOBILE_PKCE_REQUIRED") == "1":
-        raise HTTPException(401, "Update RankIt to sign in")
+        raise api_error(401, "auth.update_rankit", "Update RankIt to sign in")
     if row["is_banned"]:
-        raise HTTPException(403, "This account has been suspended")
+        raise api_error(403, "auth.suspended", "This account has been suspended")
     account = {"id": row["user_id"], "email": row["email"], "username": row["username"], "role": row["role"]}
+    if want != _cmp.DEFAULT_APP:                                           # eşlik uygulaması: oturum + dönen yenileme anahtarı (web/rankit yanıtı değişmez)
+        from .auth import _token_version
+        with get_conn() as conn:
+            refresh, ttl = _cmp.issue_refresh(conn, row["user_id"], want, _token_version(row["user_id"]))
+        return _cmp._session(row["user_id"], row["role"], refresh, ttl, account)
     return {"token": create_token(row["user_id"], row["role"]), "user": account}
 
 # ── Articles (public) ─────────────────────────────────────────────────────────
@@ -4087,12 +4296,12 @@ def get_article(slug: str, user=Depends(get_optional_user)):
                WHERE a.slug=?""", (slug,)
         ).fetchone()
     if not row:
-        raise HTTPException(404, "Article not found")
+        raise api_error(404, "blog.article_not_found", "Article not found")
     art = _row(row)
     art["content"] = _clean_article_html(art.get("content"))   # eski kayıtlar da temiz dönsün
     if art["status"] != "published":
         if not user or user.get("role") != "admin":
-            raise HTTPException(404, "Article not found")
+            raise api_error(404, "blog.article_not_found", "Article not found")
     return art
 
 # ── Articles (admin) ──────────────────────────────────────────────────────────
@@ -4189,6 +4398,7 @@ def delete_all_users(_user=Depends(require_admin)):
         conn.execute("DELETE FROM saved_lineups")
         conn.execute("DELETE FROM saved_players")
         conn.execute("DELETE FROM comments")
+        conn.execute("DELETE FROM companion_docs")
         conn.execute("DELETE FROM users")
     return {"deleted": count}
 
@@ -4206,6 +4416,9 @@ def _delete_account(conn, uid: int) -> None:
         conn.execute(f"UPDATE game_rooms SET {col}=NULL WHERE {col}=?", (uid,))
     conn.execute("UPDATE game_room_picks SET user_id=NULL WHERE user_id=?", (uid,))
     conn.execute("UPDATE rankit_review_comments SET reply_to_user_id=NULL WHERE reply_to_user_id=?", (uid,))
+    # Yahoo bağı sonradan eklenen sütun (FK yok): başka üyenin ligindeki bağ boşa düşer, otomatik yenileme durur.
+    conn.execute("UPDATE fa_leagues SET yahoo_user_id=NULL WHERE yahoo_user_id=?", (uid,))
+    conn.execute("DELETE FROM yahoo_oauth_pending WHERE user_id=?", (uid,))   # yarım kalmış Yahoo onayı (PKCE verifier)
     for table in ("rankit_follows", "rankit_favorites"):
         conn.execute(f"DELETE FROM {table} WHERE target_type='user' AND target_id=?", (uid,))
     conn.execute("DELETE FROM users WHERE id=?", (uid,))
@@ -4234,24 +4447,23 @@ def delete_own_account(body: DeleteAccountBody, user=Depends(get_current_user)):
         row = conn.execute("SELECT id,email,username,role,hashed_password FROM users WHERE id=?",
                            (uid,)).fetchone()
     if not row:
-        raise HTTPException(404, "User not found")
+        raise api_error(404, "auth.user_not_found", "User not found")
     fail_key = f"login:{row['email'].lower()}"
     if _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=False) >= LOGIN_FAIL_LIMIT:
-        raise HTTPException(429, "Too many attempts. Try again in 15 minutes.",
-                            headers={"Retry-After": str(LOGIN_FAIL_WINDOW)})
+        raise api_error(429, "account.too_many_attempts", "Too many attempts. Try again in 15 minutes.", headers={"Retry-After": str(LOGIN_FAIL_WINDOW)})
     if row["hashed_password"] not in ("", "!", None):
-        ok, wrong = verify_password(body.password, row["hashed_password"]), "Password is incorrect"
+        ok, wrong, wrong_code = verify_password(body.password, row["hashed_password"]), "Password is incorrect", "account.password_incorrect"
     else:
-        ok, wrong = body.confirm.strip().lower() == row["username"].lower(), "Type your username to confirm"
+        ok, wrong, wrong_code = body.confirm.strip().lower() == row["username"].lower(), "Type your username to confirm", "account.confirm_username"
     if not ok:
         _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=True)
-        raise HTTPException(403, wrong)
+        raise api_error(403, wrong_code, wrong)
     with get_conn() as conn:
         if row["role"] == "admin":
             others = conn.execute("""SELECT COUNT(*) FROM users
                 WHERE role='admin' AND is_banned=0 AND id!=?""", (uid,)).fetchone()[0]
             if not others:
-                raise HTTPException(400, "You are the only admin — make someone else an admin first")
+                raise api_error(400, "account.only_admin", "You are the only admin — make someone else an admin first")
         _delete_account(conn, uid)
     logging.warning("ACCOUNT DELETED: user %s deleted their own account", uid)
     return {"ok": True}
@@ -4313,7 +4525,7 @@ def list_comments(slug: str):
     with get_conn() as conn:
         art = conn.execute("SELECT id FROM articles WHERE slug=?", (slug,)).fetchone()
         if not art:
-            raise HTTPException(404, "Article not found")
+            raise api_error(404, "blog.article_not_found", "Article not found")
         rows = conn.execute(
             """SELECT c.id, c.content, c.created_at, u.username
                FROM comments c LEFT JOIN users u ON c.user_id=u.id
@@ -4325,11 +4537,11 @@ def list_comments(slug: str):
 @app.post("/api/articles/{slug}/comments")
 def add_comment(slug: str, body: CommentBody, user=Depends(get_current_user)):
     if not body.content.strip():
-        raise HTTPException(400, "Comment cannot be empty")
+        raise api_error(400, "blog.comment_cannot_be_empty", "Comment cannot be empty")
     with get_conn() as conn:
         art = conn.execute("SELECT id FROM articles WHERE slug=? AND status='published'", (slug,)).fetchone()
         if not art:
-            raise HTTPException(404, "Article not found")
+            raise api_error(404, "blog.article_not_found", "Article not found")
         cur = conn.execute(
             "INSERT INTO comments (article_id, user_id, content) VALUES (?,?,?)",
             (art["id"], int(user["sub"]), body.content.strip())
@@ -4341,9 +4553,9 @@ def delete_comment(comment_id: int, user=Depends(get_current_user)):
     with get_conn() as conn:
         row = conn.execute("SELECT user_id FROM comments WHERE id=?", (comment_id,)).fetchone()
         if not row:
-            raise HTTPException(404)
+            raise api_error(404, "common.not_found", "Not Found")
         if row["user_id"] != int(user["sub"]) and user.get("role") != "admin":
-            raise HTTPException(403, "Yetkisiz")
+            raise api_error(403, "blog.not_authorized", "Yetkisiz")
         conn.execute("DELETE FROM comments WHERE id=?", (comment_id,))
     return {"ok": True}
 
@@ -4381,8 +4593,8 @@ def save_player(body: SavePlayerBody, user=Depends(get_current_user)):
         return {"id": cur.lastrowid, "ok": True}
     except Exception as e:
         if "UNIQUE" in str(e):
-            raise HTTPException(409, "Already saved")
-        raise HTTPException(500, str(e))
+            raise api_error(409, "rosters.already_saved", "Already saved")
+        raise api_error(500, "rosters.profile_save_failed", str(e))
 
 @app.delete("/api/profile/saved-players/{item_id}")
 def unsave_player(item_id: int, user=Depends(get_current_user)):
@@ -4414,17 +4626,16 @@ def delete_lineup(item_id: int, user=Depends(get_current_user)):
 def save_roster(body: SaveRosterBody, user=Depends(get_current_user)):
     sport = (body.sport or "basketball").lower()
     if sport not in _VALID_SPORTS:
-        raise HTTPException(400, f"Invalid sport: {body.sport}")
+        raise api_error(400, "rosters.invalid_sport", f"Invalid sport: {body.sport}", sport=body.sport)
     if body.source_mode not in _VALID_SOURCE_MODES:
-        raise HTTPException(400, f"Invalid source_mode: {body.source_mode}")
-    valid_modes = _FOOTBALL_SHAPES if sport == "football" else _VALID_ROSTER_MODES
-    if body.mode not in valid_modes:
-        raise HTTPException(400, f"Invalid mode: {body.mode}")
+        raise api_error(400, "rosters.invalid_source_mode", f"Invalid source_mode: {body.source_mode}", source_mode=body.source_mode)
+    if body.mode not in _VALID_ROSTER_MODES:
+        raise api_error(400, "rosters.invalid_mode", f"Invalid mode: {body.mode}", mode=body.mode)
     if not body.name.strip():
-        raise HTTPException(400, "Give the roster a name")
+        raise api_error(400, "rosters.name_required", "Give the roster a name")
     need = ROSTER_SIZE[sport]
     if not isinstance(body.roster, list) or len(body.roster) != need:
-        raise HTTPException(400, f"Roster must have exactly {need} players")
+        raise api_error(400, "rosters.roster_size", f"Roster must have exactly {need} players", need=need)
     try:
         with get_conn() as conn:
             cur = conn.execute(
@@ -4439,9 +4650,9 @@ def save_roster(body: SaveRosterBody, user=Depends(get_current_user)):
         return {"id": cur.lastrowid, "ok": True}
     except Exception as e:
         if "UNIQUE" in str(e):
-            raise HTTPException(409, "You already have a saved roster with this name")
+            raise api_error(409, "rosters.name_taken", "You already have a saved roster with this name")
         print(f"[save_roster] unexpected error: {e}", flush=True)
-        raise HTTPException(500, "Could not save this roster — please try again")
+        raise api_error(500, "rosters.save_failed", "Could not save this roster — please try again")
 
 @app.delete("/api/rosters/{item_id}")
 def delete_roster(item_id: int, user=Depends(get_current_user)):
@@ -4473,11 +4684,11 @@ class PatchCorrectionBody(BaseModel):
 @app.post("/api/game/score")
 def save_game_score(body: GameScoreBody, user=Depends(get_current_user)):
     if not 0 <= body.pct <= 100:
-        raise HTTPException(400, "Invalid score")
+        raise api_error(400, "game.invalid_score", "Invalid score")
     if body.grade not in ("S","A","B","C","D"):
-        raise HTTPException(400, "Invalid grade")
+        raise api_error(400, "game.invalid_grade", "Invalid grade")
     if body.mode not in ("classic", "salarycap"):
-        raise HTTPException(400, "Invalid mode")
+        raise api_error(400, "game.invalid_mode", "Invalid mode")
     roster_json = json.dumps(body.roster) if body.roster else None
     with get_conn() as conn:
         cur = conn.execute(
@@ -4509,9 +4720,9 @@ _VALID_SEASON_RESULTS = {"CHAMPION", "REPEAT", "THREEPEAT", "FINALS", "CF", "SEM
 def save_season_result(body: SeasonResultBody, user=Depends(get_current_user)):
     """Sezon simülasyonu sonucunu ilgili lineup_games kaydına işler."""
     if body.season_result not in _VALID_SEASON_RESULTS:
-        raise HTTPException(400, "Invalid season result")
+        raise api_error(400, "game.invalid_season_result", "Invalid season result")
     if not 0 <= body.wins <= 82:
-        raise HTTPException(400, "Invalid wins")
+        raise api_error(400, "game.invalid_wins", "Invalid wins")
     with get_conn() as conn:
         if body.game_id is not None:
             row = conn.execute(
@@ -4554,1524 +4765,25 @@ def get_leaderboard(limit: int = Query(50, le=100), mode: str = Query("classic")
 
 
 @app.get("/api/leaderboard/me")
-def get_my_leaderboard_standing(sport: str = Query("basketball", pattern="^(basketball|football)$"),
-                                mode: str = Query("classic"), shape: Optional[str] = Query(None),
+def get_my_leaderboard_standing(sport: str = Query("basketball", pattern="^basketball$"),
+                                mode: str = Query("classic"),
                                 user=Depends(get_current_user)):
     """Giriş yapmış kullanıcının tablodaki yeri (UI v3 B9: "Rank on the board", "Runs"). Tablolar KOŞULARI listeler (bir kullanıcı birden çok
     satır olabilir); sıra, kullanıcının EN İYİ koşusunun o tablodaki yeri: kendisinden kesin daha iyi koşu sayısı + 1. `total`, tablonun
-    `/api/leaderboard` ve `/api/football/leaderboard` ile aynı referansıdır ("N koşudan"). Koşusu yoksa rank / best_pct null.
-    Basketbol: mode = classic | salarycap (lineup_games.pct). Futbol: isteğe bağlı shape (saved_rosters.overall_pct) + percentile."""
+    `/api/leaderboard` ile aynı referansıdır ("N koşudan"). Koşusu yoksa rank / best_pct null.
+    mode = classic | salarycap (lineup_games.pct). Futbol tablosu 2026-12'de kaldırıldı."""
     uid = int(user["sub"])
+    if mode not in ("classic", "salarycap"):
+        mode = "classic"
+    where, args = "COALESCE(mode, 'classic') = ?", [mode]
     with get_conn() as conn:
-        if sport == "basketball":
-            if mode not in ("classic", "salarycap"):
-                mode = "classic"
-            where, args, col = "COALESCE(mode, 'classic') = ?", [mode], "pct"
-            table = "lineup_games"
-        else:
-            where, args, col = "sport = 'football'" + (" AND mode = ?" if shape else ""), ([shape] if shape else []), "overall_pct"
-            table = "saved_rosters"
-        mine = conn.execute(f"SELECT COUNT(*), MAX({col}) FROM {table} WHERE user_id=? AND {where}", [uid, *args]).fetchone()
-        total = conn.execute(f"SELECT COUNT(*) FROM {table} WHERE {where}", args).fetchone()[0]
+        mine = conn.execute(f"SELECT COUNT(*), MAX(pct) FROM lineup_games WHERE user_id=? AND {where}", [uid, *args]).fetchone()
+        total = conn.execute(f"SELECT COUNT(*) FROM lineup_games WHERE {where}", args).fetchone()[0]
         runs, best = int(mine[0] or 0), mine[1]
         rank = None
         if runs and best is not None:
-            rank = conn.execute(f"SELECT COUNT(*) FROM {table} WHERE {where} AND {col} > ?", [*args, best]).fetchone()[0] + 1
-    out = {"sport": sport, "mode": mode if sport == "basketball" else (shape or None), "rank": rank, "total": total,
-           "runs": runs, "best_pct": best}
-    if sport == "football":
-        out["percentile"] = _pct_of(_chem_reference(), "score", best) if best is not None else None
-    return out
-
-
-# ── Fotoğraf atfı ────────────────────────────────────────────────────────────
-# Görsellerin 1679/1717'si CC BY ya da CC BY-SA — atıf ZORUNLU. Arka planı
-# kaldırılmış sürüm ayrıca TÜREV ESER, yani "değiştirildi" notu da gerekiyor
-# (BY-SA'da türev aynı lisansla paylaşılmalı; bir web sayfasında göstermek
-# için bu, görselin yanında lisansı belirtmek demek).
-#
-# Tek bir harita olarak dönüyor: kart başına istek atmak 1717 küçük çağrı
-# demekti. Ön yüz bir kez çekip bellekte tutuyor (~120 KB, gzip ~30 KB).
-
-@lru_cache(maxsize=1)
-def _photo_credits() -> dict:
-    out: dict[str, dict] = {}
-    # Önce ham fotoğraflar, sonra cutout'lar — cutout varsa o kazanır
-    # (türev olduğu için "modified" notunu o taşıyor).
-    for name in ("football_photo_manifest.json", "football_cutout_manifest.json"):
-        p = DATA / name
-        if not p.exists():
-            continue
-        try:
-            man = json.loads(p.read_text(encoding="utf-8"))
-        except Exception:
-            continue
-        for pid, v in man.items():
-            if v.get("status") not in (None, "ok"):
-                continue
-            if not v.get("artist") and not v.get("license"):
-                continue
-            out[str(pid)] = {
-                "artist": v.get("artist"),
-                "license": v.get("license"),
-                "source": v.get("source"),
-                "modified": v.get("modified"),
-            }
-    return out
-
-
-# ── Fotoğraf yerleşimi (admin) ───────────────────────────────────────────────
-# Cutout'lar farklı en/boy oranlarında çıkıyor: kimi omuzdan kesilmiş, kimi
-# belden, kiminde oyuncu sağa/sola kaymış. Tek bir CSS kuralı hepsine oturmuyor
-# ve otomatik hizalama yüzü kırpabiliyor. Admin tek tek düzeltebilsin diye
-# ölçek + konum DB'de tutuluyor; kaydı olmayan oyuncu varsayılanı kullanıyor,
-# yani tablo boşken hiçbir şey değişmiyor.
-
-class PhotoLayoutBody(BaseModel):
-    player_id: int
-    scale: float = 1.0
-    offset_x: float = 50.0
-    offset_y: float = 100.0
-
-
-def _photo_layouts() -> dict:
-    with get_conn() as conn:
-        rows = conn.execute(
-            "SELECT player_id, scale, offset_x, offset_y FROM football_photo_layout"
-        ).fetchall()
-    return {str(r["player_id"]): {"scale": r["scale"], "x": r["offset_x"],
-                                  "y": r["offset_y"]} for r in rows}
-
-
-@app.post("/api/admin/football/photo-layout")
-def set_photo_layout(body: PhotoLayoutBody, user=Depends(require_admin)):
-    # Aralık dışı değerler kartı bozar (0.2 ölçek görünmez, 5.0 taşırır).
-    scale = max(0.5, min(2.5, float(body.scale)))
-    ox = max(0.0, min(100.0, float(body.offset_x)))
-    oy = max(0.0, min(100.0, float(body.offset_y)))
-    with get_conn() as conn:
-        conn.execute(
-            """INSERT INTO football_photo_layout
-                 (player_id, scale, offset_x, offset_y, updated_at, updated_by)
-               VALUES (?,?,?,?, datetime('now'), ?)
-               ON CONFLICT(player_id) DO UPDATE SET
-                 scale=excluded.scale, offset_x=excluded.offset_x,
-                 offset_y=excluded.offset_y, updated_at=excluded.updated_at,
-                 updated_by=excluded.updated_by""",
-            (body.player_id, scale, ox, oy, int(user["sub"])))
-    return {"ok": True, "player_id": body.player_id,
-            "scale": scale, "offset_x": ox, "offset_y": oy}
-
-
-@app.delete("/api/admin/football/photo-layout/{player_id}")
-def reset_photo_layout(player_id: int, _user=Depends(require_admin)):
-    """Varsayılana dön — satırı silmek, sıfır yazmaktan doğru."""
-    with get_conn() as conn:
-        conn.execute("DELETE FROM football_photo_layout WHERE player_id=?", (player_id,))
-    return {"ok": True}
-
-
-@lru_cache(maxsize=1)
-def _cloudinary_map() -> dict:
-    """player_id -> Cloudinary public_id. Yoksa boş — ön yüz yerele düşer."""
-    p = DATA / "football_cloudinary.json"
-    if not p.exists():
-        return {}
-    try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
-
-
-@app.get("/api/football/photo-credits")
-def get_football_photo_credits():
-    # Atıf ve barındırma haritası TEK yanıtta: ikisi de kart çizilirken lazım
-    # ve ikisi de tüm oyuncular için tek seferde çekiliyor.
-    c = _photo_credits()
-    cdn = _cloudinary_map()
-    return {
-        "credits": c,
-        "n": len(c),
-        # Admin'in elle düzelttiği yerleşimler — kart çizerken lazım, aynı
-        # çağrıda geliyor ki ekstra istek olmasın.
-        "layouts": _photo_layouts(),
-        "cloudinary": {"cloud_name": os.environ.get("CLOUDINARY_CLOUD_NAME")
-                                     or os.environ.get("VITE_CLOUDINARY_CLOUD_NAME"),
-                       "ids": cdn},
-    }
-
-
-# ── Futbol liderlik tablosu ──────────────────────────────────────────────────
-# Basketboldaki /api/leaderboard lineup_games'ten okuyor: orada her oyun bir
-# SİMÜLASYON SONUCU (galibiyet, sezon sonucu) üretiyor ve sıralama ona göre.
-# Futbolda o tablo yok — kaydedilen şey kadronun kendisi. Bu yüzden sıralama
-# saved_rosters üzerinden ve ölçüt kimya skoru.
-#
-# DİKKAT: ham skor değil PERSANTİL gösteriliyor. Ham 0-1 skorun kendi başına
-# ölçeği yok; persantil "17.936 gerçek ilk-11'in yüzde kaçından iyi kurulmuş"
-# demek (bkz. src/football/chem_reference.py).
-
-@app.get("/api/football/leaderboard")
-def get_football_leaderboard(limit: int = Query(50, ge=1, le=100),
-                             shape: Optional[str] = Query(None)):
-    q = """SELECT r.name, r.mode AS shape, r.overall_pct, r.created_at,
-                  u.username, r.roster_json
-           FROM saved_rosters r JOIN users u ON r.user_id = u.id
-           WHERE r.sport = 'football'"""
-    args: list = []
-    if shape:
-        q += " AND r.mode = ?"
-        args.append(shape)
-    q += " ORDER BY r.overall_pct DESC LIMIT ?"
-    args.append(limit)
-    with get_conn() as conn:
-        rows = conn.execute(q, args).fetchall()
-
-    ref = _chem_reference()
-    out = []
-    for r in rows:
-        d = dict(r)
-        try:
-            roster = json.loads(d.pop("roster_json") or "[]")
-        except Exception:
-            roster = []
-        d["squad_size"] = len(roster)
-        # En güçlü üç oyuncu — tabloyu okurken kadronun ne olduğu anlaşılsın
-        top = sorted(roster, key=lambda p: -(p.get("overall_score") or 0))[:3]
-        d["top_players"] = [{"name": p.get("PLAYER_NAME"),
-                             "arch": p.get("primary_arch")} for p in top]
-        d["percentile"] = _pct_of(ref, "score", d.get("overall_pct"))
-        out.append(d)
-    return {"entries": out, "reference_n": (ref or {}).get("n")}
-
-
-def _pct_of(ref, comp, value):
-    """Ham skoru gerçek ilk-11 dağılımındaki persantile çevirir."""
-    if not ref or value is None:
-        return None
-    q = ref["components"].get(comp, {}).get("q")
-    if not q:
-        return None
-    lo, hi = 0, len(q) - 1
-    while lo < hi:
-        mid = (lo + hi + 1) // 2
-        if q[mid] <= value:
-            lo = mid
-        else:
-            hi = mid - 1
-    return lo
-
-
-# ── Futbol oyuncuları ─────────────────────────────────────────────────────────
-# Basketboldan TAMAMEN ayrı hat: kendi parquet'i, kendi faz bazlı sözlüğü.
-# Kaynak: FotMob (bkz. src/football/fetch_fotmob.py başlığı — denenen tüm
-# kaynaklar ve neden bu seçildiği orada). Satır anahtarı (PLAYER_ID, PHASE):
-# iki fazı birden kapsayan oyuncu iki satır, iki ayrı arketiple.
-#
-# NOT: 2015/16 StatsBomb hattı (football__2015-16__player_scores.parquet,
-# suggested_archetype/cluster_* kolonları) BU UÇ NOKTALAR TARAFINDAN ARTIK
-# OKUNMUYOR — şeması farklı. Parquet duruyor, karşılaştırma için değerli.
-
-FOOTBALL_PHASE_LABELS = {"gk": "Goalkeeper", "def": "Defence",
-                         "mid": "Midfield", "fwd": "Attack"}
-
-
-def _fb_season(season: str) -> str:
-    """Sezon etiketini dosya adı biçimine çevir: "2017/2018" -> "2017-2018".
-
-    Oyuncu kayıtları SEASON'ı EĞİK ÇİZGİYLE taşıyor ("2017/2018"), dosyalar ise
-    football__2017-2018__*.parquet. Normalleştirmeden birleştirince eğik çizgi
-    yol ayıracı sayılıyor: Path "football__2017" klasörünün altında
-    "2018__real_xi.parquet" arıyor, bulamıyor, FileNotFoundError'a düşüyor ve
-    çağıran "available: false" dönüyor. Sezon simülasyonu tam bu yüzden çarktan
-    kurulan HİÇBİR kadroda açılmıyordu — panel "Simulation data is not built
-    yet." yazıyordu, oysa veri yerindeydi.
-
-    Biçim ayrıca DOĞRULANIYOR. Sezon bir sorgu parametresi ve doğrudan dosya
-    adına giriyor; "../.." gibi bir değer yolu DATA dışına taşırdı.
-    """
-    s = str(season or "").replace("/", "-").strip()
-    parts = s.split("-")
-    if len(parts) != 2 or not all(p.isdigit() and len(p) == 4 for p in parts):
-        raise FileNotFoundError(f"bad season: {season!r}")
-    return s
-
-
-def _football_seasons() -> list[str]:
-    """Skorlanmış sezonlar, en yeni önce."""
-    return sorted((p.name.split("__")[1] for p in DATA.glob("football__*__scores.parquet")),
-                  reverse=True)
-
-
-@lru_cache(maxsize=8)
-def _load_football_scores(season: str) -> pd.DataFrame:
-    season = _fb_season(season)
-    p = DATA / f"football__{season}__scores.parquet"
-    if not p.exists():
-        raise FileNotFoundError(p)
-    return pd.read_parquet(p)
-
-
-def _football_default_season() -> str:
-    ss = _football_seasons()
-    return ss[0] if ss else "2025-2026"
-
-
-@app.get("/api/football/players")
-def get_football_players(
-    season:   Optional[str] = Query(None),
-    league:   Optional[str] = Query(None),
-    phase:    Optional[str] = Query(None, description="gk | def | mid | fwd"),
-    position: Optional[str] = Query(None, description="GK|CB|FB|DM|CM|W|ST"),
-    archetype: Optional[str] = Query(None),
-    team:     Optional[str] = Query(None),
-    confidence: Optional[str] = Query(None, description="prototype|clear|between roles"),
-    search:   Optional[str] = Query(None),
-    min_minutes: Optional[int] = Query(None, ge=0),
-    sort:     str = Query("primary_score"),
-    limit:    int = Query(200, ge=1, le=800),
-    offset:   int = Query(0, ge=0),
-):
-    season = season or _football_default_season()
-    try:
-        df = _load_football_scores(season).copy()
-    except FileNotFoundError:
-        return {"players": [], "total": 0,
-                "message": "Run src/football/fetch_fotmob.py then build_scores.py"}
-
-    if league:
-        df = df[df["LEAGUE"] == league]
-    if position:
-        df = df[df["POSITION"] == position]
-    if archetype:
-        df = df[df["primary_arch"] == archetype]
-    if team:
-        df = df[df["TEAM"] == team]
-    if confidence:
-        df = df[df["confidence"] == confidence]
-    if min_minutes:
-        df = df[df["MINUTES_TOTAL"] >= min_minutes]
-    if search:
-        s = _fold(search)
-        df = df[df["PLAYER_NAME"].map(lambda n: s in _fold(str(n)))]
-
-    # Faz sayıları faz filtresinden ÖNCE — filtre kolonundaki "faz · sayı"
-    # listesi (handoff 6a), seçilince gelecek sonuç sayısıyla aynı.
-    phase_counts = {k: int(v) for k, v in df["PHASE"].value_counts().items()}
-    phase_total = len(df)
-    if phase:
-        df = df[df["PHASE"] == phase]
-
-    if sort in df.columns:
-        df = df.sort_values(sort, ascending=(sort == "PLAYER_NAME"))
-
-    total = len(df)
-    page = df.iloc[offset:offset + limit]
-
-    # Kart hem arketip kırılımını (score_*) hem ham metrikleri (_90 ve türetilmiş
-    # oranlar) gösterdiği için satırın tamamı gidiyor — ayrı bir detay çağrısı
-    # gerekmiyor, sayfa tek istekte tam çalışıyor.
-    drop = [c for c in page.columns if c.startswith("cover_")]
-    return {
-        "players": json.loads(page.drop(columns=drop).to_json(orient="records")),
-        "total": total,
-        "phase_counts": phase_counts,
-        "phase_total": phase_total,
-        "season": season,
-        "phase_labels": FOOTBALL_PHASE_LABELS,
-    }
-
-
-@app.get("/api/football/players/{player_id}/career")
-def get_football_career(player_id: int):
-    """Oyuncunun skorlanmış tüm sezonları — kartın Career sekmesi.
-
-    Sezonlar ayrı parquet'lerde tutulduğu için hepsi taranıyor; sezon sayısı
-    az (arşiv 2016/17'ye kadar) ve dosyalar lru_cache'te, maliyet önemsiz.
-    """
-    out = []
-    for s in _football_seasons():
-        try:
-            df = _load_football_scores(s)
-        except FileNotFoundError:
-            continue
-        hit = df[df["PLAYER_ID"] == player_id]
-        # NaN korumasi ZORUNLU: parquet'te eksik hucre NaN geliyor ve NaN
-        # JSON'a serialize edilemiyor — endpoint komple 500 veriyordu
-        # ("Out of range float values are not JSON compliant"), yani kartin
-        # Career sekmesi hicbir oyuncuda calismiyordu.
-        def _f(v):
-            return float(v) if pd.notna(v) else None
-
-        def _s(v):
-            return str(v) if pd.notna(v) else None
-
-        for _, r in hit.iterrows():
-            out.append({
-                "SEASON": _s(r["SEASON"]), "LEAGUE": _s(r["LEAGUE"]), "TEAM": _s(r["TEAM"]),
-                "PHASE": _s(r["PHASE"]), "POSITION": _s(r["POSITION"]),
-                "MINUTES_TOTAL": _f(r["MINUTES_TOTAL"]),
-                "APPS": int(r["APPS"]) if pd.notna(r.get("APPS")) else None,
-                "primary_arch": _s(r["primary_arch"]),
-                "primary_score": _f(r.get("primary_score")),
-                # Kartin "Overall Trajectory" grafigi ve sezon satirindaki not
-                # bunu istiyor; eskiden hic donmuyordu.
-                "overall_score": _f(r.get("overall_score")),
-                "goals_90": _f(r.get("goals_90")),
-                "assists_90": _f(r.get("assists_90")),
-                # UI v3 tablosu (B15): kolon adları ham parquet kolonlarından
-                # kısaltıldı; hepsi 90 dakika başına, per_90 listesi bunu söylüyor.
-                "xg_xa_90": _f(r.get("xg_and_xa_90")),
-                "dribbles_90": _f(r.get("dribbles_succeeded_90")),
-                "crosses_90": _f(r.get("accurate_crosses_90")),
-                "CLEAN_SHEETS": _f(r.get("CLEAN_SHEETS")),
-            })
-    out.sort(key=lambda x: str(x["SEASON"]), reverse=True)
-    return {"player_id": player_id, "seasons": out,
-            "per_90": ["goals_90", "assists_90", "xg_xa_90", "dribbles_90", "crosses_90"]}
-
-
-# ── Futbol oyuncu profili (UI v3: B8, B13, B16, B17, B18) ───────────────────
-@lru_cache(maxsize=1)
-def _fb_profile():
-    """src/football/profile.py — rol profili, açıklama, benzerler (saf fonksiyonlar)."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        "fb_profile", ROOT / "src" / "football" / "profile.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-@lru_cache(maxsize=1)
-def _fb_affinity_mod():
-    import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        "fb_affinity", ROOT / "src" / "football" / "affinity.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def _football_player_row(player_id: int, season: Optional[str]):
-    """(season, df, row). Sezon verilmediyse oyuncunun BULUNDUĞU en yeni sezon
-    (emekli/ayrılmış oyuncu en yeni sezonda yoksa 404 yerine son sezonu gelir).
-    Bir sezonda birden çok satır varsa (ara transfer, iki faz) en çok dakikalı."""
-    cands = [_fb_season(season)] if season else _football_seasons()
-    for s_ in cands:
-        try:
-            df = _load_football_scores(s_)
-        except FileNotFoundError:
-            continue
-        hit = df[df["PLAYER_ID"] == player_id]
-        if not hit.empty:
-            row = hit.sort_values("MINUTES_TOTAL", ascending=False,
-                                  na_position="last").iloc[0]
-            return s_, df, row
-    raise HTTPException(status_code=404, detail="player not found")
-
-
-@app.get("/api/football/players/{player_id}")
-def get_football_player(player_id: int, season: Optional[str] = Query(None)):
-    """Tek oyuncu: /players listesindeki satırla AYNI biçim + sıra, rol profili,
-    açıklama. Eskiden istemci ?name= ile arayıp PLAYER_ID eşliyordu."""
-    P = _fb_profile()
-    s_, df, row = _football_player_row(player_id, season)
-    drop = [c for c in df.columns if c.startswith("cover_")]
-    out = json.loads(row.drop(labels=drop).to_json())
-    rank, pool = P.rank_in_phase(df, row)
-    prof = P.role_profile(df, row)
-    p = _load_path_mtime(DATA / f"football__{s_}__scores.parquet")
-    out.update({
-        "season": s_, "rank": rank, "pool": pool,
-        "role_profile": prof["role_profile"], "peer_group": prof["peer_group"],
-        "description": P.description(row, prof, p),
-    })
-    return _json_safe(out)
-
-
-def _load_path_mtime(path) -> Optional[str]:
-    """Dosyanın son güncelleme günü (YYYY-MM-DD) — açıklamadaki 'Updated' tarihi."""
-    try:
-        from datetime import timezone as _tz
-        return datetime.fromtimestamp(path.stat().st_mtime, tz=_tz.utc).date().isoformat()
-    except OSError:
-        return None
-
-
-@app.get("/api/football/players/{player_id}/similar")
-def get_football_similar(player_id: int, season: Optional[str] = Query(None),
-                         limit: int = Query(3, ge=1, le=20)):
-    """'Plays like': aynı faz + aynı sezon, merkezlenmiş kosinüs (src/football/profile.py).
-    Yanıt düz liste: [{player_id, name, primary_arch, match_pct}]."""
-    _s, df, row = _football_player_row(player_id, season)
-    if not isinstance(row.get("primary_arch"), str):
-        return []
-    return _fb_profile().similar_players(df, row, limit)
-
-
-# ── Futbol çark oyunu ─────────────────────────────────────────────────────────
-# Basketbol tarafındaki /api/game/* akışının futbol karşılığı: çark sezon+takım
-# seçer, oyuncu o takımın kadrosundan alınır, XI dolunca kimya hesaplanır.
-#
-# İKİ MOD (kullanıcı kararı):
-#   league  — çark yalnızca seçilen ligin takımlarını içerir
-#   open    — üç lig birden tek havuzda; Barcelona'dan sonra Newcastle çıkabilir
-#
-# BASKETBOLDAN AYRILAN NOKTA: futbolda dizilişin kendisi bir kısıt. Basketbolda
-# beş slot her zaman PG/SG/SF/PF/C; burada hangi slotların doldurulacağı seçilen
-# dizilişe bağlı (4-3-3 ile 3-5-2 farklı faz sayıları ister), o yüzden çark
-# çevrilmeden önce diziliş belirlenmiş olmalı.
-
-@app.get("/api/football/game/teams")
-def football_game_teams(
-    season: Optional[str] = Query(None, description="verilmezse TÜM sezonların geçerli çiftleri"),
-    league: Optional[str] = Query(None, description="verilirse çark tek lige kısıtlanır"),
-    min_players: int = Query(11, ge=1, description="çarkta çıkabilmesi için gereken kadro derinliği"),
-):
-    """Çark havuzu — GEÇERLİ (sezon, kulüp) çiftleri.
-
-    Yıl çarkı eklenince kritik hale geldi: sezon ve takım BAĞIMSIZ seçilirse
-    var olmayan bir çift çıkabiliyor (La Liga'da yalnız 2025/26 var ama çark
-    2022/23'ü de öneriyordu) ve kullanıcı boşa spin harcıyor. Bu yüzden istemci
-    iki çarkı ayrı ayrı döndürmüyor: buradan gelen geçerli çiftlerden birini
-    seçip iki çarkı da o sonuca sürüyor.
-
-    min_players eşiği: kadrosu sığ bir takım çarkta çıkarsa oyuncu listesi boş
-    gelir (basketbol tarafında '2TM/TOT' sözde-takımlarının yarattığı sorunun
-    aynısı).
-    """
-    seasons = [season] if season else _football_seasons()
-    rows, leagues = [], set()
-    for s in seasons:
-        try:
-            df = _load_football_scores(s)
-        except FileNotFoundError:
-            continue
-        df = df[df["primary_arch"].notna()]
-        if league:
-            df = df[df["LEAGUE"] == league]
-        if df.empty:
-            continue
-        leagues |= set(df["LEAGUE"].dropna().unique().tolist())
-        g = (df.drop_duplicates(["PLAYER_ID", "TEAM"])
-               .groupby(["LEAGUE", "TEAM"]).size().rename("n").reset_index())
-        g = g[g["n"] >= min_players]
-        for r in g.itertuples():
-            rows.append({"team": r.TEAM, "league": r.LEAGUE,
-                         "season": s, "players": int(r.n)})
-
-    rows.sort(key=lambda x: (x["season"], x["league"], x["team"]))
-    return {
-        "mode": "league" if league else "open",
-        "pairs": rows,                                   # geçerli (sezon, kulüp)
-        "teams": sorted({r["team"] for r in rows}),       # çark animasyonu için
-        "seasons": sorted({r["season"] for r in rows}, reverse=True),
-        "leagues": sorted(leagues),
-    }
-
-
-@app.get("/api/football/game/players")
-def football_game_players(
-    team: str = Query(...),
-    season: Optional[str] = Query(None),
-    phase: Optional[str] = Query(None, description="boş bırakılırsa tüm fazlar"),
-):
-    """Çarkta çıkan takımın seçilebilir oyuncuları.
-
-    Kaleci de döner (XI'in 11. adamı) ama kimya hesabına girmez — bkz.
-    src/football/affinity.lineup_fit.
-    """
-    season = season or _football_default_season()
-    try:
-        df = _load_football_scores(season)
-    except FileNotFoundError:
-        return {"players": [], "team": team, "season": season}
-    df = df[(df["TEAM"] == team) & df["primary_arch"].notna()]
-    if phase:
-        df = df[df["PHASE"] == phase]
-    if df.empty:
-        return {"players": [], "team": team, "season": season}
-
-    # Bir sezonda iki mevkide yeterli dakika alan oyuncu skor tablosunda İKİ
-    # SATIR: (Hector, FB) ve (Hector, CM). Skorlama için doğru — adam iki işi
-    # farklı yapıyor — ama OYUN için bir satır bir oyuncu demek. Tekilleştirmeden
-    # çarkta aynı kişi iki kez çıkıyor (2023-24'te ~111 oyuncu, beş ligde de),
-    # biri seçilince öbürü ölü bir satır olarak listede kalıyordu.
-    # En çok dakika aldığı mevki = asıl mevkisi, o satır kalır.
-    # PHASE burada mevki grubu (gk/def/mid/fwd), transfer dönemi değil — yani
-    # yineleme TAM OLARAK iki farklı faz demek. PHASE'i tekilleştirme anahtarına
-    # koymak yinelemeyi olduğu gibi bırakırdı; anahtar yalnız PLAYER_ID.
-    if "MINUTES_TOTAL" in df.columns:
-        df = df.sort_values("MINUTES_TOTAL", ascending=False)
-    df = df.drop_duplicates(subset=["PLAYER_ID"], keep="first")
-
-    df = df.sort_values("overall_score", ascending=False)
-    keep = ["PLAYER_ID", "PLAYER_NAME", "TEAM", "LEAGUE", "SEASON", "PHASE",
-            "POSITION", "MINUTES_TOTAL", "APPS", "primary_arch", "primary_score",
-            "alt_arch", "overall_score", "confidence", "goals_90", "assists_90",
-            "CLEAN_SHEETS"]
-    keep = [c for c in keep if c in df.columns]
-    return {
-        "season": season, "team": team,
-        "players": json.loads(df[keep].to_json(orient="records")),
-    }
-
-
-# ── Futbol XI uyumu ───────────────────────────────────────────────────────────
-# Basketbol tarafındaki /api/lineup-compat + /api/affinity'nin futbol karşılığı.
-# DURUM: ALTYAPI — ağırlıklar ve önsel matris henüz ground truth'a karşı
-# kalibre edilmedi, arayüz bunu açıkça belirtmeli.
-
-@lru_cache(maxsize=4)
-def _load_football_affinity(season: str):
-    """Ampirik arketip-arketip uyum matrisi (gerçek maç sonuçlarından).
-    Yoksa None — o zaman skorlayıcı elle-yazılmış önsele düşer."""
-    season = _fb_season(season)
-    p = DATA / f"football__{season}__affinity.parquet"
-    if not p.exists():
-        return None
-    return pd.read_parquet(p)
-
-
-def _football_affinity_diag(season: str) -> dict:
-    p = DATA / f"football__{season}__affinity_diag.json"
-    if not p.exists():
-        return {}
-    try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
-
-
-@app.get("/api/football/affinity")
-def get_football_affinity(season: Optional[str] = Query(None)):
-    """Uyum matrisi + hangi çiftin ölçüldüğü/önselden geldiği."""
-    import importlib.util
-    season = season or _football_default_season()
-    spec = importlib.util.spec_from_file_location(
-        "fb_roles", ROOT / "config" / "football_roles.py")
-    roles = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(roles)
-
-    emp = _load_football_affinity(season)
-    names = sorted(roles.ROLE_SLOTS and
-                   {a for slot in roles.ROLE_SLOTS.values() for a in slot})
-    pairs = []
-    for i, a in enumerate(names):
-        for b in names[i:]:
-            e = None
-            if emp is not None and a in emp.index and b in emp.columns:
-                v = emp.loc[a, b]
-                e = None if pd.isna(v) else round(float(v), 4)
-            pr = roles.affinity_prior(a, b)
-            if e is None and pr == 0:
-                continue
-            pairs.append({"a": a, "b": b, "empirical": e,
-                          "prior": round(pr, 3),
-                          "source": "empirical" if e is not None else "prior"})
-    pairs.sort(key=lambda x: -(x["empirical"] if x["empirical"] is not None
-                               else x["prior"]))
-    return {
-        "season": season,
-        "has_empirical": emp is not None,
-        "diagnostics": _football_affinity_diag(season),
-        "role_slots": {k: v for k, v in roles.ROLE_SLOTS.items()},
-        "shapes": roles.VALID_SHAPES,
-        "pairs": pairs,
-        "note": "Infrastructure build — weights are not yet calibrated "
-                "against ground truth.",
-    }
-
-
-@app.get("/api/football/best-xi")
-def get_football_best_xi(
-    season: Optional[str] = Query(None),
-    shape: str = Query("4-3-3"),
-    league: Optional[str] = Query(None),
-    team: Optional[str] = Query(None),
-    quality_weight: float = Query(0.35, ge=0.0, le=1.0),
-    restarts: int = Query(4, ge=1, le=10),
-):
-    """Havuzdan verilen dizilişe en uyumlu 10 saha oyuncusu (kaleci hariç)."""
-    import importlib.util
-    season = season or _football_default_season()
-    try:
-        df = _load_football_scores(season)
-    except FileNotFoundError:
-        return {"error": "no season data"}
-
-    df = df[df.get("qualified", True) & df["primary_arch"].notna()]
-    if league:
-        df = df[df["LEAGUE"] == league]
-    if team:
-        df = df[df["TEAM"] == team]
-    if df.empty:
-        return {"error": "no players match the filters"}
-
-    spec = importlib.util.spec_from_file_location(
-        "fb_affinity", ROOT / "src" / "football" / "affinity.py")
-    aff = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(aff)
-
-    res = aff.best_xi(df.to_dict("records"), shape=shape,
-                      emp=_load_football_affinity(season),
-                      quality_weight=quality_weight, restarts=restarts)
-    res["season"] = season
-    res["pool_size"] = int(len(df))
-    # Aynı gerçek ilk-11 dağılımına karşı persantil (lineup-fit ile aynı referans)
-    if isinstance(res.get("fit"), dict):
-        res["fit"]["reference"] = _chem_percentiles(res["fit"])
-        # B20: birim çubukları. Best-XI yalnız 10 saha oyuncusu seçiyor; kaleci
-        # slot sisteminde yok, o yüzden havuzun en yüksek puanlı kalecisi.
-        outfield = [p for p in df.to_dict("records")
-                    if p["PLAYER_ID"] in {x["PLAYER_ID"] for x in res.get("players", [])}]
-        gks = df[df["PHASE"] == "gk"].sort_values("overall_score", ascending=False)
-        gk = gks.iloc[0].to_dict() if not gks.empty else None
-        res["goalkeeper"] = (None if gk is None else {
-            "PLAYER_ID": int(gk["PLAYER_ID"]), "PLAYER_NAME": gk["PLAYER_NAME"],
-            "TEAM": gk.get("TEAM"), "primary_arch": gk.get("primary_arch"),
-            "overall_score": gk.get("overall_score")})
-        res["fit"]["units"] = aff.unit_bars(outfield, gk)
-        # B19: en yakın gerçek ilk 11 (aynı sezon, gerçek maç dizilişleri).
-        try:
-            real = _load_football_real_xi(season)
-        except FileNotFoundError:
-            real = None
-        archs = [p["primary_arch"] for p in res.get("players", [])]
-        if gk is not None and isinstance(gk.get("primary_arch"), str):
-            archs = [gk["primary_arch"]] + archs
-        res["closest_real"] = aff.closest_real(archs, real, res.get("shape"))
-    return _json_safe(res)
-
-
-@lru_cache(maxsize=4)
-def _load_football_real_xi(season: str) -> pd.DataFrame:
-    season = _fb_season(season)
-    p = DATA / f"football__{season}__real_xi.parquet"
-    if not p.exists():
-        raise FileNotFoundError(p)
-    return pd.read_parquet(p)
-
-
-@app.get("/api/football/real-xi")
-def get_football_real_xi(
-    season: Optional[str] = Query(None),
-    league: Optional[str] = Query(None),
-    team: Optional[str] = Query(None),
-    result: Optional[str] = Query(None, description="W|D|L"),
-    sort: str = Query("chemistry"),
-    limit: int = Query(60, ge=1, le=300),
-):
-    """Sahada oynanmış gerçek ilk 11'ler + o maçın sonucu + bizim kimya skorumuz.
-
-    Basketbolun 'Real lineups' sekmesinin karşılığı ama daha zengin: orada
-    beşli+net rating var, burada gerçek bir maçın kadrosu ve sonucu.
-
-    Yanıttaki `validation` bloğu motorun kendi kendini sınadığı yer. Kritik
-    sayı `chemistry_partial`: kalite sabit tutulduğunda kimyanın gol farkıyla
-    korelasyonu. Ham korelasyon yanıltıcı çünkü yüksek kimyalı XI'ler zaten
-    yüksek kaliteli oluyor.
-    """
-    import numpy as _np
-    season = season or _football_default_season()
-    try:
-        df = _load_football_real_xi(season)
-    except FileNotFoundError:
-        return {"lineups": [], "message": "Run src/football/real_xi.py"}
-
-    full = df
-    if league:
-        df = df[df["league"] == league]
-    if team:
-        df = df[df["team"] == team]
-    if result:
-        df = df[df["result"] == result.upper()]
-
-    def _partial(a, b, c):
-        ra = a - _np.polyval(_np.polyfit(c, a, 1), c)
-        rb = b - _np.polyval(_np.polyfit(c, b, 1), c)
-        return float(_np.corrcoef(ra, rb)[0, 1])
-
-    val = {}
-    if len(full) > 30:
-        x = full["chemistry"].to_numpy(float)
-        y = full["goal_diff"].to_numpy(float)
-        q = full["avg_quality"].to_numpy(float)
-        val = {
-            "n": int(len(full)),
-            "chemistry_raw": round(float(_np.corrcoef(x, y)[0, 1]), 3),
-            "quality_raw": round(float(_np.corrcoef(q, y)[0, 1]), 3),
-            "chemistry_partial": round(_partial(x, y, q), 3),
-            "chemistry_quality_overlap": round(float(_np.corrcoef(x, q)[0, 1]), 3),
-        }
-
-    if sort in df.columns:
-        df = df.sort_values(sort, ascending=(sort == "goal_diff" and False))
-    page = df.head(limit)
-    return {
-        "season": season,
-        "total": int(len(df)),
-        "validation": val,
-        "teams": sorted(full["team"].dropna().unique().tolist()),
-        "leagues": sorted(full["league"].dropna().unique().tolist()),
-        "lineups": json.loads(page.to_json(orient="records")),
-    }
-
-
-@app.get("/api/football/search")
-def football_player_search(
-    q: str = Query(..., min_length=1),
-    season: Optional[str] = Query(None),
-    phase: Optional[str] = Query(None),
-    limit: int = Query(10, ge=1, le=40),
-    photos_only: bool = Query(False, description="yalnızca fotoğrafı olanlar"),
-):
-    """Oyuncu otomatik tamamlama (Custom XI, Compare, fotoğraf yerleşimi).
-
-    season="all" TÜM sezonlarda arar ve oyuncu başına en iyi satırı döndürür.
-    Buna ihtiyaç fotoğraf yerleşimi sayfasından geldi: yerleşim oyuncu
-    kimliğine göre saklanıyor ve kartın çıktığı her yerde geçerli, ama
-    fotoğrafı olan 2763 oyuncunun 1965'i güncel sezonda YOK — tek sezonluk
-    aramayla o sayfa fotoğrafların ancak %29'una ulaşabiliyordu.
-
-    Sezon verilmezse eski davranış (güncel sezon) korunuyor; XI kuran çağıranlar
-    zaten sezonu açıkça geçiyor ve tek sezonda kalmaları gerekiyor."""
-    if (season or "").lower() == "all":
-        frames = []
-        for sname in _football_seasons():
-            try:
-                frames.append(_load_football_scores(sname))
-            except FileNotFoundError:
-                continue
-        if not frames:
-            return {"players": []}
-        df = pd.concat(frames, ignore_index=True)
-        # Aynı oyuncu on sezonda on kez çıkmasın: en iyi sezonu temsilci olsun.
-        df = (df[df["primary_arch"].notna()]
-              .sort_values("overall_score", ascending=False)
-              .drop_duplicates("PLAYER_ID"))
-    else:
-        season = season or _football_default_season()
-        try:
-            df = _load_football_scores(season)
-        except FileNotFoundError:
-            return {"players": []}
-        df = df[df["primary_arch"].notna()]
-    if phase:
-        df = df[df["PHASE"] == phase]
-    if photos_only:
-        # Fotoğraf yerleşimi sayfası için: fotoğrafı olmayan oyuncuda
-        # ayarlanacak bir şey yok, listede durması ölü sonuç demek.
-        # Tüm sezonlarda 5146 oyuncunun 2489'unun fotoğrafı var.
-        # _photo_credits ile AYNI kaynak: sayfadaki "no photo" mesajını da o
-        # belirliyor, ayrı bir küme kullanmak ikisini ayrıştırırdı.
-        with_photo = {int(k) for k in _photo_credits()}
-        df = df[df["PLAYER_ID"].astype(int).isin(with_photo)]
-    s = _fold(q)
-    df = df[df["PLAYER_NAME"].map(lambda n: s in _fold(str(n)))]
-    df = df.sort_values("overall_score", ascending=False).head(limit)
-    # goals_90/assists_90: sezon simülasyonu takım golünü oyunculara bunlarla
-    # dağıtıyor — Custom XI'den de simülasyona gidilebildiği için burada da lazım.
-    keep = ["PLAYER_ID", "PLAYER_NAME", "TEAM", "LEAGUE", "PHASE", "POSITION",
-            "primary_arch", "overall_score", "goals_90", "assists_90"]
-    return {"players": json.loads(df[[c for c in keep if c in df.columns]]
-                                  .to_json(orient="records"))}
-
-
-class FootballLineupBody(BaseModel):
-    player_ids: list[int]
-    season: str | None = None
-    # Çark oyunu FARKLI SEZONLARDAN oyuncu veriyor (Pogba 2018/19 + Salah
-    # 2025/26 aynı XI'de olabilir). Tek sezonun tablosunda arayınca oyuncuların
-    # çoğu bulunamıyor, kimya NaN dönüyordu. entries verilirse her oyuncu KENDİ
-    # sezonundan çekilir; verilmezse eski (tek sezon) davranış korunur.
-    entries: list[dict] | None = None
-
-
-# ── Kimya persantili ─────────────────────────────────────────────────────────
-# Kimyayı "sonuç tahmini" olarak sunmuyoruz: 17.936 gerçek ilk-11'de ölçüldü,
-# kadro kalitesi kontrol edilince etki ayrıştırılamıyor (bkz.
-# src/football/chem_reference.py docstring). Cevaplanabilir soru şu: bu XI
-# gerçekte sahaya çıkmış kadrolara ne kadar benziyor? Referans dağılım gerçek.
-
-def _json_safe(o):
-    """NaN/Inf -> None. Yanıtta tek bir NaN kalırsa FastAPI 500 veriyor
-    ('Out of range float values are not JSON compliant'). Skorlanmamış bir
-    oyuncu XI'e karışınca (ID eşleşip overall_score boş olunca) tam olarak
-    bu oluyordu — kullanıcı sebebini göremeden istek patlıyordu."""
-    if isinstance(o, float):
-        return None if (o != o or o in (float("inf"), float("-inf"))) else o
-    if isinstance(o, dict):
-        return {k: _json_safe(v) for k, v in o.items()}
-    if isinstance(o, (list, tuple)):
-        return [_json_safe(v) for v in o]
-    return o
-
-
-@lru_cache(maxsize=1)
-def _chem_reference() -> dict | None:
-    p = DATA / "football__chem_reference.json"
-    if not p.exists():
-        return None
-    return json.loads(p.read_text(encoding="utf-8"))
-
-
-def _chem_percentiles(fit: dict) -> dict | None:
-    ref = _chem_reference()
-    if not ref or "error" in fit:
-        return None
-    out = {"n": ref["n"], "seasons": len(ref["seasons"])}
-    for k, comp in ref["components"].items():
-        v = fit.get(k)
-        if v is None:
-            continue
-        q = comp["q"]
-        # q artan sıralı: kaç eşiği geçtiysek persantil o
-        lo, hi = 0, len(q) - 1
-        while lo < hi:
-            mid = (lo + hi + 1) // 2
-            if q[mid] <= v:
-                lo = mid
-            else:
-                hi = mid - 1
-        out[k] = lo
-    return out
-
-
-@app.post("/api/football/lineup-fit")
-def post_football_lineup_fit(body: FootballLineupBody):
-    """Elle seçilmiş oyuncular için uyum skoru (kaleci sessizce atılır)."""
-    import importlib.util
-    season = body.season or _football_default_season()
-
-    if body.entries:
-        # Sezon bazında grupla, her grubu kendi tablosundan çek.
-        # Parquet içindeki SEASON "2018/2019", dosya adı ve API anahtarı
-        # "2018-2019". Frontend oyuncunun SEASON alanını olduğu gibi
-        # gönderiyor, burada tek biçime indiriliyor.
-        want: dict[str, set[int]] = {}
-        for e in body.entries:
-            pid, s = e.get("player_id"), e.get("season") or season
-            if pid is None:
-                continue
-            want.setdefault(str(s).replace("/", "-"), set()).add(int(pid))
-        parts = []
-        for s, ids in want.items():
-            try:
-                dfs = _load_football_scores(s)
-            except FileNotFoundError:
-                continue
-            hit = dfs[dfs["PLAYER_ID"].isin(ids)]
-            if not hit.empty:
-                # Aynı oyuncu ara transferde iki satır olabilir — daha çok
-                # dakika oynadığı yeri al.
-                hit = (hit.sort_values("MINUTES_PHASE", ascending=False)
-                          .drop_duplicates("PLAYER_ID"))
-                parts.append(hit)
-        if not parts:
-            return {"error": "no matching players"}
-        sel = pd.concat(parts, ignore_index=True)
-    else:
-        try:
-            df = _load_football_scores(season)
-        except FileNotFoundError:
-            return {"error": "no season data"}
-        sel = df[df["PLAYER_ID"].isin(body.player_ids)]
-        if sel.empty:
-            return {"error": "no matching players"}
-
-    # Kaç oyuncu bulunamadı — arayüz sessizce yanlış skor göstermesin.
-    missing = len(set(body.player_ids)) - int(sel["PLAYER_ID"].nunique())
-
-    spec = importlib.util.spec_from_file_location(
-        "fb_affinity", ROOT / "src" / "football" / "affinity.py")
-    aff = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(aff)
-
-    # Ampirik çift matrisi sezona özgü — karışık sezonlu XI'de hangisini
-    # kullanacağımız belirsiz, o yüzden yalnız tek sezonluk çağrıda veriliyor.
-    emp = None if body.entries else _load_football_affinity(season)
-    fit = aff.lineup_fit(sel.to_dict("records"), emp)
-    fit["season"] = season
-    fit["missing"] = missing
-    fit["reference"] = _chem_percentiles(fit)
-    if "error" not in fit:
-        rows_ = sel.to_dict("records")
-        gk_ = next((r for r in rows_ if r.get("PHASE") == "gk"), None)
-        fit["units"] = aff.unit_bars(rows_, gk_)
-    fit["players"] = json.loads(
-        sel[["PLAYER_ID", "PLAYER_NAME", "TEAM", "PHASE", "POSITION",
-             "primary_arch", "overall_score"]].to_json(orient="records"))
-    return _json_safe(fit)
-
-
-# ── Sezon simülasyonu kurulumu ───────────────────────────────────────────────
-# Basketbol tarafındaki leagueSim.js 30 takımın roster'ını tek tek çekip
-# client'ta reyting hesaplıyor. Futbolda buna gerek yok: her kulübün gerçek
-# ilk-11'leri zaten real_xi'de skorlanmış durumda, ortalamaları doğrudan
-# takım gücü. Tek bir istekte lig + katsayı + kulüp güçleri dönüyor.
-
-@lru_cache(maxsize=1)
-def _sim_coeffs() -> dict:
-    p = DATA / "football__sim_coeffs.json"
-    if not p.exists():
-        raise FileNotFoundError(p)
-    return json.loads(p.read_text(encoding="utf-8"))
-
-
-@lru_cache(maxsize=8)
-def _club_strength(season: str) -> list[dict]:
-    """Kulüp başına gerçek XI'lerinden ortalama kalite/kimya."""
-    df = _load_football_real_xi(season)
-    df = df[df["known_players"] >= 9]
-    g = (df.groupby(["league", "team"])
-           .agg(matches=("match_id", "size"), quality=("avg_quality", "mean"),
-                chemistry=("chemistry", "mean"), gf=("goals_for", "mean"),
-                ga=("goals_against", "mean"))
-           .reset_index())
-    # 15 maçın altında ortalama gürültülü — havuza alma
-    g = g[g["matches"] >= 15]
-    return [{"league": r.league, "team": r.team, "matches": int(r.matches),
-             "quality": round(float(r.quality), 4),
-             "chemistry": round(float(r.chemistry), 4),
-             "gf": round(float(r.gf), 2), "ga": round(float(r.ga), 2)}
-            for r in g.itertuples()]
-
-
-# ── Futbol kafa kafaya odaları ───────────────────────────────────────────────
-# Basketbolun game_rooms'undan AYRI bir hat. Orada iki NBA takımından canlı
-# sırayla draft ediliyor ve durum bir websocket state machine'de tutuluyor
-# (api/game_ws.py, 1150 satır). Futbolda daha basit ve daha sağlam bir model
-# seçildi: her oyuncu kendi XI'ini KURUP GÖNDERİYOR, iki taraf da gönderince
-# eşleşme SUNUCUDA çözülüyor.
-#
-# Neden sunucuda: sonucu istemcide hesaplamak, oyuncunun kendi skorunu
-# bildirmesi demek olurdu. Kalite/kimya da burada hesaplanıyor — gönderilen
-# şey yalnızca oyuncu kimlikleri.
-#
-# Same Screen bu uçları HİÇ kullanmıyor: tek cihazda iki kadro var, sonuç
-# tarayıcıda headToHead.js ile üretiliyor. Oda yalnızca iki ayrı cihaz
-# gerektiğinde (friend / online) devreye giriyor.
-
-_H2H_MODES = {"friend", "online"}
-_XI_SIZE = 11
-
-
-class H2HCreateBody(BaseModel):
-    # Draft uzunluğu: "xi" (yalnız ilk 11) | "squad" (11 + 7 yedek, menajer dahil).
-    length: str = "xi"
-    counters: bool = False      # karşı-jokerler + 15 sn pencere
-    mode: str = "friend"
-    season: str | None = None
-    name: str | None = None
-
-
-class H2HSquadBody(BaseModel):
-    # [{player_id, season, slot}] — çark karışık sezonlu XI kurabildiği için
-    # her oyuncu kendi sezonunu taşıyor (bkz. lineup-fit entries).
-    #
-    # shape ve her entry'nin slot'u ZORUNLU. Öncesinde sunucu yalnız "11 tane
-    # mi?" diye bakıyordu — yani elle hazırlanmış bir istek kalecisiz, 11
-    # forvetli bir kadro gönderip skorlatabiliyordu, aynı kişiyi iki kez
-    # sayabiliyordu. Doğrulamayı isteğe bağlı yapmak açığı kapatmaz: atlayan
-    # istek yine doğrulanmadan geçerdi. İstemci draft ettiği XI'i zaten
-    # slotlarıyla biliyor, göndermemesi için bir sebep yok.
-    entries: list[dict]
-    shape: str
-    name: str | None = None
-
-
-@lru_cache(maxsize=1)
-def _draft_rules():
-    """src/football/draft_rules.py — diziliş, slot uygunluğu, ceza, draft sırası.
-
-    frontend/src/game/football/{formations,positions,draft}.js'in sunucu
-    kopyası; parite tests/test_draft_parity.py'de iki tarafı da koşturarak
-    doğrulanıyor. lru_cache: her istekte dosyayı yeniden exec etmeyelim."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        "fb_draft_rules", ROOT / "src" / "football" / "draft_rules.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def _h2h_code(n: int = 6) -> str:
-    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # I, O, 0, 1 yok
-    return "".join(secrets.choice(alphabet) for _ in range(n))
-
-
-def _h2h_row(code: str):
-    with get_conn() as conn:
-        return conn.execute(
-            "SELECT * FROM football_h2h_rooms WHERE room_code=?", (code,)).fetchone()
-
-
-def _score_squad(entries: list[dict], fallback_season: str) -> dict | None:
-    """Gönderilen XI'i sunucuda skorla: kalite + kimya.
-
-    SeasonPanel'deki tanımla birebir aynı olmalı — kalite XI'in ortalama
-    overall_score'u, kimya lineup_fit'in skoru. Farklı olursa iki mod farklı
-    sayılar üretir ve kullanıcı hangisine bakacağını bilemez.
-    """
-    want: dict[str, set[int]] = {}
-    for e in entries:
-        pid = e.get("player_id")
-        if pid is None:
-            continue
-        s = str(e.get("season") or fallback_season).replace("/", "-")
-        want.setdefault(s, set()).add(int(pid))
-
-    parts = []
-    for s, ids in want.items():
-        try:
-            df = _load_football_scores(s)
-        except FileNotFoundError:
-            continue
-        hit = df[df["PLAYER_ID"].isin(ids)]
-        if not hit.empty:
-            parts.append(hit.sort_values("MINUTES_PHASE", ascending=False)
-                            .drop_duplicates("PLAYER_ID"))
-    if not parts:
-        return None
-    sel = pd.concat(parts, ignore_index=True)
-
-    import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        "fb_affinity", ROOT / "src" / "football" / "affinity.py")
-    aff = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(aff)
-    fit = aff.lineup_fit(sel.to_dict("records"))
-    if "error" in fit:
-        return None
-
-    q = pd.to_numeric(sel["overall_score"], errors="coerce").mean()
-    q = float(q) if q == q else 0.5
-    return {
-        # quality_raw = kırpılmamış ortalama. Pozisyon cezası çağıranda
-        # uygulanıyor (slot bilgisi orada) ve buildSide gibi TEK kırpma
-        # istiyoruz: clamp(ortalama − ceza). Burada kırpıp orada çıkarmak
-        # ortalama 0.95'i aştığında farklı sonuç verirdi.
-        "quality_raw": q,
-        "quality": float(max(0.25, min(0.95, q))),
-        "chemistry": float(fit.get("score") or 0.65),
-        "found": int(sel["PLAYER_ID"].nunique()),
-        "players": json.loads(sel[["PLAYER_ID", "PLAYER_NAME", "PHASE",
-                                   "POSITION", "primary_arch"]]
-                              .to_json(orient="records")),
-    }
-
-
-def _resolve_h2h(row) -> dict:
-    """İki kadro da geldiyse elemeyi çöz. Sonuç bir kez üretilir ve saklanır."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        "fb_tie", ROOT / "src" / "football" / "tie.py")
-    tie = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(tie)
-
-    p1 = json.loads(row["p1_squad_json"])
-    p2 = json.loads(row["p2_squad_json"])
-    a = {"name": row["p1_name"] or "Player 1", **p1["side"]}
-    b = {"name": row["p2_name"] or "Player 2", **p2["side"]}
-    coeffs = _sim_coeffs()
-
-    # Tohum oda koduna bağlı — aynı oda her sorguda AYNI sonucu vermeli,
-    # yoksa sayfayı yenileyen oyuncu farklı bir skor görür.
-    seed = int.from_bytes(row["room_code"].encode()[:4], "big")
-    result = tie.play_tie(coeffs, a, b, seed=seed)
-    result["odds"] = tie.tie_odds(coeffs, a, b, runs=400, seed=seed)
-    result["sides"] = {"a": a, "b": b}
-    return result
-
-
-def _h2h_username(uid) -> str | None:
-    """Hesabın kullanıcı adı. Oda satırında isim yoksa (create/join isim
-    göndermiyor) görünen ad buradan türetilir."""
-    if not uid:
-        return None
-    with get_conn() as conn:
-        r = conn.execute("SELECT username FROM users WHERE id=?", (int(uid),)).fetchone()
-    return r["username"] if r else None
-
-
-def _h2h_name(row, slot: str) -> str | None:
-    """slot: "p1" | "p2". Satırdaki isim, yoksa hesabın kullanıcı adı."""
-    return row[slot + "_name"] or _h2h_username(row[slot + "_user_id"])
-
-
-def _record_h2h_result(row, result: dict) -> None:
-    """Biten elemeyi kalıcı tabloya yaz (rekor ve ileride sıralama için).
-
-    Hem kadro-gönder yolu hem canlı draft yolu çağırıyor — iki yol aynı
-    kaydı bırakmalı. Yazma hatası elemenin kendisini bozmasın: oyuncu sonucu
-    görmeli, istatistik satırı eksik kalmak daha az kötü."""
-    try:
-        w = result.get("winner")
-        win_uid = (row["p1_user_id"] if w == "a"
-                   else row["p2_user_id"] if w == "b" else None)
-        with get_conn() as conn:
-            conn.execute(
-                "INSERT INTO football_h2h_results "
-                "(room_code, p1_user_id, p2_user_id, winner_user_id, decided_by) "
-                "VALUES (?,?,?,?,?)",
-                (row["room_code"], row["p1_user_id"], row["p2_user_id"], win_uid,
-                 result.get("decidedBy")))
-    except Exception as e:                                     # pragma: no cover
-        print(f"[h2h] sonuç kaydedilemedi {row['room_code']}: {e}", flush=True)
-
-
-def _h2h_record(uid: int) -> dict:
-    """{wins, losses, played}. Beraberlik yok: eleme penaltıyla da olsa kazanan var."""
-    with get_conn() as conn:
-        played = conn.execute(
-            "SELECT COUNT(*) FROM football_h2h_results WHERE p1_user_id=? OR p2_user_id=?",
-            (uid, uid)).fetchone()[0]
-        wins = conn.execute(
-            "SELECT COUNT(*) FROM football_h2h_results WHERE winner_user_id=?",
-            (uid,)).fetchone()[0]
-    return {"wins": wins, "losses": played - wins, "played": played}
-
-
-def _h2h_public(row, uid: int) -> dict:
-    """Odanın dışa açık hâli. RAKİBİN KADROSU, eşleşme çözülene kadar GİZLİ —
-    yoksa ikinci oyuncu birincininkine bakarak kurar."""
-    resolved = row["status"] == "resolved"
-    me = "p1" if uid == row["p1_user_id"] else ("p2" if uid == row["p2_user_id"] else None)
-    p1n, p2n = _h2h_name(row, "p1"), _h2h_name(row, "p2")
-    out = {
-        "room_code": row["room_code"], "mode": row["mode"],
-        "status": row["status"], "season": row["season"],
-        "you": me,
-        "p1_name": p1n, "p2_name": p2n,
-        "p1_ready": bool(row["p1_squad_json"]),
-        "p2_ready": bool(row["p2_squad_json"]),
-        # İki koltuk da dolu mu? Karşı taraftan bağımsız, simetrik: host için
-        # "misafir geldi", misafir için hep true. Arayüz oda lobisinden draft'a
-        # geçişi buna bağlıyor — önceden p2_name'e bakıyordu ve join onu hiç
-        # yazmadığı için kimse draft'a geçemiyordu.
-        "opponent_joined": bool(row["p1_user_id"] and row["p2_user_id"]),
-        "length": row["length"] if "length" in row.keys() else "xi",
-        "counters": bool(row["counters"]) if "counters" in row.keys() else False,
-        # Ortak biçim (basketbol odasının usernames haritasıyla aynı bilgi).
-        "players": [
-            {"seat": i, "user_id": row[f"p{i}_user_id"], "username": n}
-            for i, n in ((1, p1n), (2, p2n)) if row[f"p{i}_user_id"]
-        ],
-    }
-    if me:
-        mine = row[me + "_squad_json"]
-        out["your_squad"] = json.loads(mine)["players"] if mine else None
-    if resolved and row["result_json"]:
-        out["result"] = json.loads(row["result_json"])
-    return out
-
-
-@app.post("/api/football/h2h/room")
-def create_h2h_room(body: H2HCreateBody, user=Depends(get_current_user)):
-    if body.mode not in _H2H_MODES:
-        raise HTTPException(400, "Invalid mode: " + str(body.mode))
-    if body.length not in ("xi", "squad"):
-        raise HTTPException(400, "Invalid draft length: " + str(body.length))
-    season = body.season or _football_default_season()
-    for _ in range(6):
-        code = _h2h_code()
-        try:
-            with get_conn() as conn:
-                conn.execute(
-                    "INSERT INTO football_h2h_rooms "
-                    "(room_code, mode, status, season, p1_user_id, p1_name, length, counters) "
-                    "VALUES (?,?,'waiting',?,?,?,?,?)",
-                    (code, body.mode, season, int(user["sub"]),
-                     (body.name or "").strip()[:40]
-                     or _h2h_username(user["sub"]), body.length, int(bool(body.counters))))
-            return {"room_code": code, "season": season, "mode": body.mode}
-        except Exception as e:
-            if "UNIQUE" not in str(e):
-                raise HTTPException(500, "Could not create the room")
-    raise HTTPException(500, "Could not generate a room code")
-
-
-@app.post("/api/football/h2h/room/{code}/join")
-def join_h2h_room(code: str, user=Depends(get_current_user)):
-    uid = int(user["sub"])
-    row = _h2h_row(code)
-    if not row:
-        raise HTTPException(404, "Room not found")
-    if row["p1_user_id"] == uid or row["p2_user_id"] == uid:
-        return _h2h_public(row, uid)          # zaten içeride
-    if row["status"] in ("abandoned", "resolved"):
-        # Terk edilmiş odaya girmek, kimsenin gelmeyeceği bir lobiye girmek.
-        raise HTTPException(409, "This room is closed")
-    if row["p2_user_id"]:
-        raise HTTPException(409, "Room is full")
-    with get_conn() as conn:
-        # p2_name: misafirin adı da yazılıyor — önceden yalnız p2_user_id
-        # yazılıyordu, host'un yoklaması misafirin adını hep boş görüyordu.
-        cur = conn.execute(
-            "UPDATE football_h2h_rooms "
-            "SET p2_user_id=?, p2_name=?, status='building', updated_at=datetime('now') "
-            "WHERE room_code=? AND p2_user_id IS NULL", (uid, _h2h_username(uid), code))
-    if not cur.rowcount:
-        # İki kişi aynı anda katıldı, öbürü kazandı.
-        raise HTTPException(409, "Room is full")
-    return _h2h_public(_h2h_row(code), uid)
-
-
-@app.post("/api/football/h2h/room/{code}/squad")
-def submit_h2h_squad(code: str, body: H2HSquadBody, user=Depends(get_current_user)):
-    uid = int(user["sub"])
-    row = _h2h_row(code)
-    if not row:
-        raise HTTPException(404, "Room not found")
-    if uid not in (row["p1_user_id"], row["p2_user_id"]):
-        raise HTTPException(403, "You are not in this room")
-    if row["flow"] == "challenge":
-        raise HTTPException(409, "A challenge is played over the live draft")
-    if row["status"] == "resolved":
-        raise HTTPException(409, "This tie has already been played")
-    if len(body.entries) != _XI_SIZE:
-        raise HTTPException(400, "Send exactly " + str(_XI_SIZE) + " players")
-
-    side = _score_squad(body.entries, row["season"])
-    if not side:
-        raise HTTPException(400, "Could not score that squad")
-
-    # Kadro kurallara uyuyor mu? Skorlama oyuncuları zaten yükledi (side
-    # ["players"]), pozisyonları oradan okuyup diziliş/slot/kaleci kuralını
-    # doğruluyoruz. Skorlamadan SONRA olması önemli değil — kayıt aşağıda,
-    # burada patlarsa hiçbir şey yazılmıyor.
-    rules = _draft_rules()
-    by_id = {int(p["PLAYER_ID"]): p for p in side["players"] if p.get("PLAYER_ID") is not None}
-    try:
-        check = rules.validate_xi(body.entries, body.shape, by_id)
-    except rules.InvalidXI as e:
-        raise HTTPException(400, str(e))
-
-    # Pozisyon cezası artık burada da uygulanıyor — headToHead.buildSide ile
-    # aynı formül: clamp(ortalama − ceza). Öncesinde sunucu slotları hiç
-    # bilmediği için cezayı uygulayamıyordu, yani kalecisini sağ bekte oynatan
-    # bir XI Same Screen'de cezalanıp odada cezasız kalıyordu.
-    quality = float(max(0.25, min(0.95, side["quality_raw"] - check["position_penalty"])))
-
-    slot = "p1" if uid == row["p1_user_id"] else "p2"
-    payload = json.dumps({"entries": body.entries,
-                          "shape": check["shape"],
-                          "position_penalty": check["position_penalty"],
-                          "side": {"quality": quality,
-                                   "chemistry": side["chemistry"]},
-                          "players": side["players"]}, ensure_ascii=False)
-    with get_conn() as conn:
-        conn.execute("UPDATE football_h2h_rooms SET " + slot + "_squad_json=?, "
-                     + slot + "_name=COALESCE(?," + slot + "_name), "
-                     "updated_at=datetime('now') WHERE room_code=?",
-                     (payload, (body.name or "").strip()[:40] or None, code))
-
-    row = _h2h_row(code)
-    if row["p1_squad_json"] and row["p2_squad_json"] and row["status"] != "resolved":
-        result = _resolve_h2h(row)
-        _record_h2h_result(row, result)
-        with get_conn() as conn:
-            conn.execute("UPDATE football_h2h_rooms "
-                         "SET result_json=?, status='resolved', "
-                         "updated_at=datetime('now') WHERE room_code=?",
-                         (json.dumps(result, ensure_ascii=False), code))
-        row = _h2h_row(code)
-    return _h2h_public(row, uid)
-
-
-@app.get("/api/football/h2h/room/{code}")
-def get_h2h_room(code: str, user=Depends(get_current_user)):
-    row = _h2h_row(code)
-    if not row:
-        raise HTTPException(404, "Room not found")
-    return _h2h_public(row, int(user["sub"]))
-
-
-# ── Gerçek sezon: fikstür + gerçekte olan ─────────────────────────────────────
-# "Rewrite History" için: bir kulübün GERÇEK maç takvimi (rakip, ev/deplasman)
-# ve o maçların GERÇEK sonucu. Kullanıcı o kulübün yerine kendi XI'ini koyup
-# aynı takvimi oynatıyor; karşılaştırma referansı gerçekte olan.
-#
-# real_xi zaten maç bazında: her satır bir (maç, takım) ve iki tarafı da var.
-# Ayrı bir fikstür kaynağına gerek yok, aynı tablodan çıkarıyoruz.
-
-@lru_cache(maxsize=8)
-def _real_seasons_index(season: str) -> dict:
-    """(lig, takım) -> {fikstür, gerçek rekor}."""
-    df = _load_football_real_xi(season)
-    df = df[df["known_players"] >= 9]
-    # Rakibi bul: aynı match_id'nin öbür satırı
-    two = df.groupby("match_id").filter(lambda g: len(g) == 2).copy()
-    two = two.sort_values(["match_id", "team"])
-    two["opponent"] = two.groupby("match_id")["team"].transform(lambda s: s[::-1].values)
-    two["opp_quality"] = two.groupby("match_id")["avg_quality"].transform(
-        lambda s: s[::-1].values)
-
-    out: dict = {}
-    for (lg, team), g in two.groupby(["league", "team"]):
-        g = g.sort_values("match_id")
-        fixtures = [{
-            "opponent": r.opponent,
-            "home": bool(r.is_home) if "is_home" in two.columns else None,
-            "opp_quality": round(float(r.opp_quality), 4),
-            "real_gf": int(r.goals_for), "real_ga": int(r.goals_against),
-        } for r in g.itertuples()]
-        w = sum(1 for f in fixtures if f["real_gf"] > f["real_ga"])
-        d_ = sum(1 for f in fixtures if f["real_gf"] == f["real_ga"])
-        out[f"{lg}|{team}"] = {
-            "league": lg, "team": team, "season": season,
-            "matches": len(fixtures),
-            "real": {"w": w, "d": d_, "l": len(fixtures) - w - d_,
-                     "pts": w * 3 + d_,
-                     "gf": sum(f["real_gf"] for f in fixtures),
-                     "ga": sum(f["real_ga"] for f in fixtures)},
-            "quality": round(float(g.avg_quality.mean()), 4),
-            "chemistry": round(float(g.chemistry.mean()), 4),
-            "fixtures": fixtures,
-        }
-    return out
-
-
-@app.get("/api/football/real-season")
-def get_football_real_season(season: Optional[str] = Query(None),
-                             league: Optional[str] = Query(None),
-                             team: Optional[str] = Query(None),
-                             full: bool = Query(False)):
-    seasons = _football_seasons()
-    if not seasons:
-        return {"available": False}
-    season = season or seasons[0]
-    try:
-        idx = _real_seasons_index(season)
-    except FileNotFoundError:
-        return {"available": False, "season": season}
-
-    if team:
-        hit = [v for k, v in idx.items()
-               if v["team"] == team and (not league or v["league"] == league)]
-        if not hit:
-            return {"available": False, "season": season, "reason": "team not found"}
-        return {"available": True, **hit[0]}
-
-    # Liste modu: fikstür taşımadan sadece kulüpler (yanıt küçük kalsın).
-    # full=1 ise fikstürler de gelir — tüm ligi yeniden oynatmak için gerekli
-    # ve bir lig için ~50 KB, tek çağrıda taşınabilir.
-    keys = ("league", "team", "matches", "quality", "chemistry")
-    clubs = []
-    for v in idx.values():
-        if league and v["league"] != league:
-            continue
-        row = {k: v[k] for k in keys} | {"real": v["real"]}
-        if full:
-            row["fixtures"] = v["fixtures"]
-        clubs.append(row)
-    clubs.sort(key=lambda c: -c["real"]["pts"])
-    return {"available": True, "season": season, "seasons": seasons, "clubs": clubs}
-
-
-@app.get("/api/football/sim-setup")
-def get_football_sim_setup(season: Optional[str] = Query(None),
-                           league: Optional[str] = Query(None)):
-    """Sezon simülasyonu için gol modeli katsayıları + rakip kulüp güçleri."""
-    seasons = _football_seasons()
-    if not seasons:
-        return {"available": False}
-    season = season or seasons[0]
-    try:
-        coeffs = _sim_coeffs()
-        clubs = _club_strength(season)
-    except FileNotFoundError as e:
-        return {"available": False, "season": season, "reason": Path(e.args[0]).name}
-    if league:
-        clubs = [c for c in clubs if c["league"] == league]
-    return {
-        "available": bool(clubs),
-        "season": season,
-        "seasons": seasons,
-        "leagues": sorted({c["league"] for c in _club_strength(season)}),
-        "coeffs": coeffs,
-        "clubs": clubs,
-    }
-
-
-@app.get("/api/football/meta")
-def get_football_meta(season: Optional[str] = Query(None)):
-    """Sayfa açılışı: sezonlar, ligler, takımlar, faz başına arketip listesi."""
-    seasons = _football_seasons()
-    if not seasons:
-        return {"available": False}
-    season = season or seasons[0]
-    try:
-        df = _load_football_scores(season)
-    except FileNotFoundError:
-        return {"available": False, "seasons": seasons}
-
-    archs = {ph: sorted(g["primary_arch"].dropna().unique().tolist())
-             for ph, g in df.groupby("PHASE")}
-    by = (df.groupby(["LEAGUE", "PHASE"]).size()
-            .rename("n").reset_index().to_dict("records"))
-    return {
-        "available": True,
-        "season": season,
-        "seasons": seasons,
-        "leagues": sorted(df["LEAGUE"].dropna().unique().tolist()),
-        "teams": sorted(df["TEAM"].dropna().unique().tolist()),
-        "archetypes": archs,
-        "players": int(df["PLAYER_ID"].nunique()),
-        "rows": int(len(df)),
-        "min_minutes": int(df["MINUTES_TOTAL"].min()) if len(df) else None,
-        "by_league_phase": by,
-        "phase_labels": FOOTBALL_PHASE_LABELS,
-    }
-
-
-# ── Futbol arketip sözlüğü geri bildirimi ─────────────────────────────────────
-# Basketboldaki /api/corrections'tan ayrı: orada bir OYUNCUnun etiketi
-# düzeltiliyor, burada sözlüğün kendisi (isim / eksik arketip) tartışılıyor.
-# Futbol tarafı henüz oyuncu verisi olmadan geliştirme aşamasında.
-
-FOOTBALL_PHASES = {"gk", "def", "mid", "fwd"}
-FOOTBALL_FEEDBACK_KINDS = {"rename", "add", "other"}
-
-class FootballFeedbackBody(BaseModel):
-    phase: str
-    kind: str = "other"
-    archetype: str | None = None     # 'rename' ise mevcut arketip adı
-    suggestion: str
-    note: str | None = None
-
-@app.post("/api/football/archetype-feedback")
-def submit_football_feedback(body: FootballFeedbackBody, user=Depends(get_current_user)):
-    if body.phase not in FOOTBALL_PHASES:
-        raise HTTPException(400, "Invalid phase")
-    if body.kind not in FOOTBALL_FEEDBACK_KINDS:
-        raise HTTPException(400, "Invalid feedback type")
-    suggestion = (body.suggestion or "").strip()
-    if not 2 <= len(suggestion) <= 120:
-        raise HTTPException(400, "Suggestion must be between 2 and 120 characters")
-    note = (body.note or "").strip()[:600] or None
-    with get_conn() as conn:
-        conn.execute(
-            """INSERT INTO football_archetype_feedback
-               (user_id, phase, kind, archetype, suggestion, note)
-               VALUES (?,?,?,?,?,?)""",
-            (int(user["sub"]), body.phase, body.kind,
-             (body.archetype or None), suggestion, note),
-        )
-    return {"ok": True}
-
-@app.get("/api/admin/football-feedback")
-def admin_list_football_feedback(status: str = "pending", user=Depends(require_admin)):
-    with get_conn() as conn:
-        rows = conn.execute(
-            """SELECT f.*, u.username
-               FROM football_archetype_feedback f LEFT JOIN users u ON f.user_id = u.id
-               WHERE f.status = ? ORDER BY f.created_at DESC""",
-            (status,),
-        ).fetchall()
-    return {"feedback": [dict(r) for r in rows]}
+            rank = conn.execute(f"SELECT COUNT(*) FROM lineup_games WHERE {where} AND pct > ?", [*args, best]).fetchone()[0] + 1
+    return {"sport": sport, "mode": mode, "rank": rank, "total": total, "runs": runs, "best_pct": best}
 
 
 # ── Tag Corrections ───────────────────────────────────────────────────────────
@@ -6082,9 +4794,9 @@ VALID_ARCHES = {"Engine","Ecosystem","Hub","Connector","Creator","Anchor",
 @app.post("/api/corrections")
 def submit_correction(body: CorrectionBody, user=Depends(get_current_user)):
     if body.suggested_arch not in VALID_ARCHES:
-        raise HTTPException(400, "Invalid archetype")
+        raise api_error(400, "corrections.invalid_archetype", "Invalid archetype")
     if body.current_arch == body.suggested_arch:
-        raise HTTPException(400, "Same archetype")
+        raise api_error(400, "corrections.same_archetype", "Same archetype")
     with get_conn() as conn:
         conn.execute(
             """INSERT INTO tag_corrections
@@ -6165,6 +4877,55 @@ def trigger_refresh(user=Depends(require_admin)):
     logging.warning("ADMIN AUDIT: user %s started an NBA season build (%s)", user["sub"], season)
     return {"ok": True, "season": season, "started_at": _dt.now(_tz.utc).isoformat()}
 
+
+@app.post("/api/admin/trigger-gravity-history")
+def trigger_gravity_history(user=Depends(require_admin)):
+    """Geçmiş sezonların GravityLeaders verisini hemen çek (api/gravity_history_sync.py; yalnız ölçüm
+    verisi, puanlara dokunmaz). Sonuç /api/rankit/sync-health → gravity_history (~1-2 dk)."""
+    from .gravity_history_sync import start_now
+    if not start_now():
+        return {"ok": False, "reason": "already running"}
+    logging.warning("ADMIN AUDIT: user %s started a Gravity history fetch", user["sub"])
+    return {"ok": True}
+
+
+@app.get("/api/admin/raw-history/validation")
+def raw_history_validation(user=Depends(require_admin)):
+    """Arketip v2 eski sezon doğrulamasının TAM çıktısı (oyuncu tablosu dahil); sync-health yalnız özeti taşır."""
+    from pathlib import Path as _P
+    from src import archetype_v2_validate as v2v
+    from . import season_data as _sd
+    return v2v.read_stored(_P(_sd.SEASON_DIR)) or {"ok": False, "reason": "no_result"}
+
+
+@app.post("/api/admin/trigger-raw-history")
+def trigger_raw_history(user=Depends(require_admin)):
+    """Geçmiş sezon ham tablolarının bir turunu hemen çalıştır (api/raw_history_sync.py; RAW_HISTORY_BACKFILL=0 iken çalışmaz;
+    hata/ret sonrası bekleme süresi atlanmaz). İlerleme /api/rankit/sync-health → raw_history."""
+    from .raw_history_sync import start_now, enabled
+    if not enabled():
+        return {"ok": False, "reason": "disabled (RAW_HISTORY_BACKFILL=0)"}
+    if not start_now():
+        return {"ok": False, "reason": "already running"}
+    logging.warning("ADMIN AUDIT: user %s started a raw history fetch round", user["sub"])
+    return {"ok": True}
+
+
+@app.post("/api/admin/trigger-gleague-refresh")
+def trigger_gleague_refresh(user=Depends(require_admin)):
+    """Güncel G-League sezonunu hemen yeniden üret (api/gleague_season_sync.py).
+    NBA turuyla aynı kilidi paylaşır. Sonuç /api/rankit/sync-health'te
+    'gleague_season' satırında görünür (~1-3 dk)."""
+    from .gleague_season_sync import start_now, season_for
+    from datetime import datetime as _dt, timezone as _tz
+    season = season_for(_dt.now(_tz.utc))
+    if season is None:
+        return {"ok": False, "reason": "off-season (July-September)"}
+    if not start_now():
+        return {"ok": False, "reason": "already running"}
+    logging.warning("ADMIN AUDIT: user %s started a G-League season build (%s)", user["sub"], season)
+    return {"ok": True, "season": season, "started_at": _dt.now(_tz.utc).isoformat()}
+
 @app.get("/api/admin/data-sources")
 def get_data_sources(user=Depends(require_admin)):
     """Admin › Data (handoff 15a) için kaynak listesi. Kaynak başına ayrı bir
@@ -6178,10 +4939,9 @@ def get_data_sources(user=Depends(require_admin)):
         ("nba_raw", "NBA · B-Ref positions + real BPM", f"{season_data.current_season()}__merged_bref.parquet", "stats.nba.com via nba_api + Basketball-Reference", "trigger-refresh"),
         ("history", "NBA · historical seasons", "*__hist_merged.parquet", "Every season since 1983-84", "src/fetch_historical.py"),
         ("bref", "Basketball-Reference BPM", "*__bref_advanced.parquet", "Real BPM for NBA seasons", "src/fetch_bref.py"),
-        ("gleague", "G League", "gleague__*__player_scores.parquet", "Scores + prospect grades", "src/fetch_gleague.py"),
+        ("gleague", "G League", "gleague__*__player_scores.parquet", "Scores + prospect grades", "trigger-gleague-refresh"),
         ("ncaa", "NCAA Division I", "ncaa__*__player_scores.parquet", "Torvik, with strength of schedule", "src/fetch_ncaa.py"),
         ("euroleague", "EuroLeague", "euroleague__*__player_scores.parquet", "euroleague-api", "src/fetch_euroleague.py"),
-        ("football", "Football · five leagues", "football__*__scores.parquet", "FotMob match data", "src/football/fetch_fotmob.py"),
     ]
     out = []
     for key, name, pattern, desc, how in sources:
@@ -6246,6 +5006,11 @@ if frontend_dist.exists():
     # Catch-all: React Router path'lerini index.html'e yönlendir (SPA routing)
     @app.get("/{full_path:path}", include_in_schema=False)
     async def spa_fallback(full_path: str):
+        # Bilinmeyen /api/* yolu SPA'ya düşmesin: önceden 200 + index.html
+        # dönüyordu, istemci JSON beklerken HTML alıyor, kaldırılan uçlar
+        # (ör. 2026-12'de /api/football/*) "çalışıyor" görünüyordu.
+        if full_path == "api" or full_path.startswith("api/"):
+            raise api_error(404, "common.not_found", "Not Found")
         return FileResponse(str(_spa_file(frontend_dist, full_path)))
 
     # assets/ AYRICA kontrol ediliyor: `vite build` işe başlarken dist'i

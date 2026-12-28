@@ -174,6 +174,25 @@ def _mark_refresh(ok: bool, note: str = "") -> None:
             (REFRESH_JOB, int(ok), note[:1000], int(ok)))
 
 
+# Maç bitmiş olmalı sayılan süre: futbol uzatma + penaltıyla bile ~3 saatte biter.
+STALE_UPCOMING_HOURS = 6
+
+
+def close_stale_upcoming(hours: int = STALE_UPCOMING_HOURS) -> int:
+    """Sağlayıcı (FotMob 401, 2026-12) tur boyunca cevap vermezse oynanmış maçlar
+    sonsuza dek "upcoming" kalıyordu: kullanıcı veri güncelleniyor sanıyor, 6 gün
+    önceki maç "yaklaşan" görünüyor, puanlanamıyor. Başlama saatinin üstünden
+    `hours` saat geçmiş ve hâlâ upcoming olan futbol maçı 'finished' (skorsuz)
+    yapılır. Sağlayıcı dönünce canlı/katalog güncelleyici (durum, saat, skor farkı
+    görürse yazar) ertelenmiş maçı kendi saatiyle ve skoruyla düzeltir."""
+    with get_conn() as conn:
+        cur = conn.execute(
+            """UPDATE rankit_matches SET status='finished'
+               WHERE provider='fotmob' AND status='upcoming' AND COALESCE(date_only,0)=0
+                 AND datetime(starts_at) < datetime('now', ?)""", (f"-{int(hours)} hours",))
+        return cur.rowcount
+
+
 def refresh_catalog(now: datetime | None = None) -> dict:
     """Guncel sezonun fiksturlerini yeniden tara; yeni yayimlananlari ekle."""
     from src.rankit_sync import _run
@@ -186,8 +205,14 @@ def refresh_catalog(now: datetime | None = None) -> dict:
         # bile digerlerinin turu yapilmis olur.
         for provider, fn in _providers():
             ok = _run(provider, lambda s=season, f=fn: f(s), season) and ok
+            # Futbol turundan HEMEN sonra kapat: sıradaki NBA/Sofascore turları
+            # stats.nba.com zaman aşımında dakikalarca sürebiliyor, o zamana kadar
+            # 6 gün önceki maçlar "upcoming" görünürdü (2026-12-09 canlı kontrol).
+            if provider == "football":
+                close_stale_upcoming()
+    closed = close_stale_upcoming()
     _mark_refresh(ok, "" if ok else "see rankit_sync_runs")
-    return {"seasons": seasons, "ok": ok}
+    return {"seasons": seasons, "ok": ok, "closed_stale": closed}
 
 
 def _bootstrap() -> None:

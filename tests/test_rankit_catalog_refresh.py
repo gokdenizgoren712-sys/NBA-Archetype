@@ -146,7 +146,7 @@ def test_refresh_records_runs_and_success(fresh_db, monkeypatch):
     monkeypatch.setattr(rs, "sync_nba", lambda season, max_age_hours=None: {"matches": 0})
     monkeypatch.setattr(rs, "sync_sofascore", lambda season: {"matches": 0})
     out = catalog.refresh_catalog(datetime(2026, 9, 15, 12, 0))
-    assert out == {"seasons": ["2026-27"], "ok": True}
+    assert out["seasons"] == ["2026-27"] and out["ok"] is True
     with db.get_conn() as conn:
         runs = [tuple(r) for r in conn.execute(
             "SELECT provider, season, ok FROM rankit_sync_runs ORDER BY id").fetchall()]
@@ -233,3 +233,55 @@ def test_failed_refresh_retries_but_not_immediately(fresh_db):
     assert catalog.claim_refresh() is False
     _age("last_attempt", f"-{catalog.REFRESH_RETRY_MINUTES + 1} minutes")
     assert catalog.claim_refresh() is True
+
+
+def test_stale_upcoming_football_matches_are_closed_when_the_provider_is_down(fresh_db):
+    """FotMob 401: oynanmış maç 6 gün "upcoming" kalıyordu. 6 saatten eski olan
+    kapanır (skorsuz finished); yeni olan ve gelecek maç dokunulmaz."""
+    from datetime import timedelta
+    now = datetime.utcnow()
+    fmt = "%Y-%m-%dT%H:%M:%S"
+    with db.get_conn() as conn:
+        _seed_match(conn, season="2026-27", starts_at=(now - timedelta(days=6)).strftime(fmt),
+                    status="upcoming", external_id="s1")
+        _seed_match(conn, season="2026-27", starts_at=(now - timedelta(hours=1)).strftime(fmt),
+                    status="upcoming", external_id="s2")
+        _seed_match(conn, season="2026-27", starts_at=(now + timedelta(days=2)).strftime(fmt),
+                    status="upcoming", external_id="s3")
+        _seed_match(conn, season="2026-27", starts_at=(now - timedelta(days=3)).strftime(fmt),
+                    status="live", external_id="s4")
+    from api import rankit as rk
+    with db.get_conn() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM rankit_matches WHERE status='upcoming'").fetchone()[0] == 3
+    health = rk.rankit_sync_health()["catalog"]
+    assert health["past_upcoming"] == 1 and health["past_upcoming_by_provider"] == {"fotmob": 1}
+    assert catalog.close_stale_upcoming() == 1
+    with db.get_conn() as conn:
+        got = {r["provider_match_id"]: (r["status"], r["home_score"]) for r in conn.execute(
+            "SELECT provider_match_id,status,home_score FROM rankit_matches")}
+    assert got == {"s1": ("finished", None), "s2": ("upcoming", None),
+                   "s3": ("upcoming", None), "s4": ("live", None)}
+    assert catalog.close_stale_upcoming() == 0                            # idempotent
+    assert rk.rankit_sync_health()["catalog"]["past_upcoming"] == 0
+
+
+def test_stale_matches_are_closed_right_after_the_football_round_not_after_slow_providers(fresh_db, monkeypatch):
+    """Canlı (2026-12-09): kapatma tüm sağlayıcılardan sonra olduğundan, NBA turu
+    takılırken 695 maç hâlâ upcoming görünüyordu."""
+    from datetime import timedelta
+    seen = {}
+    with db.get_conn() as conn:
+        _seed_match(conn, season="2026-27", starts_at=(datetime.utcnow() - timedelta(days=3)).strftime("%Y-%m-%dT%H:%M:%S"),
+                    status="upcoming", external_id="late1")
+
+    def status():
+        with db.get_conn() as conn:
+            return conn.execute("SELECT status FROM rankit_matches").fetchone()[0]
+
+    def fake_providers():
+        return (("football", lambda s: {"matches": 0}),
+                ("nba", lambda s: seen.setdefault("status_during_nba", status()) or {"matches": 0}))
+    monkeypatch.setattr(catalog, "_providers", fake_providers)
+    monkeypatch.setattr("src.rankit_sync._record_run", lambda *a, **k: None)
+    catalog.refresh_catalog(datetime(2026, 12, 9, 13, 0))
+    assert seen["status_during_nba"] == "finished"

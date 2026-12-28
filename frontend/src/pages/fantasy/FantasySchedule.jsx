@@ -1,13 +1,14 @@
 // Tasarım 10 — 2026-27 fikstür planlayıcı: takım × fantezi haftası ısı haritası.
 import { useState } from "react";
+import { useLang } from "../../contexts/LanguageContext";
+import { rich } from "../../i18n/rich";
 import { SEO } from "../../hooks/useSEO";
 import { fz } from "./fantasyApi";
 import { BAD, ErrorNote, GOOD, HeatCell, SkeletonList } from "./ui";
 import { useAsync, useIsPhone } from "./useFantasy";
 
-const MODES = [["g", "Total games"], ["b2b", "Back-to-backs"], ["light", "Light-day games"]];
-const RANGES = [[0, 6, "W1–6"], [6, 12, "W7–12"], [12, 18, "W13–18"], [18, 24, "W19–24"]];
-const fmtDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const MODES = ["g", "b2b", "light"];
+const RANGES = [[0, 6], [6, 12], [12, 18], [18, 24]];
 
 function PoList({ title, list, color, max }) {
   return (
@@ -25,20 +26,22 @@ function PoList({ title, list, color, max }) {
 }
 
 export default function FantasySchedule() {
+  const { t, fmtDate } = useLang();
+  const fmtDay = (iso) => fmtDate(new Date(`${iso}T00:00:00`), { month: "short", day: "numeric" });
   const phone = useIsPhone();
   const [mode, setMode] = useState("g");
   const [range, setRange] = useState(3);
   const [allTeams, setAllTeams] = useState(false);
   const { data, error, loading, reload } = useAsync(() => fz.schedule(), "schedule");
 
-  if (error && !data) return <div className="fz-page"><ErrorNote error={error} onRetry={reload} what="the schedule" /></div>;
+  if (error && !data) return <div className="fz-page"><ErrorNote error={error} onRetry={reload} what={t("fz.sch.what")} /></div>;
   if (loading && !data) return <div className="fz-page"><SkeletonList rows={10} height={30} /></div>;
 
   const weeks = data.weeks;
   const playoffWeeks = weeks.filter((w) => w.is_playoff);
   const poSet = new Set(playoffWeeks.map((w) => w.week));
-  const rows = Object.entries(data.teams).map(([t, ws]) => ({
-    t, ws, po: ws.filter((w) => poSet.has(w.week)).reduce((a, w) => a + w.games, 0),
+  const rows = Object.entries(data.teams).map(([tm, ws]) => ({
+    t: tm, ws, po: ws.filter((w) => poSet.has(w.week)).reduce((a, w) => a + w.games, 0),
   })).sort((a, b) => a.t.localeCompare(b.t));
   const byPo = [...rows].sort((a, b) => b.po - a.po || a.t.localeCompare(b.t));
   const maxPo = byPo[0]?.po || 1;
@@ -54,44 +57,45 @@ export default function FantasySchedule() {
 
   return (
     <>
-      <SEO title="Fantasy schedule 2026-27" description="Games per fantasy week for every NBA team, back-to-backs and fantasy playoff weeks." path="/basketball/fantasy/schedule" />
+      <SEO title={t("fz.sch.seo_title")} description={t("fz.sch.seo_desc")} path="/basketball/fantasy/schedule" />
       <div className="fz-page" style={{ gap: 22, maxWidth: 1400 }}>
         <div className="fz-head">
           <div className="fz-head-l">
-            <p className="pa-eyebrow">Fantasy · Schedule</p>
-        <h1 className="fz-h1">2026-27 schedule</h1>
+            <p className="pa-eyebrow">{t("fz.sch.eyebrow")}</p>
+        <h1 className="fz-h1">{t("fz.sch.h1")}</h1>
             <span className="fz-sub">
-              {weeks.length} fantasy weeks{asWeek ? ` · week ${asWeek.week} is the double All-Star week` : ""}
-              {first ? ` · playoffs weeks ${first.week}–${last.week} (${fmtDay(first.start)} – ${fmtDay(last.end)})` : ""}
+              {t("fz.sch.weeks", { n: weeks.length })}{asWeek ? t("fz.sch.allstar", { n: asWeek.week }) : ""}
+              {first ? t("fz.sch.po_weeks", { a: first.week, b: last.week, d1: fmtDay(first.start), d2: fmtDay(last.end) }) : ""}
             </span>
           </div>
           <div className={`fz-seg${phone ? " scroll" : ""}`}>
-            {MODES.map(([k, l]) => <button key={k} className={mode === k ? "on" : ""} onClick={() => setMode(k)}>{l}</button>)}
+            {MODES.map((k) => <button key={k} className={mode === k ? "on" : ""} onClick={() => setMode(k)}>{t(`fz.sch.mode.${k}`)}</button>)}
           </div>
         </div>
 
         {!phone ? (
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr)", gap: 14 }}>
-            <PoList title="Most playoff games" list={byPo.slice(0, 5)} color={GOOD} max={maxPo} />
-            <PoList title="Fewest playoff games" list={byPo.slice(-5).reverse()} color={BAD} max={maxPo} />
+            <PoList title={t("fz.sch.most")} list={byPo.slice(0, 5)} color={GOOD} max={maxPo} />
+            <PoList title={t("fz.sch.fewest")} list={byPo.slice(-5).reverse()} color={BAD} max={maxPo} />
             <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "6px 4px" }}>
-              <span className="fz-h2">Playoff weeks summary</span>
+              <span className="fz-h2">{t("fz.sch.po_sum")}</span>
               <span className="fz-sub" style={{ lineHeight: 1.55 }}>
-                <span style={{ color: "#e5e5e5" }}>{byPo[byPo.length - 1].t}</span> gets {byPo[byPo.length - 1].po} games across weeks {first?.week}–{last?.week} while{" "}
-                <span style={{ color: "#e5e5e5" }}>{byPo[0].t}</span> gets {byPo[0].po}; league average {poAvg.toFixed(1)}.
-                In points and High Score formats every extra game is another chance to score.
+                {rich(t("fz.sch.po_sum_d", { an: byPo[byPo.length - 1].po, w1: first?.week, w2: last?.week, bn: byPo[0].po, avg: poAvg.toFixed(1) }), {
+                  a: <span style={{ color: "#e5e5e5" }}>{byPo[byPo.length - 1].t}</span>, b: <span style={{ color: "#e5e5e5" }}>{byPo[0].t}</span>,
+                })}
               </span>
               {cupWeeks.size > 0 && (
                 <span className="fz-sub" style={{ fontSize: 13, lineHeight: 1.5 }}>
-                  Week{cupWeeks.size > 1 ? "s" : ""} {[...cupWeeks].join(" and ")} (NBA Cup): each team has 2 undated games. Cells show expected games, dotted underline.
+                  {t(cupWeeks.size > 1 ? "fz.sch.cup_many" : "fz.sch.cup_one", { list: [...cupWeeks].join(t("fz.sch.and")) })}
                 </span>
               )}
             </div>
           </div>
         ) : (
           <div className="fz-card" style={{ padding: "14px 16px", fontSize: 14, lineHeight: 1.5, color: "#8a8a8a" }}>
-            Playoffs W{first?.week}–{last?.week}: <span style={{ color: "#e5e5e5" }}>{byPo[0].t} {byPo[0].po}</span> games,{" "}
-            <span style={{ color: "#e5e5e5" }}>{byPo[byPo.length - 1].t} {byPo[byPo.length - 1].po}</span>. League avg {poAvg.toFixed(1)}.
+            {rich(t("fz.sch.phone_po", { a: first?.week, b: last?.week, avg: poAvg.toFixed(1) }), {
+              x: <span style={{ color: "#e5e5e5" }}>{byPo[0].t} {byPo[0].po}</span>, y: <span style={{ color: "#e5e5e5" }}>{byPo[byPo.length - 1].t} {byPo[byPo.length - 1].po}</span>,
+            })}
           </div>
         )}
 
@@ -116,8 +120,8 @@ export default function FantasySchedule() {
         ) : (
           <>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 4 }}>
-              {RANGES.map(([, , l], i) => (
-                <button key={l} className={`fz-btn${i === range ? " light" : ""}`} style={{ height: 44 }} onClick={() => setRange(i)}>{l}</button>
+              {RANGES.map(([ra, rb], i) => (
+                <button key={ra} className={`fz-btn${i === range ? " light" : ""}`} style={{ height: 44 }} onClick={() => setRange(i)}>{t("fz.sch.range", { a: ra + 1, b: rb })}</button>
               ))}
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
@@ -132,11 +136,11 @@ export default function FantasySchedule() {
                   <span className="fz-num" style={{ fontSize: 15, display: "flex", alignItems: "center", justifyContent: "flex-end" }}>{r.po}</span>
                 </div>
               ))}
-              {!allTeams && <button className="fz-btn" style={{ marginTop: 10 }} onClick={() => setAllTeams(true)}>Show all 30 teams</button>}
+              {!allTeams && <button className="fz-btn" style={{ marginTop: 10 }} onClick={() => setAllTeams(true)}>{t("fz.sch.show_all")}</button>}
             </div>
           </>
         )}
-        <span className="fz-meta">Games count sets the tint · two dots = has a back-to-back · light days = 7 or fewer NBA games that day.</span>
+        <span className="fz-meta">{t("fz.sch.legend")}</span>
       </div>
     </>
   );

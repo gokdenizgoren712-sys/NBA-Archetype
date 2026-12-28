@@ -20,12 +20,11 @@ import "./lineups.css";
 // kartlar + pillarlar açılır. Skor 100 üzerinden Lineup Fit — persantil DEĞİL.
 
 const POSITIONS = ["PG", "SG", "SF", "PF", "C"];
-const POS_NAME = { PG: "Point guard", SG: "Shooting guard", SF: "Small forward", PF: "Power forward", C: "Center" };
 const FIT_HEX = (v) => (v >= 0.80 ? "var(--accent)" : v >= 0.65 ? "#facc15" : v >= 0.50 ? "#fb923c" : "#f87171");
-const GRADE_WORD = { S: "elite fit", A: "strong fit", B: "good fit", C: "uneven fit", D: "poor fit" };
 
 /* Sezona duyarlı oyuncu arama satırı */
 function SlotSearch({ pos, value, arch, onChange, season, placeholder }) {
+  const { t } = useLang();
   const [query, setQuery]     = useState(value || "");
   const [results, setResults] = useState([]);
   const [open, setOpen]       = useState(false);
@@ -59,15 +58,15 @@ function SlotSearch({ pos, value, arch, onChange, season, placeholder }) {
       <div className="lu-slot-field">
         <PaIcon name="search" size={16} color="var(--text-muted)" />
         <input value={query} onChange={e => change(e.target.value)} onFocus={() => results.length && setOpen(true)}
-          placeholder={placeholder} aria-label={`${POS_NAME[pos]}`} />
-        {arch && <span className="arch" style={{ color: ARCH_HEX[arch] }}>{arch}</span>}
+          placeholder={placeholder} aria-label={t(`lu.pos.${pos}`)} />
+        {arch && <span className="arch" lang="en" style={{ color: ARCH_HEX[arch] }}>{arch}</span>}
       </div>
       {open && results.length > 0 && (
         <div className="lu-results" role="listbox">
           {results.map(p => (
             <button key={p.PLAYER_NAME} role="option" onClick={() => pick(p)}>
-              <span className="nm">{p.PLAYER_NAME}<em>{p.TEAM_ABBREVIATION} · {p.POSITION}</em></span>
-              <span className="ar" style={{ color: ARCH_HEX[p.primary_arch] || "var(--text-muted)" }}>{p.primary_arch}</span>
+              <span className="nm" lang="en">{p.PLAYER_NAME}<em>{p.TEAM_ABBREVIATION} · {p.POSITION}</em></span>
+              <span className="ar" lang="en" style={{ color: ARCH_HEX[p.primary_arch] || "var(--text-muted)" }}>{p.primary_arch}</span>
             </button>
           ))}
         </div>
@@ -92,15 +91,16 @@ function Bars({ rows }) {
 
 /* Sonuç: güncel sezon — tek formül (game/lineupScore) + pozisyon başına era çarpanı */
 function ResultPanel({ result, isCurrent, saved, onSave }) {
+  const { t } = useLang();
   const fit = useMemo(() => (isCurrent && result?.players_data ? computeLineupFit(result.players_data) : null), [result, isCurrent]);
   if (!result) return null;
 
   let score, grade = null, rows;
   if (fit) {
     score = fit.pct; grade = fit.grade;
-    rows = Object.entries(PILLAR_LABELS).map(([k, label]) => ({
-      label, v: Math.round((fit[k] || 0) * 100), c: FIT_HEX(fit[k] || 0),
-      extra: k === "spacing" && fit.nShooters != null ? ` · ${fit.nShooters} shooters` : "",
+    rows = Object.keys(PILLAR_LABELS).map((k) => ({
+      label: t(`lu.pillar.${k}`), v: Math.round((fit[k] || 0) * 100), c: FIT_HEX(fit[k] || 0),
+      extra: k === "spacing" && fit.nShooters != null ? t("lu.shooters", { n: fit.nShooters }) : "",
     }));
   } else {
     const p = result.pillar_breakdown || {
@@ -109,8 +109,8 @@ function ResultPanel({ result, isCurrent, saved, onSave }) {
     };
     score = Math.round((result.lineup_score ?? result.Uyum_Skoru ?? 0) * 100);
     rows = Object.entries(p).filter(([, v]) => v != null).map(([k, v]) => ({
-      label: k, v: Math.round(v * 100), c: FIT_HEX(v),
-      extra: k === "Spacing" && result.n_shooters != null ? ` · ${result.n_shooters} shooters` : "",
+      label: t(`lu.pillar.${k}`), v: Math.round(v * 100), c: FIT_HEX(v),
+      extra: k === "Spacing" && result.n_shooters != null ? t("lu.shooters", { n: result.n_shooters }) : "",
     }));
   }
   const c = grade ? GRADE_COLOR[grade] : FIT_HEX(score / 100);
@@ -120,8 +120,8 @@ function ResultPanel({ result, isCurrent, saved, onSave }) {
       <div className="lu-score">
         <b style={{ color: c, textShadow: `0 0 26px ${c}80` }}>{score}</b>
         <div>
-          <span>{grade ? `Grade ${grade} · ${GRADE_WORD[grade]}` : "Lineup fit"}</span>
-          <em>Lineup Fit, out of 100 — the same score the game uses</em>
+          <span>{grade ? t("lu.grade_line", { g: grade, word: t(`lu.grade.${grade}`) }) : t("lu.lineup_fit")}</span>
+          <em>{t("lu.fit_note")}</em>
         </div>
       </div>
       <Bars rows={rows} />
@@ -133,22 +133,23 @@ function ResultPanel({ result, isCurrent, saved, onSave }) {
             const ef = pf.eraFactor;
             return (
               <div key={p.name}>
-                <span>{p.name}</span>
-                <em style={{ color: ARCH_HEX[p.primary_arch] }}>{p.primary_arch}</em>
+                <span lang="en">{p.name}</span>
+                <em lang="en" style={{ color: ARCH_HEX[p.primary_arch] }}>{p.primary_arch}</em>
                 <b style={{ color: ef >= 1.05 ? "#4ade80" : ef <= 0.88 ? "#f87171" : "var(--text-muted)" }}>×{ef.toFixed(2)}</b>
               </div>
             );
           })}
-          <p>Era factor: how much each archetype is in demand in today's game.</p>
+          <p>{t("lu.era")}</p>
         </div>
       )}
-      <Button variant="outline" onClick={onSave} disabled={saved}>{saved ? "Saved to your profile" : "Save lineup"}</Button>
+      <Button variant="outline" onClick={onSave} disabled={saved}>{saved ? t("lu.saved") : t("lu.save")}</Button>
     </section>
   );
 }
 
 /* Satır: 5 slot + fit; tıklayınca gerçek kartlar */
 function LineupRow({ rank, slots, fit, meta, expandBody }) {
+  const { t } = useLang();
   const [open, setOpen] = useState(false);
   const c = fit != null ? FIT_HEX(fit) : "var(--text-muted)";
   return (
@@ -160,13 +161,13 @@ function LineupRow({ rank, slots, fit, meta, expandBody }) {
             <div key={i} className="sl" style={{ "--c": s.color || "#8b857e" }}>
               {s.pos && <span className="p">{s.pos}</span>}
               {/* dar sütunda tam ad kesiliyordu — soyad, tam ad title'da */}
-              <span className="n" title={s.name}>{s.name}</span>
-              {s.arch && <span className="a">{s.arch}</span>}
+              <span className="n" lang="en" title={s.name}>{s.name}</span>
+              {s.arch && <span className="a" lang="en">{s.arch}</span>}
             </div>
           ))}
         </div>
         <span className="fit">
-          {fit != null && <><b style={{ color: c }}>{Math.round(fit * 100)}</b><i>FIT</i></>}
+          {fit != null && <><b style={{ color: c }}>{Math.round(fit * 100)}</b><i>{t("lu.fit_abbr")}</i></>}
           {meta && <em>{meta}</em>}
         </span>
       </button>
@@ -249,7 +250,7 @@ export default function Lineups() {
     if (names.length < 2) { setCustomError(t("enter_min_2")); return; }
     try {
       setCustomResult(isCurrent ? await api.customLineup(names) : await api.historicalCustomLineup(season, names));
-    } catch (e) { setCustomError(e.message || "That didn't calculate. Check the names and try again."); }
+    } catch (e) { setCustomError(e.message || t("lu.calc_err")); }
   };
 
   const saveLineup = async () => {
@@ -283,7 +284,7 @@ export default function Lineups() {
     const names = [lu.Oyuncu_1, lu.Oyuncu_2, lu.Oyuncu_3, lu.Oyuncu_4, lu.Oyuncu_5];
     if (!isCurrent) {
       const score = lu.Uyum_Skoru ?? lu.lineup_score ?? 0;
-      const meta = [lu.Kapsama != null && `Coverage ${Math.round(lu.Kapsama * 100)}`, lu.Guclu_Rol != null && `${lu.Guclu_Rol} strong roles`].filter(Boolean).join(" · ");
+      const meta = [lu.Kapsama != null && t("lu.cov", { n: Math.round(lu.Kapsama * 100) }), lu.Guclu_Rol != null && t("lu.strong_roles", { n: lu.Guclu_Rol })].filter(Boolean).join(" · ");
       return <LineupRow key={i} rank={i + 1} fit={score} meta={meta}
         slots={names.filter(Boolean).map(n => ({ name: n }))} />;
     }
@@ -300,15 +301,15 @@ export default function Lineups() {
     const net = lu.NET_RATING;
     return (
       <LineupRow key={i} rank={i + 1} fit={lu.fit_score}
-        meta={net != null ? `Net ${net > 0 ? "+" : ""}${net.toFixed(1)}` : null}
+        meta={net != null ? t("lu.net", { v: `${net > 0 ? "+" : ""}${net.toFixed(1)}` }) : null}
         slots={players.map((n, j) => ({ name: n, arch: archetypes[j], color: ARCH_HEX[archetypes[j]] }))}
         expandBody={
           <>
             <div className="lu-real-stats">
-              {net != null && <span><b style={{ color: net >= 0 ? "#4ade80" : "#f87171" }}>{net > 0 ? "+" : ""}{net.toFixed(1)}</b>Net rating</span>}
-              {lu.W_PCT != null && <span><b>{Math.round(lu.W_PCT * 100)}%</b>Win rate</span>}
-              {lu.PLUS_MINUS != null && <span><b>{lu.PLUS_MINUS > 0 ? "+" : ""}{lu.PLUS_MINUS}</b>Plus-minus</span>}
-              <span><b>{Math.round(lu.MIN || 0)}</b>Minutes together</span>
+              {net != null && <span><b style={{ color: net >= 0 ? "#4ade80" : "#f87171" }}>{net > 0 ? "+" : ""}{net.toFixed(1)}</b>{t("lu.stat.net")}</span>}
+              {lu.W_PCT != null && <span><b>{Math.round(lu.W_PCT * 100)}%</b>{t("lu.stat.win")}</span>}
+              {lu.PLUS_MINUS != null && <span><b>{lu.PLUS_MINUS > 0 ? "+" : ""}{lu.PLUS_MINUS}</b>{t("lu.stat.pm")}</span>}
+              <span><b>{Math.round(lu.MIN || 0)}</b>{t("lu.stat.min")}</span>
             </div>
             {cards(players)}
           </>
@@ -321,19 +322,19 @@ export default function Lineups() {
 
   return (
     <>
-      <SEO title="NBA Lineup Builder"
-        description="Build and analyze 5-man NBA lineups from any era. Evaluate real historical lineups by role coverage, archetype balance, and net rating across 40+ seasons."
+      <SEO title={t("lu.seo_title")}
+        description={t("lu.seo_desc")}
         path="/basketball/lineups" />
-      <div className="lu-page">
+      <div className="lu-page" lang={lang}>
         <div className="lu-inner">
           <header className="lu-head">
             <div>
-              <p className="pa-eyebrow">{`Basketball · Lineup fit · ${season}`}</p>
-              <h1>Lineups</h1>
+              <p className="pa-eyebrow">{t("lu.eyebrow", { season })}</p>
+              <h1>{t("lu.title")}</h1>
             </div>
             <label className="lu-season">
-              <span>Season</span>
-              <select value={season} onChange={e => { setSeason(e.target.value); setTab("theoretical"); }} aria-label="Season">
+              <span>{t("lu.season")}</span>
+              <select value={season} onChange={e => { setSeason(e.target.value); setTab("theoretical"); }} aria-label={t("lu.season")}>
                 {(seasons.length ? seasons : [CURRENT]).map(s => <option key={s} value={s}>{s}</option>)}
               </select>
               <PaIcon name="chevron" size={16} color="var(--text-muted)" />
@@ -347,7 +348,7 @@ export default function Lineups() {
                 <div className="lu-slots">
                   {POSITIONS.map((pos, i) => (
                     <SlotSearch key={`${season}-${i}`} pos={pos} value={slots[i]} arch={slotArch[i]}
-                      season={season} placeholder={`Pick a ${pos}`}
+                      season={season} placeholder={t("lu.pick", { pos })}
                       onChange={(v, a) => setSlot(i, v, a)} />
                   ))}
                 </div>
@@ -364,10 +365,10 @@ export default function Lineups() {
               <div className="lu-tabs-row">
                 <nav className="lu-tabs" role="tablist">
                   <button role="tab" aria-selected={tab === "theoretical"} className={tab === "theoretical" ? "on" : ""}
-                    onClick={() => setTab("theoretical")}>{lang === "tr" ? "Teorik" : "Theoretical"}</button>
+                    onClick={() => setTab("theoretical")}>{t("lu.tab.theoretical")}</button>
                   {isCurrent && (
                     <button role="tab" aria-selected={tab === "real"} className={tab === "real" ? "on" : ""}
-                      onClick={() => setTab("real")}>{lang === "tr" ? "Gerçek lineup'lar" : "Real lineups"}</button>
+                      onClick={() => setTab("real")}>{t("lu.tab.real")}</button>
                   )}
                 </nav>
                 {tab === "theoretical" && isCurrent && (
@@ -379,8 +380,8 @@ export default function Lineups() {
                 )}
                 {tab === "real" && isCurrent && (
                   <div className="lu-chips">
-                    {[["NET_RATING", "Net rating"], ["fit_score", "Fit"], ["MIN", "Minutes"]].map(([k, l]) => (
-                      <button key={k} className={realSort === k ? "on" : ""} onClick={() => setRealSort(k)}>{l}</button>
+                    {["NET_RATING", "fit_score", "MIN"].map((k) => (
+                      <button key={k} className={realSort === k ? "on" : ""} onClick={() => setRealSort(k)}>{t(`lu.sort.${k}`)}</button>
                     ))}
                   </div>
                 )}
@@ -388,23 +389,23 @@ export default function Lineups() {
 
               <p className="lu-note">
                 {tab === "real"
-                  ? `Real five-man groups with 50+ minutes together. Fit is the archetype score; net rating is what happened on court.${corr?.r != null ? ` Correlation r = ${corr.r} across ${corr.n} lineups.` : ""}`
+                  ? `${t("lu.note.real")}${corr?.r != null ? t("lu.note.corr", { r: corr.r, n: corr.n }) : ""}`
                   : !isCurrent
-                    ? `Historical fit, from component coverage in ${season} player data.`
+                    ? t("lu.note.hist", { season })
                     : mode === "positional"
-                      ? "Best possible fives from this season's players, exactly one PG · SG · SF · PF · C each."
-                      : "Best possible fives from this season's players, any positions."}
+                      ? t("lu.note.pos")
+                      : t("lu.note.any")}
               </p>
 
               <div className="lu-list">
                 {tab === "theoretical" && (loading
                   ? <div className="pa-skel-rows" aria-busy="true">{[0, 1, 2, 3].map(i => <div key={i} className="pa-skel" style={{ height: 96, borderRadius: 4 }} />)}</div>
                   : topLineups.length ? topLineups.map(theoreticalRow)
-                  : <p className="lu-note">No lineup data for {season}.</p>)}
+                  : <p className="lu-note">{t("lu.none", { season })}</p>)}
                 {tab === "real" && isCurrent && (realLoading
                   ? <div className="pa-skel-rows" aria-busy="true">{[0, 1, 2, 3].map(i => <div key={i} className="pa-skel" style={{ height: 96, borderRadius: 4 }} />)}</div>
                   : realLineups.length ? realLineups.map(realRow)
-                  : <p className="lu-note">No real lineup data loaded.</p>)}
+                  : <p className="lu-note">{t("lu.none_real")}</p>)}
               </div>
             </div>
           </div>

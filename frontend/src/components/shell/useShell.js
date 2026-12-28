@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { sportOf, isPlayRoute } from "./nav";
+import { sectionOf, isPlayRoute } from "./nav";
 
 // Kişiye özel küçük tercihler (kenar çubuğu açık/kapalı, son spor). Depolama
 // erişimi özel pencerede/engelli sitede atabilir — hiçbir şey ona bağımlı değil.
@@ -11,13 +11,17 @@ function write(key, val) {
   try { val == null ? window.localStorage.removeItem(key) : window.localStorage.setItem(key, val); } catch { /* yok say */ }
 }
 
-/** Spor-nötr sayfalarda hangi sporun menüsü gösterilsin: en son girilen. */
-export function useNavSport() {
+/** Bölüm-nötr sayfalarda hangi bölümün menüsü gösterilsin: en son girilen.
+    (Eski "pa.sport" anahtarı futbol/basketbol tutuyordu; yeni anahtar ayrı.) */
+export function useNavSection() {
   const { pathname } = useLocation();
-  const here = sportOf(pathname);
-  const [last, setLast] = useState(() => read("pa.sport") || "basketball");
+  const here = sectionOf(pathname);
+  const [last, setLast] = useState(() => {
+    const v = read("pa.section");
+    return v === "games" || v === "analysis" ? v : "analysis";
+  });
   useEffect(() => {
-    if (here && here !== last) { setLast(here); write("pa.sport", here); }
+    if (here && here !== last) { setLast(here); write("pa.section", here); }
   }, [here, last]);
   return here || last;
 }

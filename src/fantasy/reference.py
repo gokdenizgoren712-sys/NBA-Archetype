@@ -62,6 +62,17 @@ def load_adp(season: str = "2026-27") -> pd.DataFrame | None:
 
 
 @lru_cache(maxsize=None)
+def adp_snapshot_date(season: str = "2026-27") -> str | None:
+    """ADP dosyasının ilk yorum satırındaki EN SON tarih (ör. "aktarildi, 2026-10-05 (onceki: 2026-09-29)" → ilki)."""
+    p = REF_DIR / f"yahoo_adp_{season}.tsv"
+    if not p.exists():
+        return None
+    first = p.read_text(encoding="utf-8").splitlines()[0]
+    dates = re.findall(r"\d{4}-\d{2}-\d{2}", first)
+    return max(dates) if dates else None
+
+
+@lru_cache(maxsize=None)
 def load_rank(fmt_key: str, season: str = "2026-27") -> pd.DataFrame | None:
     """Yahoo'nun format başına değer sıralaması (ADP DEĞİL): key, name, rank, pos (liste), team."""
     kind = RANK_KINDS.get(fmt_key)

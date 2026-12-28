@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import { useLang } from "../../contexts/LanguageContext";
 import { SEO } from "../../hooks/useSEO";
 import { fz } from "./fantasyApi";
 import RosterSourceBar from "./RosterSourceBar";
@@ -13,7 +14,6 @@ import { useRosterSource } from "./useRosterSource";
 const SIMS = 300;
 const SEED = 3;
 const LEAGUE_SEED = 1;
-const fmtDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 const heat = (p) => {
   const i = Math.min(Math.abs(p - 0.5) / 0.4, 1);
   return p >= 0.5 ? `rgba(74,222,128,${0.08 + 0.3 * i})` : `rgba(248,113,113,${0.08 + 0.3 * i})`;
@@ -21,31 +21,32 @@ const heat = (p) => {
 const showCat = (c, v) => (c === "FG%" || c === "FT%" ? v.toFixed(3).replace(/^0/, "") : Math.round(v));
 
 function MatchupCard({ a, kind, phone, opp }) {
+  const { t, fmtNumber } = useLang();
   const m = a.matchup;
   const cats = m.categories || [];
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <span className="fz-meta">Matchup</span>
-          <span className="fz-d" style={{ fontSize: 22 }}>You vs Team {opp}</span>
+          <span className="fz-meta">{t("fz.wk.matchup")}</span>
+          <span className="fz-d" style={{ fontSize: 22 }}>{t("fz.wk.you_vs", { n: opp })}</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 2, alignItems: "flex-end" }}>
-          <span className="fz-meta">{kind === "categories" ? "Expected cats" : "Expected points"}</span>
+          <span className="fz-meta">{kind === "categories" ? t("fz.wk.exp_cats") : t("fz.wk.exp_points")}</span>
           <span className="fz-num" style={{ fontSize: 26 }}>
-            {kind === "categories" ? m.exp_cats[0].toFixed(1) : Math.round(m.exp_points[0]).toLocaleString("en-US")}
-            <span style={{ color: "#8a8a8a", fontSize: 18 }}> – {kind === "categories" ? m.exp_cats[1].toFixed(1) : Math.round(m.exp_points[1]).toLocaleString("en-US")}</span>
+            {kind === "categories" ? m.exp_cats[0].toFixed(1) : fmtNumber(Math.round(m.exp_points[0]))}
+            <span style={{ color: "#8a8a8a", fontSize: 18 }}> – {kind === "categories" ? m.exp_cats[1].toFixed(1) : fmtNumber(Math.round(m.exp_points[1]))}</span>
           </span>
         </div>
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-        <span className="fz-muted">Your games <span className="fz-num" style={{ color: "#e5e5e5", fontSize: 15 }}>{a.games[0].toFixed(0)}</span> · Theirs <span className="fz-num" style={{ color: "#e5e5e5", fontSize: 15 }}>{a.games[1].toFixed(0)}</span></span>
-        <span className="fz-muted">Win the week <span className="fz-num" style={{ color: m.win_prob >= 0.5 ? GOOD : BAD, fontSize: 15 }}>{pct(m.win_prob)}</span></span>
+        <span className="fz-muted">{t("fz.wk.your_games")} <span className="fz-num" style={{ color: "#e5e5e5", fontSize: 15 }}>{a.games[0].toFixed(0)}</span> · {t("fz.wk.theirs")} <span className="fz-num" style={{ color: "#e5e5e5", fontSize: 15 }}>{a.games[1].toFixed(0)}</span></span>
+        <span className="fz-muted">{t("fz.wk.win_week")} <span className="fz-num" style={{ color: m.win_prob >= 0.5 ? GOOD : BAD, fontSize: 15 }}>{pct(m.win_prob)}</span></span>
       </div>
       {cats.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
           <div style={{ display: "grid", gridTemplateColumns: `52px repeat(2, minmax(0,1fr)) ${phone ? 64 : 110}px`, gap: 10, fontSize: 12, color: "#8a8a8a", paddingBottom: 2 }}>
-            <span /><span style={{ textAlign: "right" }}>You</span><span style={{ textAlign: "right" }}>Team {opp}</span><span style={{ textAlign: "right" }}>Win odds</span>
+            <span /><span style={{ textAlign: "right" }}>{t("fz.wk.you")}</span><span style={{ textAlign: "right" }}>{t("fz.wk.team", { n: opp })}</span><span style={{ textAlign: "right" }}>{t("fz.wk.win_odds")}</span>
           </div>
           {cats.map((c) => (
             <div key={c.cat} style={{ display: "grid", gridTemplateColumns: `52px repeat(2, minmax(0,1fr)) ${phone ? 64 : 110}px`, gap: 10, alignItems: "center", minHeight: 34 }}>
@@ -59,8 +60,8 @@ function MatchupCard({ a, kind, phone, opp }) {
           ))}
           <span className="fz-sub" style={{ fontSize: 13, paddingTop: 8, lineHeight: 1.5 }}>
             {m.swing.length
-              ? <>Swing categories this week: <span style={{ color: "#FFB11B" }}>{m.swing.join(", ")}</span>. Streamers below target them.</>
-              : "No category is a toss-up this week: the matchup is mostly decided."}
+              ? <>{t("fz.wk.swing_pre")} <span style={{ color: "#FFB11B" }}>{m.swing.join(", ")}</span>. {t("fz.wk.swing_post")}</>
+              : t("fz.wk.no_swing")}
           </span>
         </div>
       )}
@@ -69,6 +70,7 @@ function MatchupCard({ a, kind, phone, opp }) {
 }
 
 function Lineup({ a, start, setStart }) {
+  const { t, fmtNumber } = useLang();
   const L = a.lineup;
   const byId = Object.fromEntries(a.players.map((p) => [p.player_id, p]));
   const ranked = [...a.players].sort((x, y) => y.ceiling - x.ceiling);
@@ -79,22 +81,22 @@ function Lineup({ a, start, setStart }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12, flexWrap: "wrap" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <span className="fz-h2">Weekly lineup · {start.length} of {L.starters} starters</span>
-          <span className="fz-meta">Ranked by ceiling</span>
+          <span className="fz-h2">{t("fz.wk.lineup_title", { a: start.length, b: L.starters })}</span>
+          <span className="fz-meta">{t("fz.wk.ranked")}</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
-          <span className="fz-meta">Expected score</span>
-          <span className="fz-num" style={{ fontSize: 26 }}>{Math.round(total).toLocaleString("en-US")}</span>
+          <span className="fz-meta">{t("fz.wk.exp_score")}</span>
+          <span className="fz-num" style={{ fontSize: 26 }}>{fmtNumber(Math.round(total))}</span>
         </div>
       </div>
       {gap > 0.5 ? (
         <div className="fz-notice" style={{ justifyContent: "space-between" }}>
-          <span>{Math.round(gap)} points below the best lineup.</span>
-          <button className="fz-btn sm light" onClick={() => setStart(L.best)}>Set best lineup</button>
+          <span>{t("fz.wk.below_best", { n: Math.round(gap) })}</span>
+          <button className="fz-btn sm light" onClick={() => setStart(L.best)}>{t("fz.wk.set_best")}</button>
         </div>
-      ) : <span className="fz-meta">This is the best lineup for the week.</span>}
+      ) : <span className="fz-meta">{t("fz.wk.is_best")}</span>}
       <div style={{ display: "grid", gridTemplateColumns: "26px minmax(0,1fr) 46px 64px 78px", gap: 8, fontSize: 12, color: "#8a8a8a", paddingTop: 4 }}>
-        <span /><span>Player</span><span style={{ textAlign: "right" }}>Games</span><span style={{ textAlign: "right" }} title="Expected best single game this week">Ceiling</span><span />
+        <span /><span>{t("fz.wk.h.player")}</span><span style={{ textAlign: "right" }}>{t("fz.wk.h.games")}</span><span style={{ textAlign: "right" }} title={t("fz.wk.h.ceiling_t")}>{t("fz.wk.h.ceiling")}</span><span />
       </div>
       {ranked.map((p, i) => {
         const on = start.includes(p.player_id);
@@ -107,33 +109,34 @@ function Lineup({ a, start, setStart }) {
             </span>
             <span className="fz-num" style={{ fontSize: 15, textAlign: "right", color: p.games >= 4 ? GOOD : "#e5e5e5" }}>{p.games}</span>
             <span className="fz-num" style={{ fontSize: 15, textAlign: "right" }}>{fmt1(p.ceiling, 0)}</span>
-            <button className={`fz-btn sm${on ? " light" : ""}`} onClick={() => toggle(p.player_id)} aria-pressed={on}>{on ? "Start" : "Bench"}</button>
+            <button className={`fz-btn sm${on ? " light" : ""}`} onClick={() => toggle(p.player_id)} aria-pressed={on}>{on ? t("fz.wk.start") : t("fz.wk.bench")}</button>
           </div>
         );
       })}
-      <span className="fz-meta" style={{ lineHeight: 1.5 }}>Ceiling = expected single best game this week. More games = more chances at a big one.{a?.engine === "world" ? " Taken from the team simulation, so it already counts injuries and how many shots teammates take." : ""}</span>
+      <span className="fz-meta" style={{ lineHeight: 1.5 }}>{t("fz.wk.ceil_note")}{a?.engine === "world" ? ` ${t("fz.wk.ceil_world")}` : ""}</span>
     </div>
   );
 }
 
 function Streamers({ a, kind, fourOnly, setFourOnly }) {
+  const { t } = useLang();
   const rows = a.free_agents.filter((p) => !fourOnly || p.games >= 4).slice(0, 15);
   const swing = kind === "categories" ? a.matchup.swing : [];
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12, flexWrap: "wrap" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <span className="fz-h2">Streaming and waivers</span>
-          <span className="fz-meta">Free agents ranked by games this week{swing.length ? ` and ${swing.join(", ")}` : ""}</span>
+          <span className="fz-h2">{t("fz.wk.stream_title")}</span>
+          <span className="fz-meta">{swing.length ? t("fz.wk.stream_sub_cats", { list: swing.join(", ") }) : t("fz.wk.stream_sub")}</span>
         </div>
-        <button className={`fz-btn sm${fourOnly ? " light" : ""}`} aria-pressed={fourOnly} onClick={() => setFourOnly(!fourOnly)}>4+ games only</button>
+        <button className={`fz-btn sm${fourOnly ? " light" : ""}`} aria-pressed={fourOnly} onClick={() => setFourOnly(!fourOnly)}>{t("fz.wk.four_only")}</button>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 46px 86px 70px", gap: 8, fontSize: 12, color: "#8a8a8a" }}>
-        <span>Player</span><span style={{ textAlign: "right" }}>Games</span>
-        <span>{kind === "categories" ? "Helps" : ""}</span>
-        <span style={{ textAlign: "right" }} title={kind === "categories" ? "Advantage over a typical free agent this week" : "Expected this week"}>{kind === "categories" ? "Edge" : kind === "high_score" ? "Ceiling" : "Exp. pts"}</span>
+        <span>{t("fz.wk.h.player")}</span><span style={{ textAlign: "right" }}>{t("fz.wk.h.games")}</span>
+        <span>{kind === "categories" ? t("fz.wk.helps") : ""}</span>
+        <span style={{ textAlign: "right" }} title={kind === "categories" ? t("fz.wk.edge_t") : t("fz.wk.exp_t")}>{kind === "categories" ? t("fz.wk.edge") : kind === "high_score" ? t("fz.wk.h.ceiling") : t("fz.wk.exp_pts")}</span>
       </div>
-      {rows.length === 0 && <span className="fz-sub" style={{ padding: "12px 0" }}>No free agent matches. Turn off the 4+ games filter.</span>}
+      {rows.length === 0 && <span className="fz-sub" style={{ padding: "12px 0" }}>{t("fz.wk.no_fa")}</span>}
       {rows.map((p) => (
         <div key={p.player_id} className="fz-row" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 46px 86px 70px", gap: 8, alignItems: "center", minHeight: 48 }}>
           <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
@@ -145,13 +148,15 @@ function Streamers({ a, kind, fourOnly, setFourOnly }) {
           <span className="fz-num" style={{ fontSize: 15, textAlign: "right" }}>{kind === "categories" ? `${p.week_value > 0 ? "+" : ""}${p.week_value.toFixed(1)}` : Math.round(p.week_value)}</span>
         </div>
       ))}
-      <span className="fz-meta" style={{ lineHeight: 1.5 }}>Add players in your Yahoo league. This page only ranks them. Free agents here are everyone not on a roster in the league shown above.</span>
+      <span className="fz-meta" style={{ lineHeight: 1.5 }}>{t("fz.wk.yahoo_note")}</span>
     </div>
   );
 }
 
 export default function FantasyWeek() {
   const f = useFantasy();
+  const { t, fmtDate } = useLang();
+  const fmtDay = (iso) => fmtDate(new Date(`${iso}T00:00:00`), { weekday: "short", month: "short", day: "numeric" });
   const phone = useIsPhone();
   const navigate = useNavigate();
   const { isLoggedIn } = useAuth();
@@ -183,14 +188,14 @@ export default function FantasyWeek() {
   }, [ctxKey]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const lg = league.key === ctxKey ? league : { data: null, error: null };
-  const others = Object.keys(lg.data?.rosters || {}).map(Number).filter((t) => t !== body?.slot).sort((a, b) => a - b);
+  const others = Object.keys(lg.data?.rosters || {}).map(Number).filter((tm) => tm !== body?.slot).sort((a, b) => a - b);
   const opp = (oppPick.key === ctxKey ? oppPick.v : null) ?? others[0] ?? null;
 
   const anaKey = body && opp ? JSON.stringify([ctxKey, week, opp]) : null;
   useEffect(() => {
     if (!anaKey) return undefined;
     const my = ++seq.current;
-    const t = setTimeout(async () => {
+    const tm = setTimeout(async () => {
       try {
         const data = await fz.week({ ...body, league_seed: LEAGUE_SEED, week, opponent: opp, sims: SIMS, seed: SEED });
         if (my === seq.current) setResRaw({ key: anaKey, data, error: null });
@@ -198,7 +203,7 @@ export default function FantasyWeek() {
         if (my === seq.current) setResRaw({ key: anaKey, data: null, error });
       }
     }, 200);
-    return () => clearTimeout(t);
+    return () => clearTimeout(tm);
   }, [anaKey, tryN]);   // eslint-disable-line react-hooks/exhaustive-deps
   const res = resRaw.key === anaKey ? resRaw : { data: null, error: null };
   const a = res.data;
@@ -209,49 +214,49 @@ export default function FantasyWeek() {
   const info = a?.week_info || {};
   return (
     <>
-      <SEO title="Fantasy this week" description="Your weekly matchup, best High Score lineup and free agents ranked by games this week." path="/basketball/fantasy/week" />
+      <SEO title={t("fz.wk.seo_title")} description={t("fz.wk.seo_desc")} path="/basketball/fantasy/week" />
       <div className="fz-page" style={{ gap: 22, maxWidth: 1300 }}>
         <div className="fz-head">
           <div className="fz-head-l">
-            <p className="pa-eyebrow">Fantasy · This week</p>
-        <h1 className="fz-h1">Week {week}</h1>
-            <span className="fz-sub">{info.start ? `${fmtDay(info.start)} – ${fmtDay(info.end)} · lineups lock at each game's tip-off${info.playoff ? " · fantasy playoffs" : ""}` : "Your matchup, lineup and streamers for this fantasy week."}</span>
+            <p className="pa-eyebrow">{t("fz.wk.eyebrow")}</p>
+        <h1 className="fz-h1">{t("fz.wk.h1", { n: week })}</h1>
+            <span className="fz-sub">{info.start ? `${t("fz.wk.sub_range", { a: fmtDay(info.start), b: fmtDay(info.end) })}${info.playoff ? t("fz.wk.sub_po") : ""}` : t("fz.wk.sub_none")}</span>
             <TeamSimLabel engine={a?.engine} onRetry={() => { setResRaw({ key: null, data: null, error: null }); setTryN((n) => n + 1); }} />
-            {f.meta?.inseason_as_of && <span className="fz-meta">Updated through {new Date(`${f.meta.inseason_as_of}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}. We don't know who is injured right now; a player who is out only shows up as missed games.</span>}
+            {f.meta?.inseason_as_of && <span className="fz-meta">{t("fz.wk.updated", { d: fmtDate(new Date(`${f.meta.inseason_as_of}T00:00:00`), { month: "short", day: "numeric" }) })}</span>}
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <button className="fz-btn sm" disabled={week <= 1} onClick={() => setWeekPick(week - 1)} aria-label="Previous week">‹</button>
-            <select className="fz-btn sm" value={week} onChange={(e) => setWeekPick(Number(e.target.value))} aria-label="Week">
-              {Array.from({ length: maxWeek }, (_, i) => i + 1).map((w) => <option key={w} value={w}>Week {w}</option>)}
+            <button className="fz-btn sm" disabled={week <= 1} onClick={() => setWeekPick(week - 1)} aria-label={t("fz.wk.prev")}>‹</button>
+            <select className="fz-btn sm" value={week} onChange={(e) => setWeekPick(Number(e.target.value))} aria-label={t("fz.wk.week_aria")}>
+              {Array.from({ length: maxWeek }, (_, i) => i + 1).map((w) => <option key={w} value={w}>{t("fz.wk.week_n", { n: w })}</option>)}
             </select>
-            <button className="fz-btn sm" disabled={week >= maxWeek} onClick={() => setWeekPick(week + 1)} aria-label="Next week">›</button>
+            <button className="fz-btn sm" disabled={week >= maxWeek} onClick={() => setWeekPick(week + 1)} aria-label={t("fz.wk.next")}>›</button>
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
           <RosterSourceBar rs={rs} scope={false} />
           {others.length > 0 && (
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span className="fz-meta">Opponent</span>
-              <select className="fz-btn sm" value={opp ?? ""} aria-label="Opponent" onChange={(e) => setOppPick({ key: ctxKey, v: Number(e.target.value) })}>
-                {others.map((t) => <option key={t} value={t}>Team {t}</option>)}
+              <span className="fz-meta">{t("fz.wk.opponent")}</span>
+              <select className="fz-btn sm" value={opp ?? ""} aria-label={t("fz.wk.opponent")} onChange={(e) => setOppPick({ key: ctxKey, v: Number(e.target.value) })}>
+                {others.map((tm) => <option key={tm} value={tm}>{t("fz.wk.team", { n: tm })}</option>)}
               </select>
             </div>
           )}
         </div>
-        {rs.error && <ErrorNote error={rs.error} what="the saved draft" />}
+        {rs.error && <ErrorNote error={rs.error} what={t("fz.wk.what_draft")} />}
 
         {!body && (
           <div className="fz-card" style={{ padding: "26px 24px", display: "flex", flexDirection: "column", gap: 12, alignItems: "flex-start" }}>
-            <span className="fz-h2">No roster for this week yet</span>
-            <span className="fz-sub" style={{ maxWidth: 560, lineHeight: 1.55 }}>Finish a mock draft, fill your roster in the draft assistant, or pick a saved draft. Rosters here are your draft; in season the page will use your real league once Yahoo is connected.</span>
+            <span className="fz-h2">{t("fz.wk.no_roster")}</span>
+            <span className="fz-sub" style={{ maxWidth: 560, lineHeight: 1.55 }}>{t("fz.wk.no_roster_d")}</span>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button className="fz-btn light" onClick={() => navigate(`/basketball/fantasy/mock${f.query}`)}>Start a mock draft</button>
-              <button className="fz-btn" onClick={() => navigate(`/basketball/fantasy/assistant${f.query}`)}>Open the assistant</button>
+              <button className="fz-btn light" onClick={() => navigate(`/basketball/fantasy/mock${f.query}`)}>{t("fz.wk.start_mock")}</button>
+              <button className="fz-btn" onClick={() => navigate(`/basketball/fantasy/assistant${f.query}`)}>{t("fz.wk.open_assistant")}</button>
             </div>
           </div>
         )}
-        {lg.error && <ErrorNote error={lg.error} what="the rosters" />}
-        {res.error && <ErrorNote error={res.error} what="the week" />}
+        {lg.error && <ErrorNote error={lg.error} what={t("fz.wk.what_rosters")} />}
+        {res.error && <ErrorNote error={res.error} what={t("fz.wk.what_week")} />}
         {(stale || (body && !lg.data && !lg.error)) && <SkeletonList rows={6} height={44} />}
         <WarmupNote active={!!stale} />
         <ValidationNotice v={a?.validation} />

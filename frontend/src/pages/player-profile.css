@@ -98,10 +98,17 @@
 @media (max-width: 1100px) {
   .pp-bars { grid-template-columns: 1fr; }
 }
+/* Kenar çubuğu açık ama içerik dar (768–1023px): kart + başlık yan yana sığmıyordu (ad/puan çakışır, sağ taraf kesilir) → tek sütun */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .pp-top { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "card" "body"; row-gap: 20px; }
+  .pp-card { display: flex; flex-direction: column; align-items: center; }
+  .pp-card .pp-cap { align-self: stretch; text-align: center; margin-top: 12px; }
+}
 @media (max-width: 767px) {
   .pp-inner { padding: 10px 16px 40px; gap: 20px; }
   .pp-top { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "card" "tabs" "body"; row-gap: 18px; }
-  .pp-card { display: flex; justify-content: center; }
+  .pp-card { display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .pp-card .pp-cap { align-self: stretch; text-align: center; margin-top: 12px; }
   .pp-head h1 { font-size: 40px; }
   .pp-head .sub { font-size: 14px; }
   .pp-tabs { grid-area: tabs; display: flex; gap: 22px; height: 40px; align-items: flex-end; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06); overflow-x: auto; scrollbar-width: none; }
@@ -144,3 +151,12 @@
 .pp-fine { margin: 0; font-size: 12px; color: var(--text-muted); }
 .pp-cap { margin: 10px 0 0; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
 .pp-desc-h { margin: 0; font: 700 22px var(--font-logo); letter-spacing: .06em; text-transform: uppercase; color: var(--text-primary); }
+
+/* Savunma puanı bloğu (ayrı; içi boşsa yer kaplamaz) */
+.pp-def:empty { display: none; }
+.pp-def .pcard-def { margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--frame); border-radius: var(--radius-frame); background: var(--fill-1); }
+.pp-def .pcard-def-line { font-size: 13px; }
+.pp-def .pcard-def-val { font-size: 18px; }
+.pp-def .pcard-def-note { font-size: 12px; }
+
+.pp-fine + .pp-fine { margin-top: 4px; }

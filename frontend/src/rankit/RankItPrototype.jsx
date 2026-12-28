@@ -16,7 +16,7 @@ import KickoffCountdown from "./redesign/KickoffCountdown";
 import { broadcastLabel } from "./redesign/broadcastLabel";
 import { appetiteOpen, appetiteValue, nextAppetite } from "./redesign/appetite";
 import { liveFreshness } from "./redesign/liveFreshness";
-import { playedPlayers } from "./redesign/playedPlayers";
+import { votablePlayers, playersHint } from "./redesign/playedPlayers";
 import { RankItMark } from "./redesign/BrandMark";
 import PlayersPicker from "./redesign/PlayersPicker";
 import ReviewComposer from "./redesign/ReviewComposer";
@@ -63,6 +63,7 @@ import ProfileRoot from "./redesign/ProfileRoot";
 import { createCollectible, collectibleEditMatch } from "./collectibleState";
 import { rankitHaptics } from "./rankitHaptics";
 import { useDialog, closeTopDialog } from "./redesign/useDialog";
+import "./rankit-tokens.css";
 import "./rankit.css";
 import "./rankit-motion.css";
 import "./rankit-filter.css";
@@ -81,9 +82,9 @@ const GamesSurface = GAMES_IN_APP ? lazy(() => import("../arcade/GamesSurface"))
 // Renkli logo altın taşır; bu bölgede altın THE HUNT'ın (One Gold Rule).
 function GamesMark({ size = 24 }) {
   return <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true" style={{ flex: "none" }}>
-    <polygon points="24,4 34,6.7 41.3,14 44,24 41.3,34 34,41.3 24,44 14,41.3 6.7,34 4,24 6.7,14 14,6.7" stroke="#c9cccd" strokeWidth="3.6" strokeLinejoin="round"/>
-    <path d="M 14 6.7 C 22 18 22 30 14 41.3 M 34 6.7 C 26 18 26 30 34 41.3" stroke="#7f868b" strokeWidth="3.6" strokeLinecap="round"/>
-    <path d="M 6 24 H 42" stroke="#c9cccd" strokeWidth="3.6" strokeLinecap="round"/>
+    <polygon points="24,4 34,6.7 41.3,14 44,24 41.3,34 34,41.3 24,44 14,41.3 6.7,34 4,24 6.7,14 14,6.7" stroke="#cdbfbc" strokeWidth="3.6" strokeLinejoin="round"/>
+    <path d="M 14 6.7 C 22 18 22 30 14 41.3 M 34 6.7 C 26 18 26 30 34 41.3" stroke="#93817e" strokeWidth="3.6" strokeLinecap="round"/>
+    <path d="M 6 24 H 42" stroke="#cdbfbc" strokeWidth="3.6" strokeLinecap="round"/>
   </svg>;
 }
 
@@ -390,7 +391,7 @@ export function MatchDetail({ match, hideScores, onClose, onSave, onResult, onTo
   const [listOpen, setListOpen] = useState(false);
   const tagOptions = entryTagOptions(match.sport);
   const seasonPlayers = match.players || [];
-  const playerOptions = playedPlayers(match.lineups);
+  const playerOptions = votablePlayers(match);
   const visibleTags = showMoreTags ? tagOptions : tagOptions.slice(0,5);
   const crowdHeat = communityHeat(match);
   const crowdRatings = communityRatingCount(match);
@@ -663,11 +664,7 @@ export function MatchDetail({ match, hideScores, onClose, onSave, onResult, onTo
               <span><small>PLAYER OF THE MATCH &amp; RESPECT</small><strong>{selectedPotm?.name || "Choose a player"}{selectedRespect.length ? ` · ${selectedRespect.map(p => p.name).join(" · ")}` : ""}</strong></span>
               <b>CHOOSE</b>
             </button>
-          </div> : <p className="ri-companion-note">{match.lineups?.length
-            // Kadro gorunuyor ama oyunculara henuz bagli degil (saglayicidan yeniden cekiliyor):
-            // "kadro gelince acilir" demek ekrandaki kadroyla celisirdi.
-            ? "Player picks open once this lineup is linked to players."
-            : "Player picks open when a confirmed match lineup is available."}</p>}
+          </div> : <p className="ri-companion-note">{playersHint(match)}</p>}
           <button disabled={cta.disabled} aria-busy={cta.busy}
             className={`ri-review-cta${cta.state === "saved" ? " saved" : ""}${cta.busy ? " is-busy" : ""}`} onClick={saveLog}>
             {/* §5: donen cark yok. Mesgul durum metinle ve aria-busy ile. */}
@@ -820,6 +817,9 @@ function EntityDetail({ detail, onClose, onOpenMatch, onOpenEntity, onChanged, h
   const title = entity?.name || entity?.username || entity?.title;
   const subtitle = kind === "player" ? `${entity.sport} · ${entity.team_name || "Free agent"}` : kind === "team" ? `${entity.sport} · ${entity.country || "Global"}` : kind === "member" ? "RankIt member" : `Curated by @${entity.username}`;
   const matchesForEntity = (data.matches || []).map(fromApiMatch);
+  // Takım / oyuncu: `matches` SON OYNANANLAR, `upcoming_matches` SIRADAKİLER (API ayırıyor).
+  const upcomingForEntity = (data.upcoming_matches || []).map(fromApiMatch);
+  const matchRows = (rows) => <div className="ri-entity-matches">{rows.map(m=><button key={m.id} onClick={()=>onOpenMatch(m)}><div className="ri-mini-crests"><TeamMark team={m.home}/><TeamMark team={m.away}/></div><span><strong>{m.home.short} vs {m.away.short}</strong><small>{m.competition} · {m.date}</small></span><ChevronRight size={15}/></button>)}</div>;
   const targetType = kind === "member" ? "user" : kind;
   // Istenen durum ekranin gosterdiginin tersi; belirsiz istegin tekrari
   // bunu geri cevirmesin diye acikca gonderiliyor (§5.4).
@@ -843,7 +843,8 @@ function EntityDetail({ detail, onClose, onOpenMatch, onOpenEntity, onChanged, h
         <span>{e.review_withheld ? "Contains spoilers — open match to read" : shielded ? "Review hidden — open match to reveal" : e.review || e.watched_date}</span>
       </button>;
     })}</div></section>}
-    {matchesForEntity.length > 0 && <section className="ri-entity-section"><div className="ri-section-head"><div><small>{kind === "list" ? "COLLECTION" : "MATCH HISTORY"}</small><h2>{kind === "list" ? `${matchesForEntity.length} matches` : "Recent matches"}</h2></div></div><div className="ri-entity-matches">{matchesForEntity.map(m=><button key={m.id} onClick={()=>onOpenMatch(m)}><div className="ri-mini-crests"><TeamMark team={m.home}/><TeamMark team={m.away}/></div><span><strong>{m.home.short} vs {m.away.short}</strong><small>{m.competition} · {m.date}</small></span><ChevronRight size={15}/></button>)}</div></section>}
+    {matchesForEntity.length > 0 && <section className="ri-entity-section"><div className="ri-section-head"><div><small>{kind === "list" ? "COLLECTION" : "MATCH HISTORY"}</small><h2>{kind === "list" ? `${matchesForEntity.length} matches` : "Recent matches"}</h2></div></div>{matchRows(matchesForEntity)}</section>}
+    {upcomingForEntity.length > 0 && <section className="ri-entity-section"><div className="ri-section-head"><div><small>COMING UP</small><h2>Upcoming matches</h2></div></div>{matchRows(upcomingForEntity)}</section>}
   </section></div>;
 }
 
@@ -913,7 +914,7 @@ function RankSheet({ onClose, onOpenMatch, hideScores }) {
               const card = fromApiMatch(m);
               return row(card, night.keepsStreak
                 ? <em>Keeps your streak alive</em>
-                : `${hidesScore(hideScores, card) ? "Played" : "Full time"} · ${card.time}`, night.keepsStreak);
+                : `${hidesScore(hideScores, card) ? "Played" : "Full time"}${card.time ? ` · ${card.time}` : ""}`, night.keepsStreak);
             })}
           </div>
         )}
@@ -1292,7 +1293,7 @@ function ActivityView({ initialShelf = false, diaryEntries = [], diaryLoaded = t
               : <MatchCard key={m.id} match={m} hideScores={hideScores} onOpen={onOpen} onOpenCompetition={onOpenCompetition}/>)}</div>
             <EndOfList count={sortedWatchlist.length}/></>)
       : show === "Lists" ? (listCatalog.length
-          // 3h'in satir dili: 68px, #151618, 14px yaricap.
+          // 3h'in satir dili: 68px, #281a1c, 14px yaricap.
           ? <div className="ri-dlists">{listCatalog.map(l=><button type="button" key={l.id} onClick={()=>onOpenList(l.id)}>
               <span><strong>{l.title}</strong><small>{(l.match_count ?? 0).toLocaleString("en-GB")} {l.match_count === 1 ? "match" : "matches"} · {l.ranked ? "Ranked" : "Unranked"}</small></span>
               <ChevronRight size={15} aria-hidden="true"/></button>)}</div>

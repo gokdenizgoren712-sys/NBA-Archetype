@@ -68,3 +68,17 @@ def test_symlink_out_of_dist_is_not_followed(layout):
     except (OSError, NotImplementedError):
         pytest.skip("symlink desteklenmiyor")
     assert _pick(dist, "leak.db") == dist / "index.html"
+
+
+def test_unknown_api_paths_are_404_not_index_html():
+    """Bilinmeyen /api/* yolu SPA'ya düşmez (önceden 200 + index.html dönüyordu)."""
+    import api.main as m
+    if not m.frontend_dist.exists():
+        pytest.skip("frontend/dist yok — SPA yedek rotası tanımlı değil")
+    from fastapi.testclient import TestClient
+    c = TestClient(m.app)
+    for p in ("/api/football/leaderboard", "/api/nope", "/api"):
+        r = c.get(p)
+        assert r.status_code == 404, p
+        assert "text/html" not in r.headers.get("content-type", ""), p
+    assert c.get("/basketball/game").status_code == 200

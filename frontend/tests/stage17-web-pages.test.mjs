@@ -428,7 +428,7 @@ test("12b/12c karoları: kart olmayan maç kart gibi davranmaz (ısı, skor yok)
   assert.match(tile, /<button type="button" className=\{`riw-tile is-\$\{kind\}`\}/);
   const c = css();
   assert.match(c, /\.riw-tile \{\s*min-width: 0; min-height: 174px;/);
-  assert.match(c, /\.riw-tile\.is-next \{ justify-content: space-between; background: #121315; border: 1px solid #d43a63; \}/);
+  assert.match(c, /\.riw-tile\.is-next \{ justify-content: space-between; background: #1d1214; border: 1px solid #d43a63; \}/);
   assert.match(c, /\.riw-hunt-grid \{ display: grid; grid-template-columns: repeat\(6, minmax\(0, 1fr\)\); gap: 13px; \}/);
   assert.match(c, /\.riw-entry header button::after \{[^}]*top: -15px; bottom: -15px; \}/);
   assert.match(c, /\.riw-lists-new::after \{[^}]*top: -6px; bottom: -6px; \}/);

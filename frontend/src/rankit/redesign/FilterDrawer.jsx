@@ -1,7 +1,7 @@
 /* Ekran 6c — Discover filtre çekmecesi, SOLDAN.
  *
  * Görsel kaynak `RankIt Redesign.dc.html#6c`: sol 0, 288px (en fazla %85),
- * `#1a1b1e`, sağ kenarda hairline ve gölge; arkası `rgba(0,0,0,.55)` perde.
+ * `#321f21`, sağ kenarda hairline ve gölge; arkası `rgba(0,0,0,.55)` perde.
  * Başlık "Filters" + kapat; bölümler SPORT / STAGE / DATE / MINIMUM HEAT; altta
  * canlı sayılı "Show N matches". Seçimler ONAYA kadar bekler — düğme, o
  * seçimle kaç maç geleceğini gerçek sayıyla söylüyor.

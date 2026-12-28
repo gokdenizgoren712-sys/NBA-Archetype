@@ -15,7 +15,7 @@
 }
 .sb-ccard.on { border-color: var(--sb-accent); box-shadow: 0 0 26px rgba(var(--sb-accent-rgb), .3); }
 .sb-ccard .ini {
-  width: 80px; height: 80px; border-radius: 80px; display: flex; align-items: center; justify-content: center; margin-bottom: 14px;
+  width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 14px;
   background: rgba(197, 139, 255, .12); border: 2px solid rgba(197, 139, 255, .45); color: var(--sb-special);
   font: 700 26px var(--sb-font-display); letter-spacing: .04em;
 }
@@ -61,10 +61,10 @@
 .sb-skin .g-panel.subtle { background: rgba(255, 255, 255, .02); }
 .sb-skin .aura-blob, .sb-skin .g-holo { display: none; }
 .sb-skin .g-section-title { font: 700 20px var(--sb-font-display); letter-spacing: .08em; text-transform: uppercase; }
-.sb-skin .g-section-title::before { width: 8px; height: 8px; border-radius: 8px; background: var(--sb-text); box-shadow: none; }
+.sb-skin .g-section-title::before { width: 8px; height: 8px; border-radius: 50%; background: var(--sb-text); box-shadow: none; }
 .sb-skin .g-section-title.nodot::before { display: none; }
 .sb-skin .g-status {
-  font: 600 12px var(--sb-font-mono); padding: 5px 10px; border-radius: 99px; background: rgba(255, 255, 255, .08); color: var(--sb-text);
+  font: 600 12px var(--sb-font-mono); padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, .08); color: var(--sb-text);
 }
 .sb-skin .g-seg { background: none; padding: 0; gap: 8px; }
 .sb-skin .g-seg-btn {
@@ -80,7 +80,7 @@
 }
 .sb-skin .aura-rating-btn:disabled { opacity: .45; cursor: not-allowed; }
 .sb-skin .aura-pill-btn {
-  min-height: 40px; padding: 0 16px; border-radius: 99px; border: 1.5px solid rgba(255, 255, 255, .2); background: transparent;
+  min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, .2); background: transparent;
   color: var(--sb-text-2); font: 600 14px var(--sb-font-body); cursor: pointer;
 }
 .sb-skin .aura-pill-btn.active { border-color: var(--sb-accent); background: var(--sb-accent-a); color: #fff; }
@@ -108,7 +108,7 @@
 .sb-fres-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 40px; border-top: 1px solid var(--sb-hair); padding-top: 16px; }
 .sb-fres-h { margin: 0 0 12px; font: 700 24px var(--sb-font-display); letter-spacing: .08em; text-transform: uppercase; }
 .sb-fres-rep { display: grid; grid-template-columns: 8px 1fr; gap: 14px; padding: 14px 0; }
-.sb-fres-rep i { width: 8px; height: 8px; border-radius: 8px; margin-top: 7px; background: var(--c); }
+.sb-fres-rep i { width: 8px; height: 8px; border-radius: 50%; margin-top: 7px; background: var(--c); }
 .sb-fres-rep b { display: block; font: 600 16px var(--sb-font-body); }
 .sb-fres-rep span { font-size: 14px; line-height: 1.45; color: var(--sb-text-2); }
 .sb-fres-xi { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 44px; border-bottom: 1px solid var(--sb-hair); font-size: 14px; }

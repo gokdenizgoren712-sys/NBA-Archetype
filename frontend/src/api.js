@@ -33,38 +33,6 @@ async function post(path, body) {
   return res.json();
 }
 
-
-// Oturum gerektiren istekler. Anahtar AuthContext'inkiyle AYNI olmalı —
-// ayrı bir isim kullanmak sessizce yetkisiz istek göndermek demek.
-const TOKEN_KEY = "nba_arch_token";
-
-function authHeaders() {
-  const t = localStorage.getItem(TOKEN_KEY);
-  return t ? { Authorization: `Bearer ${t}` } : {};
-}
-
-async function authGet(path) {
-  const res = await fetch(`${BASE}${path}`, {
-    cache: "no-store", headers: authHeaders(),
-  });
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-  return res.json();
-}
-
-async function authPost(path, body) {
-  const res = await fetch(`${BASE}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...authHeaders() },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    let detail = `${res.status}`;
-    try { detail = (await res.json()).detail || detail; } catch {}
-    throw new Error(detail);
-  }
-  return res.json();
-}
-
 export const api = {
   // Oyuncular
   players:      (p) => get("/players", p),
@@ -116,34 +84,6 @@ export const api = {
 
   // Comparables (bağımsız — herhangi bir ligden herhangi bir oyuncu)
   comparables: (name, league = "nba", p = {}) => get("/comparables", { name, league, ...p }),
-
-  // Futbol — basketboldan tamamen ayrı hat (kendi parquet'i, kendi sözlüğü)
-  footballMeta:    (season) => get("/football/meta", season ? { season } : {}),
-  footballPlayers: (p) => get("/football/players", p),
-  footballCareer:  (id) => get(`/football/players/${id}/career`),
-  footballPlayer:  (id, season) => get(`/football/players/${id}`, season ? { season } : undefined),
-  footballSimilar: (id, season, limit = 3) => get(`/football/players/${id}/similar`, { ...(season ? { season } : {}), limit }),
-  footballAffinity: (season) => get("/football/affinity", season ? { season } : {}),
-  footballBestXI:   (p) => get("/football/best-xi", p),
-  // entries: [{player_id, season}] — çark oyunu karışık sezonlu XI kuruyor,
-  // her oyuncu KENDİ sezonunun tablosundan çekilmeli.
-  footballLineupFit: (player_ids, season, entries) =>
-    post("/football/lineup-fit", { player_ids, season, entries }),
-  footballRealXI:      (p) => get("/football/real-xi", p),
-  footballSearch:      (p) => get("/football/search", p),
-  // Çark oyunu
-  footballSimSetup:    (p) => get("/football/sim-setup", p),
-  footballLeaderboard: (p) => get("/football/leaderboard", p),
-  footballRealSeason:  (p) => get("/football/real-season", p),
-  // Kafa kafaya odaları — sonuç SUNUCUDA çözülüyor, istemci yalnızca kadro
-  // gönderiyor (bkz. api/main.py h2h bloğu).
-  footballH2HCreate: (body) => authPost("/football/h2h/room", body),
-  footballH2HJoin:   (code) => authPost(`/football/h2h/room/${code}/join`, {}),
-  footballH2HSquad:  (code, body) => authPost(`/football/h2h/room/${code}/squad`, body),
-  footballH2HRoom:   (code) => authGet(`/football/h2h/room/${code}`),
-  footballH2HLeave:  (code) => authPost(`/football/h2h/room/${code}/leave`, {}),
-  footballGameTeams:   (p) => get("/football/game/teams", p),
-  footballGamePlayers: (p) => get("/football/game/players", p),
 
   // Meta
   meta: () => get("/meta"),

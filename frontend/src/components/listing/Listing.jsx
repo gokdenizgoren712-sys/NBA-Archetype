@@ -6,6 +6,7 @@
 import { Children, useState } from "react";
 import { Button, Sheet } from "../ui";
 import PaIcon from "../shell/PaIcon";
+import { useLang } from "../../contexts/LanguageContext";
 import "./listing.css";
 
 const KEY = "pa_filters_open";
@@ -17,6 +18,7 @@ const readOpen = () => {
 /** Sayfa iskeleti (v3 Scout C1/C1b): üstte başlık, altında katlanır filtre paneli + sonuçlar.
     Açık: 264px çerçeveli panel. Kapalı: "Filters · N" düğmesi + kaldırılabilir çipler. <768: arama + alt sayfa. */
 export function ListingPage({ tint, filters, sheetFilters, search, filterCount = 0, chips = [], onReset, resultLabel, summary, children }) {
+  const { t, lang } = useLang();
   const [sheet, setSheet] = useState(false);
   const [open, setOpen] = useState(readOpen);
   const toggle = () => setOpen((o) => { const n = !o; try { window.localStorage.setItem(KEY, n ? "1" : "0"); } catch { /* yok say */ } return n; });
@@ -26,7 +28,7 @@ export function ListingPage({ tint, filters, sheetFilters, search, filterCount =
   const rest = hi >= 0 ? kids.slice(hi + 1) : kids;
 
   return (
-    <div className={`pa-list${open ? " fopen" : ""}`} style={{ "--tint": tint }}>
+    <div className={`pa-list${open ? " fopen" : ""}`} lang={lang} style={{ "--tint": tint }}>
       <section className="pa-list-main">
         <div className="pa-list-body">
           {head}
@@ -36,7 +38,7 @@ export function ListingPage({ tint, filters, sheetFilters, search, filterCount =
             <div className="pa-list-mrow">
               {search}
               <button className="pa-list-fbtn" onClick={() => setSheet(true)} aria-haspopup="dialog">
-                Filters {filterCount > 0 && <b>{filterCount}</b>}
+                {t("ui.filters")} {filterCount > 0 && <b>{filterCount}</b>}
               </button>
             </div>
             {chips.length > 0 && <ChipRow chips={chips} />}
@@ -44,22 +46,22 @@ export function ListingPage({ tint, filters, sheetFilters, search, filterCount =
 
           <div className="pa-list-split">
             {open && (
-              <aside className="pa-list-filters" aria-label="Filters">
+              <aside className="pa-list-filters" aria-label={t("ui.filters")}>
                 <div className="pa-list-fhead">
-                  <span>Filters{filterCount > 0 && <b className="pa-fcount">{filterCount}</b>}</span>
-                  <button type="button" className="pa-fcollapse" onClick={toggle} aria-label="Collapse filters" aria-expanded="true">
+                  <span>{t("ui.filters")}{filterCount > 0 && <b className="pa-fcount">{filterCount}</b>}</span>
+                  <button type="button" className="pa-fcollapse" onClick={toggle} aria-label={t("ui.collapse_filters")} aria-expanded="true">
                     <PaIcon name="chevron" size={16} color="currentColor" />
                   </button>
                 </div>
                 <div className="pa-list-fbody">{filters}</div>
-                {onReset && <button type="button" className="pa-fclear" onClick={onReset} disabled={filterCount === 0}>Clear all</button>}
+                {onReset && <button type="button" className="pa-fclear" onClick={onReset} disabled={filterCount === 0}>{t("ui.clear_all")}</button>}
               </aside>
             )}
             <div className="pa-list-results">
               <div className="pa-list-rbar">
                 {!open && (
                   <button type="button" className={`pa-ftoggle${filterCount > 0 ? " on" : ""}`} onClick={toggle} aria-expanded="false">
-                    <PaIcon name="menu" size={16} color="currentColor" />Filters{filterCount > 0 ? ` · ${filterCount}` : ""}
+                    <PaIcon name="menu" size={16} color="currentColor" />{t("ui.filters")}{filterCount > 0 ? ` · ${filterCount}` : ""}
                   </button>
                 )}
                 {!open && chips.length > 0 && <ChipRow chips={chips} />}
@@ -72,10 +74,10 @@ export function ListingPage({ tint, filters, sheetFilters, search, filterCount =
       </section>
 
       {sheet && (
-        <Sheet title="Filters" onClose={() => setSheet(false)}
+        <Sheet title={t("ui.filters")} onClose={() => setSheet(false)}
           footer={<>
-            {onReset && <Button variant="outline" onClick={onReset}>Clear</Button>}
-            <Button variant="primary" onClick={() => setSheet(false)}>{resultLabel || "Show players"}</Button>
+            {onReset && <Button variant="outline" onClick={onReset}>{t("ui.clear")}</Button>}
+            <Button variant="primary" onClick={() => setSheet(false)}>{resultLabel || t("ui.show_players")}</Button>
           </>}>
           <div className="pa-sheet-body">{sheetFilters || filters}</div>
         </Sheet>
@@ -85,11 +87,12 @@ export function ListingPage({ tint, filters, sheetFilters, search, filterCount =
 }
 
 function ChipRow({ chips }) {
+  const { t } = useLang();
   return (
     <div className="pa-list-chips">
       {chips.map((c) => (
         <button key={c.key} type="button" className="pa-chip" onClick={c.onClear}
-          style={c.color ? { "--c": c.color } : undefined} aria-label={`Remove ${c.label}`}>
+          style={c.color ? { "--c": c.color } : undefined} aria-label={t("ui.remove_filter", { label: c.aria ?? c.label })}>
           {c.color && <i />}{c.label} <span aria-hidden="true">×</span>
         </button>
       ))}
@@ -123,22 +126,25 @@ export function UnderSelect({ value, onChange, options, big = false, placeholder
 }
 
 /** Alt çizgili arama (masaüstü kolon) / dolgulu arama (mobil şerit). */
-export function UnderSearch({ value, onChange, placeholder = "Search player", filled = false }) {
+export function UnderSearch({ value, onChange, placeholder, filled = false }) {
+  const { t } = useLang();
+  placeholder = placeholder ?? t("ui.search_player");
   return (
     <label className={`pa-usearch${filled ? " filled" : ""}`}>
       <PaIcon name="search" size={16} color="var(--text-muted)" />
       <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
-      {value && <button type="button" onClick={() => onChange("")} aria-label="Clear search">×</button>}
+      {value && <button type="button" onClick={() => onChange("")} aria-label={t("ui.clear_search")}>×</button>}
     </label>
   );
 }
 
 /** Pozisyon hapları — seçili hap sayfa renginde dolar. `grid` = mobil 5'li ızgara. */
 export function PillSet({ value, onChange, options, grid = false }) {
+  const { t } = useLang();
   return (
     <div className={`pa-pills${grid ? " grid" : ""}`} role="radiogroup">
       {options.map(o => {
-        const [v, l] = Array.isArray(o) ? o : [o, o || "All"];
+        const [v, l] = Array.isArray(o) ? o : [o, o || t("ui.all")];
         const on = value === v;
         return (
           <button key={v || "all"} role="radio" aria-checked={on} className={on ? "on" : ""}
@@ -150,8 +156,9 @@ export function PillSet({ value, onChange, options, grid = false }) {
 }
 
 /** Facet listesi: renk noktası + ad + sayı. `chips` = mobil sayfadaki hap biçimi. */
-export function FacetList({ items, value, onChange, allLabel = "All archetypes", allCount, chips = false }) {
-  const rows = [{ key: "", name: allLabel, count: allCount, color: null }, ...items];
+export function FacetList({ items, value, onChange, allLabel, allCount, chips = false }) {
+  const { t } = useLang();
+  const rows = [{ key: "", name: allLabel ?? t("ui.all_archetypes"), count: allCount, color: null }, ...items];
   if (chips) return (
     <div className="pa-facet-chips">
       {rows.map(r => (
@@ -195,13 +202,15 @@ export function ListingHero({ art, eyebrow, title, blurb, aside }) {
 }
 
 /** "Showing X of Y players" + Load more (46px, r23, sayfa renginde halka). */
-export function LoadMore({ shown, total, onMore, loading, noun = "players" }) {
+export function LoadMore({ shown, total, onMore, loading, noun }) {
+  const { t, fmtNumber } = useLang();
   if (!total) return null;
+  noun = noun ?? t("ui.players");
   return (
     <div className="pa-more">
-      <span>Showing {shown.toLocaleString("en-US")} of {total.toLocaleString("en-US")} {noun}</span>
+      <span>{t("ui.showing_noun", { shown: fmtNumber(shown), total: fmtNumber(total), noun })}</span>
       {shown < total && (
-        <button onClick={onMore} disabled={loading}>{loading ? "Loading…" : `Load more ${noun}`}</button>
+        <button onClick={onMore} disabled={loading}>{loading ? t("ui.loading_dots") : t("ui.load_more", { noun })}</button>
       )}
     </div>
   );

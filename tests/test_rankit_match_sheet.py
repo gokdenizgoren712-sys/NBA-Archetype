@@ -149,9 +149,8 @@ def test_live_events_loop_keeps_the_lineup_current(db, monkeypatch):
             return {"content": CONTENT,
                     "header": {"status": {"liveTime": {"short": "73'"}, "scoreStr": "2 - 1"}}}
 
-    fake = types.ModuleType("curl_cffi")
-    fake.requests = types.SimpleNamespace(get=lambda *a, **k: Response())
-    monkeypatch.setitem(sys.modules, "curl_cffi", fake)
+    # Sağlayıcı çağrısı ortak istemciden (src/fetch_fotmob.fetch) geçiyor
+    monkeypatch.setattr(LS, "_fotmob_get", lambda path, timeout=25: (200, Response().json()))
     monkeypatch.setattr(LS.time, "sleep", lambda s: None)
     out = LS.refresh_live_events()
     assert out["polled"] == 1
@@ -189,9 +188,8 @@ def _fake_fotmob(monkeypatch):
         def json(self):
             return {"content": CONTENT}
 
-    fake = types.ModuleType("curl_cffi")
-    fake.requests = types.SimpleNamespace(get=lambda *a, **k: Response())
-    monkeypatch.setitem(sys.modules, "curl_cffi", fake)
+    # Sağlayıcı çağrısı ortak istemciden (src/fetch_fotmob.fetch) geçiyor
+    monkeypatch.setattr(LS, "_fotmob_get", lambda path, timeout=25: (200, Response().json()))
     monkeypatch.setattr(LS.time, "sleep", lambda s: None)
 
 

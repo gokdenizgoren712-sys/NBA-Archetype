@@ -1,0 +1,42 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Beyin SessionStart",
+      "trigger": "SessionStart",
+      "action": {
+        "type": "command",
+        "command": "/usr/local/bin/python3 /home/user/NBA-Archetype/.claude/scripts/beyin_v3_kiro.py --vault /home/user/NBA-Archetype --state /root/.local/state/beyin-v3/f91e1b5e67fb0cea --event SessionStart"
+      },
+      "timeout": 10
+    },
+    {
+      "name": "Beyin UserPromptSubmit",
+      "trigger": "UserPromptSubmit",
+      "action": {
+        "type": "command",
+        "command": "/usr/local/bin/python3 /home/user/NBA-Archetype/.claude/scripts/beyin_v3_kiro.py --vault /home/user/NBA-Archetype --state /root/.local/state/beyin-v3/f91e1b5e67fb0cea --event UserPromptSubmit"
+      },
+      "timeout": 10
+    },
+    {
+      "name": "Beyin PostToolUse",
+      "trigger": "PostToolUse",
+      "action": {
+        "type": "command",
+        "command": "/usr/local/bin/python3 /home/user/NBA-Archetype/.claude/scripts/beyin_v3_kiro.py --vault /home/user/NBA-Archetype --state /root/.local/state/beyin-v3/f91e1b5e67fb0cea --event PostToolUse"
+      },
+      "timeout": 10,
+      "matcher": "write"
+    },
+    {
+      "name": "Beyin Stop",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "/usr/local/bin/python3 /home/user/NBA-Archetype/.claude/scripts/beyin_v3_kiro.py --vault /home/user/NBA-Archetype --state /root/.local/state/beyin-v3/f91e1b5e67fb0cea --event Stop"
+      },
+      "timeout": 10
+    }
+  ]
+}

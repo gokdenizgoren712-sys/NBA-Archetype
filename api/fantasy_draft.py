@@ -25,6 +25,7 @@ from typing import Optional, Union
 
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Query
+from .errors import api_error
 from pydantic import BaseModel, Field
 
 from config.fantasy_formats import FORMATS, LIMITS, FormatError, get_format, validate_format
@@ -66,7 +67,7 @@ def _resolve(fmt_in: FormatIn, teams: Optional[int]) -> dict:
     try:
         if isinstance(fmt_in, str):
             if fmt_in not in FORMATS:
-                raise HTTPException(422, f"Unknown format '{fmt_in}'. Options: {', '.join(FORMATS)}")
+                raise api_error(422, "fantasy.unknown_format", f"Unknown format '{fmt_in}'. Options: {', '.join(FORMATS)}", format=fmt_in, options=', '.join(FORMATS))
             return get_format(fmt_in, **({"teams": teams} if teams else {}))
         fmt = {**fmt_in}
         if teams:
@@ -75,11 +76,11 @@ def _resolve(fmt_in: FormatIn, teams: Optional[int]) -> dict:
         fmt["playoff_weeks"] = tuple(fmt.get("playoff_weeks", (20, 21, 22)))
         validate_format(fmt)
         if not all(isinstance(w, int) and 1 <= w <= 24 for w in fmt["playoff_weeks"]):
-            raise HTTPException(422, "playoff_weeks must be week numbers between 1 and 24")
+            raise api_error(422, "fantasy.invalid_playoff_weeks", "playoff_weeks must be week numbers between 1 and 24")
         fmt["key"] = "custom"
         return fmt
     except FormatError as e:
-        raise HTTPException(422, str(e))
+        raise api_error(422, "fantasy.invalid_request", str(e))
 
 
 PROJECTION = "^(model|sim|blend)$"
@@ -114,14 +115,14 @@ def _player(b: dr.Board, pid: int) -> dict:
 def _check_ids(b: dr.Board, ids: list[int], what: str) -> None:
     unknown = [i for i in ids if i not in b.row]
     if unknown:
-        raise HTTPException(422, f"{len(unknown)} {what} are not in the {SEASON} fantasy pool: {unknown[:5]}")
+        raise api_error(422, "fantasy.players_not_in_pool", f"{len(unknown)} {what} are not in the {SEASON} fantasy pool: {unknown[:5]}", unknown_count=len(unknown), what=what, season=SEASON, sample=unknown[:5])
     if len(set(ids)) != len(ids):
-        raise HTTPException(422, f"{what} contain duplicates")
+        raise api_error(422, "fantasy.duplicates", f"{what} contain duplicates", what=what)
 
 
 def _check_slot(b: dr.Board, slot: int) -> None:
     if not 1 <= slot <= b.teams:
-        raise HTTPException(422, f"slot must be between 1 and {b.teams}")
+        raise api_error(422, "fantasy.invalid_slot", f"slot must be between 1 and {b.teams}", teams=b.teams)
 
 
 def _lineup(b: dr.Board, roster: list[int]) -> dict:
@@ -245,7 +246,7 @@ def _plan_args(b: dr.Board, plan: Optional[str], punt: tuple) -> tuple[tuple, Op
         return punt, None, None
     strat = dr.plan_strategy(b, plan)
     if strat is None:
-        raise HTTPException(422, f"Unknown plan '{plan}'. Options: {', '.join(s['key'] for s in dr.plan_pool(b))}")
+        raise api_error(422, "fantasy.unknown_plan", f"Unknown plan '{plan}'. Options: {', '.join(s['key'] for s in dr.plan_pool(b))}", plan=plan, options=', '.join((s['key'] for s in dr.plan_pool(b))))
     return tuple(strat.get("punt", ())) or punt, strat.get("score"), {"key": strat["key"], "label": strat["label"]}
 
 
@@ -267,17 +268,17 @@ def draft_recommend(body: RecommendBody):
     _check_slot(b, body.slot)
     _check_ids(b, body.taken + body.mine, "players")
     if len(body.mine) > b.rounds:
-        raise HTTPException(422, f"You can have at most {b.rounds} players in this format")
+        raise api_error(422, "fantasy.too_many_players", f"You can have at most {b.rounds} players in this format", rounds=b.rounds)
     punt = tuple(body.punt)
     if punt and not b.is_categories:
-        raise HTTPException(422, "Punting only applies to category formats.")
+        raise api_error(422, "fantasy.punt_categories_only", "Punting only applies to category formats.")
     bad = [c for c in punt if c not in b.cats]
     if bad:
-        raise HTTPException(422, f"cannot punt categories outside the format: {bad}")
+        raise api_error(422, "fantasy.punt_outside_format", f"cannot punt categories outside the format: {bad}", bad=bad)
     punt, score, plan = _plan_args(b, body.plan, punt)
     current = body.current_pick or len(body.taken) + len(body.mine) + 1
     if current > b.total_picks:
-        raise HTTPException(422, "The draft is already complete")
+        raise api_error(422, "fantasy.draft_complete", "The draft is already complete")
     return {"season": SEASON, "format": fmt, "plan": plan,
             **_recommend_response(b, body.taken, body.mine, current, body.slot, punt, body.n, score)}
 
@@ -318,10 +319,10 @@ def mock_advance(body: MockBody):
     _check_slot(b, body.slot)
     _check_ids(b, body.picks, "picks")
     if len(body.picks) > b.total_picks:
-        raise HTTPException(422, f"A {b.teams}-team draft has {b.total_picks} picks")
+        raise api_error(422, "fantasy.draft_pick_count", f"A {b.teams}-team draft has {b.total_picks} picks", teams=b.teams, total_picks=b.total_picks)
     humans = sorted(set(body.humans or [body.slot]))
     if body.slot not in humans or any(not 1 <= h <= b.teams for h in humans):
-        raise HTTPException(422, "humans must be valid slots and include your own slot")
+        raise api_error(422, "fantasy.invalid_humans", "humans must be valid slots and include your own slot")
     plans_by_slot = {int(k): v for k, v in (body.plans or {}).items() if str(k).isdigit()}
     if body.plan and body.slot not in plans_by_slot:
         plans_by_slot[body.slot] = body.plan
@@ -388,7 +389,7 @@ def draft_grade(body: GradeBody):
     _check_slot(b, body.slot)
     _check_ids(b, body.picks, "picks")
     if len(body.picks) != b.total_picks:
-        raise HTTPException(422, f"A finished {b.teams}-team draft has {b.total_picks} picks, got {len(body.picks)}")
+        raise api_error(422, "fantasy.finished_draft_pick_count", f"A finished {b.teams}-team draft has {b.total_picks} picks, got {len(body.picks)}", teams=b.teams, total_picks=b.total_picks, picks_count=len(body.picks))
     rosters: dict[int, list[int]] = {s: [] for s in range(1, b.teams + 1)}
     for i, p in enumerate(body.picks):
         rosters[dr.pick_owner(i + 1, b.teams)].append(p)
@@ -455,12 +456,12 @@ def _scope(sim: SeasonSim, body, week: int | None = None) -> tuple[int | None, d
         base = {}
         for k, v in body.records.items():
             if not k.isdigit() or not 1 <= int(k) <= sim.b.teams:
-                raise HTTPException(422, "records keys must be team slots")
+                raise api_error(422, "fantasy.records_keys", "records keys must be team slots")
             if not 0 <= v <= 60:
-                raise HTTPException(422, "records must be between 0 and 60 wins")
+                raise api_error(422, "fantasy.records_range", "records must be between 0 and 60 wins")
             base[int(k)] = float(v)
         if set(base) != set(range(1, sim.b.teams + 1)):
-            raise HTTPException(422, "records must cover every team, or be left out")
+            raise api_error(422, "fantasy.records_incomplete", "records must cover every team, or be left out")
     return (week if week is not None else fw), base
 
 
@@ -476,7 +477,7 @@ def _league_rosters(b: dr.Board, body) -> tuple[dict[int, list[int]], str]:
     if body.picks is not None:
         _check_ids(b, body.picks, "picks")
         if len(body.picks) != b.total_picks:
-            raise HTTPException(422, f"A finished {b.teams}-team draft has {b.total_picks} picks, got {len(body.picks)}")
+            raise api_error(422, "fantasy.finished_draft_pick_count", f"A finished {b.teams}-team draft has {b.total_picks} picks, got {len(body.picks)}", teams=b.teams, total_picks=b.total_picks, picks_count=len(body.picks))
         rosters: dict[int, list[int]] = {s: [] for s in range(1, b.teams + 1)}
         for i, p in enumerate(body.picks):
             rosters[dr.pick_owner(i + 1, b.teams)].append(p)
@@ -484,10 +485,10 @@ def _league_rosters(b: dr.Board, body) -> tuple[dict[int, list[int]], str]:
     if body.roster is not None:
         _check_ids(b, body.roster, "roster")
         if len(body.roster) != b.rounds:
-            raise HTTPException(422, f"A roster has {b.rounds} players in this format, got {len(body.roster)}")
+            raise api_error(422, "fantasy.roster_size", f"A roster has {b.rounds} players in this format, got {len(body.roster)}", rounds=b.rounds, roster_count=len(body.roster))
         seed = body.league_seed if getattr(body, "league_seed", None) is not None else body.seed
         return complete_league(b, list(body.roster), body.slot, seed=seed), "simulated_rivals"
-    raise HTTPException(422, "Send either the finished draft's picks or your roster")
+    raise api_error(422, "fantasy.send_picks_or_roster", "Send either the finished draft's picks or your roster")
 
 
 # ── Dünya (Faz 6): NBA'nin oyun düzeyindeki simülasyonu — sezon simülatörünün oyuncu üretim kaynağı ──────────
@@ -630,7 +631,7 @@ def season_simulate(body: SimBody):
         with _sim_slots:
             res = sim.simulate(rosters, sims=body.sims, seed=body.seed, from_week=fw, base_wins=base)
     except ValueError as e:
-        raise HTTPException(422, str(e))
+        raise api_error(422, "fantasy.invalid_request", str(e))
     me = res[body.slot]
     nteams = len(res)
     for k, w in enumerate(me["weekly"]):   # ligin haftalık ortalaması: "ortalama takıma göre" çubuk / işaret için
@@ -675,9 +676,9 @@ def trade_analyze(body: TradeBody):
     rosters, mode = _league_rosters(b, body)
     mine = set(rosters[body.slot])
     if not set(body.give) <= mine:
-        raise HTTPException(422, "You can only give players who are on your roster")
+        raise api_error(422, "fantasy.give_not_on_roster", "You can only give players who are on your roster")
     if set(body.get) & mine or set(body.give) & set(body.get):
-        raise HTTPException(422, "You cannot get a player you already have")
+        raise api_error(422, "fantasy.already_have_player", "You cannot get a player you already have")
     sim = _season_sim(b, fmt)
     fw, base = _scope(sim, body)
     try:
@@ -685,7 +686,7 @@ def trade_analyze(body: TradeBody):
             out = analyze_trade(sim, rosters, body.slot, list(body.give), list(body.get), sims=body.sims, seed=body.seed,
                                 from_week=fw, base_wins=base)
     except ValueError as e:
-        raise HTTPException(422, str(e))
+        raise api_error(422, "fantasy.invalid_request", str(e))
     out["my_roster_after"] = [_player(b, p) for p in out["my_roster_after"]]
     out["dropped"] = [_player(b, p) for p in out["dropped"]]
     out["added"] = [_player(b, p) for p in out["added"]]
@@ -709,11 +710,11 @@ def week_analyze(body: WeekBody):
     b = _board(fmt, body.basis)
     _check_slot(b, body.slot)
     if not 1 <= body.opponent <= b.teams or body.opponent == body.slot:
-        raise HTTPException(422, "opponent must be another team in the league")
+        raise api_error(422, "fantasy.invalid_opponent", "opponent must be another team in the league")
     rosters, mode = _league_rosters(b, body)
     sim = _season_sim(b, fmt)
     if body.week not in sim.weeks:
-        raise HTTPException(422, f"Week {body.week} is not on the 2026-27 fantasy calendar")
+        raise api_error(422, "fantasy.week_not_on_calendar", f"Week {body.week} is not on the 2026-27 fantasy calendar", week=body.week)
     fw, _ = _scope(sim, body, week=body.week)
     with _sim_slots:
         out = analyze_week(sim, rosters, body.slot, body.opponent, body.week, sims=body.sims, seed=body.seed, from_week=fw)
@@ -749,7 +750,7 @@ class DraftUpdate(BaseModel):
 def _dump(obj, what: str) -> str:
     s = json.dumps(obj, separators=(",", ":"))
     if len(s.encode("utf-8")) > MAX_STATE_BYTES:
-        raise HTTPException(413, f"{what} is too large (max {MAX_STATE_BYTES // 1024} KB)")
+        raise api_error(413, "fantasy.state_too_large", f"{what} is too large (max {MAX_STATE_BYTES // 1024} KB)", what=what, max_kb=MAX_STATE_BYTES // 1024)
     return s
 
 
@@ -769,7 +770,7 @@ def _draft_row(r, full: bool) -> dict:
 def _own(conn, draft_id: int, uid: int):
     r = conn.execute("SELECT * FROM fantasy_drafts WHERE id=? AND user_id=?", (draft_id, uid)).fetchone()
     if not r:
-        raise HTTPException(404, "Draft not found")   # başkasınınkiyle "var ama senin değil" ayrımı yapılmaz
+        raise api_error(404, "fantasy.draft_not_found", "Draft not found")   # başkasınınkiyle "var ama senin değil" ayrımı yapılmaz
     return r
 
 
@@ -791,13 +792,13 @@ def get_draft(draft_id: int, user=Depends(get_current_user)):
 def save_draft(body: DraftSave, user=Depends(get_current_user)):
     fmt = _resolve(body.format, body.teams)
     if body.slot is not None and body.slot > fmt["teams"]:
-        raise HTTPException(422, f"slot must be between 1 and {fmt['teams']}")
+        raise api_error(422, "fantasy.invalid_slot", f"slot must be between 1 and {fmt['teams']}", teams=fmt['teams'])
     uid = int(user["sub"])
     state, result = _dump(body.state, "state"), (_dump(body.result, "result") if body.result else None)
     with get_conn() as conn:
         n = conn.execute("SELECT COUNT(*) FROM fantasy_drafts WHERE user_id=?", (uid,)).fetchone()[0]
         if n >= MAX_DRAFTS_PER_USER:
-            raise HTTPException(409, f"You can keep up to {MAX_DRAFTS_PER_USER} drafts — delete one first")
+            raise api_error(409, "fantasy.draft_limit", f"You can keep up to {MAX_DRAFTS_PER_USER} drafts — delete one first", max_drafts_per_user=MAX_DRAFTS_PER_USER)
         cur = conn.execute("""INSERT INTO fantasy_drafts
             (user_id, kind, name, season, format_json, teams, slot, state_json, result_json)
             VALUES (?,?,?,?,?,?,?,?,?)""",
@@ -817,7 +818,7 @@ def update_draft(draft_id: int, body: DraftUpdate, user=Depends(get_current_user
     if body.result is not None:
         sets.append("result_json=?"); args.append(_dump(body.result, "result"))
     if not sets:
-        raise HTTPException(422, "Nothing to update")
+        raise api_error(422, "account.nothing_to_update", "Nothing to update")
     with get_conn() as conn:
         _own(conn, draft_id, uid)
         conn.execute(f"UPDATE fantasy_drafts SET {','.join(sets)}, updated_at=datetime('now') "

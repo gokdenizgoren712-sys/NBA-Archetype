@@ -14,6 +14,7 @@ import {
   BasketballVersusSeries, BasketballVersusFinal, capFor,
 } from "../game/ui/VersusBasketball";
 import PlayerDetailModal from "../game/PlayerDetailModal";
+import { useLang } from "../contexts/LanguageContext";
 import "../game/game.css";
 
 const EMPTY_LINEUP = { PG: null, SG: null, SF: null, PF: null, C: null, B1: null, B2: null, B3: null, B4: null };
@@ -24,6 +25,7 @@ const EMPTY_JOKERS = {
 const other = (seat) => (seat === 1 ? 2 : 1);
 
 export default function SameScreenGame() {
+  const { t } = useLang();
   const [detailPlayer, setDetailPlayer] = useState(null);
   const [seasons, setSeasons] = useState([]);
   const [simEra, setSimEra] = useState(null);
@@ -133,7 +135,7 @@ export default function SameScreenGame() {
   // state'ine dokunmadan sadece spin'i tekrarlar.
   const loadRoster = useCallback((season, team, roundNum, participants, first, retryFn) => {
     const retry = retryFn || (() => beginRound(roundNum, participants, first));
-    setStatusMsg("Loading players...");
+    setStatusMsg("__loading");
     fetch(`/api/game/players?season=${encodeURIComponent(season)}&team=${encodeURIComponent(team)}`)
       .then(r => r.json())
       .then(d => {
@@ -388,13 +390,14 @@ export default function SameScreenGame() {
   };
 
   const seriesOver = seriesW[1] >= 4 || seriesW[2] >= 4;
-  const names = { 1: "Player 1", 2: "Player 2" };
+  const names = { 1: t("gm.ss.p1"), 2: t("gm.ss.p2") };
+  const eraLabel = simEra ? t(`gm.era.${simEra.id}.label`) : undefined;
   const rearrange = { 1: canRearrange, 2: canRearrange };
   const coachSeat = gamePhase === "coach1" ? 1 : 2;
 
   const shell = (body) => (
     <div className="h-full overflow-y-auto">
-      <SEO title="Same Screen — Lineup Builder" description="Two players draft head-to-head on one screen — same shared pool, snake order, BAN joker, best-of-7 series." path="/basketball/game/same-screen" />
+      <SEO title={t("gm.ss.seo_title")} description={t("gm.ss.seo_desc")} path="/basketball/game/same-screen" />
       {body}
       <PlayerDetailModal player={detailPlayer} onClose={() => setDetailPlayer(null)} />
     </div>
@@ -402,20 +405,20 @@ export default function SameScreenGame() {
 
   if (gamePhase === "idle") {
     const RULES = [
-      { key: "round", label: "Round", hint: "1 spin / round" },
-      { key: "pick", label: "Pick", hint: "1 spin / pick" },
+      { key: "round", label: t("gm.room.round"), hint: t("gm.room.round_h") },
+      { key: "pick", label: t("gm.room.pick"), hint: t("gm.room.pick_h") },
     ];
     return shell(
-      <SetupHub sport="basketball" eyebrow="SPIN & BUILD · SAME SCREEN" title="Same Screen"
-        subtitle="2 players · 1 device · snake draft · best-of-7. Each player has their own 5 jokers plus one counter."
+      <SetupHub sport="basketball" eyebrow={t("gm.ss.eyebrow")} title={t("gm.about.title.same-screen")}
+        subtitle={t("gm.ss.sub")}
         rules={RULES} ruleKey={wheelMode} onRule={setWheelMode}
-        startLabel={seasons.length === 0 ? "Loading…" : "Start draft"} startDisabled={seasons.length === 0}
+        startLabel={seasons.length === 0 ? t("gm.ss.loading") : t("gm.ss.start")} startDisabled={seasons.length === 0}
         onStart={() => setGamePhase("era")}
         steps={[
-          { n: "1", t: "Pick an era", d: "Both rosters play inside one era." },
-          { n: "2", t: "Draft 9 each", d: "Shared spin, snake order, salary cap." },
-          { n: "3", t: "Hire coaches", d: "One each, in draft order." },
-          { n: "4", t: "Best-of-7", d: "Simulated game by game." },
+          { n: "1", t: t("gm.ss.step0.t"), d: t("gm.ss.step0.d") },
+          { n: "2", t: t("gm.ss.step1.t"), d: t("gm.ss.step1.d") },
+          { n: "3", t: t("gm.ss.step2.t"), d: t("gm.ss.step2.d") },
+          { n: "4", t: t("gm.ss.step3.t"), d: t("gm.ss.step3.d") },
         ]}
         total={9} leaderboard={null} />
     );
@@ -423,16 +426,16 @@ export default function SameScreenGame() {
 
   if (gamePhase === "era") {
     return shell(
-      <EraStep sport="basketball" className="sb-vs" eras={ERAS} blurbs={ERA_META_BLURB} eyebrow="Same Screen · STEP 1 OF 4"
-        lede="Both rosters are simulated inside this era. Every player's power scales with distance from their home decade, but an archetype the era loves travels one era closer, one it dumps travels one further."
+      <EraStep sport="basketball" className="sb-vs" eras={ERAS} blurbs={ERA_META_BLURB} eyebrow={t("gm.era.step1", { title: t("gm.about.title.same-screen") })}
+        lede={t("gm.ss.era_lede")}
         onChoose={pickEra} onRandom={() => pickEra(ERAS[Math.floor(Math.random() * ERAS.length)])} />
     );
   }
 
   if (["spinning", "drafting", "placing"].includes(gamePhase)) {
     return shell(
-      <BasketballVersusDraft names={names} eraLabel={simEra?.label} wheelMode={wheelMode} round={round} phase={gamePhase}
-        activeSeat={activeSeat} waitingSeat={waitingSeat} season={chosenSeason} team={chosenTeam} statusMsg={statusMsg}
+      <BasketballVersusDraft names={names} eraLabel={eraLabel} wheelMode={wheelMode} round={round} phase={gamePhase}
+        activeSeat={activeSeat} waitingSeat={waitingSeat} season={chosenSeason} team={chosenTeam} statusMsg={statusMsg === "__loading" ? t("gm.ss.loading_players") : statusMsg}
         seasons={seasons} teamPool={teamPool} targetSIdx={targetSIdx} targetTIdx={targetTIdx}
         lineups={lineups} moveSrc={moveSrc} canRearrange={canRearrange} onSlotTap={handleSlotTap}
         jokers={jokers} onUseJoker={useJoker} players={players} posFilter={posFilter} setPosFilter={setPosFilter}

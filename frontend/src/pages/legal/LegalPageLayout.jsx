@@ -1,5 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { SEO } from "../../hooks/useSEO";
+import { useLang } from "../../contexts/LanguageContext";
+import { TR_NOTE } from "./legalTr";
 import "./legal.css";
 
 // Yasal sayfaların ortak kabuğu (handoff 11f): solda 220px "Legal" menüsü,
@@ -10,33 +12,34 @@ import "./legal.css";
 // STATIC_ROUTES) eklenir.
 
 export const LEGAL_NAV = [
-  { to: "/privacy-policy", label: "Privacy policy" },
-  { to: "/terms-of-service", label: "Terms of service" },
-  { to: "/community-guidelines", label: "Community guidelines" },
-  { to: "/contact", label: "Contact" },
-  { to: "/affiliate-disclosure", label: "Affiliate disclosure" },
+  { to: "/privacy-policy", key: "lg.nav.privacy" },
+  { to: "/terms-of-service", key: "lg.nav.terms" },
+  { to: "/community-guidelines", key: "lg.nav.guidelines" },
+  { to: "/contact", key: "lg.nav.contact" },
+  { to: "/affiliate-disclosure", key: "lg.nav.affiliate" },
 ];
 
 export default function LegalPageLayout({ title, description, path, children }) {
   const { pathname } = useLocation();
+  const { t, lang } = useLang();
   return (
     <div className="lg-page">
       <SEO title={title} description={description} path={path} noindex />
       <div className="lg-grid">
-        <nav className="lg-nav" aria-label="Legal">
-          <span>Legal</span>
+        <nav className="lg-nav" aria-label={t("lg.aria")}>
+          <span>{t("lg.eyebrow")}</span>
           {LEGAL_NAV.map(n => (
-            <Link key={n.to} to={n.to} className={pathname === n.to ? "on" : ""} aria-current={pathname === n.to ? "page" : undefined}>{n.label}</Link>
+            <Link key={n.to} to={n.to} className={pathname === n.to ? "on" : ""} aria-current={pathname === n.to ? "page" : undefined}>{t(n.key)}</Link>
           ))}
         </nav>
         <article className="lg-article">
-          <p className="pa-eyebrow">Legal</p>
+          <p className="pa-eyebrow">{t("lg.eyebrow")}</p>
           <h1>{title}</h1>
-          <span className="lg-date">Draft prepared August 9, 2026</span>
+          <span className="lg-date">{t("lg.date")}</span>
           <p className="lg-draft">
-            <b>Draft — not yet legally reviewed.</b> This page is a placeholder prepared for review.
-            Don't treat it as final or binding until a qualified reviewer has approved the text and it has been published for real.
+            <b>{t("lg.draft_b")}</b>{t("lg.draft_t")}
           </p>
+          {lang === "tr" && <p className="lg-trnote"><em>{TR_NOTE}</em></p>}
           {children}
         </article>
       </div>

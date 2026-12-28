@@ -28,3 +28,7 @@ nh3>=0.2.14          # makale HTML temizleme (blog XSS koruması)
 # (api/nba_season_sync.py -> src/build_season.py -> fetch_bref_positions.py).
 # Saf Python, html.parser kullanıyor (lxml gerekmez).
 beautifulsoup4>=4.12
+anthropic>=0.50       # Fantasy Assistant (api/fantasy_assistant.py) — ANTHROPIC_API_KEY yoksa site yine çalışır
+
+# matplotlib: yalnız src/fantasy/matchup.py grafikleri için (API/sunucu gerektirmez) — elle: pip install matplotlib
+cryptography>=42       # Yahoo token şifreleme (src/fantasy_assistant/yahoo.py, Fernet)

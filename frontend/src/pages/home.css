@@ -1,0 +1,61 @@
+/* Kök ana ekran: üç giriş kartı (Basketball Analysis / Games / RankIt). Kart rengi --m (aksan). */
+.ss-page { height: 100%; overflow-y: auto; box-sizing: border-box; padding: 32px clamp(20px, 5vw, 72px) 40px; display: flex; flex-direction: column; gap: 20px; }
+.ss-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
+.ss-head .pa-eyebrow { margin-bottom: 10px; }
+.ss-head .pa-h1 .sl, .ss-head .pa-h1 .gd { color: var(--accent); }
+.ss-intro { margin: 0; max-width: 380px; font-size: 14px; line-height: 1.55; color: var(--text-secondary); }
+
+.ss-sports { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 20px; row-gap: 20px; }
+/* Beş satır (üst, başlık, metin, özellikler, alt) üç kartta ortak: subgrid. Kartın tamamı tıklanır. */
+.ss-card { --accent: var(--m); cursor: pointer; display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 0; padding: 22px 24px 24px; }
+.ss-card > .ss-card-top { margin-bottom: 18px; }
+.ss-card > .ss-feats { margin-bottom: 18px; }
+.ss-card:hover { border-color: var(--m); }
+.ss-card-top { display: flex; justify-content: space-between; gap: 12px; }
+.ss-title { align-self: end; margin: 0 0 10px; font: 700 clamp(28px, 2.4vw, 40px)/1 var(--font-logo); letter-spacing: .04em; text-transform: uppercase; color: var(--text-primary); }
+.ss-title b { color: var(--m); }
+.ss-blurb { margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.ss-feats { list-style: none; margin: 0; padding: 0; }
+.ss-feats li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid var(--hairline); }
+.ss-feats .n { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--m); padding-top: 3px; }
+.ss-feats b { display: block; font: 700 17px var(--font-logo); letter-spacing: .08em; text-transform: uppercase; color: var(--text-primary); }
+.ss-feats span:not(.n) { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
+.ss-card-foot { align-self: end; display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+.ss-leagues { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.ss-leagues .pa-chip { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; min-height: 30px; }
+.ss-card .ss-enter.pa-btn { border-color: var(--m); color: var(--m); }
+.ss-card .ss-enter.pa-btn:hover:not(:disabled) { border-color: var(--m); background: color-mix(in srgb, var(--m) 10%, transparent); }
+.ss-card .ss-enter.pa-btn:focus-visible { outline-color: var(--m); }
+
+/* Kısa ekran: sayfa kaydırmadan sığsın (özellik açıklamaları + çipler gizlenir; kart zaten tıklanır). */
+@media (min-width: 1101px) and (max-height: 900px) {
+  .ss-page { padding-top: 24px; gap: 16px; }
+  .ss-card { padding: 18px 22px 20px; }
+  .ss-card > .ss-card-top { margin-bottom: 12px; }
+  .ss-feats li { padding: 9px 0; }
+  .ss-feats span:not(.n) { display: none; }
+  .ss-leagues { display: none; }
+}
+
+@media (max-width: 1100px) {
+  .ss-sports { grid-template-columns: 1fr; }
+  .ss-card { grid-row: auto; grid-template-rows: none; grid-template-columns: minmax(180px, 34%) 1fr; column-gap: 26px; }
+  .ss-card-top, .ss-card-foot { grid-column: 1 / -1; }
+  .ss-title, .ss-blurb { grid-column: 1; }
+  .ss-feats { grid-column: 2; grid-row: 2 / span 2; }
+  .ss-title { align-self: start; }
+  .ss-card-foot { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+}
+@media (max-width: 700px) {
+  .ss-page { padding: 16px 16px 24px; gap: 14px; }
+  .ss-intro { display: none; }
+  .ss-card { display: flex; flex-wrap: wrap; align-items: center; padding: 16px; gap: 14px; }
+  .ss-card > .ss-card-top, .ss-card > .ss-feats { margin-bottom: 0; }
+  .ss-card-top { flex-basis: 100%; }
+  .ss-title { flex: 1; min-width: 0; margin: 0; font-size: 26px; }
+  .ss-blurb, .ss-feats span:not(.n) { display: none; }
+  .ss-feats { display: none; }
+  .ss-card-foot { flex-basis: 100%; }
+  .ss-leagues { display: none; }
+  .ss-enter { width: 100%; }
+}

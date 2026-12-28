@@ -1,0 +1,31 @@
+{
+ "summary": {
+  "collected": 0,
+  "total": 0,
+  "pct": null,
+  "active": 0,
+  "one_left": 0
+ },
+ "collections": [
+  {
+   "id": 1,
+   "kind": "classics_year",
+   "title": "Classics of 2026",
+   "subtitle": "Community-voted",
+   "sport": null,
+   "season": null,
+   "year": 2026,
+   "competition": null,
+   "team": null,
+   "collected": 0,
+   "total": 0,
+   "known": 0,
+   "unscheduled": 0,
+   "remaining": 0,
+   "status": "not_open",
+   "opens_note": null,
+   "reward": null,
+   "next": null
+  }
+ ]
+}

@@ -28,3 +28,21 @@ test("15b: kadro yoksa veya oynadığı ve id'si doğrulanmadıysa sezon kadrosu
     { player_id: 2, name: "Didn't play", played: false },
   ] }]), []);
 });
+
+import { votablePlayers, playersHint } from "../src/rankit/redesign/playedPlayers.js";
+
+test("POTM: kadro yokken sezon kadrosu (players_state=roster) seçilebilir, state none ise boş", () => {
+  const players = [{ id: 1, name: "Tracy McGrady", team: "HOU", team_id: 1 }];
+  assert.deepEqual(votablePlayers({ lineups: [], players, players_state: "roster" }).map(p => [p.id, p.role]), [[1, "ROSTER"]]);
+  assert.deepEqual(votablePlayers({ lineups: [], players, players_state: "none" }), []);
+});
+
+test("POTM: doğrulanmış kadro varsa sezon kadrosu karışmaz", () => {
+  const lineups = [{ team: "A", starters: [{ player_id: 7, name: "X", played: true }], bench: [] }];
+  assert.deepEqual(votablePlayers({ lineups, players: [{ id: 9, name: "Y" }], players_state: "lineup" }).map(p => p.id), [7]);
+});
+
+test("POTM: seçici kapalıyken boş ekran yerine sebep söylenir", () => {
+  assert.match(playersHint({ status: "finished", lineups: [] }), /No players are listed/);
+  assert.match(playersHint({ status: "upcoming", lineups: [] }), /after the match/);
+});

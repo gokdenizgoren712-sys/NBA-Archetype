@@ -20,6 +20,16 @@
             "statusMessage": "Checking UI changes"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/local/bin/python3 /home/user/NBA-Archetype/.claude/scripts/beyin_v3_hook.py --vault /home/user/NBA-Archetype --state /root/.local/state/beyin-v3/f91e1b5e67fb0cea --harness claude",
+            "timeout": 5
+          }
+        ],
+        "matcher": "Edit|Write|apply_patch|MultiEdit|NotebookEdit"
       }
     ],
     "Stop": [
@@ -30,6 +40,59 @@
             "command": "node -e \"const p=process.argv[1];const f=require('fs');if(f.existsSync(p)){const r=require('child_process').spawnSync(process.execPath,[p],{stdio:'inherit'});process.exit(r.status===null?1:r.status);}\" \"${CLAUDE_PROJECT_DIR}/.claude/skills/impeccable/scripts/hook.mjs\"",
             "timeout": 30,
             "statusMessage": "Design deep pass"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/local/bin/python3 /home/user/NBA-Archetype/.claude/scripts/beyin_v3_hook.py --vault /home/user/NBA-Archetype --state /root/.local/state/beyin-v3/f91e1b5e67fb0cea --harness claude",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/local/bin/python3 /home/user/NBA-Archetype/.claude/scripts/beyin_v3_hook.py --vault /home/user/NBA-Archetype --state /root/.local/state/beyin-v3/f91e1b5e67fb0cea --harness claude",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/local/bin/python3 /home/user/NBA-Archetype/.claude/scripts/beyin_v3_hook.py --vault /home/user/NBA-Archetype --state /root/.local/state/beyin-v3/f91e1b5e67fb0cea --harness claude",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/local/bin/python3 /home/user/NBA-Archetype/.claude/scripts/beyin_v3_hook.py --vault /home/user/NBA-Archetype --state /root/.local/state/beyin-v3/f91e1b5e67fb0cea --harness claude",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/local/bin/python3 /home/user/NBA-Archetype/.claude/scripts/beyin_v3_hook.py --vault /home/user/NBA-Archetype --state /root/.local/state/beyin-v3/f91e1b5e67fb0cea --harness claude",
+            "timeout": 3
           }
         ]
       }

@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { stepBracket, seriesMVP } from "./playoffBracket";
 import ChampionModal from "./ChampionModal";
+import { useLang } from "../contexts/LanguageContext";
 
 function Team({ team, series, side }) {
   const wins = side === "A" ? series.wA : series.wB;
@@ -19,12 +20,13 @@ function Team({ team, series, side }) {
 }
 
 function SeriesCard({ series, showMVP, wide }) {
+  const { t } = useLang();
   const mvp = showMVP && series.winner ? seriesMVP(series) : null;
   return (
     <div className={`sb-br-card${wide ? " wide" : ""}${series.teamA.isUser || series.teamB.isUser ? " mine" : ""}`}>
       <Team team={series.teamA} series={series} side="A" />
       <Team team={series.teamB} series={series} side="B" />
-      {mvp && <div className="mvp" title={`Series MVP — ${mvp.pts} PPG`}>★ {mvp.name} ({mvp.abbr})</div>}
+      {mvp && <div className="mvp" title={t("gm.br.mvp_tip", { pts: mvp.pts })}>★ {mvp.name} ({mvp.abbr})</div>}
     </div>
   );
 }
@@ -40,41 +42,44 @@ function RoundColumn({ label, series, showMVP }) {
 
 // Finals'a özel: SADECE en son oynanan maçın box score'u (series.lastGameBoxA/B) — her yeni maçta ÜZERİNE YAZILIR.
 function GameBoxTable({ label, lines, teamPts, won }) {
+  const { t } = useLang();
   if (!lines?.length) return null;
   const sorted = [...lines].sort((a, b) => (a.bench === b.bench ? 0 : a.bench ? 1 : -1));
   const sum = (k) => lines.reduce((a, l) => a + l[k], 0);
   return (
     <div className="sb-br-box">
-      <div className="h"><b>{label}</b><span style={{ color: won ? "var(--sb-accent)" : "var(--sb-muted)" }}>{teamPts}</span><em className={won ? "w" : "l"}>{won ? "W" : "L"}</em></div>
-      <div className="g head"><span>Player</span><span>PTS</span><span>REB</span><span>AST</span><span>STL</span><span>BLK</span></div>
+      <div className="h"><b>{label}</b><span style={{ color: won ? "var(--sb-accent)" : "var(--sb-muted)" }}>{teamPts}</span><em className={won ? "w" : "l"}>{won ? t("gm.br.box_w") : t("gm.br.box_l")}</em></div>
+      <div className="g head"><span>{t("gm.br.th.player")}</span><span>{t("gm.br.th.pts")}</span><span>{t("gm.br.th.reb")}</span><span>{t("gm.br.th.ast")}</span><span>{t("gm.br.th.stl")}</span><span>{t("gm.br.th.blk")}</span></div>
       {sorted.map((l, i) => (
         <div key={i} className={`g${l.bench ? " bench" : ""}`}>
           <span>{l.bench ? "· " : ""}{l.name?.split(" ").slice(-1)[0]}</span>
           <span>{l.pts}</span><span>{l.reb}</span><span>{l.ast}</span><span>{l.stl}</span><span>{l.blk}</span>
         </div>
       ))}
-      <div className="g tot"><span>TEAM</span><span>{teamPts}</span><span>{sum("reb")}</span><span>{sum("ast")}</span><span>{sum("stl")}</span><span>{sum("blk")}</span></div>
+      <div className="g tot"><span>{t("gm.br.team")}</span><span>{teamPts}</span><span>{sum("reb")}</span><span>{sum("ast")}</span><span>{sum("stl")}</span><span>{sum("blk")}</span></div>
     </div>
   );
 }
 
 function Controls({ mode, setMode, startAuto, advance, champion }) {
+  const { t } = useLang();
   if (champion) return null;
   return (
     <div className="sb-br-controls">
-      <p>{mode ? "Series in progress — every team plays with the same engine that scored your roster." : "Pick how the bracket plays out."}</p>
+      <p>{mode ? t("gm.br.in_progress") : t("gm.br.pick")}</p>
       {!mode && (
         <div className="btns">
-          <button type="button" className="sb-btn" onClick={() => setMode("manual")}>Manual</button>
-          <button type="button" className="sb-btn solid" onClick={startAuto}>Auto</button>
+          <button type="button" className="sb-btn" onClick={() => setMode("manual")}>{t("gm.br.manual")}</button>
+          <button type="button" className="sb-btn solid" onClick={startAuto}>{t("gm.br.auto")}</button>
         </div>
       )}
-      {mode === "manual" && <button type="button" className="sb-btn solid" onClick={advance}>Play round</button>}
+      {mode === "manual" && <button type="button" className="sb-btn solid" onClick={advance}>{t("gm.br.play_round")}</button>}
     </div>
   );
 }
 
 export default function PlayoffBracket({ bracket, onUpdate }) {
+  const { t } = useLang();
   const [mode, setMode] = useState(null);   // null | "manual" | "auto"
   const [showChampionModal, setShowChampionModal] = useState(false);
   const timerRef = useRef(null);
@@ -109,18 +114,18 @@ export default function PlayoffBracket({ bracket, onUpdate }) {
       <Controls {...controls} />
       {["West", "East"].map((c) => (
         <div key={c} className="sb-br-conf">
-          <h3 className="sb-br-h">{c === "West" ? "Western" : "Eastern"} Conference</h3>
+          <h3 className="sb-br-h">{c === "West" ? t("gm.br.conf_west") : t("gm.br.conf_east")}</h3>
           <div className="sb-br-cols">
-            <RoundColumn label="ROUND 1" series={conf(round1, c)} />
-            <RoundColumn label="SEMIS" series={conf(semis, c)} />
-            <RoundColumn label="CONF. FINALS" series={conf(cfs, c)} showMVP />
+            <RoundColumn label={t("gm.br.r1")} series={conf(round1, c)} />
+            <RoundColumn label={t("gm.br.semis")} series={conf(semis, c)} />
+            <RoundColumn label={t("gm.br.cf")} series={conf(cfs, c)} showMVP />
           </div>
         </div>
       ))}
 
       {finalsSeries && (
         <div className="sb-br-conf">
-          <h3 className="sb-br-h">NBA Finals</h3>
+          <h3 className="sb-br-h">{t("gm.br.finals")}</h3>
           <SeriesCard series={finalsSeries} showMVP wide />
           {finalsGameNo > 0 && (() => {
             // Kazanan series.games[son].aWon'dan gelir, box toplamından DEĞİL (iki bağımsız rastgelelik kaynağı).
@@ -129,7 +134,7 @@ export default function PlayoffBracket({ bracket, onUpdate }) {
             const ptsB = (finalsSeries.lastGameBoxB || []).reduce((a, l) => a + l.pts, 0);
             return (
               <div className="sb-br-boxes">
-                <span className="sb-mono lbl">GAME {finalsGameNo} BOX SCORE</span>
+                <span className="sb-mono lbl">{t("gm.br.box_title", { n: finalsGameNo })}</span>
                 <GameBoxTable label={finalsSeries.teamA.abbr} lines={finalsSeries.lastGameBoxA} teamPts={ptsA} won={last?.aWon} />
                 <GameBoxTable label={finalsSeries.teamB.abbr} lines={finalsSeries.lastGameBoxB} teamPts={ptsB} won={last && !last.aWon} />
               </div>
@@ -140,7 +145,7 @@ export default function PlayoffBracket({ bracket, onUpdate }) {
 
       {bracket.champion && (
         <button type="button" className="sb-btn solid sb-br-champ" onClick={() => setShowChampionModal(true)}>
-          {bracket.champion.abbr} win the title — view champion
+          {t("gm.br.champ_btn", { abbr: bracket.champion.abbr })}
         </button>
       )}
 

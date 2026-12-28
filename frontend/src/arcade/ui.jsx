@@ -1,21 +1,20 @@
-// Games modülünün ortak parçaları: başlık, alt panel, onay, oyuncu avatarı.
+// Games modülünün ortak parçaları (RankIt Games v3): başlık, ilerleme şeridi,
+// alt panel, onay, oyuncu avatarı.
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, X } from "lucide-react";
-import { Logo } from "../components/BrandIcons";
 import { initials } from "./format";
 
 
-/** Başlık: sol geri (ya da marka), orta göz + başlık, sağ ek. */
-export function Head({ eyebrow, eyebrowColor, title, onBack, backLabel = "Back", right, brand = false }) {
+/** Başlık (56px): sol geri, başlık + altında mono alt satır, sağda ek. */
+export function Head({ title, sub, subColor, onBack, backLabel = "Back", right }) {
   return (
     <header className="arc-head">
-      {brand ? <Logo size={30} /> : onBack && (
-        <button type="button" className="arc-icon-btn" onClick={onBack} aria-label={backLabel}><ChevronLeft size={18} /></button>
+      {onBack && (
+        <button type="button" className="arc-icon-btn" onClick={onBack} aria-label={backLabel}><ChevronLeft size={22} /></button>
       )}
-      <div className="arc-head-text" style={onBack || brand ? undefined : { paddingLeft: 4 }}>
-        {brand
-          ? <><strong className="arc-brand-title">GAMES</strong><small className="arc-eyebrow" style={{ color: "var(--arc-faint)" }}>BY PRIMARY ARCH</small></>
-          : <><small className="arc-eyebrow" style={eyebrowColor ? { color: eyebrowColor } : undefined}>{eyebrow}</small><strong className="arc-head-title">{title}</strong></>}
+      <div className="arc-head-text" style={onBack ? undefined : { paddingLeft: 10 }}>
+        <strong className="arc-head-title">{title}</strong>
+        {sub && <small className="arc-label" style={subColor ? { color: subColor } : undefined}>{sub}</small>}
       </div>
       {right}
     </header>
@@ -23,7 +22,20 @@ export function Head({ eyebrow, eyebrowColor, title, onBack, backLabel = "Back",
 }
 
 export function CloseButton({ onClose, label = "Close games" }) {
-  return <button type="button" className="arc-icon-btn" onClick={onClose} aria-label={label}><X size={18} /></button>;
+  return <button type="button" className="arc-icon-btn" onClick={onClose} aria-label={label}><X size={20} /></button>;
+}
+
+/** Dokuz seçimlik ilerleme şeridi. onOpen verilirse kadroyu açan düğme olur. */
+export function Pips({ filled, next = false, onOpen }) {
+  const bars = Array.from({ length: 9 }, (_, i) => (
+    <i key={i} className={i < filled ? "on" : i === filled && next ? "on is-next" : ""} />
+  ));
+  if (!onOpen) return <div className="arc-pips" aria-hidden="true">{bars}</div>;
+  return (
+    <button type="button" className="arc-pips is-button" onClick={onOpen} aria-label={`Your roster, ${filled} of 9. Open`}>
+      {bars}
+    </button>
+  );
 }
 
 /** Alttan açılan panel. Dış alana dokununca kapanır; geri tuşu yüzeyden gelir. */
@@ -40,16 +52,19 @@ export function Sheet({ label, onClose, children }) {
   );
 }
 
-export function Confirm({ title, body, confirmLabel, cancelLabel = "Keep playing", onConfirm, onCancel }) {
+/** Onay (tuval 16): iki eşit düğme, vazgeç solda ve odakta, tehlikeli eylem kırmızı çerçeve. */
+export function Confirm({ title, body, confirmLabel, cancelLabel = "Keep going", onConfirm, onCancel }) {
   const ref = useRef(null);
   useEffect(() => { ref.current?.focus(); }, []);
   return (
     <div className="arc-dialog-wrap" onClick={onCancel}>
       <section role="alertdialog" aria-modal="true" aria-labelledby="arc-confirm-title" className="arc-dialog" onClick={(e) => e.stopPropagation()}>
-        <h2 id="arc-confirm-title" className="arc-h2" style={{ fontSize: 22 }}>{title}</h2>
+        <h2 id="arc-confirm-title" className="arc-h2">{title}</h2>
         {body && <p className="arc-body">{body}</p>}
-        <button ref={ref} type="button" className="arc-ghost is-fill" onClick={onCancel}>{cancelLabel}</button>
-        <button type="button" className="arc-cta" style={{ background: "#f5402e", color: "#fff" }} onClick={onConfirm}>{confirmLabel}</button>
+        <div className="arc-grid-2">
+          <button ref={ref} type="button" className="arc-ghost" onClick={onCancel}>{cancelLabel}</button>
+          <button type="button" className="arc-ghost is-danger" onClick={onConfirm}>{confirmLabel}</button>
+        </div>
       </section>
     </div>
   );

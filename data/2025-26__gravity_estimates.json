@@ -1,0 +1,22 @@
+{
+ "season": "2025-26",
+ "modifier": "Gravity",
+ "threshold": 0.86,
+ "rule": {
+  "p_min": 0.8,
+  "min_mpg": 12.0,
+  "min_gp": 10
+ },
+ "model": "ridge varyant A (hacim/tarz), eğitim: o sezon listedeki oyuncular",
+ "resid_sd": 0.1324,
+ "neutral_score": 0.5,
+ "players": [
+  {
+   "player_id": 201939,
+   "estimate": 0.982,
+   "p_pass": 0.821,
+   "mpg": 30.9,
+   "gp": 43
+  }
+ ]
+}

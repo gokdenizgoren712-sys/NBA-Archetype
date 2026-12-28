@@ -30,10 +30,19 @@ data/*
 # kaynak veri (yayin haklari). Surum kontrolunde durmali ki duzenlenip
 # yeniden ice aktarilabilsin. app.db ve parquet'ler yukaridaki kuralda kalir.
 !data/broadcast/
+# Maç simülatörü takım katmanı backtest çıktısı (src/fantasy/matchup.py --backtest) — sabitleri buradan okur
+!data/matchup_backtest.json
 
 # ── Kritik runtime dosyaları (API için zorunlu) ──────────────────────────────
 !data/2025-26__player_scores.parquet
+!data/trait_labels.parquet
+!data/trait_labels_meta.json
 !data/historical__labeled.parquet
+# Daily Player tarihsel boy kaynağı (B-Ref oyuncu dizini, src/fetch_bref_heights.py)
+!data/bref_player_heights.parquet
+# RankIt tarihsel NBA maç kataloğu (1983-84 → 2024-25 normal sezon, ev sahibi satırları)
+!data/nba_hist_games.parquet
+!data/nba_hist_playoffs.parquet
 !data/2025-26__lineups_5man.parquet
 !data/2025-26__lineups_2man.parquet
 !data/2025-26__playoff_lineups_5man.parquet
@@ -44,11 +53,14 @@ data/*
 !data/2025-26__versatility.parquet
 !data/2025-26__team_standings.parquet
 !data/2025-26__merged_bref.parquet
+!data/2025-26__gravity_estimates.json
+!data/defense_score_v1.json
+!data/defense_score_v2.json
 !data/2025-26__labeled.parquet
 !data/position_lookup.parquet
-!data/gleague__2025-26__player_scores.parquet
-!data/euroleague__2025-26__player_scores.parquet
-!data/ncaa__2025-26__player_scores.parquet
+!data/gleague__*__player_scores.parquet
+!data/euroleague__*__player_scores.parquet
+!data/ncaa__*__player_scores.parquet
 # Basketbol fantezi — api/fantasy.py'nin okuduğu türetilmiş dosyalar (~445 KB).
 # Ham maç logları ve kadrolar deploy'a girmez; üretim: python -m src.fantasy.build
 !data/2026-27__fantasy_projections.parquet
@@ -166,3 +178,9 @@ graphify-out/
 .impeccable/review/
 .impeccable/mocks/
 .impeccable/build/
+
+# AvenoxBeyin oturum günlükleri: her turda hook tarafından yazılır; depoda tutulursa her oturum
+# commit döngüsüne girer ve dallar arasında çakışır. Kalıcı bilgi knowledge/ altındaki notlardadır.
+/daily/
+/receipts/
+/knowledge/v3/

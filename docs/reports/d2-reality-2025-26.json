@@ -1,0 +1,121 @@
+[
+ {
+  "check": "Skorlar [0,1] aralığında",
+  "value": 0.998,
+  "rule": "min≥0 ve max≤1",
+  "status": "OK",
+  "note": "min=0.003"
+ },
+ {
+  "check": "PLAYER_ID tekil",
+  "value": 0.0,
+  "rule": "çift kayıt = 0",
+  "status": "OK",
+  "note": ""
+ },
+ {
+  "check": "Yaş makul (18–45)",
+  "value": 41.0,
+  "rule": "min≥18, max≤45",
+  "status": "OK",
+  "note": "min=19"
+ },
+ {
+  "check": "Boy makul (60–94 inç)",
+  "value": 88.0,
+  "rule": "60≤boy≤94",
+  "status": "OK",
+  "note": "min=67"
+ },
+ {
+  "check": "primary_arch tek noun'a yığılmıyor",
+  "value": 0.191,
+  "rule": "en büyük pay ≤ %25",
+  "status": "OK",
+  "note": "Spacer"
+ },
+ {
+  "check": "Her çekirdek noun en az bir primary",
+  "value": 0.0,
+  "rule": "eksik = 0",
+  "status": "OK",
+  "note": ""
+ },
+ {
+  "check": "GP≥20 oyuncuların primary_arch'ı var",
+  "value": 0.0,
+  "rule": "NaN = 0",
+  "status": "OK",
+  "note": ""
+ },
+ {
+  "check": "overall_score ↔ BPM (Spearman)",
+  "value": 0.877,
+  "rule": "≥ 0.60",
+  "status": "OK",
+  "note": ""
+ },
+ {
+  "check": "overall_score ↔ NET_RATING (Spearman)",
+  "value": 0.496,
+  "rule": "≥ 0.20",
+  "status": "OK",
+  "note": ""
+ },
+ {
+  "check": "Çok az dakikalıda (eff<100) overall boş",
+  "value": 0.0,
+  "rule": "dolu = 0",
+  "status": "OK",
+  "note": ""
+ },
+ {
+  "check": "Spacer ↔ FG3A",
+  "value": 0.646,
+  "rule": "≥ 0.50",
+  "status": "OK",
+  "note": ""
+ },
+ {
+  "check": "Ecosystem ↔ AST",
+  "value": 0.939,
+  "rule": "≥ 0.50",
+  "status": "OK",
+  "note": ""
+ },
+ {
+  "check": "Stopper ↔ STL+BLK",
+  "value": 0.789,
+  "rule": "≥ 0.30",
+  "status": "OK",
+  "note": ""
+ },
+ {
+  "check": "Anchor ↔ boy",
+  "value": 0.716,
+  "rule": "≥ 0.30",
+  "status": "OK",
+  "note": ""
+ },
+ {
+  "check": "C'ler Rim Runner'da, guard'lar Initiator'da önde",
+  "value": 0.103,
+  "rule": "iki fark da > 0",
+  "status": "OK",
+  "note": "RimRunner C−G=0.556, Initiator G−C=0.103"
+ },
+ {
+  "check": "overall_score dağılımı (p10<p50<p90 ve p90−p10 ≥ 0.3)",
+  "value": 0.293,
+  "rule": "yayılım ≥ 0.3",
+  "status": "UYARI",
+  "note": "p10=0.32 p50=0.45 p90=0.61"
+ },
+ {
+  "check": "Ground-truth elitlerin ort. overall persantili",
+  "value": 0.919,
+  "rule": "≥ 0.80",
+  "status": "OK",
+  "note": "n=38; en düşük: [(0.62, 'Lauri Markkanen'), (0.73, 'Pascal Siakam'), (0.8, 'Franz Wagner')]"
+ }
+]

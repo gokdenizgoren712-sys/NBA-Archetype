@@ -1,0 +1,94 @@
+{
+ "done": false,
+ "account": {
+  "username": "user1",
+  "email": "u1@t"
+ },
+ "primary_arch_connections": null,
+ "competitions": [
+  {
+   "id": 1,
+   "name": "Premier League",
+   "sport": "Football",
+   "season": "2026-27",
+   "activity": 82,
+   "followed": true
+  },
+  {
+   "id": 2,
+   "name": "NBA",
+   "sport": "Basketball",
+   "season": "2026-27",
+   "activity": 0,
+   "followed": false
+  }
+ ],
+ "clubs": [
+  {
+   "id": 1,
+   "name": "Arsenal",
+   "short_name": "ARS",
+   "color": "#C8102E",
+   "crest_url": null,
+   "activity": 43,
+   "followed": true
+  },
+  {
+   "id": 2,
+   "name": "Chelsea",
+   "short_name": "CHE",
+   "color": "#0B3D91",
+   "crest_url": null,
+   "activity": 41,
+   "followed": false
+  },
+  {
+   "id": 4,
+   "name": "Everton",
+   "short_name": "EVE",
+   "color": "#00843D",
+   "crest_url": null,
+   "activity": 41,
+   "followed": false
+  },
+  {
+   "id": 3,
+   "name": "Tottenham",
+   "short_name": "TOT",
+   "color": "#1D2D5C",
+   "crest_url": null,
+   "activity": 39,
+   "followed": false
+  },
+  {
+   "id": 21,
+   "name": "Celtics",
+   "short_name": "BOS",
+   "color": "#007A33",
+   "crest_url": null,
+   "activity": 0,
+   "followed": false
+  },
+  {
+   "id": 20,
+   "name": "Knicks",
+   "short_name": "NYK",
+   "color": "#F58426",
+   "crest_url": null,
+   "activity": 0,
+   "followed": false
+  }
+ ],
+ "followed_clubs": [
+  {
+   "id": 1,
+   "name": "Arsenal",
+   "short_name": "ARS",
+   "color": "#C8102E",
+   "crest_url": null
+  }
+ ],
+ "followed_competition_ids": [
+  1
+ ]
+}

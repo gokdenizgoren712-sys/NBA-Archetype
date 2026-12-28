@@ -1,0 +1,8 @@
+50.000 simülasyon. nötr sahada:
+• Kazanma ihtimali: BOS %48.1 – HOU %51.9 (HOU favori).
+• Medyan skor: BOS 111 – 112 HOU; fark medyanı (BOS bakışıyla) -1, toplam medyanı 223 (P10–P90: 198–248).
+• Uzatma ihtimali: %6.0.
+• Toplam sayı barajları (ÜST ihtimali): 213.5: %68, 218.5: %58, 223.5: %48, 228.5: %38, 233.5: %29.
+• HOU farkı: -2.5: %47, -3.5: %43, -4.5: %40, -5.5: %37, -6.5: %34 ihtimalle aşıyor.
+• Dikkat edilecek oyuncular: Jayson Tatum (BOS, medyan PRA 38, kazanırken 40.5 vs kaybederken 37.5); Kevin Durant (HOU, medyan PRA 27, kazanırken 28.3 vs kaybederken 26.2); Derrick White (BOS, medyan PRA 26, kazanırken 27.3 vs kaybederken 25.1); Alperen Sengun (HOU, medyan PRA 30, kazanırken 32.0 vs kaybederken 29.9).
+• Not: model takım reytingleri + oyuncu projeksiyonu; sakatlık/rotasyon haberi gelirse --out / --questionable ile güncellenir.

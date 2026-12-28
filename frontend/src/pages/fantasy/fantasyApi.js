@@ -2,6 +2,7 @@
 // Hazır format anahtarıyla GET, özel lig formatıyla POST: iki yolun alan
 // adları aynı, sayfalar farkı görmez.
 import { apiUrl } from "../../lib/apiOrigin";
+import { errorTextNow } from "../../i18n/apiError.js";
 
 const BASE = apiUrl("/api/fantasy");
 const TOKEN_KEY = "nba_arch_token";   // AuthContext ile AYNI anahtar
@@ -27,9 +28,9 @@ async function req(method, path, { params, body, auth } = {}) {
     method, headers, cache: "no-store", body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) {
-    let detail;
-    try { detail = (await res.json()).detail; } catch { /* gövde yok */ }
-    throw new FantasyError(res.status, typeof detail === "string" ? detail : undefined);
+    let b;
+    try { b = await res.json(); } catch { /* gövde yok */ }
+    throw new FantasyError(res.status, typeof b?.detail === "string" ? errorTextNow(b) : undefined);
   }
   return res.json();
 }
@@ -41,6 +42,8 @@ export const fz = {
   formats: () => req("GET", "/formats"),
   schedule: () => req("GET", "/schedule"),
   backtest: () => req("GET", "/backtest"),
+  /** Sezon öncesi Yahoo ADP ↔ sezon başından bugüne gerçekleşen sıra (yalnız hazır formatlar). */
+  adpCompare: (params) => req("GET", "/adp-compare", { params }),
 
   /** fmt: hazır anahtar ya da özel format; teams yalnız hazırda ayrı parametre. */
   rankings: (fmt, teams, o = {}) => isPreset(fmt)
@@ -67,6 +70,8 @@ export const fz = {
   simulate: (body) => req("POST", "/season/simulate", { body }),
   leagueRosters: (body) => req("POST", "/league/rosters", { body }),
   trade: (body) => req("POST", "/trade/analyze", { body }),
+  /** Sell high / Buy low sinyalleri + 1'e 1 takas önerileri (sezon içi veri yoksa 503). */
+  tradeIdeas: (body) => req("POST", "/trade/ideas", { body }),
   week: (body) => req("POST", "/week/analyze", { body }),
 
   drafts: {

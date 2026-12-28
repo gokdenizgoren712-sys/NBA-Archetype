@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 import LegalPageLayout, { Section } from "./LegalPageLayout";
+import { useLang } from "../../contexts/LanguageContext";
+import { GuidelinesTr } from "./legalTr";
 
 // Mağaza şartı (Apple 1.2, Google Play UGC): izin verilmeyen içerik, şikâyet
 // ve engelleme yolu, 24 saatlik inceleme taahhüdü, tekrarında hesap kapatma.
@@ -9,12 +11,15 @@ import LegalPageLayout, { Section } from "./LegalPageLayout";
 const LINK = { color: "var(--yamabuki)" };
 
 export default function CommunityGuidelines() {
+  const { t, lang } = useLang();
   return (
     <LegalPageLayout
-      title="Community Guidelines"
-      description="What you can post on Primary Arch and RankIt, how reporting and blocking work, and what happens when someone breaks the rules."
+      title={t("lg.guidelines.title")}
+      description={t("lg.guidelines.desc")}
       path="/community-guidelines"
     >
+      {lang === "tr" ? <GuidelinesTr /> : (
+      <>
       <Section heading="Where these apply">
         <p>
           Everywhere you can post or talk on Primary Arch: RankIt reviews and replies, lists
@@ -79,6 +84,8 @@ export default function CommunityGuidelines() {
           requires it, we report illegal content to the authorities.
         </p>
       </Section>
+      </>
+      )}
     </LegalPageLayout>
   );
 }

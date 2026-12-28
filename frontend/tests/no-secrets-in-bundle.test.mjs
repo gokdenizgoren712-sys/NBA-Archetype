@@ -26,6 +26,7 @@ const ALLOWED_VITE = new Set([
   "VITE_RANKIT_CHANNEL",           // dağıtım kanalı: sideload | store (src/rankit/channel.js)
   "VITE_ACCOUNT_API",              // özellik bayrağı: hesap yazma uçları (ticket B1/B2) hazır olunca açılır
   "VITE_MAINTENANCE_GATE",         // özellik bayrağı: bakım sayfası kapısı (ticket B5 gelince açılır)
+  "VITE_FRANCHISE",               // özellik bayrağı: Franchise Roguelike geliştirme/test (varsayılan KAPALI; canlıya açma kararı Gökdeniz'de)
 ]);
 const VITE_BUILTINS = new Set(["MODE", "DEV", "PROD", "BASE_URL", "SSR"]);
 

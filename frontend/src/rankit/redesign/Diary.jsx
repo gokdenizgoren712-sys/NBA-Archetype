@@ -2,12 +2,12 @@
  *
  * Görsel kaynak `RankIt Redesign.dc.html#2d` / `#2e`. Hesap `diaryView.js`'te;
  * bu dosya yalnız çiziyor.
- *   ısı şeridi   #121315 kart, 18px yarıçap; LAST 28 NIGHTS + "N logged";
+ *   ısı şeridi   #1d1214 kart, 18px yarıçap; LAST 28 NIGHTS + "N logged";
  *                28 çubuk, 36px, 2px aralık; boş gece %22 .07
  *   satır        72px; gün 21px + hafta günü 9px; elmas çifti 52px;
  *                başlık Rajdhani 700 13px; 11px yıldızlar + Classic elması;
  *                sağda 4×36 topluluk ısısı
- *   ay satırı    Rajdhani 700 13px .1em büyük harf #c9cccd + hairline
+ *   ay satırı    Rajdhani 700 13px .1em büyük harf #cdbfbc + hairline
  */
 import { Star } from "lucide-react";
 import { CrestPair } from "./MatchCard";

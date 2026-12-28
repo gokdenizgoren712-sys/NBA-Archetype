@@ -1,4 +1,4 @@
-/* Spin & Build — oyun alanı tasarım token'ları (mockup: Basketball/Football.dc.html).
+/* Spin & Build — oyun alanı tasarım token'ları (mockup: Basketball.dc.html).
    Yalnız .sb-game sarmalayıcısının içinde geçerli: sitenin sıcak nötr
    paleti (index.css) değişmez, oyun mockup'ın serin nötrlerini kullanır.
    Hiçbir oyun stili tek spora sabit renk yazmaz — hepsi --sb-accent ailesinden. */
@@ -59,10 +59,6 @@
 .sb-game.sport-basketball {
   --sb-accent: #FFB11B;
   --sb-accent-rgb: 255, 177, 27;
-}
-.sb-game.sport-football {
-  --sb-accent: #3FB08C;
-  --sb-accent-rgb: 63, 176, 140;
 }
 .sb-game {
   --sb-glow:      rgba(var(--sb-accent-rgb), .4);       /* 0 0 24–30px parıltı */

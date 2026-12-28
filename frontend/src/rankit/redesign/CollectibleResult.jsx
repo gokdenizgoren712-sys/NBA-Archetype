@@ -29,6 +29,8 @@ function UnlockRow({ skin, onUse }) {
   </div>;
 }
 
+import { potmNudge } from './playedPlayers';
+
 export default function CollectibleResult({ result, hideScores, onEdit, onDone, onSkinApplied }) {
   const { match, entry, queued, deltas, canEdit, cardNumber, collection, seasonAward, skinsUnlocked = [] } = result;
   const heading = useRef(null);
@@ -93,6 +95,7 @@ export default function CollectibleResult({ result, hideScores, onEdit, onDone, 
         <p id="result-skin-note" className="ri-result-meta">{!entryId || queued
           ? 'Skins apply once this entry has synced. Share sends your rating as text.'
           : 'Share sends your rating as text. Image export is being prepared.'}</p>
+        {potmNudge(entry)&&<p className="ri-result-meta">{potmNudge(entry)}</p>}
         {!canEdit&&<p className="ri-result-meta">Check the uploaded rewatch in your diary before editing; a second copy will not be created here.</p>}
         <p className="ri-result-notice" role="status">{notice}</p>
       </div>

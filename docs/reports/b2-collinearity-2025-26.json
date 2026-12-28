@@ -1,0 +1,1135 @@
+{
+ "Engine": {
+  "inflation": {
+   "USG_PCT": 1.08,
+   "USG_TEAM_REL": 1.05,
+   "TIME_OF_POSS": 1.21,
+   "PCT_UAST_FGM": 0.87,
+   "FGM": 1.07,
+   "DRIVES": 1.18,
+   "AST_PCT": 0.94,
+   "AST": 1.13,
+   "FGA": 1.11,
+   "PCT_PTS_OFF_TOV": 0.03,
+   "OBPM": 0.72
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 11,
+  "pairs": [
+   {
+    "a": "USG_PCT",
+    "b": "USG_TEAM_REL",
+    "r": 0.982
+   },
+   {
+    "a": "FGM",
+    "b": "FGA",
+    "r": 0.974
+   },
+   {
+    "a": "TIME_OF_POSS",
+    "b": "AST",
+    "r": 0.932
+   },
+   {
+    "a": "TIME_OF_POSS",
+    "b": "DRIVES",
+    "r": 0.903
+   },
+   {
+    "a": "TIME_OF_POSS",
+    "b": "FGA",
+    "r": 0.833
+   },
+   {
+    "a": "DRIVES",
+    "b": "AST",
+    "r": 0.829
+   },
+   {
+    "a": "DRIVES",
+    "b": "FGA",
+    "r": 0.8
+   }
+  ],
+  "shares": {
+   "TIME_OF_POSS": 0.17,
+   "DRIVES": 0.142,
+   "USG_PCT": 0.129,
+   "PCT_UAST_FGM": 0.122,
+   "AST_PCT": 0.085,
+   "USG_TEAM_REL": 0.084,
+   "FGA": 0.078,
+   "AST": 0.068,
+   "FGM": 0.064,
+   "OBPM": 0.058,
+   "PCT_PTS_OFF_TOV": 0.001
+  },
+  "weights": {
+   "USG_PCT": 0.12,
+   "USG_TEAM_REL": 0.08,
+   "TIME_OF_POSS": 0.14,
+   "PCT_UAST_FGM": 0.14,
+   "FGM": 0.06,
+   "DRIVES": 0.12,
+   "AST_PCT": 0.09,
+   "AST": 0.06,
+   "FGA": 0.07,
+   "PCT_PTS_OFF_TOV": 0.04,
+   "OBPM": 0.08
+  },
+  "top_metric": "TIME_OF_POSS",
+  "top_share": 0.17,
+  "flag_dominant": false
+ },
+ "Ecosystem": {
+  "inflation": {
+   "AST_PCT": 0.95,
+   "POTENTIAL_AST": 1.16,
+   "OBPM": 0.79,
+   "USG_PCT": 0.92,
+   "SECONDARY_AST": 1.03,
+   "PTS": 1.05,
+   "AST": 1.16,
+   "PASSES_MADE": 1.1
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 8,
+  "pairs": [
+   {
+    "a": "POTENTIAL_AST",
+    "b": "AST",
+    "r": 0.98
+   },
+   {
+    "a": "AST",
+    "b": "PASSES_MADE",
+    "r": 0.934
+   },
+   {
+    "a": "POTENTIAL_AST",
+    "b": "PASSES_MADE",
+    "r": 0.93
+   },
+   {
+    "a": "PTS",
+    "b": "PASSES_MADE",
+    "r": 0.842
+   },
+   {
+    "a": "POTENTIAL_AST",
+    "b": "SECONDARY_AST",
+    "r": 0.828
+   },
+   {
+    "a": "SECONDARY_AST",
+    "b": "PASSES_MADE",
+    "r": 0.819
+   },
+   {
+    "a": "SECONDARY_AST",
+    "b": "AST",
+    "r": 0.816
+   }
+  ],
+  "shares": {
+   "AST_PCT": 0.191,
+   "POTENTIAL_AST": 0.185,
+   "USG_PCT": 0.129,
+   "PTS": 0.126,
+   "SECONDARY_AST": 0.123,
+   "OBPM": 0.11,
+   "AST": 0.093,
+   "PASSES_MADE": 0.044
+  },
+  "weights": {
+   "AST_PCT": 0.2,
+   "POTENTIAL_AST": 0.16,
+   "OBPM": 0.14,
+   "USG_PCT": 0.14,
+   "SECONDARY_AST": 0.12,
+   "PTS": 0.12,
+   "AST": 0.08,
+   "PASSES_MADE": 0.04
+  },
+  "top_metric": "AST_PCT",
+  "top_share": 0.191,
+  "flag_dominant": false
+ },
+ "Hub": {
+  "inflation": {
+   "PASSES_MADE": 1.34,
+   "POTENTIAL_AST": 1.35,
+   "AST": 1.36,
+   "USG_PCT": 0.94,
+   "DRIVES": -1.14,
+   "AST_PCT": 1.04,
+   "OBPM": 0.84
+  },
+  "inflated": [],
+  "opposing": [
+   {
+    "a": "POTENTIAL_AST",
+    "b": "DRIVES",
+    "r": -0.855
+   },
+   {
+    "a": "AST",
+    "b": "DRIVES",
+    "r": -0.829
+   }
+  ],
+  "n_metrics": 7,
+  "pairs": [
+   {
+    "a": "POTENTIAL_AST",
+    "b": "AST",
+    "r": 0.98
+   },
+   {
+    "a": "PASSES_MADE",
+    "b": "AST",
+    "r": 0.934
+   },
+   {
+    "a": "PASSES_MADE",
+    "b": "POTENTIAL_AST",
+    "r": 0.93
+   },
+   {
+    "a": "POTENTIAL_AST",
+    "b": "DRIVES",
+    "r": -0.855
+   },
+   {
+    "a": "AST",
+    "b": "DRIVES",
+    "r": -0.829
+   }
+  ],
+  "shares": {
+   "PASSES_MADE": 0.335,
+   "POTENTIAL_AST": 0.27,
+   "AST": 0.218,
+   "USG_PCT": 0.122,
+   "OBPM": 0.084,
+   "AST_PCT": 0.073,
+   "DRIVES": -0.103
+  },
+  "weights": {
+   "PASSES_MADE": 0.25,
+   "POTENTIAL_AST": 0.2,
+   "AST": 0.16,
+   "USG_PCT": 0.13,
+   "DRIVES": 0.09,
+   "AST_PCT": 0.07,
+   "OBPM": 0.1
+  },
+  "top_metric": "PASSES_MADE",
+  "top_share": 0.335,
+  "flag_dominant": false
+ },
+ "Connector": {
+  "inflation": {
+   "SCREEN_ASSISTS": 0.91,
+   "DEFLECTIONS": 1.09,
+   "AST_RATIO": 0.53,
+   "AST": 1.19,
+   "PASSES_MADE": 1.28,
+   "REB": 1.32,
+   "OREB": 1.03,
+   "DREB": 1.32,
+   "OBPM": 0.84,
+   "DBPM": 0.69
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 10,
+  "pairs": [
+   {
+    "a": "REB",
+    "b": "DREB",
+    "r": 0.973
+   },
+   {
+    "a": "AST",
+    "b": "PASSES_MADE",
+    "r": 0.934
+   },
+   {
+    "a": "REB",
+    "b": "OREB",
+    "r": 0.825
+   }
+  ],
+  "shares": {
+   "SCREEN_ASSISTS": 0.183,
+   "PASSES_MADE": 0.154,
+   "DEFLECTIONS": 0.152,
+   "REB": 0.132,
+   "AST": 0.095,
+   "AST_RATIO": 0.064,
+   "OREB": 0.062,
+   "OBPM": 0.059,
+   "DREB": 0.053,
+   "DBPM": 0.048
+  },
+  "weights": {
+   "SCREEN_ASSISTS": 0.2,
+   "DEFLECTIONS": 0.14,
+   "AST_RATIO": 0.12,
+   "AST": 0.08,
+   "PASSES_MADE": 0.12,
+   "REB": 0.1,
+   "OREB": 0.06,
+   "DREB": 0.04,
+   "OBPM": 0.07,
+   "DBPM": 0.07
+  },
+  "top_metric": "SCREEN_ASSISTS",
+  "top_share": 0.183,
+  "flag_dominant": false
+ },
+ "Creator": {
+  "inflation": {
+   "DRIVES": 1.44,
+   "AST_PCT": 1.35,
+   "AST_TO": 1.1,
+   "DRIVE_FGA": 1.38,
+   "AST": 1.48,
+   "OBPM": 0.75,
+   "TIME_OF_POSS": -1.43,
+   "USG_PCT": -0.85
+  },
+  "inflated": [],
+  "opposing": [
+   {
+    "a": "DRIVES",
+    "b": "TIME_OF_POSS",
+    "r": -0.903
+   },
+   {
+    "a": "DRIVE_FGA",
+    "b": "TIME_OF_POSS",
+    "r": -0.874
+   },
+   {
+    "a": "AST",
+    "b": "TIME_OF_POSS",
+    "r": -0.932
+   }
+  ],
+  "n_metrics": 8,
+  "pairs": [
+   {
+    "a": "DRIVES",
+    "b": "DRIVE_FGA",
+    "r": 0.973
+   },
+   {
+    "a": "AST",
+    "b": "TIME_OF_POSS",
+    "r": -0.932
+   },
+   {
+    "a": "DRIVES",
+    "b": "TIME_OF_POSS",
+    "r": -0.903
+   },
+   {
+    "a": "DRIVE_FGA",
+    "b": "TIME_OF_POSS",
+    "r": -0.874
+   },
+   {
+    "a": "DRIVES",
+    "b": "AST",
+    "r": 0.829
+   }
+  ],
+  "shares": {
+   "DRIVES": 0.316,
+   "AST_PCT": 0.243,
+   "DRIVE_FGA": 0.193,
+   "AST_TO": 0.176,
+   "AST": 0.148,
+   "OBPM": 0.06,
+   "USG_PCT": -0.051,
+   "TIME_OF_POSS": -0.086
+  },
+  "weights": {
+   "DRIVES": 0.22,
+   "AST_PCT": 0.18,
+   "AST_TO": 0.16,
+   "DRIVE_FGA": 0.14,
+   "AST": 0.1,
+   "OBPM": 0.08,
+   "TIME_OF_POSS": 0.06,
+   "USG_PCT": 0.06
+  },
+  "top_metric": "DRIVES",
+  "top_share": 0.316,
+  "flag_dominant": false
+ },
+ "Anchor": {
+  "inflation": {
+   "BLK": 1.3,
+   "DEF_RATING": 0.44,
+   "CONTESTED_SHOTS": 1.2,
+   "DREB_PCT": 1.02,
+   "DREB": 1.21,
+   "STL": 0.7,
+   "DBPM": 0.94
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 7,
+  "pairs": [],
+  "shares": {
+   "BLK": 0.289,
+   "CONTESTED_SHOTS": 0.213,
+   "DREB_PCT": 0.136,
+   "DREB": 0.134,
+   "DBPM": 0.104,
+   "DEF_RATING": 0.078,
+   "STL": 0.047
+  },
+  "weights": {
+   "BLK": 0.222,
+   "DEF_RATING": 0.178,
+   "CONTESTED_SHOTS": 0.178,
+   "DREB_PCT": 0.133,
+   "DREB": 0.111,
+   "STL": 0.067,
+   "DBPM": 0.111
+  },
+  "top_metric": "BLK",
+  "top_share": 0.289,
+  "flag_dominant": false
+ },
+ "Spacer": {
+  "inflation": {
+   "FG3_PCT": 1.26,
+   "FG3A": 1.13,
+   "PCT_PTS_3PT": 1.29,
+   "FG3M": 1.24,
+   "AST_PCT": 0.15,
+   "TIME_OF_POSS": -0.29
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 6,
+  "pairs": [
+   {
+    "a": "FG3A",
+    "b": "FG3M",
+    "r": 0.976
+   }
+  ],
+  "shares": {
+   "FG3_PCT": 0.353,
+   "PCT_PTS_3PT": 0.283,
+   "FG3A": 0.248,
+   "FG3M": 0.124,
+   "AST_PCT": 0.015,
+   "TIME_OF_POSS": -0.023
+  },
+  "weights": {
+   "FG3_PCT": 0.28,
+   "FG3A": 0.22,
+   "PCT_PTS_3PT": 0.22,
+   "FG3M": 0.1,
+   "AST_PCT": 0.1,
+   "TIME_OF_POSS": 0.08
+  },
+  "top_metric": "FG3_PCT",
+  "top_share": 0.353,
+  "flag_dominant": false
+ },
+ "Finisher": {
+  "inflation": {
+   "PCT_AST_FGM": 1.13,
+   "FGM": 0.1,
+   "FG_PCT": 1.68,
+   "PCT_PTS_PAINT": 1.11,
+   "USG_PCT": 0.81,
+   "DRIVES": 0.96,
+   "OBPM": 0.66
+  },
+  "inflated": [
+   "FG_PCT"
+  ],
+  "opposing": [],
+  "n_metrics": 7,
+  "pairs": [],
+  "shares": {
+   "FG_PCT": 0.303,
+   "PCT_AST_FGM": 0.248,
+   "PCT_PTS_PAINT": 0.177,
+   "USG_PCT": 0.097,
+   "DRIVES": 0.096,
+   "OBPM": 0.066,
+   "FGM": 0.012
+  },
+  "weights": {
+   "PCT_AST_FGM": 0.22,
+   "FGM": 0.12,
+   "FG_PCT": 0.18,
+   "PCT_PTS_PAINT": 0.16,
+   "USG_PCT": 0.12,
+   "DRIVES": 0.1,
+   "OBPM": 0.1
+  },
+  "top_metric": "FG_PCT",
+  "top_share": 0.303,
+  "flag_dominant": false
+ },
+ "Force": {
+  "inflation": {
+   "REB": 1.13,
+   "FTA": 1.19,
+   "PCT_UAST_FGM": 0.63,
+   "FGM": 1.19,
+   "BLK": 0.84,
+   "STL": 0.97,
+   "OBPM": 0.86
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 7,
+  "pairs": [
+   {
+    "a": "FTA",
+    "b": "FGM",
+    "r": 0.841
+   }
+  ],
+  "shares": {
+   "REB": 0.249,
+   "FTA": 0.239,
+   "FGM": 0.143,
+   "PCT_UAST_FGM": 0.101,
+   "STL": 0.097,
+   "OBPM": 0.086,
+   "BLK": 0.084
+  },
+  "weights": {
+   "REB": 0.22,
+   "FTA": 0.2,
+   "PCT_UAST_FGM": 0.16,
+   "FGM": 0.12,
+   "BLK": 0.1,
+   "STL": 0.1,
+   "OBPM": 0.1
+  },
+  "top_metric": "REB",
+  "top_share": 0.249,
+  "flag_dominant": false
+ },
+ "Initiator": {
+  "inflation": {
+   "AVG_SPEED": 1.03,
+   "PCT_PTS_FB": 1.32,
+   "DIST_MILES": 1.51,
+   "PASSES_MADE": 1.31,
+   "TIME_OF_POSS": -1.16,
+   "OBPM": 1.03
+  },
+  "inflated": [],
+  "opposing": [
+   {
+    "a": "PASSES_MADE",
+    "b": "TIME_OF_POSS",
+    "r": -0.916
+   }
+  ],
+  "n_metrics": 6,
+  "pairs": [
+   {
+    "a": "PASSES_MADE",
+    "b": "TIME_OF_POSS",
+    "r": -0.916
+   },
+   {
+    "a": "DIST_MILES",
+    "b": "PASSES_MADE",
+    "r": 0.879
+   }
+  ],
+  "shares": {
+   "DIST_MILES": 0.272,
+   "PCT_PTS_FB": 0.265,
+   "AVG_SPEED": 0.227,
+   "PASSES_MADE": 0.197,
+   "OBPM": 0.155,
+   "TIME_OF_POSS": -0.116
+  },
+  "weights": {
+   "AVG_SPEED": 0.22,
+   "PCT_PTS_FB": 0.2,
+   "DIST_MILES": 0.18,
+   "PASSES_MADE": 0.15,
+   "TIME_OF_POSS": 0.1,
+   "OBPM": 0.15
+  },
+  "top_metric": "DIST_MILES",
+  "top_share": 0.272,
+  "flag_dominant": false
+ },
+ "Stopper": {
+  "inflation": {
+   "STL": 1.45,
+   "DEF_RATING": 0.53,
+   "DEFLECTIONS": 1.44,
+   "CONTESTED_SHOTS": 0.71,
+   "BLK": -0.78,
+   "DBPM": 1.01
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 6,
+  "pairs": [
+   {
+    "a": "STL",
+    "b": "DEFLECTIONS",
+    "r": 0.905
+   }
+  ],
+  "shares": {
+   "STL": 0.42,
+   "DEFLECTIONS": 0.317,
+   "DEF_RATING": 0.123,
+   "DBPM": 0.101,
+   "CONTESTED_SHOTS": 0.078,
+   "BLK": -0.039
+  },
+  "weights": {
+   "STL": 0.29,
+   "DEF_RATING": 0.23,
+   "DEFLECTIONS": 0.22,
+   "CONTESTED_SHOTS": 0.11,
+   "BLK": 0.05,
+   "DBPM": 0.1
+  },
+  "top_metric": "STL",
+  "top_share": 0.42,
+  "flag_dominant": false
+ },
+ "Rim Runner": {
+  "inflation": {
+   "PCT_AST_FGM": 0.8,
+   "FG_PCT": 1.34,
+   "PCT_PTS_PAINT": 1.11,
+   "OREB_PCT": 1.31,
+   "PCT_PTS_FB": -0.02,
+   "OBPM": 0.43
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 6,
+  "pairs": [],
+  "shares": {
+   "FG_PCT": 0.294,
+   "OREB_PCT": 0.235,
+   "PCT_AST_FGM": 0.224,
+   "PCT_PTS_PAINT": 0.222,
+   "OBPM": 0.026,
+   "PCT_PTS_FB": -0.001
+  },
+  "weights": {
+   "PCT_AST_FGM": 0.28,
+   "FG_PCT": 0.22,
+   "PCT_PTS_PAINT": 0.2,
+   "OREB_PCT": 0.18,
+   "PCT_PTS_FB": 0.06,
+   "OBPM": 0.06
+  },
+  "top_metric": "FG_PCT",
+  "top_share": 0.294,
+  "flag_dominant": false
+ },
+ "Heliocentric": {
+  "inflation": {
+   "USG_PCT": 1.03,
+   "TIME_OF_POSS": 1.04,
+   "FGA": 1.04,
+   "PCT_UAST_FGM": 0.69,
+   "FGM": 1.0
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 5,
+  "pairs": [
+   {
+    "a": "FGA",
+    "b": "FGM",
+    "r": 0.974
+   },
+   {
+    "a": "TIME_OF_POSS",
+    "b": "FGA",
+    "r": 0.833
+   }
+  ],
+  "shares": {
+   "USG_PCT": 0.393,
+   "TIME_OF_POSS": 0.292,
+   "FGA": 0.146,
+   "FGM": 0.1,
+   "PCT_UAST_FGM": 0.069
+  },
+  "weights": {
+   "USG_PCT": 0.38,
+   "TIME_OF_POSS": 0.28,
+   "FGA": 0.14,
+   "PCT_UAST_FGM": 0.1,
+   "FGM": 0.1
+  },
+  "top_metric": "USG_PCT",
+  "top_share": 0.393,
+  "flag_dominant": false
+ },
+ "Pressure": {
+  "inflation": {
+   "FTA": 1.39,
+   "FTM": 1.36,
+   "FT_RATE": 1.09,
+   "DRIVES": 0.94,
+   "PCT_PTS_OFF_TOV": 0.28,
+   "PCT_PTS_PAINT": 0.41
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 6,
+  "pairs": [
+   {
+    "a": "FTA",
+    "b": "FTM",
+    "r": 0.983
+   }
+  ],
+  "shares": {
+   "FTA": 0.389,
+   "FT_RATE": 0.239,
+   "DRIVES": 0.189,
+   "FTM": 0.109,
+   "PCT_PTS_PAINT": 0.041,
+   "PCT_PTS_OFF_TOV": 0.034
+  },
+  "weights": {
+   "FTA": 0.28,
+   "FTM": 0.08,
+   "FT_RATE": 0.22,
+   "DRIVES": 0.2,
+   "PCT_PTS_OFF_TOV": 0.12,
+   "PCT_PTS_PAINT": 0.1
+  },
+  "top_metric": "FTA",
+  "top_share": 0.389,
+  "flag_dominant": false
+ },
+ "Shotmaker": {
+  "inflation": {
+   "PULL_UP_PTS": 1.32,
+   "PULL_UP_FG_PCT": 0.88,
+   "PCT_UAST_FGM": 0.85,
+   "FGM": 1.18,
+   "PCT_PTS_2PT_MR": 1.09,
+   "TS_PCT": 0.34,
+   "PTS": 1.18
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 7,
+  "pairs": [
+   {
+    "a": "FGM",
+    "b": "PTS",
+    "r": 0.993
+   }
+  ],
+  "shares": {
+   "PULL_UP_PTS": 0.291,
+   "PULL_UP_FG_PCT": 0.159,
+   "PCT_UAST_FGM": 0.153,
+   "PCT_PTS_2PT_MR": 0.152,
+   "PTS": 0.118,
+   "FGM": 0.094,
+   "TS_PCT": 0.034
+  },
+  "weights": {
+   "PULL_UP_PTS": 0.22,
+   "PULL_UP_FG_PCT": 0.18,
+   "PCT_UAST_FGM": 0.18,
+   "FGM": 0.08,
+   "PCT_PTS_2PT_MR": 0.14,
+   "TS_PCT": 0.1,
+   "PTS": 0.1
+  },
+  "top_metric": "PULL_UP_PTS",
+  "top_share": 0.291,
+  "flag_dominant": false
+ },
+ "Three-Level": {
+  "inflation": {
+   "PTS_ZONE_PAINT": 0.94,
+   "PTS_ZONE_MIDRANGE": 1.08,
+   "PTS_ZONE_3PT": 0.98
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 3,
+  "pairs": [],
+  "shares": {
+   "PTS_ZONE_MIDRANGE": 0.36,
+   "PTS_ZONE_3PT": 0.328,
+   "PTS_ZONE_PAINT": 0.312
+  },
+  "weights": {
+   "PTS_ZONE_PAINT": 0.333,
+   "PTS_ZONE_MIDRANGE": 0.333,
+   "PTS_ZONE_3PT": 0.333
+  },
+  "top_metric": "PTS_ZONE_MIDRANGE",
+  "top_share": 0.36,
+  "flag_dominant": false
+ },
+ "Scoring": {
+  "inflation": {
+   "PTS": 1.7,
+   "FGA": 1.61,
+   "USG_PCT": 1.25,
+   "TS_PCT": 0.91,
+   "AST_PCT": -0.01,
+   "AST": -0.83
+  },
+  "inflated": [
+   "PTS"
+  ],
+  "opposing": [],
+  "n_metrics": 6,
+  "pairs": [
+   {
+    "a": "PTS",
+    "b": "FGA",
+    "r": 0.981
+   }
+  ],
+  "shares": {
+   "PTS": 0.476,
+   "FGA": 0.289,
+   "USG_PCT": 0.2,
+   "TS_PCT": 0.118,
+   "AST_PCT": -0.001,
+   "AST": -0.083
+  },
+  "weights": {
+   "PTS": 0.28,
+   "FGA": 0.18,
+   "USG_PCT": 0.16,
+   "TS_PCT": 0.13,
+   "AST_PCT": 0.15,
+   "AST": 0.1
+  },
+  "top_metric": "PTS",
+  "top_share": 0.476,
+  "flag_dominant": false
+ },
+ "Speed": {
+  "inflation": {
+   "AVG_SPEED": 1.12,
+   "DIST_MILES": 0.86
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 2,
+  "pairs": [],
+  "shares": {
+   "AVG_SPEED": 0.615,
+   "DIST_MILES": 0.385
+  },
+  "weights": {
+   "AVG_SPEED": 0.55,
+   "DIST_MILES": 0.45
+  },
+  "top_metric": "AVG_SPEED",
+  "top_share": 0.615,
+  "flag_dominant": true
+ },
+ "All-Around": {
+  "inflation": {
+   "PTS": 1.09,
+   "REB": 1.05,
+   "AST": 0.99,
+   "STL": 1.02,
+   "BLK": 0.84
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 5,
+  "pairs": [],
+  "shares": {
+   "PTS": 0.218,
+   "REB": 0.21,
+   "STL": 0.205,
+   "AST": 0.199,
+   "BLK": 0.168
+  },
+  "weights": {
+   "PTS": 0.2,
+   "REB": 0.2,
+   "AST": 0.2,
+   "STL": 0.2,
+   "BLK": 0.2
+  },
+  "top_metric": "PTS",
+  "top_share": 0.218,
+  "flag_dominant": false
+ },
+ "Gravity": {
+  "inflation": {
+   "AVGGRAVITYSCORE": 1.0,
+   "AVGOFFBALLPERIMETERGRAVITYSCORE": 1.0
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 2,
+  "pairs": [
+   {
+    "a": "AVGGRAVITYSCORE",
+    "b": "AVGOFFBALLPERIMETERGRAVITYSCORE",
+    "r": 0.978
+   }
+  ],
+  "shares": {
+   "AVGGRAVITYSCORE": 0.601,
+   "AVGOFFBALLPERIMETERGRAVITYSCORE": 0.399
+  },
+  "weights": {
+   "AVGGRAVITYSCORE": 0.6,
+   "AVGOFFBALLPERIMETERGRAVITYSCORE": 0.4
+  },
+  "top_metric": "AVGGRAVITYSCORE",
+  "top_share": 0.601,
+  "flag_dominant": true
+ },
+ "Stretch": {
+  "inflation": {
+   "FG3A": 1.35,
+   "FG3_PCT": 1.05,
+   "FG3M": 1.41,
+   "PCT_PTS_3PT": 0.72,
+   "REB": 0.96,
+   "BLK": 0.62,
+   "PTS": 1.31,
+   "FGM": 1.27,
+   "DRIVES": -0.88
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 9,
+  "pairs": [
+   {
+    "a": "PTS",
+    "b": "FGM",
+    "r": 0.993
+   },
+   {
+    "a": "FG3A",
+    "b": "FG3M",
+    "r": 0.976
+   }
+  ],
+  "shares": {
+   "FG3A": 0.271,
+   "FG3_PCT": 0.189,
+   "REB": 0.173,
+   "FG3M": 0.113,
+   "PTS": 0.105,
+   "PCT_PTS_3PT": 0.072,
+   "BLK": 0.062,
+   "FGM": 0.051,
+   "DRIVES": -0.035
+  },
+  "weights": {
+   "FG3A": 0.2,
+   "FG3_PCT": 0.18,
+   "FG3M": 0.08,
+   "PCT_PTS_3PT": 0.1,
+   "REB": 0.18,
+   "BLK": 0.1,
+   "PTS": 0.08,
+   "FGM": 0.04,
+   "DRIVES": 0.04
+  },
+  "top_metric": "FG3A",
+  "top_share": 0.271,
+  "flag_dominant": false
+ },
+ "Slashing": {
+  "inflation": {
+   "CUT_POSS_PCT": 1.09,
+   "CUT_PPP": 0.89
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 2,
+  "pairs": [],
+  "shares": {
+   "CUT_POSS_PCT": 0.6,
+   "CUT_PPP": 0.4
+  },
+  "weights": {
+   "CUT_POSS_PCT": 0.55,
+   "CUT_PPP": 0.45
+  },
+  "top_metric": "CUT_POSS_PCT",
+  "top_share": 0.6,
+  "flag_dominant": true
+ },
+ "Pick-and-Roll": {
+  "inflation": {
+   "PNR_BH_POSS_PCT": 1.07,
+   "PNR_BH_PPP": 0.91
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 2,
+  "pairs": [],
+  "shares": {
+   "PNR_BH_POSS_PCT": 0.591,
+   "PNR_BH_PPP": 0.409
+  },
+  "weights": {
+   "PNR_BH_POSS_PCT": 0.55,
+   "PNR_BH_PPP": 0.45
+  },
+  "top_metric": "PNR_BH_POSS_PCT",
+  "top_share": 0.591,
+  "flag_dominant": true
+ },
+ "3-and-D": {
+  "inflation": {
+   "FG3_PCT": 1.36,
+   "CATCH_SHOOT_FG3_PCT": 1.14,
+   "FG3A": 1.3,
+   "FG3M": 1.42,
+   "PCT_PTS_3PT": 1.09,
+   "STL": 1.0,
+   "DEFLECTIONS": 0.99,
+   "USG_PCT": -0.4,
+   "DEF_RATING": -0.05
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 9,
+  "pairs": [
+   {
+    "a": "FG3A",
+    "b": "FG3M",
+    "r": 0.976
+   },
+   {
+    "a": "STL",
+    "b": "DEFLECTIONS",
+    "r": 0.905
+   },
+   {
+    "a": "FG3_PCT",
+    "b": "CATCH_SHOOT_FG3_PCT",
+    "r": 0.84
+   }
+  ],
+  "shares": {
+   "FG3_PCT": 0.244,
+   "CATCH_SHOOT_FG3_PCT": 0.159,
+   "STL": 0.14,
+   "DEFLECTIONS": 0.138,
+   "PCT_PTS_3PT": 0.131,
+   "FG3A": 0.13,
+   "FG3M": 0.085,
+   "DEF_RATING": -0.003,
+   "USG_PCT": -0.024
+  },
+  "weights": {
+   "FG3_PCT": 0.18,
+   "CATCH_SHOOT_FG3_PCT": 0.14,
+   "FG3A": 0.1,
+   "FG3M": 0.06,
+   "PCT_PTS_3PT": 0.12,
+   "STL": 0.14,
+   "DEFLECTIONS": 0.14,
+   "USG_PCT": 0.06,
+   "DEF_RATING": 0.06
+  },
+  "top_metric": "FG3_PCT",
+  "top_share": 0.244,
+  "flag_dominant": false
+ },
+ "Playmaking": {
+  "inflation": {
+   "AST": 1.12,
+   "AST_PCT": 0.95,
+   "PASSES_MADE": 1.04,
+   "SECONDARY_AST": 0.96,
+   "POTENTIAL_AST": 1.11,
+   "AST_TO": 0.68
+  },
+  "inflated": [],
+  "opposing": [],
+  "n_metrics": 6,
+  "pairs": [
+   {
+    "a": "AST",
+    "b": "POTENTIAL_AST",
+    "r": 0.98
+   },
+   {
+    "a": "AST",
+    "b": "PASSES_MADE",
+    "r": 0.934
+   },
+   {
+    "a": "PASSES_MADE",
+    "b": "POTENTIAL_AST",
+    "r": 0.93
+   },
+   {
+    "a": "SECONDARY_AST",
+    "b": "POTENTIAL_AST",
+    "r": 0.828
+   },
+   {
+    "a": "PASSES_MADE",
+    "b": "SECONDARY_AST",
+    "r": 0.819
+   },
+   {
+    "a": "AST",
+    "b": "SECONDARY_AST",
+    "r": 0.816
+   }
+  ],
+  "shares": {
+   "AST": 0.269,
+   "AST_PCT": 0.209,
+   "PASSES_MADE": 0.209,
+   "SECONDARY_AST": 0.134,
+   "POTENTIAL_AST": 0.111,
+   "AST_TO": 0.068
+  },
+  "weights": {
+   "AST": 0.24,
+   "AST_PCT": 0.22,
+   "PASSES_MADE": 0.2,
+   "SECONDARY_AST": 0.14,
+   "POTENTIAL_AST": 0.1,
+   "AST_TO": 0.1
+  },
+  "top_metric": "AST",
+  "top_share": 0.269,
+  "flag_dominant": false
+ }
+}

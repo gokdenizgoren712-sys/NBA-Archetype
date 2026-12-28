@@ -1,0 +1,127 @@
+{
+ "season": "2025-26",
+ "league": "nba",
+ "players": 582,
+ "changed": 27,
+ "changed_pct": 4.6,
+ "arch_counts_old": {
+  "Spacer": 111,
+  "Engine": 100,
+  "Rim Runner": 85,
+  "Anchor": 59,
+  "Stopper": 53,
+  "Creator": 48,
+  "Force": 45,
+  "Finisher": 33,
+  "Connector": 20,
+  "Initiator": 16,
+  "Hub": 6,
+  "Ecosystem": 6
+ },
+ "arch_counts_new": {
+  "Spacer": 111,
+  "Rim Runner": 85,
+  "Engine": 74,
+  "Anchor": 58,
+  "Stopper": 53,
+  "Force": 52,
+  "Creator": 48,
+  "Finisher": 33,
+  "Ecosystem": 26,
+  "Connector": 20,
+  "Initiator": 16,
+  "Hub": 6
+ },
+ "top": [
+  {
+   "name": "Victor Wembanyama",
+   "old": "Anchor",
+   "new": "Force",
+   "overall": 0.8
+  },
+  {
+   "name": "Kawhi Leonard",
+   "old": "Engine",
+   "new": "Force",
+   "overall": 0.7
+  },
+  {
+   "name": "Donovan Mitchell",
+   "old": "Engine",
+   "new": "Ecosystem",
+   "overall": 0.7
+  },
+  {
+   "name": "Deni Avdija",
+   "old": "Engine",
+   "new": "Force",
+   "overall": 0.7
+  },
+  {
+   "name": "Jalen Johnson",
+   "old": "Engine",
+   "new": "Force",
+   "overall": 0.7
+  },
+  {
+   "name": "Jamal Murray",
+   "old": "Engine",
+   "new": "Ecosystem",
+   "overall": 0.7
+  },
+  {
+   "name": "LeBron James",
+   "old": "Engine",
+   "new": "Force",
+   "overall": 0.7
+  },
+  {
+   "name": "LaMelo Ball",
+   "old": "Engine",
+   "new": "Ecosystem",
+   "overall": 0.7
+  },
+  {
+   "name": "Jaylen Brown",
+   "old": "Engine",
+   "new": "Force",
+   "overall": 0.7
+  },
+  {
+   "name": "Anthony Edwards",
+   "old": "Engine",
+   "new": "Force",
+   "overall": 0.7
+  },
+  {
+   "name": "Jalen Brunson",
+   "old": "Engine",
+   "new": "Ecosystem",
+   "overall": 0.7
+  },
+  {
+   "name": "James Harden",
+   "old": "Engine",
+   "new": "Ecosystem",
+   "overall": 0.6
+  },
+  {
+   "name": "Devin Booker",
+   "old": "Engine",
+   "new": "Ecosystem",
+   "overall": 0.6
+  },
+  {
+   "name": "Josh Giddey",
+   "old": "Engine",
+   "new": "Ecosystem",
+   "overall": 0.6
+  },
+  {
+   "name": "Austin Reaves",
+   "old": "Engine",
+   "new": "Ecosystem",
+   "overall": 0.6
+  }
+ ]
+}

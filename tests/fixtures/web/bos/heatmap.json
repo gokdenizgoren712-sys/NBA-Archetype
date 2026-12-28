@@ -1,0 +1,164 @@
+{
+ "available": true,
+ "competition": {
+  "id": 1,
+  "sport": "Football",
+  "name": "Premier League",
+  "country": null,
+  "season": "2026-27"
+ },
+ "weeks": [
+  1,
+  2,
+  3
+ ],
+ "clubs": [
+  {
+   "team": {
+    "id": 1,
+    "name": "Arsenal",
+    "short_name": "ARS",
+    "color": "#C8102E",
+    "crest_url": null
+   },
+   "cells": [
+    {
+     "week": 1,
+     "match_id": 1,
+     "state": "too_few",
+     "heat": null,
+     "ratings": 0,
+     "logged": false
+    },
+    {
+     "week": 2,
+     "match_id": 4,
+     "state": "too_few",
+     "heat": null,
+     "ratings": 0,
+     "logged": false
+    },
+    {
+     "week": 3,
+     "match_id": 5,
+     "state": "unplayed",
+     "heat": null,
+     "ratings": 0,
+     "logged": false
+    }
+   ]
+  },
+  {
+   "team": {
+    "id": 3,
+    "name": "Tottenham",
+    "short_name": "TOT",
+    "color": "#1D2D5C",
+    "crest_url": null
+   },
+   "cells": [
+    {
+     "week": 1,
+     "match_id": 2,
+     "state": "too_few",
+     "heat": null,
+     "ratings": 0,
+     "logged": false
+    },
+    {
+     "week": 2,
+     "match_id": 3,
+     "state": "too_few",
+     "heat": null,
+     "ratings": 0,
+     "logged": false
+    },
+    {
+     "week": 3,
+     "match_id": 5,
+     "state": "unplayed",
+     "heat": null,
+     "ratings": 0,
+     "logged": false
+    }
+   ]
+  },
+  {
+   "team": {
+    "id": 2,
+    "name": "Chelsea",
+    "short_name": "CHE",
+    "color": "#0B3D91",
+    "crest_url": null
+   },
+   "cells": [
+    {
+     "week": 1,
+     "match_id": 1,
+     "state": "too_few",
+     "heat": null,
+     "ratings": 0,
+     "logged": false
+    },
+    {
+     "week": 2,
+     "match_id": 3,
+     "state": "too_few",
+     "heat": null,
+     "ratings": 0,
+     "logged": false
+    },
+    {
+     "week": 3,
+     "match_id": 6,
+     "state": "unplayed",
+     "heat": null,
+     "ratings": 0,
+     "logged": false
+    }
+   ]
+  },
+  {
+   "team": {
+    "id": 4,
+    "name": "Everton",
+    "short_name": "EVE",
+    "color": "#00843D",
+    "crest_url": null
+   },
+   "cells": [
+    {
+     "week": 1,
+     "match_id": 2,
+     "state": "too_few",
+     "heat": null,
+     "ratings": 0,
+     "logged": false
+    },
+    {
+     "week": 2,
+     "match_id": 4,
+     "state": "too_few",
+     "heat": null,
+     "ratings": 0,
+     "logged": false
+    },
+    {
+     "week": 3,
+     "match_id": 6,
+     "state": "unplayed",
+     "heat": null,
+     "ratings": 0,
+     "logged": false
+    }
+   ]
+  }
+ ],
+ "min_ratings": 20,
+ "summary": {
+  "hot_weeks": 0,
+  "best_week": null,
+  "logged": 0,
+  "week_heat": {}
+ }
+}

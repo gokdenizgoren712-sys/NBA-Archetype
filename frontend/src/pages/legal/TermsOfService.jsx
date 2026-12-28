@@ -1,21 +1,25 @@
 import { Link } from "react-router-dom";
 import LegalPageLayout, { Section } from "./LegalPageLayout";
+import { useLang } from "../../contexts/LanguageContext";
+import { TermsTr } from "./legalTr";
 
 export default function TermsOfService() {
+  const { t, lang } = useLang();
   return (
     <LegalPageLayout
-      title="Terms of Service"
-      description="The rules for using Primary Arch's stats, lineup builder game, and community features."
+      title={t("lg.terms.title")}
+      description={t("lg.terms.desc")}
       path="/terms-of-service"
     >
+      {lang === "tr" ? <TermsTr /> : (
+      <>
       <Section heading="What Primary Arch is">
         <p>
           Primary Arch is a statistics and entertainment site: it classifies basketball
           players into archetypes, scores and compares lineups, and offers a game (the
           "Lineup Builder") where you draft simulated rosters and play them against other
           users or simulated seasons. Nothing on this site is real-money gambling — no
-          entry fees, no cash prizes, no wagering of any kind. [PLACEHOLDER: confirm this
-          remains true if a monetization model changes later.]
+          entry fees, no cash prizes, no wagering of any kind.
         </p>
       </Section>
 
@@ -68,9 +72,7 @@ export default function TermsOfService() {
 
       <Section heading="Limitation of liability">
         <p>
-          The site is provided "as is" without warranties of any kind. [PLACEHOLDER: a
-          reviewer should confirm the liability-limitation and indemnification language
-          appropriate for your jurisdiction — this varies significantly by country/state.]
+          The site is provided "as is" without warranties of any kind.
         </p>
       </Section>
 
@@ -88,6 +90,8 @@ export default function TermsOfService() {
           or the <Link to="/contact" style={{ color: "var(--yamabuki)" }}>contact page</Link>.
         </p>
       </Section>
+      </>
+      )}
     </LegalPageLayout>
   );
 }

@@ -1,0 +1,1053 @@
+{
+ "season": "2026-27",
+ "players": 500,
+ "with_history": 427,
+ "without_history": 73,
+ "position_changed_live_to_fallback": 182,
+ "real_bref_matched": 500,
+ "accuracy": {
+  "all": {
+   "compared": 500,
+   "live_equals_real": 274,
+   "fallback_equals_real": 412
+  },
+  "with_history": {
+   "compared": 427,
+   "live_equals_real": 243,
+   "fallback_equals_real": 381
+  },
+  "without_history": {
+   "compared": 73,
+   "live_equals_real": 31,
+   "fallback_equals_real": 31
+  }
+ },
+ "position_dist": {
+  "live": {
+   "PG": 11,
+   "SG": 214,
+   "SF": 158,
+   "PF": 44,
+   "C": 73
+  },
+  "fallback": {
+   "PG": 73,
+   "SG": 136,
+   "SF": 112,
+   "PF": 87,
+   "C": 92
+  },
+  "real_bref": {
+   "PG": 89,
+   "SG": 116,
+   "SF": 101,
+   "PF": 96,
+   "C": 98
+  }
+ },
+ "arch_dist_live": {
+  "Spacer": 114,
+  "Rim Runner": 86,
+  "Engine": 82,
+  "Stopper": 63,
+  "Anchor": 37,
+  "Force": 35,
+  "Creator": 29,
+  "Connector": 18,
+  "Finisher": 17,
+  "Initiator": 9,
+  "Ecosystem": 7,
+  "Hub": 3
+ },
+ "top40": [
+  {
+   "rank": 1,
+   "name": "Luka Dončić",
+   "team": "LAL",
+   "pos_live": "SF",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Ecosystem",
+   "overall_live": 0.792
+  },
+  {
+   "rank": 2,
+   "name": "Victor Wembanyama",
+   "team": "SAS",
+   "pos_live": "PF",
+   "pos_fallback": "C",
+   "pos_real": "C",
+   "arch_live": "Anchor",
+   "overall_live": 0.775
+  },
+  {
+   "rank": 3,
+   "name": "Cooper Flagg",
+   "team": "DAL",
+   "pos_live": "PF",
+   "pos_fallback": "SF",
+   "pos_real": "SF",
+   "arch_live": "Force",
+   "overall_live": 0.729
+  },
+  {
+   "rank": 4,
+   "name": "Jayson Tatum",
+   "team": "BOS",
+   "pos_live": "SF",
+   "pos_fallback": "PF",
+   "pos_real": "SF",
+   "arch_live": "Engine",
+   "overall_live": 0.726
+  },
+  {
+   "rank": 5,
+   "name": "Cade Cunningham",
+   "team": "DET",
+   "pos_live": "PG",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Ecosystem",
+   "overall_live": 0.718
+  },
+  {
+   "rank": 6,
+   "name": "Nikola Jokić",
+   "team": "DEN",
+   "pos_live": "C",
+   "pos_fallback": "C",
+   "pos_real": "C",
+   "arch_live": "Connector",
+   "overall_live": 0.706
+  },
+  {
+   "rank": 7,
+   "name": "Scottie Barnes",
+   "team": "TOR",
+   "pos_live": "SF",
+   "pos_fallback": "PF",
+   "pos_real": "PF",
+   "arch_live": "Engine",
+   "overall_live": 0.705
+  },
+  {
+   "rank": 8,
+   "name": "Shai Gilgeous-Alexander",
+   "team": "OKC",
+   "pos_live": "SG",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.701
+  },
+  {
+   "rank": 9,
+   "name": "Giannis Antetokounmpo",
+   "team": "MIA",
+   "pos_live": "PF",
+   "pos_fallback": "PF",
+   "pos_real": "PF",
+   "arch_live": "Force",
+   "overall_live": 0.697
+  },
+  {
+   "rank": 10,
+   "name": "Alperen Sengun",
+   "team": "HOU",
+   "pos_live": "C",
+   "pos_fallback": "C",
+   "pos_real": "C",
+   "arch_live": "Connector",
+   "overall_live": 0.682
+  },
+  {
+   "rank": 11,
+   "name": "Jalen Brunson",
+   "team": "NYK",
+   "pos_live": "SG",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.678
+  },
+  {
+   "rank": 12,
+   "name": "Franz Wagner",
+   "team": "ORL",
+   "pos_live": "PF",
+   "pos_fallback": "SF",
+   "pos_real": "SF",
+   "arch_live": "Force",
+   "overall_live": 0.677
+  },
+  {
+   "rank": 13,
+   "name": "Ty Jerome",
+   "team": "MEM",
+   "pos_live": "SG",
+   "pos_fallback": "SG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.67
+  },
+  {
+   "rank": 14,
+   "name": "LaMelo Ball",
+   "team": "MIN",
+   "pos_live": "SG",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.663
+  },
+  {
+   "rank": 15,
+   "name": "Jamal Murray",
+   "team": "DEN",
+   "pos_live": "SG",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.66
+  },
+  {
+   "rank": 16,
+   "name": "Stephen Curry",
+   "team": "GSW",
+   "pos_live": "SG",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.658
+  },
+  {
+   "rank": 17,
+   "name": "Stephon Castle",
+   "team": "SAS",
+   "pos_live": "PG",
+   "pos_fallback": "PG",
+   "pos_real": "SG",
+   "arch_live": "Ecosystem",
+   "overall_live": 0.651
+  },
+  {
+   "rank": 18,
+   "name": "Tre Jones",
+   "team": "CHI",
+   "pos_live": "SG",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.65
+  },
+  {
+   "rank": 19,
+   "name": "Deni Avdija",
+   "team": "POR",
+   "pos_live": "PF",
+   "pos_fallback": "SF",
+   "pos_real": "SF",
+   "arch_live": "Ecosystem",
+   "overall_live": 0.647
+  },
+  {
+   "rank": 19,
+   "name": "Donovan Mitchell",
+   "team": "CLE",
+   "pos_live": "SG",
+   "pos_fallback": "SG",
+   "pos_real": "SG",
+   "arch_live": "Engine",
+   "overall_live": 0.647
+  },
+  {
+   "rank": 21,
+   "name": "Darius Acuff Jr.",
+   "team": "SAC",
+   "pos_live": "PG",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.643
+  },
+  {
+   "rank": 22,
+   "name": "Tyrese Maxey",
+   "team": "PHI",
+   "pos_live": "SG",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.64
+  },
+  {
+   "rank": 23,
+   "name": "Devin Booker",
+   "team": "PHX",
+   "pos_live": "SG",
+   "pos_fallback": "SG",
+   "pos_real": "SG",
+   "arch_live": "Engine",
+   "overall_live": 0.624
+  },
+  {
+   "rank": 24,
+   "name": "Austin Reaves",
+   "team": "LAL",
+   "pos_live": "SG",
+   "pos_fallback": "SG",
+   "pos_real": "SG",
+   "arch_live": "Engine",
+   "overall_live": 0.622
+  },
+  {
+   "rank": 25,
+   "name": "Darius Garland",
+   "team": "LAC",
+   "pos_live": "PG",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.621
+  },
+  {
+   "rank": 25,
+   "name": "Coby White",
+   "team": "CHA",
+   "pos_live": "SG",
+   "pos_fallback": "SG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.621
+  },
+  {
+   "rank": 27,
+   "name": "Immanuel Quickley",
+   "team": "TOR",
+   "pos_live": "PG",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.613
+  },
+  {
+   "rank": 28,
+   "name": "LeBron James",
+   "team": "PHI",
+   "pos_live": "PF",
+   "pos_fallback": "SF",
+   "pos_real": "PF",
+   "arch_live": "Ecosystem",
+   "overall_live": 0.612
+  },
+  {
+   "rank": 28,
+   "name": "Cam Spencer",
+   "team": "MEM",
+   "pos_live": "SG",
+   "pos_fallback": "SG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.612
+  },
+  {
+   "rank": 30,
+   "name": "Jalen Johnson",
+   "team": "ATL",
+   "pos_live": "PF",
+   "pos_fallback": "SF",
+   "pos_real": "PF",
+   "arch_live": "Ecosystem",
+   "overall_live": 0.609
+  },
+  {
+   "rank": 31,
+   "name": "Trae Young",
+   "team": "WAS",
+   "pos_live": "PG",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.608
+  },
+  {
+   "rank": 31,
+   "name": "Bones Hyland",
+   "team": "MIN",
+   "pos_live": "SG",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.608
+  },
+  {
+   "rank": 33,
+   "name": "Paul George",
+   "team": "BOS",
+   "pos_live": "SF",
+   "pos_fallback": "PF",
+   "pos_real": "PF",
+   "arch_live": "Stopper",
+   "overall_live": 0.603
+  },
+  {
+   "rank": 34,
+   "name": "Kyrie Irving",
+   "team": "DAL",
+   "pos_live": "SG",
+   "pos_fallback": "SG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.601
+  },
+  {
+   "rank": 35,
+   "name": "James Harden",
+   "team": "CLE",
+   "pos_live": "PG",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Ecosystem",
+   "overall_live": 0.6
+  },
+  {
+   "rank": 36,
+   "name": "Keyonte George",
+   "team": "UTA",
+   "pos_live": "PG",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.598
+  },
+  {
+   "rank": 37,
+   "name": "Damian Lillard",
+   "team": "POR",
+   "pos_live": "SG",
+   "pos_fallback": "SG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.593
+  },
+  {
+   "rank": 38,
+   "name": "Dylan Harper",
+   "team": "SAS",
+   "pos_live": "SG",
+   "pos_fallback": "SG",
+   "pos_real": "SG",
+   "arch_live": "Engine",
+   "overall_live": 0.592
+  },
+  {
+   "rank": 39,
+   "name": "Davion Mitchell",
+   "team": "MIA",
+   "pos_live": "PG",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Creator",
+   "overall_live": 0.586
+  },
+  {
+   "rank": 40,
+   "name": "Ja Morant",
+   "team": "POR",
+   "pos_live": "SG",
+   "pos_fallback": "PG",
+   "pos_real": "PG",
+   "arch_live": "Engine",
+   "overall_live": 0.584
+  }
+ ],
+ "top40_pos_changed": 19,
+ "no_history_players": [
+  {
+   "name": "Darius Acuff Jr.",
+   "pos_live": "PG",
+   "pos_real": "PG"
+  },
+  {
+   "name": "Kyrie Irving",
+   "pos_live": "SG",
+   "pos_real": "PG"
+  },
+  {
+   "name": "Damian Lillard",
+   "pos_live": "SG",
+   "pos_real": "PG"
+  },
+  {
+   "name": "Cameron Boozer",
+   "pos_live": "PF",
+   "pos_real": "PF"
+  },
+  {
+   "name": "Mikel Brown Jr.",
+   "pos_live": "SG",
+   "pos_real": "PG"
+  },
+  {
+   "name": "Darryn Peterson",
+   "pos_live": "SG",
+   "pos_real": "SG"
+  },
+  {
+   "name": "Fred VanVleet",
+   "pos_live": "SG",
+   "pos_real": "PG"
+  },
+  {
+   "name": "Yaxel Lendeborg",
+   "pos_live": "PF",
+   "pos_real": "SF"
+  },
+  {
+   "name": "Kingston Flemings",
+   "pos_live": "SG",
+   "pos_real": "PG"
+  },
+  {
+   "name": "Brayden Burries",
+   "pos_live": "SG",
+   "pos_real": "SG"
+  },
+  {
+   "name": "Keaton Wagler",
+   "pos_live": "SG",
+   "pos_real": "SG"
+  },
+  {
+   "name": "Caleb Wilson",
+   "pos_live": "SF",
+   "pos_real": "PF"
+  },
+  {
+   "name": "AJ Dybantsa",
+   "pos_live": "PF",
+   "pos_real": "SF"
+  },
+  {
+   "name": "Christian Anderson",
+   "pos_live": "SG",
+   "pos_real": "PG"
+  },
+  {
+   "name": "Aday Mara",
+   "pos_live": "C",
+   "pos_real": "C"
+  }
+ ],
+ "analog_2025_26": {
+  "season": "2025-26",
+  "players": 582,
+  "with_history": 582,
+  "without_history": 0,
+  "history_seasons": [
+   "2024-25"
+  ],
+  "position_changed": 240,
+  "arch_changed": 51,
+  "both_changed": 51,
+  "overall_changed": 84,
+  "overall_mean_abs_delta": 0.0039,
+  "overall_max_abs_delta": 0.06,
+  "position_dist": {
+   "live": {
+    "PG": 16,
+    "SG": 254,
+    "SF": 188,
+    "PF": 43,
+    "C": 81
+   },
+   "fallback": {
+    "PG": 97,
+    "SG": 161,
+    "SF": 111,
+    "PF": 106,
+    "C": 107
+   }
+  },
+  "arch_dist": {
+   "live": {
+    "Spacer": 135,
+    "Engine": 106,
+    "Rim Runner": 84,
+    "Stopper": 52,
+    "Force": 45,
+    "Creator": 44,
+    "Anchor": 42,
+    "Finisher": 30,
+    "Connector": 20,
+    "Initiator": 16,
+    "Ecosystem": 6,
+    "Hub": 2
+   },
+   "fallback": {
+    "Spacer": 111,
+    "Engine": 100,
+    "Rim Runner": 85,
+    "Anchor": 59,
+    "Stopper": 53,
+    "Creator": 48,
+    "Force": 45,
+    "Finisher": 33,
+    "Connector": 20,
+    "Initiator": 16,
+    "Hub": 6,
+    "Ecosystem": 6
+   }
+  },
+  "top": [
+   {
+    "name": "Nikola Jokić",
+    "pos": "C",
+    "pos_fb": "C",
+    "arch": "Ecosystem",
+    "arch_fb": "Ecosystem",
+    "overall": 0.904,
+    "overall_fb": 0.904,
+    "rank": 1,
+    "rank_fb": 1
+   },
+   {
+    "name": "Shai Gilgeous-Alexander",
+    "pos": "PG",
+    "pos_fb": "PG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.862,
+    "overall_fb": 0.862,
+    "rank": 2,
+    "rank_fb": 2
+   },
+   {
+    "name": "Luka Dončić",
+    "pos": "SF",
+    "pos_fb": "PG",
+    "arch": "Ecosystem",
+    "arch_fb": "Ecosystem",
+    "overall": 0.826,
+    "overall_fb": 0.789,
+    "rank": 3,
+    "rank_fb": 4
+   },
+   {
+    "name": "Victor Wembanyama",
+    "pos": "PF",
+    "pos_fb": "C",
+    "arch": "Anchor",
+    "arch_fb": "Anchor",
+    "overall": 0.815,
+    "overall_fb": 0.815,
+    "rank": 4,
+    "rank_fb": 3
+   },
+   {
+    "name": "Cade Cunningham",
+    "pos": "PG",
+    "pos_fb": "PG",
+    "arch": "Ecosystem",
+    "arch_fb": "Ecosystem",
+    "overall": 0.748,
+    "overall_fb": 0.748,
+    "rank": 5,
+    "rank_fb": 5
+   },
+   {
+    "name": "Kawhi Leonard",
+    "pos": "SF",
+    "pos_fb": "SF",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.741,
+    "overall_fb": 0.741,
+    "rank": 6,
+    "rank_fb": 6
+   },
+   {
+    "name": "Donovan Mitchell",
+    "pos": "SG",
+    "pos_fb": "SG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.709,
+    "overall_fb": 0.709,
+    "rank": 7,
+    "rank_fb": 7
+   },
+   {
+    "name": "Giannis Antetokounmpo",
+    "pos": "PF",
+    "pos_fb": "PF",
+    "arch": "Force",
+    "arch_fb": "Force",
+    "overall": 0.707,
+    "overall_fb": 0.707,
+    "rank": 8,
+    "rank_fb": 8
+   },
+   {
+    "name": "Tyrese Maxey",
+    "pos": "PG",
+    "pos_fb": "PG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.707,
+    "overall_fb": 0.707,
+    "rank": 8,
+    "rank_fb": 8
+   },
+   {
+    "name": "Jamal Murray",
+    "pos": "PG",
+    "pos_fb": "PG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.675,
+    "overall_fb": 0.675,
+    "rank": 10,
+    "rank_fb": 12
+   },
+   {
+    "name": "Alperen Sengun",
+    "pos": "C",
+    "pos_fb": "C",
+    "arch": "Force",
+    "arch_fb": "Force",
+    "overall": 0.666,
+    "overall_fb": 0.666,
+    "rank": 11,
+    "rank_fb": 13
+   },
+   {
+    "name": "LeBron James",
+    "pos": "SF",
+    "pos_fb": "SF",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.665,
+    "overall_fb": 0.665,
+    "rank": 12,
+    "rank_fb": 14
+   },
+   {
+    "name": "LaMelo Ball",
+    "pos": "PG",
+    "pos_fb": "PG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.663,
+    "overall_fb": 0.663,
+    "rank": 13,
+    "rank_fb": 15
+   },
+   {
+    "name": "Jimmy Butler III",
+    "pos": "SF",
+    "pos_fb": "SF",
+    "arch": "Ecosystem",
+    "arch_fb": "Ecosystem",
+    "overall": 0.662,
+    "overall_fb": 0.662,
+    "rank": 14,
+    "rank_fb": 16
+   },
+   {
+    "name": "Jalen Johnson",
+    "pos": "PF",
+    "pos_fb": "SF",
+    "arch": "Force",
+    "arch_fb": "Engine",
+    "overall": 0.661,
+    "overall_fb": 0.691,
+    "rank": 15,
+    "rank_fb": 11
+   },
+   {
+    "name": "Jaylen Brown",
+    "pos": "SF",
+    "pos_fb": "SF",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.661,
+    "overall_fb": 0.661,
+    "rank": 15,
+    "rank_fb": 17
+   },
+   {
+    "name": "Stephen Curry",
+    "pos": "SG",
+    "pos_fb": "PG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.661,
+    "overall_fb": 0.632,
+    "rank": 15,
+    "rank_fb": 26
+   },
+   {
+    "name": "Anthony Edwards",
+    "pos": "SG",
+    "pos_fb": "SG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.657,
+    "overall_fb": 0.657,
+    "rank": 18,
+    "rank_fb": 18
+   },
+   {
+    "name": "Jalen Brunson",
+    "pos": "PG",
+    "pos_fb": "PG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.655,
+    "overall_fb": 0.655,
+    "rank": 19,
+    "rank_fb": 19
+   },
+   {
+    "name": "Kevin Durant",
+    "pos": "SF",
+    "pos_fb": "SF",
+    "arch": "Ecosystem",
+    "arch_fb": "Ecosystem",
+    "overall": 0.651,
+    "overall_fb": 0.651,
+    "rank": 20,
+    "rank_fb": 20
+   },
+   {
+    "name": "Deni Avdija",
+    "pos": "PF",
+    "pos_fb": "SF",
+    "arch": "Force",
+    "arch_fb": "Engine",
+    "overall": 0.65,
+    "overall_fb": 0.693,
+    "rank": 21,
+    "rank_fb": 10
+   },
+   {
+    "name": "James Harden",
+    "pos": "PG",
+    "pos_fb": "PG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.646,
+    "overall_fb": 0.646,
+    "rank": 22,
+    "rank_fb": 22
+   },
+   {
+    "name": "Scottie Barnes",
+    "pos": "SF",
+    "pos_fb": "PF",
+    "arch": "Force",
+    "arch_fb": "Force",
+    "overall": 0.642,
+    "overall_fb": 0.65,
+    "rank": 23,
+    "rank_fb": 21
+   },
+   {
+    "name": "Devin Booker",
+    "pos": "SG",
+    "pos_fb": "SG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.642,
+    "overall_fb": 0.642,
+    "rank": 23,
+    "rank_fb": 23
+   },
+   {
+    "name": "Josh Giddey",
+    "pos": "PG",
+    "pos_fb": "PG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.637,
+    "overall_fb": 0.637,
+    "rank": 25,
+    "rank_fb": 24
+   },
+   {
+    "name": "Austin Reaves",
+    "pos": "SG",
+    "pos_fb": "SG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.636,
+    "overall_fb": 0.636,
+    "rank": 26,
+    "rank_fb": 25
+   },
+   {
+    "name": "Kevin Porter Jr.",
+    "pos": "SF",
+    "pos_fb": "PG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.626,
+    "overall_fb": 0.607,
+    "rank": 27,
+    "rank_fb": 31
+   },
+   {
+    "name": "De'Aaron Fox",
+    "pos": "SG",
+    "pos_fb": "PG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.62,
+    "overall_fb": 0.62,
+    "rank": 28,
+    "rank_fb": 27
+   },
+   {
+    "name": "Stephon Castle",
+    "pos": "PG",
+    "pos_fb": "PG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.613,
+    "overall_fb": 0.613,
+    "rank": 29,
+    "rank_fb": 28
+   },
+   {
+    "name": "Derrick White",
+    "pos": "SG",
+    "pos_fb": "SG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.613,
+    "overall_fb": 0.613,
+    "rank": 29,
+    "rank_fb": 28
+   },
+   {
+    "name": "Jaren Jackson Jr.",
+    "pos": "PF",
+    "pos_fb": "C",
+    "arch": "Anchor",
+    "arch_fb": "Anchor",
+    "overall": 0.611,
+    "overall_fb": 0.611,
+    "rank": 31,
+    "rank_fb": 30
+   },
+   {
+    "name": "Amen Thompson",
+    "pos": "SF",
+    "pos_fb": "PG",
+    "arch": "Force",
+    "arch_fb": "Connector",
+    "overall": 0.607,
+    "overall_fb": 0.593,
+    "rank": 32,
+    "rank_fb": 39
+   },
+   {
+    "name": "Joel Embiid",
+    "pos": "C",
+    "pos_fb": "C",
+    "arch": "Force",
+    "arch_fb": "Force",
+    "overall": 0.606,
+    "overall_fb": 0.606,
+    "rank": 33,
+    "rank_fb": 32
+   },
+   {
+    "name": "Jalen Duren",
+    "pos": "C",
+    "pos_fb": "C",
+    "arch": "Force",
+    "arch_fb": "Force",
+    "overall": 0.6,
+    "overall_fb": 0.6,
+    "rank": 34,
+    "rank_fb": 33
+   },
+   {
+    "name": "Isaiah Hartenstein",
+    "pos": "C",
+    "pos_fb": "C",
+    "arch": "Anchor",
+    "arch_fb": "Anchor",
+    "overall": 0.598,
+    "overall_fb": 0.598,
+    "rank": 35,
+    "rank_fb": 35
+   },
+   {
+    "name": "Immanuel Quickley",
+    "pos": "SG",
+    "pos_fb": "PG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.597,
+    "overall_fb": 0.597,
+    "rank": 36,
+    "rank_fb": 36
+   },
+   {
+    "name": "Zion Williamson",
+    "pos": "SF",
+    "pos_fb": "PF",
+    "arch": "Force",
+    "arch_fb": "Force",
+    "overall": 0.595,
+    "overall_fb": 0.551,
+    "rank": 37,
+    "rank_fb": 64
+   },
+   {
+    "name": "Keyonte George",
+    "pos": "SG",
+    "pos_fb": "PG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.595,
+    "overall_fb": 0.582,
+    "rank": 37,
+    "rank_fb": 43
+   },
+   {
+    "name": "Jrue Holiday",
+    "pos": "SG",
+    "pos_fb": "PG",
+    "arch": "Engine",
+    "arch_fb": "Engine",
+    "overall": 0.594,
+    "overall_fb": 0.594,
+    "rank": 39,
+    "rank_fb": 38
+   },
+   {
+    "name": "Jalen Suggs",
+    "pos": "SG",
+    "pos_fb": "PG",
+    "arch": "Stopper",
+    "arch_fb": "Stopper",
+    "overall": 0.593,
+    "overall_fb": 0.593,
+    "rank": 40,
+    "rank_fb": 39
+   }
+  ],
+  "no_history_rule": "geçen sezonlarda B-Ref pozisyonu olmayan oyuncu (çaylak/yeni) bugünkü nba_api çıkarımıyla kalır",
+  "accuracy_vs_real_bref": {
+   "compared": 582,
+   "live_equals_real": 342,
+   "fallback_equals_real": 582,
+   "fallback_equals_real_among_with_history": 582,
+   "with_history_compared": 582
+  }
+ }
+}

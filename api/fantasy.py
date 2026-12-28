@@ -28,6 +28,7 @@ from typing import Optional
 
 import pandas as pd
 from fastapi import APIRouter, HTTPException, Query
+from .errors import api_error
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -57,18 +58,47 @@ def _path(name: str) -> Path:
     return DATA_DIR / f"{SEASON}__{name}.parquet"
 
 
+def _scores_key() -> tuple:
+    """Sitenin geri kalanının gösterdiği güncel sezon skor dosyası (yol, mtime)."""
+    from . import season_data
+    sp = season_data.season_file(season_data.current_season(), "player_scores")
+    return (str(sp), sp.stat().st_mtime if sp.exists() else None)
+
+
+def _live_archetypes(proj: pd.DataFrame, scores_path: str) -> pd.DataFrame:
+    """ARCHETYPE'ı güncel sezonun primary_arch'ıyla değiştirir.
+
+    Projeksiyon dosyası etiketi YAYIN anında geçen sezondan donduruyordu; oyuncu
+    sayfaları güncel sezonu gösterdiği için iki sayfa aynı oyuncuya farklı
+    archetype basıyordu (2026-12, Alp'in notu). Güncel sezonda olmayan oyuncu
+    (çaylak öncesi, sakat) dosyadaki etiketini korur."""
+    p = Path(scores_path)
+    if not p.exists():
+        return proj
+    try:
+        s = pd.read_parquet(p, columns=["PLAYER_ID", "primary_arch"])
+    except Exception:                               # noqa: BLE001 — eski etiketle devam
+        return proj
+    live = {int(a): b for a, b in zip(s["PLAYER_ID"], s["primary_arch"]) if isinstance(b, str) and b}
+    proj = proj.copy()
+    cur = proj["ARCHETYPE"] if "ARCHETYPE" in proj.columns else pd.Series(None, index=proj.index)
+    proj["ARCHETYPE"] = proj["PLAYER_ID"].map(lambda i: live.get(int(i))).fillna(cur)
+    return proj
+
+
 def _load() -> dict:
-    """Artefaktları yükler; projeksiyon dosyası değiştiyse yeniden yükler."""
+    """Artefaktları yükler; projeksiyon ya da güncel sezon skor dosyası değiştiyse yeniden yükler."""
     p = _path("fantasy_projections")
     if not p.exists():
-        raise HTTPException(503, "Fantasy projections are not built yet.")
-    mtime = p.stat().st_mtime
+        raise api_error(503, "fantasy.projections_missing", "Fantasy projections are not built yet.")
+    skey = _scores_key()
+    mtime = (p.stat().st_mtime, skey)
     with _lock:
         if _state["mtime"] != mtime:
             bt = DATA_DIR / "fantasy_backtest.json"
             _state.update({
                 "mtime": mtime,
-                "proj": pd.read_parquet(p),
+                "proj": _live_archetypes(pd.read_parquet(p), skey[0]),
                 "team_weeks": pd.read_parquet(_path("fantasy_team_weeks")),
                 "weeks": pd.read_parquet(_path("fantasy_weeks")),
                 "backtest": json.loads(bt.read_text(encoding="utf-8")) if bt.exists() else None,
@@ -112,7 +142,7 @@ DISAGREE_FP = 2.0   # |simülasyon − model| maç başı fantezi puanı bu eşi
 def _valued(fmt: dict, punt: tuple[str, ...], basis: str, source: str = "model") -> pd.DataFrame:
     st = _load()
     if source in ("sim", "blend") and not _sim_available(st):
-        raise HTTPException(422, "The simulation projection is not available right now.")
+        raise api_error(422, "fantasy.simulation_unavailable", "The simulation projection is not available right now.")
     key = json.dumps([fmt, sorted(punt), basis, source], sort_keys=True, default=str)
     with _lock:
         if key in _values:
@@ -126,7 +156,7 @@ def _valued(fmt: dict, punt: tuple[str, ...], basis: str, source: str = "model")
         df = value_players(proj, fmt, st["team_weeks"], punt=punt, basis=basis)
         df = _with_fp_pair(df, st["proj"])
     except ValueError as e:
-        raise HTTPException(422, str(e))
+        raise api_error(422, "fantasy.invalid_request", str(e))
     with _lock:
         _values[key] = df
         while len(_values) > _CACHE_MAX:
@@ -138,18 +168,18 @@ def _valued(fmt: dict, punt: tuple[str, ...], basis: str, source: str = "model")
 
 def _preset(key: str, teams: Optional[int]) -> dict:
     if key not in FORMATS:
-        raise HTTPException(422, f"Unknown format '{key}'. Options: {', '.join(FORMATS)}")
+        raise api_error(422, "fantasy.unknown_format", f"Unknown format '{key}'. Options: {', '.join(FORMATS)}", format=key, options=', '.join(FORMATS))
     try:
         return get_format(key, **({"teams": teams} if teams else {}))
     except FormatError as e:
-        raise HTTPException(422, str(e))
+        raise api_error(422, "fantasy.invalid_request", str(e))
 
 
 def _punt(raw: Optional[str], fmt: dict) -> tuple[str, ...]:
     if not raw:
         return ()
     if fmt["kind"] != "categories":
-        raise HTTPException(422, "Punting only applies to category formats.")
+        raise api_error(422, "fantasy.punt_categories_only", "Punting only applies to category formats.")
     return tuple(c.strip() for c in raw.split(",") if c.strip())
 
 
@@ -256,7 +286,7 @@ def _row(r, fmt: dict, punt: tuple = (), basis: str = "total") -> dict:
 def _filter(df: pd.DataFrame, position, team, search, flag, archetype, disagree: bool = False) -> pd.DataFrame:
     if disagree:
         if "SIM_DELTA" not in df.columns:
-            raise HTTPException(422, "The simulation projection is not available right now.")
+            raise api_error(422, "fantasy.simulation_unavailable", "The simulation projection is not available right now.")
         df = df[df["SIM_DELTA"].abs() >= DISAGREE_FP]
     if position:
         pos = position.upper()
@@ -287,13 +317,13 @@ def _sort_spec(fmt: dict, sort: Optional[str], direction: Optional[str], metric:
     if sort.startswith("cat:"):
         cat = sort[4:]
         if fmt["kind"] != "categories" or cat not in fmt["categories"]:
-            raise HTTPException(422, f"Unknown category '{cat}' for this format.")
+            raise api_error(422, "fantasy.unknown_category", f"Unknown category '{cat}' for this format.", cat=cat)
         default_metric = "g" if fmt["matchup"] == "h2h" else "z"
         col, desc = f"{(metric or default_metric).upper()}_{cat}", True
     elif sort in SORT_KEYS:
         col, desc = SORT_KEYS[sort]
     else:
-        raise HTTPException(422, f"Unknown sort '{sort}'. Options: {', '.join(SORT_KEYS)}, cat:<CATEGORY>")
+        raise api_error(422, "fantasy.unknown_sort", f"Unknown sort '{sort}'. Options: {', '.join(SORT_KEYS)}, cat:<CATEGORY>", sort=sort, options=', '.join(SORT_KEYS))
     if direction:
         desc = direction == "desc"
     asc = desc if col == "RANK" else not desc
@@ -409,9 +439,9 @@ def _custom_format(raw: dict) -> dict:
     try:
         validate_format(fmt)
     except FormatError as e:
-        raise HTTPException(422, str(e))
+        raise api_error(422, "fantasy.invalid_request", str(e))
     if not all(isinstance(w, int) and 1 <= w <= 24 for w in fmt["playoff_weeks"]):
-        raise HTTPException(422, "playoff_weeks must be week numbers between 1 and 24")
+        raise api_error(422, "fantasy.invalid_playoff_weeks", "playoff_weeks must be week numbers between 1 and 24")
     fmt["key"] = "custom"
     return fmt
 
@@ -421,7 +451,7 @@ def fantasy_rankings_custom(body: CustomRankingsBody):
     fmt = _custom_format(body.format)
     punt = tuple(body.punt)
     if punt and fmt["kind"] != "categories":
-        raise HTTPException(422, "Punting only applies to category formats.")
+        raise api_error(422, "fantasy.punt_categories_only", "Punting only applies to category formats.")
     return _rankings_response(fmt, punt, body.basis, body.position, None, body.search, body.flag,
                               body.archetype, body.limit, body.offset, body.metric, body.sort, body.dir, body.source, body.disagree)
 
@@ -452,7 +482,7 @@ def fantasy_player_custom(player_id: int, body: CustomPlayerBody):
     fmt = _custom_format(body.format)
     punt = tuple(body.punt)
     if punt and fmt["kind"] != "categories":
-        raise HTTPException(422, "Punting only applies to category formats.")
+        raise api_error(422, "fantasy.punt_categories_only", "Punting only applies to category formats.")
     return _player_response(player_id, fmt, punt, body.basis, body.source)
 
 
@@ -484,7 +514,7 @@ def _player_response(player_id: int, fmt: dict, punt: tuple, basis: str, source:
     df = _valued(fmt, punt, basis, source)
     hit = df[df["PLAYER_ID"] == player_id]
     if hit.empty:
-        raise HTTPException(404, "Player not found in the 2026-27 fantasy pool.")
+        raise api_error(404, "fantasy.player_not_found", "Player not found in the 2026-27 fantasy pool.")
     r = hit.iloc[0]
     st = _state
 
@@ -561,7 +591,7 @@ def fantasy_schedule():
 def fantasy_backtest():
     st = _load()
     if not st.get("backtest"):
-        raise HTTPException(503, "Backtest report is not built yet.")
+        raise api_error(503, "fantasy.backtest_missing", "Backtest report is not built yet.")
     return st["backtest"]
 
 
@@ -569,5 +599,7 @@ def fantasy_backtest():
 # satır yok. Dosyanın SONUNDA olmalı: fantasy_draft bu modülün yardımcılarını
 # (_load, _valued, _num) import ediyor.
 from .fantasy_draft import router as _draft_router  # noqa: E402
+from .fantasy_adp import router as _adp_router  # noqa: E402
 
 router.include_router(_draft_router)
+router.include_router(_adp_router)

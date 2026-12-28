@@ -1,13 +1,18 @@
 import { Link } from "react-router-dom";
 import LegalPageLayout, { Section } from "./LegalPageLayout";
+import { useLang } from "../../contexts/LanguageContext";
+import { PrivacyTr } from "./legalTr";
 
 export default function PrivacyPolicy() {
+  const { t, lang } = useLang();
   return (
     <LegalPageLayout
-      title="Privacy Policy"
-      description="How Primary Arch collects, uses, and protects your account data."
+      title={t("lg.privacy.title")}
+      description={t("lg.privacy.desc")}
       path="/privacy-policy"
     >
+      {lang === "tr" ? <PrivacyTr /> : (
+      <>
       <Section heading="What we collect">
         <p>
           When you create an account, we collect your email address, a username you choose,
@@ -17,9 +22,7 @@ export default function PrivacyPolicy() {
         </p>
         <p>
           We use standard web server logging (IP address, browser type, pages visited) for
-          security and abuse prevention. [PLACEHOLDER: confirm whether any third-party
-          analytics — e.g. Google Analytics — is active; if so, name it and link to its own
-          privacy policy here.]
+          security and abuse prevention.
         </p>
       </Section>
 
@@ -34,9 +37,7 @@ export default function PrivacyPolicy() {
       <Section heading="Cookies">
         <p>
           The site uses a browser-stored login token (localStorage) to keep you signed in
-          between visits. [PLACEHOLDER: list any additional cookies once analytics/ads are
-          active — GA4 and AdSense both set their own cookies and need to be disclosed here
-          with an opt-out mechanism if the site serves EU/UK visitors.]
+          between visits.
         </p>
       </Section>
 
@@ -49,17 +50,13 @@ export default function PrivacyPolicy() {
           Deletion removes your profile and everything tied to it; articles you wrote stay
           published without your name. For any other request, email{" "}
           <a href="mailto:info@primaryarch.net" style={{ color: "var(--yamabuki)" }}>info@primaryarch.net</a>.
-          [PLACEHOLDER: if you have EU/UK/California users, add the specific GDPR/UK GDPR/CCPA
-          request-handling language a reviewer recommends.]
         </p>
       </Section>
 
       <Section heading="Children">
         <p>
           Primary Arch is not directed at children under 13, and we do not knowingly collect
-          data from them. [PLACEHOLDER: confirm the age threshold that applies in your
-          jurisdiction(s) — 13 in the US under COPPA, 16 in some EU member states unless
-          lowered by local law.]
+          data from them.
         </p>
       </Section>
 
@@ -77,6 +74,8 @@ export default function PrivacyPolicy() {
           or the <Link to="/contact" style={{ color: "var(--yamabuki)" }}>contact page</Link>.
         </p>
       </Section>
+      </>
+      )}
     </LegalPageLayout>
   );
 }

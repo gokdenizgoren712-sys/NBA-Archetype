@@ -1,0 +1,100 @@
+{
+ "pairs": 12,
+ "by_k": {
+  "250": {
+   "d_all_mean": 0.0019,
+   "d_all_se": 0.0006,
+   "d_low_mean": -0.0052,
+   "d_low_se": 0.0013,
+   "d_mse_low_mean": -0.00426,
+   "pairs_mse_improved_low": 2,
+   "pairs_improved_low": 0,
+   "pairs": 12
+  },
+  "500": {
+   "d_all_mean": 0.0007,
+   "d_all_se": 0.0008,
+   "d_low_mean": -0.0111,
+   "d_low_se": 0.0021,
+   "d_mse_low_mean": -0.00204,
+   "pairs_mse_improved_low": 2,
+   "pairs_improved_low": 0,
+   "pairs": 12
+  },
+  "1000": {
+   "d_all_mean": -0.0024,
+   "d_all_se": 0.001,
+   "d_low_mean": -0.0184,
+   "d_low_se": 0.003,
+   "d_mse_low_mean": 0.00295,
+   "pairs_mse_improved_low": 0,
+   "pairs_improved_low": 0,
+   "pairs": 12
+  },
+  "2000": {
+   "d_all_mean": -0.0075,
+   "d_all_se": 0.0012,
+   "d_low_mean": -0.0252,
+   "d_low_se": 0.0037,
+   "d_mse_low_mean": 0.00915,
+   "pairs_mse_improved_low": 0,
+   "pairs_improved_low": 0,
+   "pairs": 12
+  }
+ },
+ "by_noun_best_k": {
+  "Anchor": {
+   "d_all": -0.0037,
+   "d_low": -0.0084
+  },
+  "Connector": {
+   "d_all": 0.0134,
+   "d_low": -0.0202
+  },
+  "Creator": {
+   "d_all": 0.0025,
+   "d_low": 0.0053
+  },
+  "Ecosystem": {
+   "d_all": 0.007,
+   "d_low": -0.005
+  },
+  "Engine": {
+   "d_all": -0.0009,
+   "d_low": 0.0065
+  },
+  "Finisher": {
+   "d_all": -0.0021,
+   "d_low": -0.0004
+  },
+  "Force": {
+   "d_all": 0.0029,
+   "d_low": -0.0243
+  },
+  "Hub": {
+   "d_all": -0.0025,
+   "d_low": -0.0224
+  },
+  "Initiator": {
+   "d_all": 0.0064,
+   "d_low": 0.0039
+  },
+  "Rim Runner": {
+   "d_all": -0.0024,
+   "d_low": -0.0067
+  },
+  "Spacer": {
+   "d_all": -0.0041,
+   "d_low": 0.0108
+  },
+  "Stopper": {
+   "d_all": 0.0059,
+   "d_low": -0.0014
+  }
+ },
+ "best_k": 250,
+ "raw_r": {
+  "all": 0.8555,
+  "low": 0.8093
+ }
+}

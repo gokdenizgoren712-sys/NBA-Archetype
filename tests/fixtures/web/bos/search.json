@@ -1,0 +1,24 @@
+{
+ "matches": [],
+ "players": [],
+ "teams": [],
+ "members": [],
+ "lists": [],
+ "collections": [],
+ "counts": {
+  "matches": 0,
+  "teams": 0,
+  "players": 0,
+  "members": 0,
+  "lists": 0,
+  "collections": 0
+ },
+ "truncated": {
+  "matches": false,
+  "players": false,
+  "teams": false,
+  "members": false,
+  "lists": false,
+  "collections": false
+ }
+}

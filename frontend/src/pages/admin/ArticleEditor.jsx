@@ -157,7 +157,7 @@ export default function ArticleEditor() {
     finally { setSaving(false); }
   };
 
-  if (loading) return <AdminLayout title="Content"><div className="pa-skel" style={{ height: 420, borderRadius: 16 }} /></AdminLayout>;
+  if (loading) return <AdminLayout title="Content"><div className="pa-skel" style={{ height: 420, borderRadius: "var(--radius-frame)" }} /></AdminLayout>;
 
   const live = meta.status === "published" && meta.slug;
   return (

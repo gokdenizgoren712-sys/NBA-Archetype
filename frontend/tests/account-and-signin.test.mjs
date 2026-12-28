@@ -65,3 +65,43 @@ test("hesap silme: web sayfası, profil bağlantısı ve uygulama içi yol var",
   assert.match(src("rankit", "RankItMobileApp.jsx"), /onAccountDeleted=\{user \? logout : undefined\}/);
   assert.match(src("rankit", "rankitApi.js"), /\/api\/account\/delete/);
 });
+
+test("/app-auth: bozuk bağlantı reddi, güvenli deep_link, bekleyen yol (RankIt yolu ayrı)", async () => {
+  const { parseAppAuth, appAuthBackPath, safeDeepLink, pendingSet, pendingTake } = await import("../src/lib/appAuth.js");
+  const ch = "A".repeat(43);
+  assert.deepEqual(parseAppAuth(`?app=notes&challenge=${ch}`), { ok: true, app: "notes", challenge: ch });
+  for (const bad of ["", `?challenge=${ch}`, "?app=notes", `?app=Not Ok&challenge=${ch}`, `?app=notes&challenge=${"A".repeat(42)}`, `?app=1x&challenge=${ch}`, `?app=notes&challenge=${ch}!`]) assert.equal(parseAppAuth(bad).ok, false, bad);
+  assert.equal(parseAppAuth(`?app=NOTES&challenge=${ch}`).app, "notes");
+  assert.equal(appAuthBackPath("notes", ch), `/app-auth?app=notes&challenge=${ch}`);
+  assert.equal(safeDeepLink("notes://auth?code=abcdefghijklmnop_-1234"), "notes://auth?code=abcdefghijklmnop_-1234");
+  for (const bad of ["https://auth?code=abcdefghijklmnop12", "javascript://auth?code=abcdefghijklmnop12", "notes://evil?code=abcdefghijklmnop12", "notes://auth?code=short", "notes://auth?code=abcdefghijklmnop12&x=1", "notes://auth?code=abc defghijklmnop12", null, 5]) assert.equal(safeDeepLink(bad), null, String(bad));
+  const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
+  const st = mem(); pendingSet(appAuthBackPath("notes", ch), st, 1000);
+  assert.equal(pendingTake(st, 2000), appAuthBackPath("notes", ch));
+  assert.equal(pendingTake(st, 2000), null);                                      // bir kez
+  pendingSet(appAuthBackPath("notes", ch), st, 1000); assert.equal(pendingTake(st, 1000 + 61 * 60 * 1000), null);   // süre doldu
+  pendingSet("//evil.com/app-auth?app=notes&challenge=" + ch, st, 1000); assert.equal(pendingTake(st, 1500), null);
+  pendingSet("/profile", st, 1000); assert.equal(pendingTake(st, 1500), null);
+  const rk = src("pages", "RankItMobileAuth.jsx");                                // RankIt yolu dokunulmadı
+  assert.match(rk, /\/rankit\/mobile-auth/);
+  assert.doesNotMatch(rk, /app-auth|appAuth/);
+  const page = src("pages", "AppAuth.jsx");
+  assert.match(page, /onClick=\{authorize\}/);                                    // kod yalnız düğmeyle
+  assert.doesNotMatch(page, /useEffect\([^)]*authorize/);
+  assert.match(src("App.jsx"), /path="\/app-auth"\s+element=\{<AppAuth \/>\}/);
+});
+
+// Google bağlama: şifre adımı + google_email gösterimi + /app-auth ikincil öneri (sunucu sözleşmesi a42fbc0)
+test("Google bağlama arayüzü: password_required adımı, google_email, /app-auth önerisi", async () => {
+  const fs = await import("node:fs");
+  const read = (p) => fs.readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
+  const g = read("components/GoogleSignIn.jsx");
+  assert.match(g, /account\.password_required/);
+  assert.match(g, /password: pw/);
+  assert.match(read("pages/Settings.jsx"), /google_email/);
+  const a = read("pages/AppAuth.jsx");
+  assert.match(a, /mode="link"/);
+  assert.match(a, /appauth\.google_title/);
+  // /rankit/mobile-auth akışına dokunulmadı: orada Google bağlama önerisi yok
+  assert.doesNotMatch(read("rankit/web/SettingsPanel.jsx"), /GoogleSignIn/);
+});

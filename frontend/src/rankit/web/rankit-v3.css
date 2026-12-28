@@ -13,7 +13,28 @@
 .riw-insp-tags button, .riw-club-squad button, .riw-read-tags li, .riw-welcome-chip, .riw-signin, .riw-fgroup button,
 .riw-filter-btn, .riw-drawer > footer button, .riw-tagcloud span, .riw-review-actions button, .riw-entity-chips button,
 .riw-insp-livepill, .riw-hide { border-radius: var(--radius); }
-.riw-insp-card, .riw-read-card, .riw-insp-dock, .riw-sheet, .riw-notify, .riw-welcome-card, .riw-tile, .riw-diary-card { box-shadow: none; }
-.riw-top { background: var(--bg-base); }
-.riw { background: var(--bg-base); }
+/* Faz 1 (RankIt v3 handoff): sayfa ve menü gölgesini KORUR (.riw-sheet, .riw-notify); yerinde duranlar gölgesiz. */
+.riw-insp-card, .riw-read-card, .riw-insp-dock, .riw-welcome-card, .riw-tile, .riw-diary-card { box-shadow: none; }
+/* RankIt kendi sıcak paletini korur (05-rankit.md): başlık çökük ton, sayfa zemin. */
+.riw-top { background: #0e0708; }
+.riw { background: #120a0b; }
 .riw button:focus-visible, .riw a:focus-visible, .riw input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* v3 Faz 2 düzeltmesi: düğme yazısı mono değil (mono yalnız mikro etiket). */
+.riw .riw-review-actions button { font-family: var(--font-logo); font-weight: 700; }
+
+/* v3 Faz 4 (web kontrolü, 1440): masaüstü kontrolleri en az 36px tıklama alanı.
+   Görünüş değişmez; ölçüm her denetimde merkezden ±17.5px yoklamayla yapıldı. */
+/* Metin içi bağlantı ve @kullanıcı düğmesi: tıklama alanı görünmez ::before ile açılır;
+   düzen ve odak halkası metnin kendi kutusunda kalır. */
+.riw p a, .riw .riw-linkish { position: relative; }
+.riw p a::before, .riw .riw-linkish::before { content: ""; position: absolute; inset: -11px -4px; }
+/* Günlük satırındaki maç düğmesi: ::after alanı düğmenin overflow:hidden'ına takılıp
+   14px'e iniyordu; dolgu + negatif boşlukla aynı görünüşte 36px. */
+.riw .riw-entry header button { padding: 11px 0; margin: -11px 0; }
+.riw .riw-entry header button::after { content: none; }
+.riw .riw-entry header button:focus-visible { outline-offset: -9px; }
+/* Heat kaydırıcısı: iz 8px kalır, kutu 36px; düzen yüksekliği aynı (28px). */
+.riw .riw-heat-range { height: 36px; margin: -2px 0 -6px; }
+/* Ayarlar: ülke seçimi (22px idi). */
+.riw .riw-set-row select { min-height: 36px; }

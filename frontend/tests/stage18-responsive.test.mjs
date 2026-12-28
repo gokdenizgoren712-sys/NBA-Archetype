@@ -49,7 +49,7 @@ test("1080: ray 64px ikon sütunu (çekilmiyor); Inspector 820'ye kadar yerleşi
 test("820: ray menüde, Inspector alttan tam genişlik sayfa + perde; başlık telefonunki gibi", () => {
   const b = block(css(), "max-width: 820px");
   assert.match(b, /\.riw-rail:not\(\.is-sheet\) \{ display: none; \}/);
-  assert.match(b, /\.riw-insp-dock \{\s*position: fixed; left: 0; right: 0; bottom: 0; top: auto;[^}]*border-radius: 22px 22px 0 0;/);
+  assert.match(b, /\.riw-insp-dock \{\s*position: fixed; left: 0; right: 0; bottom: 0; top: auto;[^}]*border-radius: 6px 6px 0 0;/);
   assert.match(b, /\.riw-sheet-scrim \{ display: block; position: fixed; inset: 0;/);
   assert.match(b, /\.riw-sheet-wrap \{ place-items: end stretch; padding: 0; \}/);
   assert.match(b, /\.riw-search, \.riw-me, \.riw-signin \{ display: none; \}/);

@@ -21,23 +21,26 @@ const sheets = files.map(path => ({ path, css: strip(readFileSync(path, "utf8"))
 // Altinin her yazilisi: jeton, hex, rgb/rgba.
 const GOLD = /var\(--ri-gold\)|#ffb11b|rgba?\(\s*255\s*,\s*177\s*,\s*27/i;
 
-test("§26: hicbir odak halkasi altin degil", () => {
+// RankIt v3 (handoff 2026-10, sahibin kararı): odak halkası ALTIN 2px — BUILD §26'nın
+// "never gold" kuralı v3 ile kalktı. Değişmeyen kural: halka tek jetondan gelir.
+test("v3: her odak halkası jetondan ya da altın; başka renk yok", () => {
   const offenders = [];
   for (const { path, css } of sheets) {
-    // outline kisayolu ve outline-color: ikisi de halkanin rengini verir.
     for (const m of css.matchAll(/outline(-color)?\s*:\s*([^;}]+)/g)) {
-      if (GOLD.test(m[2])) offenders.push(`${path}: outline${m[1] || ""}:${m[2].trim()}`);
+      const v = m[2].trim();
+      if (!/solid/.test(v)) continue;
+      if (!/var\(--ri-focus/.test(v) && !GOLD.test(v)) offenders.push(`${path}: outline${m[1] || ""}:${v}`);
     }
   }
-  assert.deepEqual(offenders, [], `altin odak halkasi:\n${offenders.join("\n")}`);
+  assert.deepEqual(offenders, [], `jeton dışı odak halkası:\n${offenders.join("\n")}`);
 });
 
-test("§26: odak halkasi tek jetondan geliyor ve ink", () => {
+test("v3: odak halkası tek jetondan geliyor ve altın", () => {
   const all = sheets.map(s => s.css).join("\n");
   // Iki yuzey de jetonu tanimlamali: .rankit-app (telefon) ve .riw (web).
-  assert.match(all, /\.rankit-app[^{]*\{[^}]*--ri-focus:\s*#eceded/,
+  assert.match(all, /\.rankit-app[^{]*\{[^}]*--ri-focus:\s*#ffb11b/,
     "--ri-focus telefon yuzeyinde tanimli degil");
-  assert.match(all, /\.riw[^{]*\{[^}]*--ri-focus:\s*#eceded/,
+  assert.match(all, /\.riw[^{]*\{[^}]*--ri-focus:\s*#ffb11b/,
     "--ri-focus web yuzeyinde tanimli degil");
   // Halka geometrisi: 2px kalinlik. Ofset 2px; negatif ofset yalniz kirpilan
   // kapsayicilarda bilerek kullaniliyor, onlar ayrik.

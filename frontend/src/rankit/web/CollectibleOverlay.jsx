@@ -3,7 +3,7 @@
  * "A rating resolved inside a 468px panel would make the payoff physically
  * smaller than the act that earned it." Inspector'ın İÇİNDE değil, duvarın
  * üstünde:
- *   perde  rgba(9,10,11,.88), ısı-5 %15 ışıma 50% 44%
+ *   perde  rgba(18,10,11,.88), ısı-5 %15 ışıma 50% 44%
  *   kart   452 geniş, crest 76, sanat 196, skor 66
  *   metin  400 geniş, kartın sağında, 60 aralık
  *   kapat  sağ üst 44×44 ve Escape
@@ -28,6 +28,8 @@ function Delta({ value, label, delta, tone }) {
     </div>
   );
 }
+
+import { potmNudge } from "../redesign/playedPlayers";
 
 export default function CollectibleOverlay({ result, rank, hideScores, onDone, onEdit, onSkin }) {
   const { match, entry, queued, cardNumber, collection, deltas } = result;
@@ -99,6 +101,7 @@ export default function CollectibleOverlay({ result, rank, hideScores, onDone, o
             </button>
             <button type="button" onClick={onEdit} disabled={!result.canEdit}><Edit3 size={17} aria-hidden="true" />EDIT</button>
           </div>
+          {potmNudge(entry) && <p className="riw-moment-fine">{potmNudge(entry)}</p>}
           {(!entryId || queued) && <p id="riw-moment-skin-note" className="riw-moment-fine">Skins open once this entry has synced.</p>}
           <button type="button" className="riw-moment-back" onClick={onDone}>Back to tonight <kbd>Esc</kbd></button>
           <p className="riw-moment-fine" role="status">{notice}</p>

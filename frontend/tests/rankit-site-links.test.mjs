@@ -32,9 +32,9 @@ test("dönüş tek yerde: rayın dibindeki eski Primary Arch bağlantısı yok",
 
 test("§7.4: ana işaret tek renk (altın değil), 1px line-strong çizgi, 44 dokunma", () => {
   const css = src("rankit", "web", "rankit-web.css");
-  assert.match(css, /\.riw-parent \{\s*display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: 0 -8px;\s*border-radius: 8px; color: #c9cccd;/);
-  assert.match(css, /\.riw-parent-rule \{ flex: none; width: 1px; height: 28px; background: rgba\(255, 255, 255, \.22\); \}/);
-  assert.match(css, /\.riw-parent:focus-visible \{ outline: 2px solid #eceded; outline-offset: 2px; \}/);
+  assert.match(css, /\.riw-parent \{\s*display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: 0 -8px;\s*border-radius: 4px; color: #cdbfbc;/);
+  assert.match(css, /\.riw-parent-rule \{ flex: none; width: 1px; height: 28px; background: rgba\(255, 196, 176, \.29\); \}/);
+  assert.match(css, /\.riw-parent:focus-visible \{ outline: 2px solid var\(--ri-focus\); outline-offset: 2px; \}/);
   const icons = src("components", "BrandIcons.jsx");
   assert.match(icons, /export function LogoMono\(\{ size = 32, color = "currentColor", label \}\)/);
   assert.match(icons, /\[SEAM_L, SEAM_R, RULE\]\.map\(\(d\) => <path key=\{d\} d=\{d\} stroke="#000" strokeWidth="5\.2"/);

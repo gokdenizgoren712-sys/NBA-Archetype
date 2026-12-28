@@ -45,6 +45,26 @@ POLL_SECONDS = 15 * 60
 TIMEOUT_SECONDS = 45 * 60
 
 _lock = threading.Lock()
+LOCK_OWNER: str | None = None               # kilidi hangi işin tuttuğu (sync-health: "running" yerine kimin çalıştığı)
+
+
+def take(name: str) -> bool:
+    """Ortak kilidi (nba_season/gleague/content/pbp_derive/gravity_history) beklemeden al; sahibini yaz."""
+    global LOCK_OWNER
+    ok = _lock.acquire(blocking=False)
+    if ok:
+        LOCK_OWNER = name
+    return ok
+
+
+def drop() -> None:
+    global LOCK_OWNER
+    LOCK_OWNER = None
+    _lock.release()
+
+
+def lock_owner() -> str | None:
+    return LOCK_OWNER if _lock.locked() else None
 
 
 def season_for(moment: datetime) -> str | None:
@@ -87,6 +107,40 @@ def _record(season: str, ok: bool, summary: dict, error: str, ms: int) -> None:
     _record_run(PROVIDER, season, ok, {"players": summary.get("players") or 0}, error, ms)
 
 
+LAST_FILE = "_nba_season_last.json"
+_HEALTH_KEYS = ("season", "ok", "players", "ranked", "seconds", "bref_error", "bref_stage", "bref_http_status", "bref_matched", "standings_error",
+                "position_source", "position_counts", "position_fallback_report", "bref_block", "merged_written", "merged_columns")
+
+
+def _save_last(season: str, ok: bool, summary: dict) -> None:
+    """Son turun özeti volume'a (sağlık için): hata metni maskeli, yol/anahtar yok. Yazılamazsa sessizce geçer."""
+    try:
+        from src.build_season import mask_text
+        rec = {k: summary.get(k) for k in _HEALTH_KEYS if k in summary}
+        rec.update({"season": season, "ok": ok, "finished_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
+        for k in ("bref_error", "standings_error"):
+            if rec.get(k):
+                rec[k] = mask_text(rec[k])
+        if not ok:
+            rec["error"] = mask_text(summary.get("error") or "")
+        out = season_data.SEASON_DIR
+        out.mkdir(parents=True, exist_ok=True)
+        tmp = out / (LAST_FILE + ".tmp")
+        tmp.write_text(json.dumps(rec, ensure_ascii=False, default=str), encoding="utf-8")
+        tmp.replace(out / LAST_FILE)
+    except Exception:                                  # noqa: BLE001
+        pass
+
+
+def health() -> dict | None:
+    """sync-health: nba_season turunun son özeti (B-Ref hatası/aşaması, eşleşen sayısı, pozisyon kaynağı, standings, yedek kural raporu)."""
+    try:
+        p = season_data.SEASON_DIR / LAST_FILE
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+    except Exception:                                  # noqa: BLE001
+        return None
+
+
 def run_build(season: str, runner=None) -> dict:
     """Sezonu üret. runner: testlerde subprocess.run yerine geçer."""
     runner = runner or subprocess.run
@@ -107,13 +161,16 @@ def run_build(season: str, runner=None) -> dict:
         summary = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
     ok = bool(summary.get("ok"))
     ms = int((time.time() - started) * 1000)
-    # Başarılı turda B-Ref düştüyse (Cloudflare 403 vb.) sync-health'te görünsün
-    note = str(summary.get("error") or "") if not ok else (
-        f"B-Ref skipped, nba_api positions + proxy BPM used: {summary['bref_error']}" if summary.get("bref_error") else "")
-    _record(season, ok, summary, note, ms)
+    _record(season, ok, summary, "" if ok else str(summary.get("error") or ""), ms)
     _mark(ok, "" if ok else str(summary.get("error") or ""))
+    _save_last(season, ok, summary)
     if ok:
         season_data.invalidate()
+        try:                                                  # sıfatlı etiketler: güncel sezon (static'te yoksa) ayrı süreçte; hata etiketi bozmaz, sağlıkta görünür
+            from . import trait_labels_live
+            trait_labels_live.refresh_current()
+        except Exception as exc:                              # noqa: BLE001
+            print(f"[nba-season] trait labels failed: {exc}", flush=True)
     print(f"[nba-season] {season}: {summary}", flush=True)
     return summary
 
@@ -124,14 +181,14 @@ def refresh(force: bool = False, now: datetime | None = None, runner=None) -> di
     season = season_for(now or datetime.now(timezone.utc))
     if season is None:
         return None
-    if not _lock.acquire(blocking=False):
+    if not take("nba_season"):
         return None
     try:
         if not claim(force=force):
             return None
         return run_build(season, runner=runner)
     finally:
-        _lock.release()
+        drop()
 
 
 def start_now() -> bool:
@@ -146,11 +203,23 @@ def is_running() -> bool:
     return _lock.locked()
 
 
+def fallback_not_applied() -> bool:
+    """Yedek pozisyon kuralı açık ama son başarılı tur onsuz mu üretildi (yeni sürümün ilk açılışı)? Öyleyse günlük tur beklenmez."""
+    try:
+        from src.position_fallback import enabled
+        last = health()
+        return bool(enabled() and last and last.get("ok") and not (last.get("position_source") or {}).get("fallback_enabled"))
+    except Exception:                          # noqa: BLE001
+        return False
+
+
 def _worker() -> None:
     time.sleep(STARTUP_DELAY_SECONDS)
+    first = True
     while True:
         try:
-            refresh()
+            force, first = first and fallback_not_applied(), False      # süreç başına en çok bir kez zorlanır
+            refresh(force=force)
         except Exception as exc:                  # noqa: BLE001
             print(f"[nba-season] failed: {exc}", flush=True)
         time.sleep(POLL_SECONDS)

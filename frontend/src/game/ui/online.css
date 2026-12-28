@@ -29,7 +29,7 @@
 .sb-on-side .k { font: 11px var(--sb-font-mono); letter-spacing: .1em; color: var(--sb-accent); text-transform: uppercase; }
 .sb-on-side h2 { margin: 0; font: 700 32px/1.05 var(--sb-font-display); letter-spacing: .04em; overflow-wrap: anywhere; }
 .sb-on-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.sb-on-chips span { padding: 3px 10px; border: 1px solid var(--sb-accent); border-radius: 99px; color: var(--sb-accent); font: 600 12px var(--sb-font-body); }
+.sb-on-chips span { padding: 3px 10px; border: 1px solid var(--sb-accent); border-radius: 999px; color: var(--sb-accent); font: 600 12px var(--sb-font-body); }
 .sb-on-chips span.mute { border-color: var(--sb-line); color: var(--sb-text-2); }
 .sb-on-roster { flex: 1; min-height: 120px; overflow-y: auto; border: 1px dashed var(--sb-line); border-radius: 3px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
 .sb-on-roster.empty { align-items: center; justify-content: center; text-align: center; color: var(--sb-muted); font-size: 13px; }

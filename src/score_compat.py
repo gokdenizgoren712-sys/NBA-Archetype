@@ -98,53 +98,88 @@ LEAGUE_EXCLUDED_NOUNS: dict[str, set[str]] = {
     "gleague": {"Initiator"},
 }
 
+POS5_CODES = ("PG", "SG", "SF", "PF", "C")
+
+
+EVIDENCE_LOW_MIN = 700.0     # toplam dakika: altı = low (overall hesaplanmaz)
+EVIDENCE_HIGH_MIN = 1400.0   # toplam dakika: üstü = high (tam güven); arası med
+
+
+def evidence_labels(total_minutes, season_frac: float = 1.0):
+    """Toplam dakika (GP×MIN) → "low"/"med"/"high" (eşikler sezon oranıyla küçülür; overall'daki EFF_GAMES eşikleriyle AYNI).
+    TEK tanım: build_score_table ve API (eski sezon dosyasında kolon yoksa) ikisi de buradan okur."""
+    m = np.asarray(total_minutes, dtype=float)
+    lab = np.select([m < EVIDENCE_LOW_MIN * season_frac, m < EVIDENCE_HIGH_MIN * season_frac], ["low", "med"], "high")
+    return pd.Series(lab, index=getattr(total_minutes, "index", None)) if hasattr(total_minutes, "index") else lab
+
+
+def scaled_min_gp(df: pd.DataFrame, full: int) -> int:
+    """Tam sezon için yazılmış maç eşiği (`full`), sezonun ilerleyişine göre küçülür (lider GP/82, alt sınır 0.15; evidence ile aynı oran).
+    Sabit eşik sezon başında havuzu tamamen boşaltıyordu. Lider 82 maça gelince eşik `full` olur; 76+ maçta (tamamlanmış sezon) da `full` kalır."""
+    if "GP" not in df.columns or not df["GP"].notna().any():
+        return full
+    top = float(df["GP"].max())
+    return full if top >= 76 else max(1, int(np.ceil(full * max(0.15, top / 82.0))))
+
+
+def evidence_from_frame(df: pd.DataFrame):
+    """GP×MIN'den evidence türetir (sezon oranı = lider GP/82, build_score_table ile aynı). GP/MIN yoksa None."""
+    if "GP" not in df.columns or "MIN" not in df.columns or not df["GP"].notna().any():
+        return None
+    frac = float(min(1.0, max(0.15, df["GP"].max() / 82.0)))
+    return evidence_labels(df["GP"].fillna(0) * df["MIN"].fillna(0), frac)
+
+
+def _pos5_one(p, a: float, r: float) -> str:
+    """Tek POSITION değeri -> PG/SG/SF/PF/C. Listedeki ilk kelime birincil rol."""
+    pu = str(p or "").upper().strip()
+    if pu in POS5_CODES:
+        return pu
+    # B-Ref çift kodları
+    if pu == "PG-SG":
+        return "PG" if a >= 6.5 else "SG"
+    if pu == "SG-PG":
+        return "PG" if a >= 7.5 else "SG"
+    if pu in ("SG-SF", "SF-SG"):
+        return "SF" if r >= 5.0 else "SG"
+    if pu in ("SF-PF", "PF-SF"):
+        return "PF" if r >= 6.5 else "SF"
+    if pu in ("PF-C", "C-PF"):
+        return "C" if r >= 8.5 else "PF"
+    # nba_api uzun form (B-Ref eşleşmediğinde / çekilemediğinde)
+    if "CENTER-FORWARD" in pu or pu == "CENTER":
+        return "C"
+    if "FORWARD-CENTER" in pu:
+        return "PF"
+    if "FORWARD-GUARD" in pu:
+        return "SF"
+    if "GUARD-FORWARD" in pu:
+        return "SF" if r >= 5.0 else "SG"
+    if "FORWARD" in pu:
+        return "PF" if r >= 6.5 else "SF"
+    if "GUARD" in pu:
+        return "PG" if a >= 6.5 else "SG"
+    return "SF"
+
+
+def assign_pos5(df: pd.DataFrame) -> pd.Series:
+    """POSITION (B-Ref kısa kodu YA DA nba_api uzun formu) -> PG/SG/SF/PF/C.
+
+    TEK kaynak: hem build_score_table (NOUN_POSITION_MASK öncesi) hem api/main.py
+    _assign_pos5 bunu kullanır. 2026-12: sunucuda B-Ref çekimi düşünce POSITION
+    "Guard"/"Center" gibi uzun formda kaldı, maske kimseyi tanımadı ve 7 maskeli
+    noun (Engine/Hub/Anchor/Spacer/Finisher/Force/Rim Runner) herkeste 0.3x
+    cezayla ~0.15'e çöktü -> güncel sezonda bu 7 arketipe hiç oyuncu düşmedi."""
+    def _n(col):
+        if col not in df.columns:
+            return pd.Series(0.0, index=df.index)
+        return pd.to_numeric(df[col], errors="coerce").fillna(0.0)
+    pos = df["POSITION"] if "POSITION" in df.columns else pd.Series("", index=df.index)
+    return pd.Series([_pos5_one(p, a, r) for p, a, r in zip(pos, _n("AST"), _n("REB"))],
+                     index=df.index)
+
 
 # ─── 1. Oyuncu skor vektörleri ────────────────────────────────────────────────
-
-_SHORT_POS = {"PG", "SG", "SF", "PF", "C"}
-SEASON_HALF_GAMES = 41   # sıralama eşikleri bu maç sayısında tam değere ulaşır
-
-
-def season_progress(df: pd.DataFrame) -> float:
-    """0-1: en çok maç oynayanın GP'si / SEASON_HALF_GAMES. Sezon yarısından sonra 1."""
-    if "GP" not in df.columns or not df["GP"].notna().any():
-        return 1.0
-    return min(1.0, max(float(df["GP"].max()), 1.0) / SEASON_HALF_GAMES)
-
-
-def season_min_games(df: pd.DataFrame, full: int) -> int:
-    """Tam sezon maç eşiğini (ör. 35) sezonun ilerleyişine göre ölçekler."""
-    return max(1, int(round(full * season_progress(df))))
-
-
-def short_positions(df: pd.DataFrame) -> pd.Series:
-    """nba_api uzun pozisyonunu (Guard, Forward-Center…) PG/SG/SF/PF/C'ye indirir.
-    Kısa kodlar ve B-Ref çiftleri ("PG-SG") olduğu gibi kalır. Kurallar
-    api/main.py _assign_pos5'in nba_api dalıyla aynı (ilk kelime birincil rol)."""
-    pos = df["POSITION"].fillna("").astype(str).str.strip()
-    ast = pd.to_numeric(df["AST"], errors="coerce").fillna(0) if "AST" in df.columns else pd.Series(0.0, index=df.index)
-    reb = pd.to_numeric(df["REB"], errors="coerce").fillna(0) if "REB" in df.columns else pd.Series(0.0, index=df.index)
-    out = []
-    for p, a, r in zip(pos, ast, reb):
-        pu = p.upper()
-        if not pu or pu in _SHORT_POS or "-" in pu and pu.split("-")[0] in _SHORT_POS:
-            out.append(p)
-        elif pu.startswith("CENTER"):
-            out.append("C")
-        elif pu.startswith("FORWARD-CENTER"):
-            out.append("PF")
-        elif pu.startswith("FORWARD-GUARD"):
-            out.append("SF")
-        elif pu.startswith("GUARD-FORWARD"):
-            out.append("SF" if r >= 5.0 else "SG")
-        elif pu.startswith("FORWARD"):
-            out.append("PF" if r >= 6.5 else "SF")
-        elif pu.startswith("GUARD"):
-            out.append("PG" if a >= 6.5 else "SG")
-        else:
-            out.append(p)
-    return pd.Series(out, index=df.index)
-
 
 def build_score_table(season: str = "2025-26", league: str = "nba") -> pd.DataFrame:
     """
@@ -167,10 +202,9 @@ def build_score_table(season: str = "2025-26", league: str = "nba") -> pd.DataFr
     # bref_pos varsa POSITION kolonunu override et (38 eşleşmeyen için nba_api korunur)
     if "bref_pos" in df.columns:
         df["POSITION"] = df["bref_pos"].fillna(df["POSITION"])
-    # B-Ref yoksa / eşleşmeyenlerde nba_api uzun formu kalır ("Guard", "Forward-Center");
-    # NOUN_POSITION_MASK kısa kod bekler, yoksa herkes ×0.30 cezası yer (2026-27 ilk turu).
+    # NOUN_POSITION_MASK kısa kod bekler: B-Ref'siz/eşleşmeyen uzun formları çevir
     if "POSITION" in df.columns:
-        df["POSITION"] = short_positions(df)
+        df["POSITION"] = assign_pos5(df)
 
     if "OBPM" not in df.columns or df["OBPM"].isna().all():
         try:
@@ -416,17 +450,21 @@ def build_score_table(season: str = "2025-26", league: str = "nba") -> pd.DataFr
         # Effective minutes eşiği: toplam dakika = GP × MIN_per_game ≥ 700.
         # "35 maç, 12 dk" = 420 dk → dışarıda; "35 maç, 35 dk" = 1225 dk → içeride.
         # MIN yoksa GP≥35 eski davranışı korunur.
-        EFF_GAMES_THRESHOLD = 700   # toplam dakika (sezon boyunca)
-        # NBA sezon içi: eşikler sezonun ilerleyişiyle ölçeklenir (en çok maç oynayan
-        # oyuncunun GP'si / 41). Aralık başında (~20 maç) sabit 700 dk yalnızca ~13
-        # oyuncuyu sıralıyordu. Sezon yarısından sonra çarpan 1 → biten sezonlar aynı.
-        # Diğer ligler (NCAA ~35 maç) kendi tam sezon eşiklerinde kalır.
-        season_scale = season_progress(out) if league == "nba" else 1.0
-        EFF_GAMES_THRESHOLD = EFF_GAMES_THRESHOLD * season_scale
-        FULL_TRUST_MINUTES = 1400 * season_scale
+        # Sezon içi ölçek (2026-12): eşikler 82 maçlık TAM sezon için. Sezonun 24.
+        # maçında 700 dk'yı neredeyse kimse geçmiyordu -> 490 oyuncudan 26'sı
+        # sıralanıyordu. Eşik, oynanan maç oranıyla (lider GP / 82) küçülür;
+        # tamamlanmış 82 maçlık sezonda oran 1 -> davranış aynı.
+        _season_frac = 1.0
+        if "GP" in out.columns and out["GP"].notna().any():
+            _season_frac = float(min(1.0, max(0.15, out["GP"].max() / 82.0)))
+        EFF_GAMES_THRESHOLD = 700 * _season_frac   # toplam dakika (sezon boyunca)
+        EFF_FULL_TRUST = 1400 * _season_frac
         if "GP" in out.columns and "MIN" in out.columns:
             eff_games = out["GP"].fillna(0) * out["MIN"].fillna(0)   # toplam dakika
             out["eff_games"] = eff_games.round(1)
+            # Kanıt rozeti (A3): yalnız GÖSTERİM, skoru değiştirmez. low = overall hesaplanmayan (eşik altı), med = kısmi güven
+            # bandı (eşik..tam güven), high = tam güven. Ölçüm: docs/reports/a3-shrinkage.md (ek büzme yordamayı iyileştirmedi).
+            out["evidence"] = evidence_labels(eff_games, _season_frac)
             raw_overall = raw_overall.where(eff_games >= EFF_GAMES_THRESHOLD, other=float("nan"))
         elif "GP" in out.columns:
             raw_overall = raw_overall.where(out["GP"].fillna(0) >= 35, other=float("nan"))
@@ -434,12 +472,12 @@ def build_score_table(season: str = "2025-26", league: str = "nba") -> pd.DataFr
         # Bayesian shrinkage: eff_games 700-1400 dk (≈20-39 tam maç) → kısmi güven.
         # eff_games≥1400 dk → tam güven; 700 dk → %60 güven.
         if "eff_games" in out.columns:
-            lo, hi = EFF_GAMES_THRESHOLD, FULL_TRUST_MINUTES
-            valid_mask = (out["eff_games"] >= lo) & (out["eff_games"] < hi) & raw_overall.notna()
+            valid_mask = (out["eff_games"] >= EFF_GAMES_THRESHOLD) & (out["eff_games"] < EFF_FULL_TRUST) & raw_overall.notna()
             if valid_mask.any():
-                season_mean = float(raw_overall[out["eff_games"].fillna(0) >= hi].mean())
+                season_mean = float(raw_overall[out["eff_games"].fillna(0) >= EFF_FULL_TRUST].mean())
                 if pd.notna(season_mean):
-                    gp_w = (0.60 + 0.40 * ((out["eff_games"].fillna(0) - lo) / (hi - lo))).clip(0.60, 1.0)
+                    gp_w = (0.60 + 0.40 * ((out["eff_games"].fillna(0) - EFF_GAMES_THRESHOLD)
+                                           / (EFF_FULL_TRUST - EFF_GAMES_THRESHOLD))).clip(0.60, 1.0)
                     raw_overall = raw_overall.where(~valid_mask,
                                                     other=gp_w * raw_overall + (1 - gp_w) * season_mean)
         elif "GP" in out.columns:

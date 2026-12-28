@@ -33,3 +33,38 @@ os.environ.setdefault("RANKIT_BACKGROUND_JOBS", "0")
 
 if not os.environ.get("PYTEST_REAL_DB"):
     os.environ["DB_PATH"] = str(Path(tempfile.mkdtemp(prefix="pa_pytest_")) / "test.db")
+
+
+# 3) Hiz siniri
+# api.main'deki IP basina hiz siniri (_RL, 120 istek/60 sn) bellekte ve tum
+# TestClient istekleri ayni "testclient" IP'sinden gelir: suite buyudukce bir
+# dakikada 120'yi asip ilgisiz testler 429 aliyordu (2026-12-07: arcade +
+# fantasy assistant testleri eklenince test_fantasy_phase2 dustu). Her testten
+# once sayaci sifirla; hiz sinirini test eden bir test kendi icinde yine sayar.
+import sys
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limit():
+    main = sys.modules.get("api.main")
+    if main is not None and hasattr(main, "_RL"):
+        with main._RL_LOCK:
+            main._RL.clear()
+    yield
+
+
+# Big Games denge testleri (binlerce bot maçı, dakikalar sürer): yalnız `-m balance` ile ya da
+# BIGG_BALANCE=1 ortamında koşar; normal suite'te atlanır.
+def pytest_configure(config):
+    config.addinivalue_line("markers", "balance: Big Games denge simülasyonu (yavaş; -m balance)")
+
+
+def pytest_collection_modifyitems(config, items):
+    if "balance" in (config.getoption("-m") or "") or os.environ.get("BIGG_BALANCE") == "1":
+        return
+    skip = pytest.mark.skip(reason="denge testi: -m balance ile koş")
+    for it in items:
+        if "balance" in it.keywords:
+            it.add_marker(skip)

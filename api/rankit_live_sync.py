@@ -76,8 +76,13 @@ def _stage(item: dict, mode: str) -> str:
                 code, f"League phase · Matchday {code}" if code.isdigit() else name)
 
 
+def _fotmob_get(path: str, timeout: int = 25):
+    """FotMob API; 401'de herkese açık sayfa verisine düşer (src/fetch_fotmob.py)."""
+    from src import fetch_fotmob
+    return fetch_fotmob.fetch(path, timeout)
+
+
 def _refresh_fotmob(competition: str, season: str) -> int:
-    from curl_cffi import requests
 
     sources = FOTMOB_LEAGUES.get(competition)
     if not sources:
@@ -85,13 +90,10 @@ def _refresh_fotmob(competition: str, season: str) -> int:
     start = str(season).split("-")[0]
     updated = 0
     for league_id, mode in sources:
-        response = requests.get(
-            "https://www.fotmob.com/api/data/leagues",
-            params={"id": league_id, "season": f"{start}/{int(start) + 1}"},
-            impersonate="chrome124", timeout=25,
-        )
-        response.raise_for_status()
-        fixtures = ((response.json().get("fixtures") or {}).get("allMatches") or [])
+        status_code, data = _fotmob_get(f"leagues?id={league_id}&season={start}%2F{int(start) + 1}", 25)
+        if status_code != 200 or not data:
+            raise RuntimeError(f"FotMob leagues {league_id}: {status_code}")
+        fixtures = ((data.get("fixtures") or {}).get("allMatches") or [])
         with get_conn() as conn:
             for item in fixtures:
                 status_data = item.get("status") or {}
@@ -424,20 +426,16 @@ def refresh_lineups() -> dict:
     stored = 0
     for target in targets:
         try:
-            response = requests.get(
-                "https://www.fotmob.com/api/data/matchDetails",
-                params={"matchId": target["provider_match_id"]},
-                impersonate="chrome124", timeout=25,
-            )
-            if response.status_code != 200:
+            status_code, payload = _fotmob_get(f"matchDetails?matchId={target['provider_match_id']}", 25)
+            if status_code != 200 or not payload:
                 continue
-            content = response.json().get("content") or {}
+            content = payload.get("content") or {}
         except Exception:
             continue
         # Anlar AYNI yanitta geliyor (matchFacts.events) — kadro icin zaten
         # yapilan cagriyi ikinci kez yapmiyoruz.
         try:
-            events = (((response.json().get("content") or {})
+            events = (((payload.get("content") or {})
                        .get("matchFacts") or {}).get("events") or {}).get("events") or []
         except Exception:
             events = []
@@ -512,13 +510,9 @@ def refresh_live_events() -> dict:
     polled = moments = 0
     for t in targets:
         try:
-            response = requests.get(
-                "https://www.fotmob.com/api/data/matchDetails",
-                params={"matchId": t["provider_match_id"]},
-                impersonate="chrome124", timeout=20)
-            if response.status_code != 200:
+            status_code, payload = _fotmob_get(f"matchDetails?matchId={t['provider_match_id']}", 20)
+            if status_code != 200 or not payload:
                 continue
-            payload = response.json()
         except Exception:
             continue
         polled += 1
@@ -769,10 +763,9 @@ def refresh_player_stats() -> dict:
         league_id = FOTMOB_LEAGUES[scope["name"]][0][0]
         start = str(scope["season"]).split("-")[0]
         try:
-            payload = requests.get(
-                "https://www.fotmob.com/api/data/leagues",
-                params={"id": league_id, "season": f"{start}/{int(start) + 1}"},
-                impersonate="chrome124", timeout=25).json()
+            status_code, payload = _fotmob_get(f"leagues?id={league_id}&season={start}%2F{int(start) + 1}", 25)
+            if status_code != 200 or not payload:
+                continue
         except Exception:
             continue
         # fetchAllUrl tam cetveli veriyor; ozet yalnizca ilk uc oyuncu.

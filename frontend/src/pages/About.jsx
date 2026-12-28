@@ -4,6 +4,7 @@ import ExploreHeader from "../components/explore/ExploreHeader";
 import { FUNDAMENTALS_TABS } from "./Glossary";
 import { CORE_COMPONENTS, MODIFIER_COMPONENTS } from "../data/glossary";
 import { ARCHETYPE_COLOR } from "../constants/archetypeColors";
+import { useLang } from "../contexts/LanguageContext";
 import "./fundamentals.css";
 
 // ── Fundamentals · About & method (handoff 17a) ─────────────────────────────
@@ -12,6 +13,484 @@ import "./fundamentals.css";
 // açılır kartlar kalktı; her bölüm doğrudan ilgili sayfaya bağlanıyor.
 
 const CHANGELOG = [
+  {
+    version: "v2.18.1", date: "December 2026",
+    label: "RankIt",
+    items: ["Cleaner bottom menu in RankIt: the small line above the selected tab is gone"],
+  },
+  {
+    version: "v2.18.0", date: "December 2026",
+    label: "Google sign-in",
+    items: ["Connect any Google account to your Primary Arch account in Settings, even if its email is different", "See which Google address is connected, and disconnect it"],
+  },
+  {
+    version: "v2.17.1", date: "December 2026",
+    label: "Fixes",
+    items: ["Removed unfinished editor notes from the privacy, terms and contact pages", "Footer links no longer get cut off on phones"],
+  },
+  {
+    version: "v2.17.0", date: "December 2026",
+    label: "Account",
+    items: ["Groundwork for using your Primary Arch account in upcoming companion apps", "Your data export will include anything those apps save to your account"],
+  },
+  {
+    version: "v2.16.1", date: "December 2026",
+    label: "Players",
+    items: ["Player pages fit phones and tablets better: the lineup note sits under the card and the name no longer runs into the rating"],
+  },
+  {
+    version: "v2.16.0", date: "December 2026",
+    label: "Players",
+    items: ["Archetypes now come with the trait that stands out most, like \"Gravity Engine\", for NBA seasons back to 1983-84", "A second trait appears on the player page when there is one", "Trait data is limited before 2013-14, so most older players show the archetype alone"],
+  },
+  {
+    version: "v2.15.15", date: "December 2026",
+    label: "Under the hood",
+    items: ["Collecting more official stats for the 1996-97 to 2012-13 seasons. Nothing changes on player pages"],
+  },
+  {
+    version: "v2.15.14", date: "December 2026",
+    label: "Under the hood",
+    items: ["More background checks on past seasons. Nothing changes on player pages"],
+  },
+  {
+    version: "v2.15.13", date: "December 2026",
+    label: "Under the hood",
+    items: ["Background checks on past seasons now run separately, so they don't slow the site down"],
+  },
+  {
+    version: "v2.15.12", date: "December 2026",
+    label: "Players",
+    items: ["The defense score now also appears on the player page, next to the summary"],
+  },
+  {
+    version: "v2.15.11", date: "December 2026",
+    label: "Players",
+    items: [
+      "New defense score on NBA player cards: a 0-100 percentile among this season's players, kept separate from the overall rating",
+      "Player positions for 2026-27 are more accurate, which also corrects the archetype of some players",
+      "Fixed lineup suggestions and the role impact chart staying empty early in the season",
+    ],
+  },
+  {
+    version: "v2.15.10", date: "December 2026",
+    label: "Data",
+    items: ["The daily season update now records where player positions came from, so gaps in the source data are easier to spot"],
+  },
+  {
+    version: "v2.15.9", date: "December 2026",
+    label: "Data",
+    items: [
+      "Stephen Curry has the Gravity trait for 2025-26, marked as our estimate because NBA.com doesn't list a value for him",
+      "Player cards from past NBA seasons now show the player's active traits",
+    ],
+  },
+  {
+    version: "v2.15.8", date: "December 2026",
+    label: "Data",
+    items: ["Adjusted plus-minus (RAPM) for 2003-04 to 2006-07 is being recalculated with about 2,400 more games"],
+  },
+  {
+    version: "v2.15.7", date: "December 2026",
+    label: "Fix",
+    items: ["The games note on the RAPM page now shows the exact number of games used"],
+  },
+  {
+    version: "v2.15.6", date: "December 2026",
+    label: "Fix",
+    items: [
+      "RAPM leaders are numbered without gaps, and seasons with missing games say how many games were used",
+      "The bottom bar takes up far less of the screen on phones",
+    ],
+  },
+  {
+    version: "v2.15.5", date: "December 2026",
+    label: "Data",
+    items: ["The server now tracks how many games from each season feed the adjusted plus-minus ratings"],
+  },
+  {
+    version: "v2.15.4", date: "December 2026",
+    label: "Fix",
+    items: ["Background processing of play-by-play history no longer waits half an hour when another data job is running"],
+  },
+  {
+    version: "v2.15.3", date: "December 2026",
+    label: "Data",
+    items: ["Official Gravity values are now kept on record even if a player later drops off the league list"],
+  },
+  {
+    version: "v2.15.2", date: "December 2026",
+    label: "Data",
+    items: ["The server now checks which past seasons have official Gravity data, a first step for players missing it"],
+  },
+  {
+    version: "v2.15.1", date: "December 2026",
+    label: "Fixes",
+    items: ["RAPM seasons now save their progress while they are being computed"],
+  },
+  {
+    version: "v2.15.0", date: "December 2026",
+    label: "Shot quality",
+    items: [
+      "New in Lab: Shot Quality shows who scores more than their shots are worth, and who takes the hardest ones, with the margin of error next to every number",
+      "Shot Map can now be colored by points above or below expected",
+      "New in Lab: RAPM, player impact on offense and defense with teammates and opponents adjusted out. Seasons fill in as they finish computing",
+      "Player cards now flag ratings that are based on limited minutes",
+    ],
+  },
+  {
+    version: "v2.14.0", date: "December 2026",
+    label: "Impact data",
+    items: [
+      "New data behind the scenes: player impact ratings split into offense and defense, and shot quality based on where and how each shot was taken",
+      "Pages for both are coming next",
+    ],
+  },
+  {
+    version: "v2.13.1", date: "December 2026",
+    label: "Fix",
+    items: [
+      "Free Throws and Time Machine rosters now load after data updates",
+    ],
+  },
+  {
+    version: "v2.13.0", date: "December 2026",
+    label: "History & Lab",
+    items: [
+      "History gets Worth Watching, Craziest, Heartbreak, Biggest Shots, Closers, Champions Elo, Rivalries, Milestones, Revenge, Holidays and Time Machine",
+      "New Lab section under Analyze: lineups, duos and trios, on-off, closing lineups, archetype fit, assist networks, signature moves, shot maps, nemesis and free throws",
+      "Season pickers now only list seasons that have data",
+    ],
+  },
+  {
+    version: "v2.12.0", date: "December 2026",
+    label: "History data",
+    items: [
+      "New data behind History: rivalries, milestone watch, revenge games, assist networks, signature moves and shot maps",
+      "Worth Watching scores now separate the very best games instead of bunching at the top",
+    ],
+  },
+  {
+    version: "v2.11.0", date: "December 2026",
+    label: "History",
+    items: [
+      "New History section: franchise Elo ratings since 1946, Scorigami, game margins and one-of-one stat lines",
+      "Card Duel and Franchise error messages now appear in your language",
+    ],
+  },
+  {
+    version: "v2.10.0", date: "December 2026",
+    label: "History data",
+    items: [
+      "Behind the scenes: every NBA game since 1946 now feeds team Elo ratings, Scorigami and one-of-one stat lines. Pages are coming next",
+    ],
+  },
+  {
+    version: "v2.9.3", date: "December 2026",
+    label: "Franchise",
+    items: [
+      "New game mode: Franchise. Build a team over a 10-season campaign with jokers, trades, draft picks and playoff runs",
+      "Daily run, era and $20 front-office modes, a same-seed race against a friend, and a 2–4 player shared draft league",
+    ],
+  },
+  {
+    version: "v2.9.2", date: "December 2026",
+    label: "Error messages in Turkish",
+    items: [
+      "Error messages from the server (sign-in, account, games, Fantasy) now appear in your chosen language",
+    ],
+  },
+  {
+    version: "v2.9.1", date: "December 2026",
+    label: "Legal pages in Turkish",
+    items: [
+      "Privacy Policy, Terms of Service, Community Guidelines, Affiliate Disclosure and Contact pages are now available in Turkish",
+    ],
+  },
+  {
+    version: "v2.9.0", date: "December 2026",
+    label: "Card Duel in Turkish",
+    items: [
+      "Card Duel is now fully available in Turkish: every tab, card label and match log line",
+    ],
+  },
+  {
+    version: "v2.8.0", date: "December 2026",
+    label: "Card Duel",
+    items: [
+      "New game: Card Duel. Build a 12-card deck of real players under the salary cap, then outcoach your opponent over four quarters",
+      "Play the AI, a friend with a room code, ranked matches with an Elo rating, or a 3–4 player Cup",
+      "Daily challenge with the same card pool for everyone, and a History ladder against ten real championship rosters",
+    ],
+  },
+  {
+    version: "v2.7.26", date: "December 2026",
+    label: "Sharper corners",
+    items: [
+      "Panels, buttons and menus across the site are back to the crisp, square-cornered look; the player card keeps its signature cut corner",
+    ],
+  },
+  {
+    version: "v2.7.25", date: "December 2026",
+    label: "Cap Space cards",
+    items: [
+      "Cap Space ratings now sit neatly under each card on phones, and long values in Deal or Dunk and Higher/Lower no longer spill over",
+    ],
+  },
+  {
+    version: "v2.7.23", date: "December 2026",
+    label: "Primary Arch in Turkish",
+    items: [
+      "The whole site, from player pages and Fantasy to every game, now speaks Turkish; switch with the EN · TR button in the top bar",
+    ],
+  },
+  {
+    version: "v2.7.22", date: "December 2026",
+    label: "Türkçe: Lineup game",
+    items: [
+      "The whole Lineup game, from the draft to the season sim and playoffs, is now available in Turkish",
+    ],
+  },
+  {
+    version: "v2.7.21", date: "December 2026",
+    label: "Language switch everywhere",
+    items: [
+      "The EN · TR switch is now in the top bar on every page, on phones too",
+      "Predictions, Guess and most Lineup game modes are now available in Turkish",
+    ],
+  },
+  {
+    version: "v2.7.20", date: "December 2026",
+    label: "Türkçe: daily games",
+    items: [
+      "All daily games, including Cap Space, Higher/Lower and Deal or Dunk, are now available in Turkish",
+    ],
+  },
+  {
+    version: "v2.7.19", date: "December 2026",
+    label: "Türkçe: Fantasy",
+    items: [
+      "Every Fantasy tool is now available in Turkish, from Rankings and the Mock draft to Trade and This week",
+      "With Turkish selected, the League Assistant answers in Turkish",
+    ],
+  },
+  {
+    version: "v2.7.18", date: "December 2026",
+    label: "Cap Space",
+    items: [
+      "Cap Space, a new daily game: pick any five of 25 players across five salary tiers under one budget, then see how your lineup plays against the day's house team",
+    ],
+  },
+  {
+    version: "v2.7.17", date: "December 2026",
+    label: "Türkçe: explore and compare",
+    items: [
+      "Explore, Compare, Affinity, Lineups, Glossary, Methodology and the Leaderboard are now available in Turkish",
+    ],
+  },
+  {
+    version: "v2.7.15", date: "December 2026",
+    label: "Türkçe: players",
+    items: [
+      "Player lists, player profiles and player cards are now available in Turkish, including the G League, NCAA and EuroLeague lists",
+      "Short Turkish descriptions for all 12 core archetypes",
+    ],
+  },
+  {
+    version: "v2.7.13", date: "December 2026",
+    label: "Türkçe: home and account",
+    items: [
+      "Home, sign in, sign up, password reset, Settings and Profile are now available in Turkish",
+      "Dates follow your language",
+    ],
+  },
+  {
+    version: "v2.7.12", date: "December 2026",
+    label: "Türkçe, first steps",
+    items: [
+      "New EN · TR switch in the top bar and the mobile menu; the site follows your browser language the first time",
+      "Menus, navigation, footer and error pages now come in Turkish; the pages themselves follow step by step",
+    ],
+  },
+  {
+    version: "v2.7.6", date: "December 2026",
+    label: "Yahoo across Fantasy",
+    items: [
+      "Connect Yahoo straight from the Fantasy home screen or from Settings",
+      "Use your Yahoo roster in the Simulator, Trade and This week tools",
+    ],
+  },
+  {
+    version: "v2.7.5", date: "December 2026",
+    label: "Connect your Yahoo league",
+    items: [
+      "League Assistant: connect your Yahoo Fantasy league and import every team, roster and scoring setting, no screenshots needed",
+      "Your league refreshes daily, or tap Sync now",
+    ],
+  },
+  {
+    version: "v2.7.4", date: "December 2026",
+    label: "Play-by-play checks",
+    items: [
+      "Behind the scenes: play-by-play points now match the box score in older games too",
+    ],
+  },
+  {
+    version: "v2.7.3", date: "December 2026",
+    label: "A faster front door",
+    items: [
+      "The home page fits on one screen: tap anywhere on a section to enter it",
+      "Behind the scenes: weekly and nightly data tables for our social posts",
+      "Play-by-play checks now count points correctly",
+    ],
+  },
+  {
+    version: "v2.7.2", date: "December 2026",
+    label: "Play-by-play groundwork",
+    items: [
+      "Behind the scenes: checks and tooling for the upcoming play-by-play data (no visible changes yet)",
+    ],
+  },
+  {
+    version: "v2.7.1", date: "December 2026",
+    label: "Season picks and tidier prediction lists",
+    items: [
+      "Guess is now Season picks, inside Predictions; old links still work",
+      "Your MVP, All-Star and All-NBA lists: cards fit their slots and no longer overlap or jump",
+      "G-League data now updates every day once the regular season starts",
+    ],
+  },
+  {
+    version: "v2.7.0", date: "December 2026",
+    label: "Online rooms survive updates",
+    items: [
+      "Race, Duel, Showdown and Chemistry Draft rooms now survive site updates: reconnect and your board is back",
+      "Online games show when a player is offline and reconnecting",
+      "Daily Player now has height clues for older players too, and loads faster on the first visit",
+      "Deal or Dunk and Daily Player: one daily board per player, as intended",
+      "RankIt: the German Super Cup shows up again",
+    ],
+  },
+  {
+    version: "v2.6.4", date: "December 2026",
+    label: "RankIt football fixes",
+    items: [
+      "RankIt: football matches that already started no longer show as upcoming",
+    ],
+  },
+  {
+    version: "v2.6.3", date: "December 2026",
+    label: "Online game modes and new college and EuroLeague season",
+    items: [
+      "Higher / Lower Race, Daily Player Duel and Deal or Dunk Showdown: play the daily games live against 2 to 4 friends",
+      "Daily Player suggestions now appear right under the box, from the first letter",
+      "Game pages are wider, cards show the player's season, and each game has its own menu icon",
+      "NCAA and EuroLeague 2026-27 players are in, and league pages open on the newest season",
+      "Fantasy assistant: teams on the left, chat on the right, and trade ideas the other side could actually accept; ask about any trade you like",
+      "RankIt: football fixtures and scores update again",
+    ],
+  },
+  {
+    version: "v2.6.1", date: "December 2026",
+    label: "Game pages scroll again",
+    items: [
+      "Predictions, Chemistry, Higher / Lower, Daily Player and Deal or Dunk pages scroll again instead of cutting off at the bottom",
+    ],
+  },
+  {
+    version: "v2.6.0", date: "December 2026",
+    label: "Predictions and online Chemistry Draft",
+    items: [
+      "Games: Predictions, a data-driven MVP ladder, All-Star and All-NBA teams and award races",
+      "Build your own MVP, All-Star and All-NBA picks: drag player cards on desktop, tap and search on mobile, then share them and compare with the community",
+      "Chemistry Draft: play online with 2 to 4 friends, snake-draft a five and see whose fits best",
+    ],
+  },
+  {
+    version: "v2.5.2", date: "December 2026",
+    label: "Real player cards in every game",
+    items: [
+      "Higher / Lower, Chemistry, Daily Player and Deal or Dunk now use the site's player cards, sized to fit each game",
+      "Hidden details stay hidden: the Daily Player card shows a question mark until the game ends",
+    ],
+  },
+  {
+    version: "v2.5.1", date: "December 2026",
+    label: "Share your fantasy league",
+    items: [
+      "Fantasy League assistant: invite your league mates with a link, everyone asks their own questions about the same rosters",
+      "Chemistry Puzzle's daily puzzle works again early in the season",
+    ],
+  },
+  {
+    version: "v2.5.0", date: "December 2026",
+    label: "Deal or Dunk, and Chemistry is back",
+    items: [
+      "Games: Deal or Dunk, open boxes of player-seasons and decide whether to take the Banker's offer",
+      "Deal or Dunk Lineup mode: one box per position, scored on how well your five fit together",
+      "Chemistry Puzzle loads again, and the Lineups and Affinity pages open faster",
+      "Fantasy League assistant: clearer message when a screenshot can't be read, and faster follow-up answers",
+    ],
+  },
+  {
+    version: "v2.4.0", date: "December 2026",
+    label: "Two more daily games and a fantasy league assistant",
+    items: [
+      "Games: Chemistry Puzzle, pick the best five from ten daily players and see how close you got to the best lineup",
+      "Games: Daily Player, find the hidden player in eight guesses with archetype, team, decade, position, height and peak hints",
+      "Fantasy: League assistant, upload screenshots of your league's teams and ask for trade ideas and the best free agents",
+    ],
+  },
+  {
+    version: "v2.3.0", date: "December 2026",
+    label: "Daily games: Higher / Lower",
+    items: [
+      "Games: Higher / Lower, two player-seasons and one question: higher overall, more of an archetype, more points or higher BPM",
+      "Ten daily questions shared by everyone, plus an endless mode that ends at the first miss",
+      "A new Daily games section on the Games page and in the menu, with streaks and a shareable result",
+    ],
+  },
+  {
+    version: "v2.2.2", date: "December 2026",
+    label: "Player of the Match fixed on RankIt",
+    items: [
+      "RankIt: the Player of the Match picker now lists players for NBA and historical games, on the web and on phones",
+      "RankIt: after a quick rating, a hint points to where Player of the Match and respect live",
+      "RankIt: quick rate on the web now has Log & choose, which saves your rating and opens the Player of the Match picker",
+    ],
+  },
+  {
+    version: "v2.2.1", date: "December 2026",
+    label: "NBA playoffs since 1984 on RankIt",
+    items: [
+      "RankIt: every NBA playoff game from 1984 to 2025 (3,290 games) is in the catalog, ready to rate",
+      "RankIt: searches like \"Spurs Seattle 2005\" match the year a game was played as well as the season",
+    ],
+  },
+  {
+    version: "v2.2.0", date: "December 2026",
+    label: "Every NBA game since 1983 on RankIt, plus fantasy trade ideas",
+    items: [
+      "RankIt: every NBA regular-season game from 1983-84 to 2024-25 is in the catalog, ready to rate, with old team names linked to today's franchises",
+      "RankIt: team pages have a season picker, and searches like \"Rockets Spurs 2004\" find the game",
+      "RankIt: team pages and team searches show past matches again, with upcoming matches in their own list",
+      "RankIt: Player of the Match voting now opens for basketball matches too",
+      "RankIt: older matches can be added to the catalog and show their date without a made-up kickoff time",
+      "Fantasy: Trade ideas suggests 1-for-1 and package trades built on Sell high / Buy low signals",
+    ],
+  },
+  {
+    version: "v2.1.0", date: "December 2026",
+    label: "Basketball only, three ways in, and ADP vs actual",
+    items: [
+      "Primary Arch is now basketball only. The football section is gone, and old football links open the home page",
+      "The home page has three entries: Basketball Analysis (scouting across four leagues, Explore, Lineups), Games (Lineup Builder, Predictions with Season picks, Leaderboard, Fantasy Basketball) and RankIt",
+      "The sidebar switch now moves between Analysis and Games instead of between sports",
+      "Current-season archetypes fixed: every player can carry all twelve roles again, and early in the season far more players are ranked",
+      "Fantasy rankings and player pages now show the same archetype",
+      "Fantasy: ADP vs actual compares preseason ADP with value so far this season, with Steal, Bust and Waiver gem calls and Sell high / Buy low signals",
+    ],
+  },
   {
     version: "v2.0.0", date: "October 2026",
     label: "A new look, real accounts, and the team simulation in fantasy",
@@ -94,41 +573,19 @@ const CHANGELOG = [
 ];
 
 const SECTIONS = [
-  {
-    h: "Identities, not just numbers",
-    p: "Every player is more than a stat line. Their role on the floor, what they give the team's system and the pressure they put on opponents together form an archetype. The goal is a reference that bridges scouting jargon and statistical depth: see at a glance whether a player is an \"Ecosystem Engine\" or a \"Pressure Three-Level Creator\", test how a lineup fits, and compare across eras.",
-  },
-  {
-    h: "Archetype tagging",
-    p: `${CORE_COMPONENTS.length} core archetypes (Ecosystem, Engine, Anchor, Spacer…) and ${MODIFIER_COMPONENTS.length} modifier tags (Pressure, Gravity, Stretch…) give each player a layered identity. The tags start from a hand-written jargon dictionary; the metrics validate and extend those definitions.`,
-    link: "/basketball/glossary", label: "Browse the glossary",
-  },
-  {
-    h: "Percentile-based scoring",
-    p: "Raw statistics don't compare across eras. Every metric is turned into a within-season percentile rank — the only fair way to put a 1990 player and a 2025-26 player on the same scale. It works the same way across leagues: G League, NCAA and EuroLeague players are ranked within their own league.",
-    link: "/basketball/methodology", label: "Read the methodology",
-  },
-  {
-    h: "Lineup compatibility",
-    p: "A compatibility engine built on functional role slots (primary creation, floor spacing, interior defense…) scores five-man units on five pillars, with real lineup data from the current season blended in where it exists.",
-    link: "/basketball/lineups", label: "Build a lineup",
-  },
-  {
-    h: "Historical depth",
-    p: "Every season from 1983-84 onward. Fallback signatures stand in for the tracking and hustle metrics older seasons don't have, so Michael Jordan and Shai Gilgeous-Alexander are judged inside the same framework.",
-    link: "/basketball/players", label: "Explore a historical season",
-  },
-  {
-    h: "Philosophy",
-    p: "A player isn't simply good or bad — they fit or they don't, in the right system and roster. Nikola Jokić can be the centre of a five-man unit or create redundancy next to another dominant Force. We trust the data, but it doesn't tell the whole story; that's why the calculations come with lineup explanations, role breakdowns and win correlations.",
-  },
+  { k: "s0" },
+  { k: "s1", link: "/basketball/glossary" },
+  { k: "s2", link: "/basketball/methodology" },
+  { k: "s3", link: "/basketball/lineups" },
+  { k: "s4", link: "/basketball/players" },
+  { k: "s5" },
 ];
 
 const FACTS = [
-  { v: CORE_COMPONENTS.length, l: "Core archetypes", c: "#FFB11B" },
-  { v: MODIFIER_COMPONENTS.length, l: "Modifier tags", c: "#60a5fa" },
-  { v: "1983", l: "First season on record", c: "#4ade80" },
-  { v: 4, l: "Basketball leagues scored", c: "#fb7185" },
+  { v: CORE_COMPONENTS.length, k: "core", c: "#FFB11B" },
+  { v: MODIFIER_COMPONENTS.length, k: "mods", c: "#60a5fa" },
+  { v: "1983", k: "first", c: "#4ade80" },
+  { v: 4, k: "leagues", c: "#fb7185" },
 ];
 
 function Release({ entry, first }) {
@@ -146,47 +603,45 @@ function Release({ entry, first }) {
 }
 
 export default function AboutContent() {
+  const { t, lang } = useLang();
   return (
-    <div className="fg-page">
+    <div className="fg-page" lang={lang}>
       <div className="fg-inner">
         <ExploreHeader title="Fundamentals" active="about" tabs={FUNDAMENTALS_TABS} />
 
         <div className="fa-grid">
           <div className="fa-main">
             {SECTIONS.map(s => (
-              <section key={s.h}>
-                <h2>{s.h}</h2>
-                <p>{s.p}</p>
-                {s.link && <Link to={s.link}>{s.label} →</Link>}
+              <section key={s.k}>
+                <h2>{t(`ab.${s.k}.h`)}</h2>
+                <p>{t(`ab.${s.k}.p`, { core: CORE_COMPONENTS.length, mods: MODIFIER_COMPONENTS.length })}</p>
+                {s.link && <Link to={s.link}>{t(`ab.${s.k}.l`)} →</Link>}
               </section>
             ))}
             <section className="fa-by">
-              <h2>Created by</h2>
+              <h2>{t("ab.by")}</h2>
               <p><span className="av">GG</span>Gökdeniz Gören</p>
             </section>
-            <p className="fa-disc">
-              Not an official NBA product. Data comes from stats.nba.com via the nba_api library, with Basketball-Reference BPM for NBA seasons.
-              Archetype definitions and tags are original interpretive work.
-            </p>
+            <p className="fa-disc">{t("ab.disc")}</p>
           </div>
 
           <aside className="fa-side">
             {FACTS.map(f => (
-              <div key={f.l} className="fa-fact">
+              <div key={f.k} className="fa-fact">
                 <b style={{ color: f.c, textShadow: `0 0 20px ${f.c}55` }}>{f.v}</b>
-                <span>{f.l}</span>
+                <span>{t(`ab.fact.${f.k}`)}</span>
               </div>
             ))}
             <div className="fa-colors">
-              <span className="k">Archetype colors</span>
+              <span className="k">{t("ab.colors")}</span>
               <div>
                 {Object.entries(ARCHETYPE_COLOR).map(([n, c]) => (
-                  <span key={n}><i style={{ background: c, boxShadow: `0 0 8px ${c}` }} />{n}</span>
+                  <span key={n} lang="en"><i style={{ background: c, boxShadow: `0 0 8px ${c}` }} />{n}</span>
                 ))}
               </div>
             </div>
-            <div className="fa-releases">
-              <span className="k">Release notes</span>
+            <div className="fa-releases" lang="en">
+              <span className="k" lang={lang}>{t("ab.releases")}</span>
               {CHANGELOG.map((e, i) => <Release key={e.version} entry={e} first={i === 0} />)}
             </div>
           </aside>

@@ -8,13 +8,6 @@ const BRAND = {
 
 const PATHS = {
   game: (c) => <polygon stroke={c.gold} points="12,2 17,3.35 20.65,7 22,12 20.65,17 17,20.65 12,22 7,20.65 3.35,17 2,12 3.35,7 7,3.35" />,
-  football: (c) => (
-    <g stroke={c.teal}>
-      <circle cx="12" cy="12" r="9" /><polygon points="12,7.6 15.7,10.3 14.3,14.6 9.7,14.6 8.3,10.3" />
-      <path d="M12 3v4.6" /><path d="M20.6 9.6l-4.9.7" /><path d="M17.2 19.4l-2.9-4.8" />
-      <path d="M6.8 19.4l2.9-4.8" /><path d="M3.4 9.6l4.9.7" />
-    </g>
-  ),
   nba: (c) => (
     <g stroke={c.l1}>
       <circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3v18" />
@@ -64,10 +57,20 @@ const PATHS = {
   monitor:  (c) => <g stroke={c.gray} strokeWidth="2"><rect x="3" y="4.5" width="18" height="12" rx="1.5" /><path d="M9 20 h6 M12 16.5 v3.5" /></g>,
   globe:    (c) => <g stroke={c.gray} strokeWidth="2"><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12 h17 M12 3.5 a13 13 0 0 1 0 17 a13 13 0 0 1 0 -17" /></g>,
   trophy:   (c) => <g stroke={c.gray} strokeWidth="2"><path d="M7 4 h10 v5 a5 5 0 0 1 -10 0 z" /><path d="M7 5 H4 a2 2 0 0 0 0 4 h1.2" /><path d="M17 5 h3 a2 2 0 0 1 0 4 h-1.2" /><path d="M12 14 v3" /><path d="M8.5 20.5 h7 M9.5 17.5 h5 v3 h-5 z" /></g>,
+  flask:    (c) => <g stroke={c.gray} strokeWidth="2"><path d="M9.5 3.5h5M10.5 3.5v6L5 18.5a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3L13.5 9.5v-6" /><path d="M7.5 15h9" /></g>,
   star:     (c) => <polygon stroke={c.gray} points="12,3 14.7,8.6 20.8,9.3 16.3,13.5 17.5,19.6 12,16.6 6.5,19.6 7.7,13.5 3.2,9.3 9.3,8.6" />,
   wheel:    (c) => <g stroke={c.gray} strokeWidth="2"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2" /><path d="M12 3 v3.5 M12 17.5 V21 M3 12 h3.5 M17.5 12 H21 M5.6 5.6 l2.5 2.5 M15.9 15.9 l2.5 2.5 M18.4 5.6 l-2.5 2.5 M8.1 15.9 l-2.5 2.5" /></g>,
   cap:      (c) => <g stroke={c.gray} strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="M14.5 9 a3 2.2 0 0 0 -5 0.8 c0 2.6 5 1.4 5 4 a3 2.2 0 0 1 -5 0.8" /><path d="M12 6.5 v11" /></g>,
   bolt:     (c) => <path d="M13 2 L4 13.5 h6 L11 22 l9 -11.5 h-6 z" fill={c.gray} stroke={c.gray} strokeWidth="1.2" />,
+  // Games ikonları: her oyun ayrı simge (menüde karışmasın)
+  hilo:     (c) => <g stroke={c.gold}><path d="M6 10l3-4 3 4M9 6v12" /><path d="M12 14l3 4 3-4M15 18V6" /></g>,
+  chem:     (c) => <g stroke={c.teal}><circle cx="6" cy="7" r="2.2" /><circle cx="18" cy="7" r="2.2" /><circle cx="12" cy="18" r="2.2" /><path d="M8 8l3 8M16 8l-3 8M8.2 7h7.6" /></g>,
+  franchise: (c) => <g stroke={c.gold}><path d="M4 20V10l8-6 8 6v10" /><path d="M9 20v-6h6v6" /><path d="M12 4v3" /></g>,
+  duel:     (c) => <g stroke={c.gold}><rect x="3.5" y="6" width="9" height="13" rx="1.6" transform="rotate(-10 8 12)" /><rect x="11.5" y="5" width="9" height="13" rx="1.6" transform="rotate(10 16 11)" /></g>,
+  dplayer:  (c) => <g stroke={c.gold}><circle cx="12" cy="8" r="3.2" /><path d="M5.5 20c.6-4 3.2-6 6.5-6s5.9 2 6.5 6" /><path d="M17.5 3.5l.7 1.4 1.5.2-1.1 1 .3 1.5-1.4-.8-1.4.8.3-1.5-1.1-1 1.5-.2z" /></g>,
+  deal:     (c) => <g stroke={c.red}><rect x="3.5" y="8" width="17" height="11.5" rx="2" /><path d="M9 8V6a1.5 1.5 0 011.5-1.5h3A1.5 1.5 0 0115 6v2M3.5 13h17M11 13v2h2v-2" /></g>,
+  capspace: (c) => <g stroke={c.teal}><path d="M4 8.5h16M4 8.5v8.5a2 2 0 002 2h12a2 2 0 002-2V8.5" /><path d="M7.5 8.5V6.5h9v2" /><path d="M12 11.5v4M10.2 13.2c.3-.8 1.1-1 1.8-1s1.6.3 1.8 1c.2.9-.8 1.2-1.8 1.4-1 .2-1.9.5-1.8 1.4.2.8 1 1 1.8 1s1.5-.2 1.8-1" /></g>,
+  podium:   (c) => <g stroke={c.asagi}><path d="M3.5 20.5v-6h5.5v6M9 20.5V9h6v11.5M15 20.5v-9h5.5v9" /><path d="M3 20.5h18" /></g>,
   calendar: (c) => <g stroke={c.gray} strokeWidth="2"><rect x="3.5" y="5" width="17" height="16" rx="2" /><path d="M3.5 9.5 h17 M8 3 v4 M16 3 v4" /></g>,
 };
 

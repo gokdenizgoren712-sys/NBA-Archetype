@@ -7,26 +7,27 @@ import { useFly } from "./useFly";
 import { COURT_LINES, COURT_SLOTS } from "./boardGeometry";
 import { ARCHETYPE_COLOR } from "../../constants/archetypeColors";
 import { POSITIONS, BENCH_SLOTS, ALL_SLOTS, getPrimaryPos, posPenaltyFor, posGroupOf } from "../positions";
-import { getPlayerTags } from "../awards";
+import { getPlayerTags, localizeTag } from "../awards";
+import { useLang } from "../../contexts/LanguageContext";
 import { priceOf } from "../salary";
 import { teamName } from "./teamNames";
 
 // Basketbol draft ekranı: motor durumunu (useLineupDraft, autoSpin:false) mockup 3c'ye bağlar.
 // Fazlar: await_spin → (spin_season/spin_team/fetching örtüde) → pick_player → pick_pos → await_spin…
-const SORTS = [
-  { key: "default", label: "Default" }, { key: "MIN", label: "Minutes" }, { key: "PTS", label: "PTS" },
-  { key: "REB", label: "REB" }, { key: "AST", label: "AST" }, { key: "FG3_PCT", label: "3P%" },
-];
+const SORT_KEYS = ["default", "MIN", "PTS", "REB", "AST", "FG3_PCT"];
+const SORT_FIXED = { PTS: "PTS", REB: "REB", AST: "AST", FG3_PCT: "3P%" };
 const FILTERS = [{ key: "G", label: "G" }, { key: "F", label: "F" }, { key: "C", label: "C" }];
 const num = (v) => (v == null || isNaN(+v) ? null : +v);
 const fmt = (v, d = 1) => (num(v) == null ? "—" : (+v).toFixed(d));
 const lastName = (n) => (n || "").split(" ").slice(-1)[0];
 const archColor = (a) => ARCHETYPE_COLOR[a] || "#a8a8b2";
-const penLabel = (pen) => (pen >= 1 ? "natural" : pen >= 0.9 ? "−10%" : "−25%");
+const penLabel = (pen, t) => (pen >= 1 ? t("gm.bd.pen.natural") : pen >= 0.9 ? "−10%" : "−25%");
 const penTone = (pen) => (pen >= 1 ? "good" : pen >= 0.9 ? "warn" : "bad");
 
 export default function BasketballDraft({ draft, onInfo }) {
   const d = draft;
+  const { t } = useLang();
+  const SORTS = SORT_KEYS.map((k) => ({ key: k, label: SORT_FIXED[k] ?? t(`gm.bd.sort.${k}`) }));
   const [sortKey, setSortKey] = useState("default");
   const [posFilter, setPosFilter] = useState("all");
   const [lastJoker, setLastJoker] = useState(null);
@@ -62,13 +63,13 @@ export default function BasketballDraft({ draft, onInfo }) {
       const ovr = p.overall_score != null ? Math.round(p.overall_score * 100) : "—";
       return {
         id: p.PLAYER_NAME, player: p, pos: getPrimaryPos(p), name: p.PLAYER_NAME,
-        tags: getPlayerTags(p), arch: p.primary_arch || "—", archColor: archColor(p.primary_arch),
-        stats: `${fmt(p.PTS)} PTS · ${fmt(p.REB)} REB · ${fmt(p.AST)} AST`,
-        right: ovr, sub: salary ? `${price}% cap` : num(p.MIN) != null ? `${Math.round(p.MIN)} mpg` : "",
+        tags: getPlayerTags(p).map((tg) => ({ ...tg, ...localizeTag(t, tg) })), arch: p.primary_arch || "—", archColor: archColor(p.primary_arch),
+        stats: t("gm.bd.stats", { pts: fmt(p.PTS), reb: fmt(p.REB), ast: fmt(p.AST) }),
+        right: ovr, sub: salary ? t("gm.bd.cap", { n: price }) : num(p.MIN) != null ? t("gm.bd.mpg", { n: Math.round(p.MIN) }) : "",
         disabled: insufficient || (salary && d.spendCap != null && price > d.spendCap),
       };
     });
-  }, [d.players, sortKey, posFilter, salary, d.spendCap]);
+  }, [d.players, sortKey, posFilter, salary, d.spendCap, t]);
 
   const onPick = (row) => {
     if (placing && d.pickedPlayer?.PLAYER_NAME === row.id) { d.cancelPick(); return; }
@@ -92,8 +93,8 @@ export default function BasketballDraft({ draft, onInfo }) {
     return {
       key: s.pos, x: s.x, y: s.y, state: st, name: p?.PLAYER_NAME,
       center: p ? (d.discoverActive ? Math.round((p.overall_score || 0) * 100) : "??") : s.pos,
-      label: p ? lastName(p.PLAYER_NAME) : st === "target" && pn >= 1 ? "Pick here" : s.pos,
-      cost: st === "target" ? penLabel(pn) : p && p._posPenalty < 1 ? penLabel(p._posPenalty) : null,
+      label: p ? lastName(p.PLAYER_NAME) : st === "target" && pn >= 1 ? t("gm.bd.pick_here") : s.pos,
+      cost: st === "target" ? penLabel(pn, t) : p && p._posPenalty < 1 ? penLabel(p._posPenalty, t) : null,
       costTone: st === "target" ? penTone(pn) : p ? penTone(p._posPenalty) : "",
       tap: !placing && d.canRearrange && (!!p || !!d.moveSrc),
     };
@@ -101,18 +102,18 @@ export default function BasketballDraft({ draft, onInfo }) {
   const bench = BENCH_SLOTS.map((b) => {
     const p = d.lineup[b];
     return {
-      key: b, state: p ? "filled" : placing ? "target" : "empty", label: p ? lastName(p.PLAYER_NAME) : placing ? "Place here" : "",
+      key: b, state: p ? "filled" : placing ? "target" : "empty", label: p ? lastName(p.PLAYER_NAME) : placing ? t("gm.bd.place_here") : "",
       tap: !placing && d.canRearrange && (!!p || !!d.moveSrc),
     };
   });
 
   // ── Jokerler ───────────────────────────────────────────────────────────
   const J = [
-    { key: "reTeam", icon: "team", label: "Re-spin Team", act: d.jokerReTeam, ok: d.jokers.reTeam },
-    { key: "reYear", icon: "year", label: "Re-spin Year", act: d.jokerReYear, ok: d.jokers.reYear },
-    { key: "reBoth", icon: "both", label: "Re-spin Both", act: d.jokerReBoth, ok: d.jokers.reBoth },
-    { key: "double", icon: "pick2", label: "Pick 2", act: d.jokerDouble, ok: d.jokerAvailable.double, active: d.doubleActive },
-    { key: "discover", icon: "discover", label: "Discover", act: d.jokerDiscover, ok: d.jokerAvailable.discover, active: d.discoverActive },
+    { key: "reTeam", icon: "team", label: t("gm.bd.j.reTeam"), act: d.jokerReTeam, ok: d.jokers.reTeam },
+    { key: "reYear", icon: "year", label: t("gm.bd.j.reYear"), act: d.jokerReYear, ok: d.jokers.reYear },
+    { key: "reBoth", icon: "both", label: t("gm.bd.j.reBoth"), act: d.jokerReBoth, ok: d.jokers.reBoth },
+    { key: "double", icon: "pick2", label: t("gm.bd.j.double"), act: d.jokerDouble, ok: d.jokerAvailable.double, active: d.doubleActive },
+    { key: "discover", icon: "discover", label: t("gm.bd.j.discover"), act: d.jokerDiscover, ok: d.jokerAvailable.discover, active: d.discoverActive },
   ];
   const usable = d.phase === "pick_player" && flow.poolShown;
   const jokers = J.map((j) => {
@@ -128,26 +129,26 @@ export default function BasketballDraft({ draft, onInfo }) {
   const canSpin = d.phase === "await_spin";
   const spinning = flow.overlayOn || ["spin_season", "spin_team", "fetching"].includes(d.phase);
   const spin = {
-    label: canSpin ? "Spin" : spinning ? "Spinning…" : "Locked",
+    label: canSpin ? t("gm.bd.spin") : spinning ? t("gm.bd.spinning") : t("gm.bd.locked"),
     disabled: !canSpin, idle: canSpin && d.filledSlots.length === 0,
     onClick: () => { setLastJoker(null); d.startFullSpin(); },
   };
 
-  const empty = d.phase === "await_spin" ? "Press Spin to draw a team and a season." : "Loading players…";
+  const empty = d.phase === "await_spin" ? t("gm.bd.empty_spin") : t("gm.bd.empty_load");
   const benchPick = placing && BENCH_SLOTS.some((b) => !d.lineup[b]) && (
     <div className="sb-only-mobile sb-benchpick">
-      <span>Or send to the bench</span>
+      <span>{t("gm.bd.to_bench")}</span>
       {BENCH_SLOTS.filter((b) => !d.lineup[b]).map((b) => <button key={b} type="button" onClick={() => place(b)}>{b}</button>)}
     </div>
   );
 
   return (
     <>
-      <DraftScreen sport="basketball" chip={d.simEra?.label}
+      <DraftScreen sport="basketball" chip={d.simEra ? t(`gm.era.${d.simEra.id}.label`) : undefined}
         progress={{ filled: d.filledSlots.length, total: ALL_SLOTS.length }} onInfo={onInfo}
         draw={{ season: draw.season, team: draw.team }} flow={flow} spin={spin} jokers={jokers}
         pool={
-          <PoolPanel title={placing ? "Pick a slot" : "Pick one player"} count={rows.length}
+          <PoolPanel title={placing ? t("gm.bd.pick_slot") : t("gm.bd.pick_one")} count={rows.length}
             sortChips={SORTS} sortKey={sortKey} onSort={setSortKey} rows={rows}
             filters={FILTERS} filterKey={posFilter} onFilter={setPosFilter}
             selectedId={placing ? d.pickedPlayer.PLAYER_NAME : null} onPick={onPick}
@@ -155,7 +156,7 @@ export default function BasketballDraft({ draft, onInfo }) {
             blocked={!flow.poolShown || flying} empty={empty} note={benchPick} />
         }
         board={
-          <BoardPanel title="Your five" filled={d.filledSlots.length} total={ALL_SLOTS.length}
+          <BoardPanel title={t("gm.bd.your_five")} filled={d.filledSlots.length} total={ALL_SLOTS.length}
             lines={COURT_LINES} slots={slots} bench={bench} onSlot={onSlot} movingKey={d.moveSrc} />
         } />
       {token}

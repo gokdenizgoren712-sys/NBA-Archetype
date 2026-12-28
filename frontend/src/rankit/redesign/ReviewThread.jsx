@@ -20,8 +20,8 @@ import { createReplyAttempts } from "./replyAttempt";
 import ContentActions from "./ContentActions";
 import { useBlockedAuthors } from "./blockedAuthors";
 
-const INK = "#eceded";
-const INK_3 = "#9aa0a6";
+const INK = "#f4edeb";
+const INK_3 = "#ad9c99";
 
 function ago(iso) {
   if (!iso) return "";

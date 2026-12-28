@@ -13,10 +13,10 @@
  *     Yalnızca GERÇEKTEN hepsi gösterildiyse; kesilmiş bir "ilk 40" listesi
  *     bunu diyemez.
  *
- * Renk tek: iskelet dolgusu #1c1d21 (§5), zemin #121315 (3k).
+ * Renk tek: iskelet dolgusu #1c1d21 (§5), zemin #1d1214 (3k).
  */
 const FILL = "#1c1d21";
-const GROUND = "#121315";
+const GROUND = "#1d1214";
 const HAIR = "rgba(255,255,255,.09)";
 
 /* §2.3 yarıçapı, türetilmiş. */
@@ -84,7 +84,7 @@ export function SkeletonCard({ compact = false, crestSize, cut, artHeight = 150,
           <div style={{ marginTop: 9, minWidth: 0 }}>
             {/* Skor punto'su cagri yerindeki kartla AYNI (Discover 30, raf 28). */}
             <div style={{ fontSize: scoreSize, lineHeight: 1, whiteSpace: "nowrap" }}>{ph("3 – 1", scoreSize, { borderRadius: 6 })}</div>
-            <div style={{ fontSize: 11, lineHeight: 1.35, marginTop: 7 }}>
+            <div style={{ fontSize: "0.6875rem", lineHeight: 1.35, marginTop: 7 }}>
               <div style={{ whiteSpace: "nowrap" }}>{ph("Arsenal", 11)}</div>
               <div style={{ whiteSpace: "nowrap" }}>{ph("Spurs", 11)}</div>
             </div>
@@ -113,8 +113,8 @@ export function SkeletonCard({ compact = false, crestSize, cut, artHeight = 150,
         <Diamond side={crest} />
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 13, padding: "0 18px 13px" }}>
-        <div style={{ minWidth: 0, flex: 1 }}><div style={{ fontSize: 13, whiteSpace: "nowrap" }}>{ph("Arsenal", 13)}</div></div>
-        <div style={{ minWidth: 0, flex: 1, textAlign: "right" }}><div style={{ fontSize: 13, whiteSpace: "nowrap" }}>{ph("Arsenal", 13)}</div></div>
+        <div style={{ minWidth: 0, flex: 1 }}><div style={{ fontSize: "0.8125rem", whiteSpace: "nowrap" }}>{ph("Arsenal", 13)}</div></div>
+        <div style={{ minWidth: 0, flex: 1, textAlign: "right" }}><div style={{ fontSize: "0.8125rem", whiteSpace: "nowrap" }}>{ph("Arsenal", 13)}</div></div>
       </div>
       <div style={{ padding: "0 18px 13px" }}>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 9, marginBottom: 6 }}>
@@ -123,7 +123,7 @@ export function SkeletonCard({ compact = false, crestSize, cut, artHeight = 150,
         </div>
         <HeatRow gap={4} height={5} />
       </div>
-      <div style={{ marginTop: "auto", height: 44, background: "rgba(9,10,11,.5)", borderTop: `1px solid ${HAIR}` }} />
+      <div style={{ marginTop: "auto", height: 44, background: "rgba(18,10,11,.5)", borderTop: `1px solid ${HAIR}` }} />
     </div>
   );
 }

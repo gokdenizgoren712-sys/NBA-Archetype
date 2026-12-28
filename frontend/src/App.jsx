@@ -1,3 +1,4 @@
+import { FRANCHISE_ENABLED } from "./constants/features";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import "./components/ui/ui.css";
 import { useState, useCallback, lazy, Suspense } from "react";
@@ -22,9 +23,22 @@ const Settings       = lazy(() => import("./pages/Settings"));
 const Players        = lazy(() => import("./pages/Players"));
 const Lineups        = lazy(() => import("./pages/Lineups"));
 const ExploreHub      = lazy(() => import("./pages/ExploreHub"));
+const HistoryHub      = lazy(() => import("./pages/history/HistoryHub"));
+const LabHub          = lazy(() => import("./pages/lab/LabHub"));
 const FundamentalsHub = lazy(() => import("./pages/FundamentalsHub"));
 const LineupGame     = lazy(() => import("./pages/LineupGame"));
 const GameModeSelect = lazy(() => import("./pages/GameModeSelect"));
+const HigherLower = lazy(() => import("./pages/daily/HigherLower"));
+const Chemistry = lazy(() => import("./pages/daily/Chemistry"));
+const DailyPlayer = lazy(() => import("./pages/daily/DailyPlayer"));
+const DealOrDunk = lazy(() => import("./pages/daily/DealOrDunk"));
+const CardDuel = lazy(() => import("./pages/daily/CardDuel"));
+const Franchise = lazy(() => import("./pages/daily/Franchise"));
+const CapSpace = lazy(() => import("./pages/daily/CapSpace"));
+const Predictions = lazy(() => import("./pages/daily/Predictions"));
+const PredictionLists = lazy(() => import("./pages/daily/PredictionLists"));
+const SharedPredictionList = lazy(() => import("./pages/daily/PredictionLists").then((m) => ({ default: m.SharedList })));
+const PredictionCommunity = lazy(() => import("./pages/daily/PredictionLists").then((m) => ({ default: m.Community })));
 const SameScreenGame = lazy(() => import("./pages/SameScreenGame"));
 const WithAFriendGame = lazy(() => import("./pages/WithAFriendGame"));
 const OnlineGame     = lazy(() => import("./pages/OnlineGame"));
@@ -35,12 +49,13 @@ const Register       = lazy(() => import("./pages/Register"));
 const Profile        = lazy(() => import("./pages/Profile"));
 const ArticleList    = lazy(() => import("./pages/admin/ArticleList"));
 const AdminData      = lazy(() => import("./pages/admin/AdminData"));
+const ContentStudio  = lazy(() => import("./pages/admin/ContentStudio"));
+const ArcadeBalance  = lazy(() => import("./pages/admin/ArcadeBalance"));
 const ArticleEditor  = lazy(() => import("./pages/admin/ArticleEditor"));
 const UserList       = lazy(() => import("./pages/admin/UserList"));
 const RankItBroadcasts = lazy(() => import("./pages/admin/RankItBroadcasts"));
 const RankItReleases = lazy(() => import("./pages/admin/RankItReleases"));
 const RankItDownload = lazy(() => import("./pages/RankItDownload"));
-const PhotoLayout     = lazy(() => import("./pages/admin/PhotoLayout"));
 const CorrectionList = lazy(() => import("./pages/admin/CorrectionList"));
 const LineupModeration = lazy(() => import("./pages/admin/LineupModeration"));
 const AdminReports   = lazy(() => import("./pages/admin/Reports"));
@@ -52,11 +67,13 @@ const FantasyPlayer      = lazy(() => import("./pages/fantasy/FantasyPlayer"));
 const FantasyDraftPlan   = lazy(() => import("./pages/fantasy/FantasyDraftPlan"));
 const FantasyMock        = lazy(() => import("./pages/fantasy/FantasyMock"));
 const FantasyAssistant   = lazy(() => import("./pages/fantasy/FantasyAssistant"));
+const FantasyLeagueAssistant = lazy(() => import("./pages/fantasy/FantasyLeagueAssistant"));
 const FantasySchedule    = lazy(() => import("./pages/fantasy/FantasySchedule"));
 const FantasySimulator   = lazy(() => import("./pages/fantasy/FantasySimulator"));
 const FantasyTrade       = lazy(() => import("./pages/fantasy/FantasyTrade"));
 const FantasyWeek        = lazy(() => import("./pages/fantasy/FantasyWeek"));
 const FantasySaved       = lazy(() => import("./pages/fantasy/FantasySaved"));
+const FantasyAdp         = lazy(() => import("./pages/fantasy/FantasyAdp"));
 const FantasyMethodology = lazy(() => import("./pages/fantasy/FantasyMethodology"));
 const GLeague        = lazy(() => import("./pages/GLeague"));
 const NCAAPage       = lazy(() => import("./pages/NCAAPage"));
@@ -65,34 +82,27 @@ const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword  = lazy(() => import("./pages/ResetPassword"));
 const AccountDelete  = lazy(() => import("./pages/AccountDelete"));
 const PlayerProfile  = lazy(() => import("./pages/PlayerProfile"));
-const SportSelect    = lazy(() => import("./pages/SportSelect"));
-const FootballPlayers = lazy(() => import("./pages/football/FootballPlayers"));
-const FootballPlayerProfile = lazy(() => import("./pages/football/FootballPlayerProfile"));
+const Home           = lazy(() => import("./pages/Home"));
 const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const Guess = lazy(() => import("./pages/Guess"));
 const Methodology = lazy(() => import("./pages/Methodology"));
 const ConfirmEmail = lazy(() => import("./pages/ConfirmEmail"));
-const FootballLineups = lazy(() => import("./pages/football/FootballLineups"));
-const FootballGame    = lazy(() => import("./pages/football/FootballGame"));
-const FootballMap     = lazy(() => import("./pages/football/FootballMap"));
-const FootballCompare = lazy(() => import("./pages/football/FootballCompare"));
-const FootballAbout   = lazy(() => import("./pages/football/FootballAbout"));
-const FootballGlossary = lazy(() => import("./pages/football/FootballGlossary"));
-const FootballVersus  = lazy(() => import("./pages/football/FootballVersus"));
-const FootballModeSelect = lazy(() => import("./pages/football/FootballModeSelect"));
 const RankItPrototype = lazy(() => import("./rankit/RankItPrototype"));
 // Faz 1 tezgahi: MatchCard izole onizlemesi. Urun ekrani DEGIL, hicbir
 // mevcut ekran buna bakmiyor; yalnizca preset dogrulamasi icin bir rota.
 const MatchCardPreview = lazy(() => import("./rankit/redesign/MatchCardPreview"));
 const RankItWeb = lazy(() => import("./rankit/web/RankItWeb"));
 const RankItMobileAuth = lazy(() => import("./pages/RankItMobileAuth"));
+const AppAuth = lazy(() => import("./pages/AppAuth"));
 const PrivacyPolicy      = lazy(() => import("./pages/legal/PrivacyPolicy"));
 const TermsOfService     = lazy(() => import("./pages/legal/TermsOfService"));
 const CommunityGuidelines = lazy(() => import("./pages/legal/CommunityGuidelines"));
 const ContactDisclaimer  = lazy(() => import("./pages/legal/ContactDisclaimer"));
 const AffiliateDisclosure = lazy(() => import("./pages/legal/AffiliateDisclosure"));
+const NerdyPrivacy = lazy(() => import("./pages/legal/NerdyPrivacy"));
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { LanguageProvider } from "./contexts/LanguageContext";
+import { LanguageProvider, useLang } from "./contexts/LanguageContext";
+import { contentLang } from "./i18n/coverage.js";
 import { AuthProvider } from "./contexts/AuthContext";
 
 /* Eski (spor öneki olmayan) URL'ler → /basketball/*. Query ve hash korunur;
@@ -100,6 +110,11 @@ import { AuthProvider } from "./contexts/AuthContext";
 function Legacy({ to }) {
   const { search, hash } = useLocation();
   return <Navigate to={`${to}${search}${hash}`} replace />;
+}
+function GuessRoomRedirect() {
+  const { roomId } = useParams();
+  const { search, hash } = useLocation();
+  return <Navigate to={`/basketball/game/predictions/guess/${encodeURIComponent(roomId)}${search}${hash}`} replace />;
 }
 function LegacyPlayer() {
   const { name } = useParams();
@@ -124,6 +139,7 @@ function PageLoading() {
    RankIt uygulaması kendi rayını ve başlığını taşıdığı için orada kabuk çekilir. */
 function Shell({ children }) {
   const { pathname } = useLocation();
+  const { lang } = useLang();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const hidden = shellHidden(pathname);
@@ -135,7 +151,7 @@ function Shell({ children }) {
       <div className="flex-1 min-w-0 flex flex-col">
         {!hidden && !auth && <PageBar onMenu={() => setMenuOpen(true)} />}
         {/* data-sport: sayfanın aksanı sporu izler (handoff kural 6) — bkz. shell.css */}
-        <main className="flex-1 min-h-0 overflow-hidden pa-grid" data-sport={sportOf(pathname) || undefined}><ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary></main>
+        <main lang={contentLang(pathname, lang)} className="flex-1 min-h-0 overflow-hidden pa-grid" data-sport={sportOf(pathname) || undefined}><ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary></main>
         <TermsBanner />
         <Footer />
       </div>
@@ -152,7 +168,7 @@ function AppInner() {
             <Suspense fallback={<PageLoading />}>
             <Routes>
               {/* Kök: spor seçimi */}
-              <Route path="/"                         element={<SportSelect />} />
+              <Route path="/"                         element={<Home />} />
               <Route path="/rankit"                   element={<RankItWeb section="home" />} />
               <Route path="/rankit/discover"          element={<RankItWeb section="discover" />} />
               <Route path="/rankit/activity"          element={<RankItWeb section="activity" />} />
@@ -180,16 +196,20 @@ function AppInner() {
 
               {/* ── Basketbol (mevcut ürünün tamamı) ── */}
               <Route path="/basketball"                     element={<Navigate to="/basketball/game" replace />} />
-              <Route path="/basketball/guess"               element={<Guess />} />
-              <Route path="/basketball/guess/:roomId"       element={<Guess />} />
+              <Route path="/basketball/guess"               element={<Legacy to="/basketball/game/predictions/guess" />} />
+              <Route path="/basketball/game/predictions/guess"         element={<Guess />} />
+              <Route path="/basketball/game/predictions/guess/:roomId" element={<Guess />} />
+              <Route path="/basketball/guess/:roomId"       element={<GuessRoomRedirect />} />
               <Route path="/basketball/game"                element={<GameModeSelect />} />
               <Route path="/basketball/fantasy"             element={<FantasyLayout />}>
                 <Route index                                element={<FantasyHome />} />
                 <Route path="rankings"                      element={<FantasyRankings />} />
+                <Route path="adp"                           element={<FantasyAdp />} />
                 <Route path="player/:id"                    element={<FantasyPlayer />} />
                 <Route path="draft-plan"                    element={<FantasyDraftPlan />} />
                 <Route path="mock"                          element={<FantasyMock />} />
                 <Route path="assistant"                     element={<FantasyAssistant />} />
+                <Route path="league-assistant"              element={<FantasyLeagueAssistant />} />
                 <Route path="schedule"                      element={<FantasySchedule />} />
                 <Route path="simulator"                      element={<FantasySimulator />} />
                 <Route path="week"                      element={<FantasyWeek />} />
@@ -197,6 +217,17 @@ function AppInner() {
                 <Route path="saved"                         element={<FantasySaved />} />
                 <Route path="methodology"                   element={<FantasyMethodology />} />
               </Route>
+              <Route path="/basketball/game/higher-lower"   element={<HigherLower />} />
+              <Route path="/basketball/game/chemistry"      element={<Chemistry />} />
+              <Route path="/basketball/game/daily-player"   element={<DailyPlayer />} />
+              <Route path="/basketball/game/deal"           element={<DealOrDunk />} />
+              <Route path="/basketball/game/duel"           element={<CardDuel />} />
+              <Route path="/basketball/game/franchise"      element={FRANCHISE_ENABLED ? <Franchise /> : <Navigate to="/basketball/game" replace />} />
+              <Route path="/basketball/game/cap-space"      element={<CapSpace />} />
+              <Route path="/basketball/game/predictions"    element={<Predictions />} />
+              <Route path="/basketball/game/predictions/mine/:kind?" element={<PredictionLists />} />
+              <Route path="/basketball/game/predictions/list/:userId/:kind" element={<SharedPredictionList />} />
+              <Route path="/basketball/game/predictions/community/:kind?" element={<PredictionCommunity />} />
               <Route path="/basketball/game/single"         element={<LineupGame />} />
               <Route path="/basketball/game/same-screen"    element={<SameScreenGame />} />
               <Route path="/basketball/game/friend"         element={<WithAFriendGame />} />
@@ -207,34 +238,23 @@ function AppInner() {
               <Route path="/basketball/explore"             element={<ExploreHub />} />
               <Route path="/basketball/compare"             element={<ExploreHub />} />
               <Route path="/basketball/affinity"            element={<ExploreHub />} />
+              <Route path="/basketball/history"             element={<Navigate to="/basketball/history/elo" replace />} />
+              <Route path="/basketball/history/:tab"        element={<HistoryHub />} />
+              <Route path="/basketball/lab"                 element={<Navigate to="/basketball/lab/lineups" replace />} />
+              <Route path="/basketball/lab/:tab"            element={<LabHub />} />
               <Route path="/basketball/glossary"            element={<FundamentalsHub />} />
               <Route path="/basketball/about"               element={<FundamentalsHub />} />
               <Route path="/basketball/gleague"             element={<GLeague />} />
               <Route path="/basketball/ncaa"                element={<NCAAPage />} />
               <Route path="/basketball/euroleague"          element={<EuroLeaguePage />} />
 
-              {/* ── Futbol (geliştirme aşaması) ── */}
-              <Route path="/football"                 element={<Navigate to="/football/game" replace />} />
-              <Route path="/football/players"         element={<FootballPlayers />} />
-              <Route path="/football/players/:id"     element={<FootballPlayerProfile />} />
               <Route path="/leaderboard"              element={<Leaderboard />} />
               <Route path="/basketball/methodology"  element={<Methodology />} />
               <Route path="/confirm-email"            element={<ConfirmEmail />} />
-              <Route path="/football/lineups"         element={<FootballLineups />} />
-              {/* Basketbolla aynı yapı: /football/game mod seçimi, oyun alt
-                  rotalarda. Önceden Spin & Build doğrudan buradaydı ve kafa
-                  kafaya modları ayrı bir sayfada gizli kalıyordu. */}
-              <Route path="/football/game"            element={<FootballModeSelect />} />
-              <Route path="/football/game/single"     element={<FootballGame />} />
-              <Route path="/football/game/same-screen" element={<FootballVersus mode="same" />} />
-              <Route path="/football/game/friend"     element={<FootballVersus mode="friend" />} />
-              <Route path="/football/game/online"     element={<FootballVersus mode="online" />} />
-              <Route path="/football/map"             element={<FootballMap />} />
-              <Route path="/football/compare"         element={<FootballCompare />} />
-              <Route path="/football/about"           element={<FootballAbout />} />
-              <Route path="/football/glossary"        element={<FootballGlossary />} />
-              {/* Eski adres — paylaşılmış olabilir, kırmıyoruz */}
-              <Route path="/football/versus"          element={<Navigate to="/football/game/same-screen" replace />} />
+
+              {/* ── Futbol 2026-12'de kaldırıldı: paylaşılmış eski linkler ana ekrana ── */}
+              <Route path="/football"                 element={<Navigate to="/" replace />} />
+              <Route path="/football/*"               element={<Navigate to="/" replace />} />
 
               {/* ── Eski spor-öneksiz URL'ler → /basketball/* (301 muadili) ── */}
               <Route path="/game"                     element={<Legacy to="/basketball/game" />} />
@@ -257,6 +277,7 @@ function AppInner() {
               {/* Auth */}
               <Route path="/login"                    element={<Login />} />
               <Route path="/rankit/mobile-auth"       element={<RankItMobileAuth />} />
+              <Route path="/app-auth"                 element={<AppAuth />} />
               <Route path="/rankit/download"          element={<RankItDownload />} />
               <Route path="/register"                 element={<Register />} />
               <Route path="/profile"                  element={<Profile />} />
@@ -271,6 +292,8 @@ function AppInner() {
               {/* Admin */}
               <Route path="/admin"                    element={<Navigate to="/admin/data" replace />} />
               <Route path="/admin/data"               element={<AdminData />} />
+              <Route path="/admin/content"            element={<ContentStudio />} />
+              <Route path="/admin/arcade-balance"     element={<ArcadeBalance />} />
               <Route path="/admin/articles"           element={<ArticleList />} />
               <Route path="/admin/articles/new"       element={<ArticleEditor />} />
               <Route path="/admin/articles/:id/edit"  element={<ArticleEditor />} />
@@ -278,7 +301,6 @@ function AppInner() {
               <Route path="/admin/corrections"        element={<CorrectionList />} />
               <Route path="/admin/lineups"            element={<LineupModeration />} />
               <Route path="/admin/reports"            element={<AdminReports />} />
-              <Route path="/admin/photo-layout"       element={<PhotoLayout />} />
               <Route path="/admin/rankit-broadcasts"  element={<RankItBroadcasts />} />
               <Route path="/admin/rankit-builds"      element={<RankItReleases />} />
               {/* Legal — taslak, bkz. pages/legal/LegalPageLayout.jsx notu */}
@@ -287,6 +309,7 @@ function AppInner() {
               <Route path="/community-guidelines"     element={<CommunityGuidelines />} />
               <Route path="/contact"                  element={<ContactDisclaimer />} />
               <Route path="/affiliate-disclosure"     element={<AffiliateDisclosure />} />
+              <Route path="/nerdy-privacy"            element={<NerdyPrivacy />} />   {/* girişsiz; alt bilgide ve sitemap'te YOK, noindex */}
               <Route path="*"                         element={<NotFound />} />
             </Routes>
             </Suspense>

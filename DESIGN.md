@@ -1,12 +1,11 @@
 ---
 name: Primary Arch
-description: A scout's card binder for basketball and football — validated player archetypes, presented as collectible cards. Handoff v2 ("from terminal to collection").
+description: A scout's card binder for basketball — validated player archetypes, presented as collectible cards. Handoff v2 ("from terminal to collection").
 source: docs/design/handoff-v2 (README + Primary Arch Screens v2) — wins over this file on any conflict
 colors:
   draft-card-foil: "#FFB11B"
   foil-highlight: "#ffe9b0"
   foil-ink: "#14110a"
-  pitch-teal: "#3FB08C"
   logo-teal: "#00A3AF"
   void-black: "#0b0b0b"
   frame: "#1a1a1a"
@@ -166,27 +165,12 @@ typography:
     fontFamily: "Outfit / Rajdhani"
     fontSize: "112px"
 rounded:
-  r2: "2px"
-  r3: "3px"
-  r4: "4px"
-  r5: "5px"
-  r6: "6px"
-  r7: "7px"
-  r8: "8px"
-  r9: "9px"
-  r10: "10px"
-  r11: "11px"
-  r12: "12px"
-  r13: "13px"
-  r14: "14px"
-  r15: "15px"
-  r16: "16px"
-  r18: "18px"
-  r20: "20px"
-  r22: "22px"
-  r24: "24px"
-  r28: "28px"
-  r36: "36px"
+  # KARAR (59ea139, 2026-10-15; index.css --radius / --radius-frame): sert köşe dili.
+  # Kart/panel/sheet 6px, kontrol (buton, input, chip, segment, rozet kutusu) 4px,
+  # yalnız gerçekten yuvarlak öğe (avatar, nokta, pill/toggle, yüzde halkası) yuvarlak.
+  # İstisna: oyuncu ticaret kartı (.pcard) ve RankIt. tests/radius-guard.test.mjs 6px üstünü kırmızı yakar.
+  control: "4px"   # var(--radius)
+  frame: "6px"     # var(--radius-frame)
   pill: "999px"
   avatar: "50%"
 components:
@@ -194,25 +178,20 @@ components:
     background: "linear-gradient(100deg,#ffe9b0,#FFB11B 55%,#ffe9b0)"
     textColor: "{colors.foil-ink}"
     height: "42-56px"
-    rounded: "{rounded.r12}"
-  button-primary-football:
-    backgroundColor: "{colors.pitch-teal}"
-    textColor: "#06140f"
-    height: "42-56px"
-    rounded: "{rounded.r12}"
+    rounded: "{rounded.control}"
   button-secondary:
     backgroundColor: "{colors.fill-2}"
     textColor: "{colors.ink-primary}"
-    rounded: "{rounded.r12}"
+    rounded: "{rounded.control}"
   card:
     background: "linear-gradient(180deg,<accent>14,rgba(255,255,255,.015) 65%)"
     shadow: "inset 0 1px 0 <accent>55, 0 24px 60px -34px #000"
-    rounded: "{rounded.r20}"
+    rounded: "{rounded.frame}"
     padding: "22px 24px"
   row-card:
     backgroundColor: "{colors.fill-1}"
     shadow: "inset 0 1px 0 rgba(255,255,255,.05)"
-    rounded: "{rounded.r16}"
+    rounded: "{rounded.frame}"
 ---
 
 # Design System: Primary Arch
@@ -231,9 +210,9 @@ panels, heavy uppercase. The game's colour and glow now spread to the data pages
 but as page-level ambient light rather than a blob behind every panel. Typography and
 spacing carry the brand. The Panini player card is untouchable and stays as it is.
 
-Two sports, one product, two accents: basketball gold `#FFB11B`, football teal
-`#3FB08C`. The accent follows the section you are in. Gold separately always means
-trophy / #1 / champion, on either sport.
+One sport, one accent: basketball gold `#FFB11B` (football was removed in 2026-12).
+The home screen has three entries (Basketball Analysis / Games / RankIt) and the sidebar
+switches between the Analysis and Games sections. Gold also means trophy / #1 / champion.
 
 Confirmed rejections (unchanged): no light theme, no gradient-clipped text, no
 purple-to-blue hero gradients, no `rounded-lg` sameness, no emoji-as-icon.
@@ -241,10 +220,8 @@ purple-to-blue hero gradients, no `rounded-lg` sameness, no emoji-as-icon.
 ## Colors
 
 ### Accents
-- **Draft Card Foil** `#FFB11B` — basketball accent, and the trophy/champion colour on
-  both sports (`var(--yamabuki)` where it must stay gold regardless of sport).
-- **Pitch Teal** `#3FB08C` — football accent. `main[data-sport="football"]` sets
-  `--accent` to teal, so any `var(--accent)` on a football page is teal.
+- **Draft Card Foil** `#FFB11B` — the accent, and the trophy/champion colour
+  (`var(--yamabuki)` where it must stay gold whatever `--accent` is).
 - **Logo Teal** `#00A3AF` — wordmark ring, the Explore nav icon. Deliberately scarce.
 
 ### Neutrals
@@ -265,9 +242,6 @@ purple-to-blue hero gradients, no `rounded-lg` sameness, no emoji-as-icon.
   (identical to the handoff's `ARCH_COLOR`).
 - **Position colours** — single source `frontend/src/constants/positionColors.js`
   (identical to the handoff's `POS_COLOR`).
-- **Football phases** — keeper `#F2C14E`, defence `#4C9BE8`, midfield `#3FB08C`,
-  attack `#E8654C`; single source `frontend/src/game/football/theme.js`. Semantic,
-  never reassigned per page.
 
 ## Typography
 
@@ -312,12 +286,12 @@ score, room code). Reusing it elsewhere stops it meaning "this is the reveal".
 ## Elevation & depth
 
 - **Card** (`.g-panel`): `linear-gradient(180deg,<accent>14,rgba(255,255,255,.015) 65%)`,
-  `inset 0 1px 0 <accent>55`, `0 24px 60px -34px #000`, r20. No border.
+  `inset 0 1px 0 <accent>55`, `0 24px 60px -34px #000`, 6px (`--radius-frame`). No border.
 - **Row card** (`.g-tile`, `.g-panel.subtle`, nested panels): `rgba(255,255,255,.03)`,
   `inset 0 1px 0 rgba(255,255,255,.05)`.
 - **Selected row/card:** `linear-gradient(100deg,<c>26,<c>08 70%)` +
   `inset 0 0 0 1px <c>77, 0 0 22px -8px <c>`.
-- **Modal:** r22, dim + blur backdrop, `0 30px 70px -20px rgba(0,0,0,.85)`.
+- **Modal:** 6px (`--radius-frame`), dim + blur backdrop, `0 30px 70px -20px rgba(0,0,0,.85)`.
 - **Ambient light:** one or two large organic blobs per page (`.g-smoke` /
   `<PageGlow tint>`), blur 60–90px, opacity .05–.16, tinted by the page's context
   (archetype, player on the clock, sport); colour changes cross-fade in .5s. No blob
@@ -327,11 +301,11 @@ score, room code). Reusing it elsewhere stops it meaning "this is the reveal".
 
 ## Components
 
-- **Primary button** `.aura-rating-btn` — 42–56px, r12, Rajdhani. Basketball: gold
-  gradient with a 3.2s shine sweep. Football: flat teal with a teal glow, no sweep.
+- **Primary button** `.aura-rating-btn` — 42–56px, 4px (`--radius`), Rajdhani. Gold
+  gradient with a 3.2s shine sweep.
 - **Secondary button** — `--fill-2` fill, primary ink.
 - **Tabs** — text only, 15px/500, active `inset 0 -2px 0 <accent>`.
-- **Segmented control** `.g-seg` — track `.04` r12 p4, active segment `.08`, 14px/500.
+- **Segmented control** `.g-seg` — track `.04` 4px p4, active segment `.08`, 14px/500.
 - **Selects and inputs** — underlined (`inset 0 -1px 0 rgba(255,255,255,.12)`), no box.
   They still carry no visible frame at rest.
 - **Header row** `.g-dock` — a `1fr auto 1fr` grid with a fading divider beneath; no box.
@@ -367,8 +341,6 @@ These were confirmed earlier and are now overridden by the handoff:
 - *Solid `#131313` / `#1a1a1a` surfaces with `#262626` hairline borders and an accent
   edge bevel* → translucent fills, borderless cards.
 - *Icon rail with 13px uppercase labels* → labelled sidebar.
-- *"Primary CTA is gold everywhere, football included; no teal CTA variant"* → the
-  handoff specifies a flat teal primary on football.
-- *"Gold is the only colour that glows"* → teal CTAs, coloured stat values and the
+- *"Gold is the only colour that glows"* → coloured stat values and the
   two-player sides also glow.
 - *Holo/foil as the ancestor of every surface* → card only.

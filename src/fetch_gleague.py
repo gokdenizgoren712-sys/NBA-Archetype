@@ -12,14 +12,17 @@ Kullanım:
     python src/fetch_gleague.py --season 2024-25
 """
 
-import time, sys
+import os, time, sys
 from pathlib import Path
 
 import pandas as pd
 
 ROOT     = Path(__file__).resolve().parent.parent
-DATA_DIR = ROOT / "data"
-DATA_DIR.mkdir(exist_ok=True)
+# NBA_DATA_DIR: sunucudaki günlük iş (src/build_gleague.py) temiz bir çalışma klasörü
+# verir — score_compat.SEASON_INPUT_DIR ile aynı değişken, ikisi aynı yeri okur/yazar.
+# Tanımsızsa eskisi gibi repo data/ (elle koşan geliştirici akışı değişmez).
+DATA_DIR = Path(os.environ.get("NBA_DATA_DIR") or ROOT / "data")
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(ROOT / "src"))
 
 SLEEP       = 0.8   # nba_api rate-limit

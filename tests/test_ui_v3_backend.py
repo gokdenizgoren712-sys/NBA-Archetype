@@ -68,7 +68,7 @@ def test_me_carries_roster_count_terms_date_and_connection_state(client):
     with _db() as conn:
         for i, sport in enumerate(("basketball", "football", "basketball")):
             conn.execute("INSERT INTO saved_rosters (user_id, name, roster_json, sport) VALUES (?,?,?,?)", (u["id"], f"r{i}", "[]", sport))
-    assert client.get("/api/auth/me", headers=_h(u)).json()["saved_roster_count"] == 3            # iki spor birlikte
+    assert client.get("/api/auth/me", headers=_h(u)).json()["saved_roster_count"] == 2            # eski futbol satırı sayılmaz (2026-12)
     assert client.get("/api/auth/me").status_code == 401
 
 
@@ -296,22 +296,18 @@ def test_leaderboard_me_ranks_the_best_run_and_counts_runs(client):
     assert client.get("/api/leaderboard/me", params={"mode": "bogus"}, headers=_h(me)).json()["mode"] == "classic"
 
 
-def test_leaderboard_me_football(client):
-    me, rival = _register(client), _register(client)
-    with _db() as conn:
-        conn.execute("DELETE FROM saved_rosters")
-        for uid, name, shape, pct in ((rival["id"], "a", "4-3-3", 0.9), (me["id"], "b", "4-3-3", 0.8), (me["id"], "c", "4-4-2", 0.95),
-                                      (me["id"], "bb", "4-3-3", 0.3)):
-            conn.execute("INSERT INTO saved_rosters (user_id, name, roster_json, sport, mode, overall_pct) VALUES (?,?,?,?,?,?)",
-                         (uid, name, "[]", "football", shape, pct))
-        conn.execute("INSERT INTO saved_rosters (user_id, name, roster_json, sport, mode, overall_pct) VALUES (?,?,?,?,?,?)",
-                     (me["id"], "hoops", "[]", "basketball", "classic", 0.99))                             # basketbol kadrosu futbol tablosuna sayılmaz
-    r = client.get("/api/leaderboard/me", params={"sport": "football"}, headers=_h(me)).json()
-    assert r["sport"] == "football" and r["rank"] == 1 and r["total"] == 4 and r["runs"] == 3 and r["best_pct"] == 0.95
-    shaped = client.get("/api/leaderboard/me", params={"sport": "football", "shape": "4-3-3"}, headers=_h(me)).json()
-    assert shaped["rank"] == 2 and shaped["total"] == 3 and shaped["runs"] == 2 and shaped["best_pct"] == 0.8
-    assert "percentile" in r
+def test_leaderboard_me_football_removed(client):
+    """Futbol tablosu 2026-12'de kaldırıldı: sport=football artık doğrulamadan geçmez."""
+    me = _register(client)
+    assert client.get("/api/leaderboard/me", params={"sport": "football"}, headers=_h(me)).status_code == 422
     assert client.get("/api/leaderboard/me", params={"sport": "rugby"}, headers=_h(me)).status_code == 422
+    assert client.get("/api/football/leaderboard").status_code == 404
+
+
+def test_saving_a_football_roster_is_refused(client):
+    me = _register(client)
+    r = client.post("/api/rosters", json={"name": "XI", "sport": "football", "mode": "4-3-3", "roster": [{}] * 18}, headers=_h(me))
+    assert r.status_code in (400, 422)
 
 
 # ── B5 / B6 ───────────────────────────────────────────────────────────────────
@@ -451,3 +447,33 @@ def test_defensive_rating_percentile_is_inverted():
     from api import player_profile as pp
     s = pd.Series(range(100, 140), dtype=float)
     assert pp._percentile(s, 101.0, -1) > 90 and pp._percentile(s, 101.0, 1) < 10
+
+
+# ── A3: evidence rozeti API'de ───────────────────────────────────────────────
+
+def test_evidence_scores_ve_liste_kartinda(client):
+    top = client.get("/api/players", params={"limit": 200}).json()["players"]
+    labs = {p.get("evidence") for p in top}
+    assert labs <= {"low", "med", "high", None} and "high" in labs
+    ok = [p for p in top if p.get("evidence") == "high"][0]
+    assert _scores(client, ok["PLAYER_NAME"])["evidence"] == "high"
+    # overall_score olan oyuncu low olamaz (low ⇔ overall hesaplanmadı)
+    assert all(p.get("evidence") != "low" for p in top if p.get("overall_score") is not None)
+
+
+def test_evidence_kolonu_olmayan_dosyada_turetilir_ve_gp_yoksa_null(M, monkeypatch, tmp_path):
+    import score_compat as sc
+    src = pd.read_parquet(M.season_data.season_file(M.season_data.current_season(), "player_scores"))
+    old = src.drop(columns=["evidence"], errors="ignore")
+    p = tmp_path / "old.parquet"
+    old.to_parquet(p)
+    M._load_scores_cached.cache_clear()
+    df = M._load_scores_cached("t-old", str(p), 1.0)
+    exp = sc.evidence_from_frame(old)
+    assert list(df["evidence"]) == list(exp)                       # aynı eşikler, tek yardımcı
+    nogp = old.drop(columns=["GP", "MIN"])
+    p2 = tmp_path / "nogp.parquet"
+    nogp.to_parquet(p2)
+    M._load_scores_cached.cache_clear()
+    assert "evidence" not in M._load_scores_cached("t-nogp", str(p2), 2.0).columns     # kolon yok → alan hiç/ null, hata yok
+    M._load_scores_cached.cache_clear()

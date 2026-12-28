@@ -1,6 +1,6 @@
 /* Home — ekran 2a'nın hero altındaki "TONIGHT · 4 MATCHES" listesi.
  *
- * Kaynak `RankIt Redesign.dc.html#2a`: 64px satır, `#151618`, canlı maçta
+ * Kaynak `RankIt Redesign.dc.html#2a`: 64px satır, `#281a1c`, canlı maçta
  * solda 3px ısı-5 çizgisi, tek elmas, "Chelsea vs Sporting CP", altında
  * "LIVE · 73'", sağda "Join". Saf mantık; çizim RankItPrototype'ta.
  */

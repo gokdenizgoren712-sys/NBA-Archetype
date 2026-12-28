@@ -39,7 +39,8 @@ import CommunityVerdictGate from "../redesign/CommunityVerdictGate";
 import CompanionPanel from "../redesign/CompanionPanel";
 import PlayersPicker from "../redesign/PlayersPicker";
 import MatchEvents from "../redesign/MatchEvents";
-import { playedPlayers } from "../redesign/playedPlayers";
+import { votablePlayers, playersHint } from "../redesign/playedPlayers";
+import PlayersBlock from "./PlayersBlock";
 import { ratingField } from "../redesign/ratingField";
 import { entryTagOptions, MAX_ENTRY_TAGS } from "../redesign/entryTags";
 import { communityHeat, communityRatingCount, communityVerdictCovered, heatSteps, MIN_COMMUNITY_RATINGS, NAMES, RAMP } from "../redesign/heat";
@@ -374,16 +375,9 @@ function CommunityTab({ detail, phase, draft, setDraft, isLoggedIn, scoreHidden,
                 disabled={!on && draft.tags.length >= MAX_ENTRY_TAGS} onClick={() => toggleTag(tag)}>{tag}</button>;
             })}
           </div>
-          {/* §10.2: seçici yalnız doğrulanmış kadro varken açılır. */}
-          {playerOptions.length ? (
-            <button type="button" className="riw-insp-players" onClick={onOpenPlayers}>
-              <span>
-                <small>PLAYER OF THE MATCH · RESPECT</small>
-                <strong>{potm ? potm.name : "Choose a player"}{draft.respect.length ? ` · ${draft.respect.length} respect` : ""}</strong>
-              </span>
-              <b>CHOOSE</b>
-            </button>
-          ) : <p className="riw-insp-fine">Player picks open once this match has a confirmed lineup.</p>}
+          {/* §10.2: seçici kadro (ya da sezon kadrosu) varken açılır; yoksa nedeni yazılır. */}
+          <PlayersBlock playerOptions={playerOptions} potmName={potm?.name} respectCount={draft.respect.length}
+            hint={playersHint(detail)} onOpen={onOpenPlayers} />
         </section>
       ) : <Note>Tags, players and a review open once there is a rating.</Note>}
 
@@ -561,7 +555,7 @@ export default function Inspector({ id, hideScores, onClose, onMinimize, onLogge
   const saved = useMemo(() => (detail ? entryFromDetail(detail) : null), [detail]);
   const dirty = entryDirty(draft, saved);
   const scoreHidden = !!detail && hidesScore(hideScores, { ...detail, my_rating: draft?.rating || detail.my_rating }) && !scoreRevealed;
-  const playerOptions = useMemo(() => playedPlayers(detail?.lineups), [detail?.lineups]);
+  const playerOptions = useMemo(() => votablePlayers(detail), [detail]);
   const eligible = useMemo(() => new Set(playerOptions.map((p) => p.id)), [playerOptions]);
   const label = matchLabel(detail, { scoreHidden });
 

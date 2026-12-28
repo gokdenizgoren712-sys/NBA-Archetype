@@ -1,0 +1,1597 @@
+{
+ "recommended": "AB",
+ "w": 0.4,
+ "train_r2_total": 0.3471,
+ "evaluation": {
+  "per_test_season": {
+   "2019-20": {
+    "n_train": 1099,
+    "n_test": 195,
+    "base": {
+     "RAPM": 0.27092025447144197,
+     "O": 0.1341372668086851,
+     "D": 0.09675437157806566
+    },
+    "opt": {
+     "A": {
+      "w": 0.3,
+      "RAPM": 0.26061600051517697,
+      "O": 0.053910782182259864,
+      "D": 0.18571126107842628
+     },
+     "B": {
+      "w": 0.8,
+      "RAPM": 0.2772237989708467,
+      "O": 0.06625576873122219,
+      "D": 0.2094790859740553
+     },
+     "AB": {
+      "w": 0.4,
+      "RAPM": 0.26471948067871864,
+      "O": 0.06003880591038402,
+      "D": 0.18590341717656633
+     },
+     "C": {
+      "w": 0.8,
+      "RAPM": 0.4342487868302618,
+      "O": 0.08771977725258728,
+      "D": 0.42886027703052665
+     }
+    }
+   },
+   "2020-21": {
+    "n_train": 1294,
+    "n_test": 194,
+    "base": {
+     "RAPM": 0.2889615313256557,
+     "O": 0.34479910112081225,
+     "D": -0.0071442799777414745
+    },
+    "opt": {
+     "A": {
+      "w": 0.3,
+      "RAPM": 0.30461676995718256,
+      "O": 0.2572889864534159,
+      "D": 0.03780953801694953
+     },
+     "B": {
+      "w": 0.8,
+      "RAPM": 0.29075418347898807,
+      "O": 0.2118374875823794,
+      "D": 0.06251730751698292
+     },
+     "AB": {
+      "w": 0.4,
+      "RAPM": 0.3045669233625058,
+      "O": 0.25434220580186806,
+      "D": 0.04009016184184677
+     },
+     "C": {
+      "w": 0.8,
+      "RAPM": 0.3865179164275113,
+      "O": 0.18235992517533028,
+      "D": 0.19116961170386848
+     }
+    }
+   },
+   "2021-22": {
+    "n_train": 1488,
+    "n_test": 210,
+    "base": {
+     "RAPM": 0.3455233580910886,
+     "O": 0.3258969971421093,
+     "D": 0.05085615268180821
+    },
+    "opt": {
+     "A": {
+      "w": 0.3,
+      "RAPM": 0.3545251719014917,
+      "O": 0.22537527780939204,
+      "D": 0.12976191033872286
+     },
+     "B": {
+      "w": 0.6,
+      "RAPM": 0.336375725189354,
+      "O": 0.19968111837465186,
+      "D": 0.13599188422356612
+     },
+     "AB": {
+      "w": 0.4,
+      "RAPM": 0.3519949725644699,
+      "O": 0.21890096154183059,
+      "D": 0.1332100094394365
+     },
+     "C": {
+      "w": 0.8,
+      "RAPM": 0.44285962991061567,
+      "O": 0.16479924426368175,
+      "D": 0.31805887027401414
+     }
+    }
+   },
+   "2022-23": {
+    "n_train": 1698,
+    "n_test": 218,
+    "base": {
+     "RAPM": 0.14339731940608869,
+     "O": 0.11977636416351489,
+     "D": 0.0364374949307924
+    },
+    "opt": {
+     "A": {
+      "w": 0.3,
+      "RAPM": 0.16400215418816821,
+      "O": 0.09512132648037697,
+      "D": 0.08166432906324772
+     },
+     "B": {
+      "w": 0.6,
+      "RAPM": 0.1561086363435492,
+      "O": 0.1106967509052611,
+      "D": 0.061194750142040455
+     },
+     "AB": {
+      "w": 0.4,
+      "RAPM": 0.160940220178314,
+      "O": 0.10006320950523995,
+      "D": 0.07477549475954703
+     },
+     "C": {
+      "w": 0.8,
+      "RAPM": 0.251474559660406,
+      "O": 0.06442958023963363,
+      "D": 0.2563727898513737
+     }
+    }
+   },
+   "2023-24": {
+    "n_train": 1916,
+    "n_test": 214,
+    "base": {
+     "RAPM": 0.3580844216900615,
+     "O": 0.41142269272711374,
+     "D": 0.045053631387386606
+    },
+    "opt": {
+     "A": {
+      "w": 0.3,
+      "RAPM": 0.4039548470991723,
+      "O": 0.33891390947479483,
+      "D": 0.12386332532062216
+     },
+     "B": {
+      "w": 0.6,
+      "RAPM": 0.4167680831810434,
+      "O": 0.35996999582396194,
+      "D": 0.11786300370445768
+     },
+     "AB": {
+      "w": 0.4,
+      "RAPM": 0.4101838420097905,
+      "O": 0.34780340399638154,
+      "D": 0.12231158446648405
+     },
+     "C": {
+      "w": 0.8,
+      "RAPM": 0.5014141525951847,
+      "O": 0.2570127955944589,
+      "D": 0.3275853060446703
+     }
+    }
+   },
+   "2024-25": {
+    "n_train": 2130,
+    "n_test": 212,
+    "base": {
+     "RAPM": 0.334183868714674,
+     "O": 0.3853030866409314,
+     "D": 0.008510023369703856
+    },
+    "opt": {
+     "A": {
+      "w": 0.3,
+      "RAPM": 0.3745969342043052,
+      "O": 0.3181701908591358,
+      "D": 0.05758406787468773
+     },
+     "B": {
+      "w": 0.6,
+      "RAPM": 0.37089267234707457,
+      "O": 0.3087769423775055,
+      "D": 0.06196825415204821
+     },
+     "AB": {
+      "w": 0.4,
+      "RAPM": 0.374558424613499,
+      "O": 0.31626526496628615,
+      "D": 0.05899454637617996
+     },
+     "C": {
+      "w": 0.8,
+      "RAPM": 0.5300349466168439,
+      "O": 0.2578718162699023,
+      "D": 0.2710721202556843
+     }
+    }
+   },
+   "2025-26": {
+    "n_train": 2342,
+    "n_test": 209,
+    "base": {
+     "RAPM": 0.32690052820468274,
+     "O": 0.3114301735140804,
+     "D": 0.03202329488856448
+    },
+    "opt": {
+     "A": {
+      "w": 0.3,
+      "RAPM": 0.3337303301646075,
+      "O": 0.2134707828147252,
+      "D": 0.09358238447414946
+     },
+     "B": {
+      "w": 0.6,
+      "RAPM": 0.3380881709529897,
+      "O": 0.20325447183378254,
+      "D": 0.10512603092195161
+     },
+     "AB": {
+      "w": 0.4,
+      "RAPM": 0.3381389607125921,
+      "O": 0.21182164329655828,
+      "D": 0.09833808330631721
+     },
+     "C": {
+      "w": 0.8,
+      "RAPM": 0.4453160071039467,
+      "O": 0.1519398817793225,
+      "D": 0.2798054145824923
+     }
+    }
+   }
+  },
+  "chosen_w": {
+   "A": {
+    "2019-20": 0.3,
+    "2020-21": 0.3,
+    "2021-22": 0.3,
+    "2022-23": 0.3,
+    "2023-24": 0.3,
+    "2024-25": 0.3,
+    "2025-26": 0.3
+   },
+   "B": {
+    "2019-20": 0.8,
+    "2020-21": 0.8,
+    "2021-22": 0.6,
+    "2022-23": 0.6,
+    "2023-24": 0.6,
+    "2024-25": 0.6,
+    "2025-26": 0.6
+   },
+   "AB": {
+    "2019-20": 0.4,
+    "2020-21": 0.4,
+    "2021-22": 0.4,
+    "2022-23": 0.4,
+    "2023-24": 0.4,
+    "2024-25": 0.4,
+    "2025-26": 0.4
+   },
+   "C": {
+    "2019-20": 0.8,
+    "2020-21": 0.8,
+    "2021-22": 0.8,
+    "2022-23": 0.8,
+    "2023-24": 0.8,
+    "2024-25": 0.8,
+    "2025-26": 0.8
+   }
+  },
+  "pooled": {
+   "base": {
+    "RAPM": 0.3056,
+    "O": 0.307,
+    "D": 0.0361
+   },
+   "A": {
+    "RAPM": 0.3235,
+    "O": 0.226,
+    "D": 0.1006
+   },
+   "B": {
+    "RAPM": 0.3207,
+    "O": 0.2152,
+    "D": 0.1085
+   },
+   "AB": {
+    "RAPM": 0.3247,
+    "O": 0.2258,
+    "D": 0.1019
+   },
+   "C": {
+    "RAPM": 0.4345,
+    "O": 0.1728,
+    "D": 0.2933
+   }
+  },
+  "n_pooled": 1452,
+  "sensitivity": {
+   "A": {
+    "0.0": {
+     "RAPM": 0.3056,
+     "O": 0.307,
+     "D": 0.0361
+    },
+    "0.1": {
+     "RAPM": 0.3163,
+     "O": 0.28,
+     "D": 0.0565
+    },
+    "0.2": {
+     "RAPM": 0.3219,
+     "O": 0.2525,
+     "D": 0.0785
+    },
+    "0.3": {
+     "RAPM": 0.3235,
+     "O": 0.226,
+     "D": 0.1006
+    },
+    "0.4": {
+     "RAPM": 0.3218,
+     "O": 0.2012,
+     "D": 0.1219
+    },
+    "0.6": {
+     "RAPM": 0.3125,
+     "O": 0.1584,
+     "D": 0.1604
+    },
+    "0.8": {
+     "RAPM": 0.2992,
+     "O": 0.1246,
+     "D": 0.1921
+    },
+    "1.0": {
+     "RAPM": 0.2848,
+     "O": 0.0987,
+     "D": 0.2175
+    },
+    "1.5": {
+     "RAPM": 0.2521,
+     "O": 0.0574,
+     "D": 0.2601
+    }
+   },
+   "B": {
+    "0.0": {
+     "RAPM": 0.3056,
+     "O": 0.307,
+     "D": 0.0361
+    },
+    "0.1": {
+     "RAPM": 0.3126,
+     "O": 0.2933,
+     "D": 0.0468
+    },
+    "0.2": {
+     "RAPM": 0.3176,
+     "O": 0.279,
+     "D": 0.0581
+    },
+    "0.3": {
+     "RAPM": 0.3207,
+     "O": 0.2644,
+     "D": 0.0695
+    },
+    "0.4": {
+     "RAPM": 0.3223,
+     "O": 0.2498,
+     "D": 0.0809
+    },
+    "0.6": {
+     "RAPM": 0.3217,
+     "O": 0.2216,
+     "D": 0.1029
+    },
+    "0.8": {
+     "RAPM": 0.3174,
+     "O": 0.1957,
+     "D": 0.1231
+    },
+    "1.0": {
+     "RAPM": 0.3108,
+     "O": 0.1725,
+     "D": 0.1412
+    },
+    "1.5": {
+     "RAPM": 0.29,
+     "O": 0.1266,
+     "D": 0.1771
+    }
+   },
+   "AB": {
+    "0.0": {
+     "RAPM": 0.3056,
+     "O": 0.307,
+     "D": 0.0361
+    },
+    "0.1": {
+     "RAPM": 0.3147,
+     "O": 0.2867,
+     "D": 0.0516
+    },
+    "0.2": {
+     "RAPM": 0.3206,
+     "O": 0.266,
+     "D": 0.0682
+    },
+    "0.3": {
+     "RAPM": 0.3237,
+     "O": 0.2455,
+     "D": 0.0852
+    },
+    "0.4": {
+     "RAPM": 0.3247,
+     "O": 0.2258,
+     "D": 0.1019
+    },
+    "0.6": {
+     "RAPM": 0.3214,
+     "O": 0.1896,
+     "D": 0.1336
+    },
+    "0.8": {
+     "RAPM": 0.3139,
+     "O": 0.1586,
+     "D": 0.1617
+    },
+    "1.0": {
+     "RAPM": 0.3043,
+     "O": 0.1329,
+     "D": 0.1858
+    },
+    "1.5": {
+     "RAPM": 0.2784,
+     "O": 0.0873,
+     "D": 0.2305
+    }
+   },
+   "C": {
+    "0.0": {
+     "RAPM": 0.3056,
+     "O": 0.307,
+     "D": 0.0361
+    },
+    "0.1": {
+     "RAPM": 0.3399,
+     "O": 0.2945,
+     "D": 0.0646
+    },
+    "0.2": {
+     "RAPM": 0.3684,
+     "O": 0.2786,
+     "D": 0.0976
+    },
+    "0.3": {
+     "RAPM": 0.3911,
+     "O": 0.2607,
+     "D": 0.1329
+    },
+    "0.4": {
+     "RAPM": 0.4082,
+     "O": 0.242,
+     "D": 0.1686
+    },
+    "0.6": {
+     "RAPM": 0.4282,
+     "O": 0.2054,
+     "D": 0.2358
+    },
+    "0.8": {
+     "RAPM": 0.4345,
+     "O": 0.1728,
+     "D": 0.2933
+    },
+    "1.0": {
+     "RAPM": 0.4325,
+     "O": 0.1454,
+     "D": 0.34
+    },
+    "1.5": {
+     "RAPM": 0.4129,
+     "O": 0.0975,
+     "D": 0.4188
+    }
+   }
+  },
+  "gain_ci": {
+   "A:RAPM": [
+    0.004,
+    0.0313
+   ],
+   "A:D": [
+    0.0507,
+    0.0773
+   ],
+   "B:RAPM": [
+    -0.0017,
+    0.0318
+   ],
+   "B:D": [
+    0.0544,
+    0.0883
+   ],
+   "AB:RAPM": [
+    0.0037,
+    0.0346
+   ],
+   "AB:D": [
+    0.0506,
+    0.0794
+   ],
+   "C:RAPM": [
+    0.1001,
+    0.1608
+   ],
+   "C:D": [
+    0.2254,
+    0.2868
+   ]
+  }
+ },
+ "n_players_2025_26": 343,
+ "share_without_last_rapm": 0.204,
+ "top30_old": [
+  {
+   "PLAYER_NAME": "Nikola Jokić",
+   "TEAM_ABBREVIATION": "DEN",
+   "pos": "C",
+   "overall_score": 0.87,
+   "new": 0.955,
+   "delta": 0.085,
+   "rank_old": 1,
+   "rank_new": 1,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Shai Gilgeous-Alexander",
+   "TEAM_ABBREVIATION": "OKC",
+   "pos": "PG",
+   "overall_score": 0.829,
+   "new": 0.895,
+   "delta": 0.066,
+   "rank_old": 2,
+   "rank_new": 3,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Luka Dončić",
+   "TEAM_ABBREVIATION": "LAL",
+   "pos": "PG",
+   "overall_score": 0.789,
+   "new": 0.821,
+   "delta": 0.032,
+   "rank_old": 3,
+   "rank_new": 4,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Victor Wembanyama",
+   "TEAM_ABBREVIATION": "SAS",
+   "pos": "C",
+   "overall_score": 0.785,
+   "new": 0.905,
+   "delta": 0.12,
+   "rank_old": 4,
+   "rank_new": 2,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Cade Cunningham",
+   "TEAM_ABBREVIATION": "DET",
+   "pos": "PG",
+   "overall_score": 0.749,
+   "new": 0.794,
+   "delta": 0.045,
+   "rank_old": 5,
+   "rank_new": 5,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Kawhi Leonard",
+   "TEAM_ABBREVIATION": "LAC",
+   "pos": "SF",
+   "overall_score": 0.741,
+   "new": 0.765,
+   "delta": 0.024,
+   "rank_old": 6,
+   "rank_new": 7,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Giannis Antetokounmpo",
+   "TEAM_ABBREVIATION": "MIL",
+   "pos": "PF",
+   "overall_score": 0.709,
+   "new": 0.742,
+   "delta": 0.033,
+   "rank_old": 7,
+   "rank_new": 9,
+   "has_rapm": false
+  },
+  {
+   "PLAYER_NAME": "Tyrese Maxey",
+   "TEAM_ABBREVIATION": "PHI",
+   "pos": "PG",
+   "overall_score": 0.707,
+   "new": 0.727,
+   "delta": 0.02,
+   "rank_old": 8,
+   "rank_new": 10,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Scottie Barnes",
+   "TEAM_ABBREVIATION": "TOR",
+   "pos": "PF",
+   "overall_score": 0.696,
+   "new": 0.776,
+   "delta": 0.08,
+   "rank_old": 9,
+   "rank_new": 6,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Donovan Mitchell",
+   "TEAM_ABBREVIATION": "CLE",
+   "pos": "SG",
+   "overall_score": 0.694,
+   "new": 0.697,
+   "delta": 0.003,
+   "rank_old": 10,
+   "rank_new": 14,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Jalen Johnson",
+   "TEAM_ABBREVIATION": "ATL",
+   "pos": "SF",
+   "overall_score": 0.692,
+   "new": 0.727,
+   "delta": 0.035,
+   "rank_old": 11,
+   "rank_new": 11,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "LeBron James",
+   "TEAM_ABBREVIATION": "LAL",
+   "pos": "SF",
+   "overall_score": 0.691,
+   "new": 0.698,
+   "delta": 0.007,
+   "rank_old": 12,
+   "rank_new": 13,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Alperen Sengun",
+   "TEAM_ABBREVIATION": "HOU",
+   "pos": "C",
+   "overall_score": 0.69,
+   "new": 0.744,
+   "delta": 0.054,
+   "rank_old": 13,
+   "rank_new": 8,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Deni Avdija",
+   "TEAM_ABBREVIATION": "POR",
+   "pos": "SF",
+   "overall_score": 0.687,
+   "new": 0.689,
+   "delta": 0.002,
+   "rank_old": 14,
+   "rank_new": 15,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Jamal Murray",
+   "TEAM_ABBREVIATION": "DEN",
+   "pos": "PG",
+   "overall_score": 0.681,
+   "new": 0.64,
+   "delta": -0.041,
+   "rank_old": 15,
+   "rank_new": 37,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Jalen Brunson",
+   "TEAM_ABBREVIATION": "NYK",
+   "pos": "PG",
+   "overall_score": 0.672,
+   "new": 0.629,
+   "delta": -0.043,
+   "rank_old": 16,
+   "rank_new": 45,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Jaylen Brown",
+   "TEAM_ABBREVIATION": "BOS",
+   "pos": "SF",
+   "overall_score": 0.668,
+   "new": 0.666,
+   "delta": -0.002,
+   "rank_old": 17,
+   "rank_new": 24,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Jimmy Butler III",
+   "TEAM_ABBREVIATION": "GSW",
+   "pos": "SF",
+   "overall_score": 0.664,
+   "new": 0.684,
+   "delta": 0.02,
+   "rank_old": 18,
+   "rank_new": 17,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "LaMelo Ball",
+   "TEAM_ABBREVIATION": "CHA",
+   "pos": "PG",
+   "overall_score": 0.663,
+   "new": 0.656,
+   "delta": -0.007,
+   "rank_old": 19,
+   "rank_new": 27,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "James Harden",
+   "TEAM_ABBREVIATION": "CLE",
+   "pos": "PG",
+   "overall_score": 0.661,
+   "new": 0.648,
+   "delta": -0.013,
+   "rank_old": 20,
+   "rank_new": 29,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Kevin Durant",
+   "TEAM_ABBREVIATION": "HOU",
+   "pos": "SF",
+   "overall_score": 0.651,
+   "new": 0.648,
+   "delta": -0.003,
+   "rank_old": 21,
+   "rank_new": 30,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "De'Aaron Fox",
+   "TEAM_ABBREVIATION": "SAS",
+   "pos": "PG",
+   "overall_score": 0.65,
+   "new": 0.673,
+   "delta": 0.023,
+   "rank_old": 22,
+   "rank_new": 22,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Stephon Castle",
+   "TEAM_ABBREVIATION": "SAS",
+   "pos": "PG",
+   "overall_score": 0.647,
+   "new": 0.681,
+   "delta": 0.034,
+   "rank_old": 23,
+   "rank_new": 18,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Anthony Edwards",
+   "TEAM_ABBREVIATION": "MIN",
+   "pos": "SG",
+   "overall_score": 0.645,
+   "new": 0.643,
+   "delta": -0.002,
+   "rank_old": 24,
+   "rank_new": 32,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Amen Thompson",
+   "TEAM_ABBREVIATION": "HOU",
+   "pos": "PG",
+   "overall_score": 0.644,
+   "new": 0.685,
+   "delta": 0.041,
+   "rank_old": 25,
+   "rank_new": 16,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Karl-Anthony Towns",
+   "TEAM_ABBREVIATION": "NYK",
+   "pos": "C",
+   "overall_score": 0.642,
+   "new": 0.677,
+   "delta": 0.035,
+   "rank_old": 26,
+   "rank_new": 21,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Devin Booker",
+   "TEAM_ABBREVIATION": "PHX",
+   "pos": "SG",
+   "overall_score": 0.642,
+   "new": 0.602,
+   "delta": -0.04,
+   "rank_old": 26,
+   "rank_new": 62,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Josh Giddey",
+   "TEAM_ABBREVIATION": "CHI",
+   "pos": "PG",
+   "overall_score": 0.637,
+   "new": 0.641,
+   "delta": 0.004,
+   "rank_old": 28,
+   "rank_new": 35,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Austin Reaves",
+   "TEAM_ABBREVIATION": "LAL",
+   "pos": "SG",
+   "overall_score": 0.637,
+   "new": 0.626,
+   "delta": -0.011,
+   "rank_old": 28,
+   "rank_new": 47,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Paolo Banchero",
+   "TEAM_ABBREVIATION": "ORL",
+   "pos": "PF",
+   "overall_score": 0.634,
+   "new": 0.628,
+   "delta": -0.006,
+   "rank_old": 30,
+   "rank_new": 46,
+   "has_rapm": true
+  }
+ ],
+ "top30_new": [
+  {
+   "PLAYER_NAME": "Nikola Jokić",
+   "TEAM_ABBREVIATION": "DEN",
+   "pos": "C",
+   "overall_score": 0.87,
+   "new": 0.955,
+   "delta": 0.085,
+   "rank_old": 1,
+   "rank_new": 1,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Victor Wembanyama",
+   "TEAM_ABBREVIATION": "SAS",
+   "pos": "C",
+   "overall_score": 0.785,
+   "new": 0.905,
+   "delta": 0.12,
+   "rank_old": 4,
+   "rank_new": 2,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Shai Gilgeous-Alexander",
+   "TEAM_ABBREVIATION": "OKC",
+   "pos": "PG",
+   "overall_score": 0.829,
+   "new": 0.895,
+   "delta": 0.066,
+   "rank_old": 2,
+   "rank_new": 3,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Luka Dončić",
+   "TEAM_ABBREVIATION": "LAL",
+   "pos": "PG",
+   "overall_score": 0.789,
+   "new": 0.821,
+   "delta": 0.032,
+   "rank_old": 3,
+   "rank_new": 4,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Cade Cunningham",
+   "TEAM_ABBREVIATION": "DET",
+   "pos": "PG",
+   "overall_score": 0.749,
+   "new": 0.794,
+   "delta": 0.045,
+   "rank_old": 5,
+   "rank_new": 5,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Scottie Barnes",
+   "TEAM_ABBREVIATION": "TOR",
+   "pos": "PF",
+   "overall_score": 0.696,
+   "new": 0.776,
+   "delta": 0.08,
+   "rank_old": 9,
+   "rank_new": 6,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Kawhi Leonard",
+   "TEAM_ABBREVIATION": "LAC",
+   "pos": "SF",
+   "overall_score": 0.741,
+   "new": 0.765,
+   "delta": 0.024,
+   "rank_old": 6,
+   "rank_new": 7,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Alperen Sengun",
+   "TEAM_ABBREVIATION": "HOU",
+   "pos": "C",
+   "overall_score": 0.69,
+   "new": 0.744,
+   "delta": 0.054,
+   "rank_old": 13,
+   "rank_new": 8,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Giannis Antetokounmpo",
+   "TEAM_ABBREVIATION": "MIL",
+   "pos": "PF",
+   "overall_score": 0.709,
+   "new": 0.742,
+   "delta": 0.033,
+   "rank_old": 7,
+   "rank_new": 9,
+   "has_rapm": false
+  },
+  {
+   "PLAYER_NAME": "Tyrese Maxey",
+   "TEAM_ABBREVIATION": "PHI",
+   "pos": "PG",
+   "overall_score": 0.707,
+   "new": 0.727,
+   "delta": 0.02,
+   "rank_old": 8,
+   "rank_new": 10,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Jalen Johnson",
+   "TEAM_ABBREVIATION": "ATL",
+   "pos": "SF",
+   "overall_score": 0.692,
+   "new": 0.727,
+   "delta": 0.035,
+   "rank_old": 11,
+   "rank_new": 11,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Isaiah Hartenstein",
+   "TEAM_ABBREVIATION": "OKC",
+   "pos": "C",
+   "overall_score": 0.608,
+   "new": 0.715,
+   "delta": 0.107,
+   "rank_old": 37,
+   "rank_new": 12,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "LeBron James",
+   "TEAM_ABBREVIATION": "LAL",
+   "pos": "SF",
+   "overall_score": 0.691,
+   "new": 0.698,
+   "delta": 0.007,
+   "rank_old": 12,
+   "rank_new": 13,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Donovan Mitchell",
+   "TEAM_ABBREVIATION": "CLE",
+   "pos": "SG",
+   "overall_score": 0.694,
+   "new": 0.697,
+   "delta": 0.003,
+   "rank_old": 10,
+   "rank_new": 14,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Deni Avdija",
+   "TEAM_ABBREVIATION": "POR",
+   "pos": "SF",
+   "overall_score": 0.687,
+   "new": 0.689,
+   "delta": 0.002,
+   "rank_old": 14,
+   "rank_new": 15,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Amen Thompson",
+   "TEAM_ABBREVIATION": "HOU",
+   "pos": "PG",
+   "overall_score": 0.644,
+   "new": 0.685,
+   "delta": 0.041,
+   "rank_old": 25,
+   "rank_new": 16,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Jimmy Butler III",
+   "TEAM_ABBREVIATION": "GSW",
+   "pos": "SF",
+   "overall_score": 0.664,
+   "new": 0.684,
+   "delta": 0.02,
+   "rank_old": 18,
+   "rank_new": 17,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Stephon Castle",
+   "TEAM_ABBREVIATION": "SAS",
+   "pos": "PG",
+   "overall_score": 0.647,
+   "new": 0.681,
+   "delta": 0.034,
+   "rank_old": 23,
+   "rank_new": 18,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Ausar Thompson",
+   "TEAM_ABBREVIATION": "DET",
+   "pos": "SF",
+   "overall_score": 0.586,
+   "new": 0.679,
+   "delta": 0.093,
+   "rank_old": 48,
+   "rank_new": 19,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Jaren Jackson Jr.",
+   "TEAM_ABBREVIATION": "UTA",
+   "pos": "C",
+   "overall_score": 0.611,
+   "new": 0.678,
+   "delta": 0.067,
+   "rank_old": 35,
+   "rank_new": 20,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Karl-Anthony Towns",
+   "TEAM_ABBREVIATION": "NYK",
+   "pos": "C",
+   "overall_score": 0.642,
+   "new": 0.677,
+   "delta": 0.035,
+   "rank_old": 26,
+   "rank_new": 21,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "De'Aaron Fox",
+   "TEAM_ABBREVIATION": "SAS",
+   "pos": "PG",
+   "overall_score": 0.65,
+   "new": 0.673,
+   "delta": 0.023,
+   "rank_old": 22,
+   "rank_new": 22,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Evan Mobley",
+   "TEAM_ABBREVIATION": "CLE",
+   "pos": "PF",
+   "overall_score": 0.628,
+   "new": 0.67,
+   "delta": 0.042,
+   "rank_old": 34,
+   "rank_new": 23,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Jaylen Brown",
+   "TEAM_ABBREVIATION": "BOS",
+   "pos": "SF",
+   "overall_score": 0.668,
+   "new": 0.666,
+   "delta": -0.002,
+   "rank_old": 17,
+   "rank_new": 24,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Robert Williams III",
+   "TEAM_ABBREVIATION": "POR",
+   "pos": "C",
+   "overall_score": 0.581,
+   "new": 0.658,
+   "delta": 0.077,
+   "rank_old": 51,
+   "rank_new": 25,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Jalen Suggs",
+   "TEAM_ABBREVIATION": "ORL",
+   "pos": "PG",
+   "overall_score": 0.604,
+   "new": 0.657,
+   "delta": 0.053,
+   "rank_old": 41,
+   "rank_new": 26,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "LaMelo Ball",
+   "TEAM_ABBREVIATION": "CHA",
+   "pos": "PG",
+   "overall_score": 0.663,
+   "new": 0.656,
+   "delta": -0.007,
+   "rank_old": 19,
+   "rank_new": 27,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Ajay Mitchell",
+   "TEAM_ABBREVIATION": "OKC",
+   "pos": "SG",
+   "overall_score": 0.606,
+   "new": 0.65,
+   "delta": 0.044,
+   "rank_old": 39,
+   "rank_new": 28,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "James Harden",
+   "TEAM_ABBREVIATION": "CLE",
+   "pos": "PG",
+   "overall_score": 0.661,
+   "new": 0.648,
+   "delta": -0.013,
+   "rank_old": 20,
+   "rank_new": 29,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Kevin Durant",
+   "TEAM_ABBREVIATION": "HOU",
+   "pos": "SF",
+   "overall_score": 0.651,
+   "new": 0.648,
+   "delta": -0.003,
+   "rank_old": 21,
+   "rank_new": 30,
+   "has_rapm": true
+  }
+ ],
+ "risers": [
+  {
+   "PLAYER_NAME": "Victor Wembanyama",
+   "TEAM_ABBREVIATION": "SAS",
+   "pos": "C",
+   "overall_score": 0.785,
+   "new": 0.905,
+   "delta": 0.12,
+   "rank_old": 4,
+   "rank_new": 2,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Isaiah Hartenstein",
+   "TEAM_ABBREVIATION": "OKC",
+   "pos": "C",
+   "overall_score": 0.608,
+   "new": 0.715,
+   "delta": 0.107,
+   "rank_old": 37,
+   "rank_new": 12,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Paul Reed",
+   "TEAM_ABBREVIATION": "DET",
+   "pos": "C",
+   "overall_score": 0.542,
+   "new": 0.635,
+   "delta": 0.093,
+   "rank_old": 85,
+   "rank_new": 40,
+   "has_rapm": false
+  },
+  {
+   "PLAYER_NAME": "Ausar Thompson",
+   "TEAM_ABBREVIATION": "DET",
+   "pos": "SF",
+   "overall_score": 0.586,
+   "new": 0.679,
+   "delta": 0.093,
+   "rank_old": 48,
+   "rank_new": 19,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Cason Wallace",
+   "TEAM_ABBREVIATION": "OKC",
+   "pos": "SG",
+   "overall_score": 0.513,
+   "new": 0.605,
+   "delta": 0.092,
+   "rank_old": 102,
+   "rank_new": 59,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Alex Caruso",
+   "TEAM_ABBREVIATION": "OKC",
+   "pos": "SG",
+   "overall_score": 0.497,
+   "new": 0.586,
+   "delta": 0.089,
+   "rank_old": 109,
+   "rank_new": 65,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Oso Ighodaro",
+   "TEAM_ABBREVIATION": "PHX",
+   "pos": "PF",
+   "overall_score": 0.459,
+   "new": 0.545,
+   "delta": 0.086,
+   "rank_old": 154,
+   "rank_new": 89,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Neemias Queta",
+   "TEAM_ABBREVIATION": "BOS",
+   "pos": "C",
+   "overall_score": 0.553,
+   "new": 0.639,
+   "delta": 0.086,
+   "rank_old": 74,
+   "rank_new": 38,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Nikola Jokić",
+   "TEAM_ABBREVIATION": "DEN",
+   "pos": "C",
+   "overall_score": 0.87,
+   "new": 0.955,
+   "delta": 0.085,
+   "rank_old": 1,
+   "rank_new": 1,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Dru Smith",
+   "TEAM_ABBREVIATION": "MIA",
+   "pos": "SG",
+   "overall_score": 0.463,
+   "new": 0.545,
+   "delta": 0.082,
+   "rank_old": 151,
+   "rank_new": 87,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Scottie Barnes",
+   "TEAM_ABBREVIATION": "TOR",
+   "pos": "PF",
+   "overall_score": 0.696,
+   "new": 0.776,
+   "delta": 0.08,
+   "rank_old": 9,
+   "rank_new": 6,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Mitchell Robinson",
+   "TEAM_ABBREVIATION": "NYK",
+   "pos": "C",
+   "overall_score": 0.537,
+   "new": 0.616,
+   "delta": 0.079,
+   "rank_old": 89,
+   "rank_new": 53,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Robert Williams III",
+   "TEAM_ABBREVIATION": "POR",
+   "pos": "C",
+   "overall_score": 0.581,
+   "new": 0.658,
+   "delta": 0.077,
+   "rank_old": 51,
+   "rank_new": 25,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Jaylin Williams",
+   "TEAM_ABBREVIATION": "OKC",
+   "pos": "PF",
+   "overall_score": 0.499,
+   "new": 0.571,
+   "delta": 0.072,
+   "rank_old": 108,
+   "rank_new": 72,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Collin Murray-Boyles",
+   "TEAM_ABBREVIATION": "TOR",
+   "pos": "PF",
+   "overall_score": 0.565,
+   "new": 0.637,
+   "delta": 0.072,
+   "rank_old": 63,
+   "rank_new": 39,
+   "has_rapm": true
+  }
+ ],
+ "fallers": [
+  {
+   "PLAYER_NAME": "Jaden Hardy",
+   "TEAM_ABBREVIATION": "WAS",
+   "pos": "SG",
+   "overall_score": 0.313,
+   "new": 0.194,
+   "delta": -0.119,
+   "rank_old": 312,
+   "rank_new": 337,
+   "has_rapm": false
+  },
+  {
+   "PLAYER_NAME": "Cam Thomas",
+   "TEAM_ABBREVIATION": "MIL",
+   "pos": "SG",
+   "overall_score": 0.384,
+   "new": 0.273,
+   "delta": -0.111,
+   "rank_old": 241,
+   "rank_new": 310,
+   "has_rapm": false
+  },
+  {
+   "PLAYER_NAME": "De'Andre Hunter",
+   "TEAM_ABBREVIATION": "SAC",
+   "pos": "SF",
+   "overall_score": 0.275,
+   "new": 0.176,
+   "delta": -0.099,
+   "rank_old": 330,
+   "rank_new": 339,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Sharife Cooper",
+   "TEAM_ABBREVIATION": "WAS",
+   "pos": "PG",
+   "overall_score": 0.406,
+   "new": 0.307,
+   "delta": -0.099,
+   "rank_old": 211,
+   "rank_new": 298,
+   "has_rapm": false
+  },
+  {
+   "PLAYER_NAME": "Anfernee Simons",
+   "TEAM_ABBREVIATION": "CHI",
+   "pos": "SG",
+   "overall_score": 0.351,
+   "new": 0.257,
+   "delta": -0.094,
+   "rank_old": 279,
+   "rank_new": 318,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Bub Carrington",
+   "TEAM_ABBREVIATION": "WAS",
+   "pos": "PG",
+   "overall_score": 0.345,
+   "new": 0.263,
+   "delta": -0.082,
+   "rank_old": 286,
+   "rank_new": 315,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Tre Johnson",
+   "TEAM_ABBREVIATION": "WAS",
+   "pos": "SG",
+   "overall_score": 0.284,
+   "new": 0.205,
+   "delta": -0.079,
+   "rank_old": 324,
+   "rank_new": 336,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Brice Sensabaugh",
+   "TEAM_ABBREVIATION": "UTA",
+   "pos": "SF",
+   "overall_score": 0.356,
+   "new": 0.278,
+   "delta": -0.078,
+   "rank_old": 273,
+   "rank_new": 308,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Jalen Wilson",
+   "TEAM_ABBREVIATION": "BKN",
+   "pos": "PF",
+   "overall_score": 0.249,
+   "new": 0.175,
+   "delta": -0.074,
+   "rank_old": 338,
+   "rank_new": 340,
+   "has_rapm": false
+  },
+  {
+   "PLAYER_NAME": "Zach LaVine",
+   "TEAM_ABBREVIATION": "SAC",
+   "pos": "SG",
+   "overall_score": 0.426,
+   "new": 0.352,
+   "delta": -0.074,
+   "rank_old": 192,
+   "rank_new": 261,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Walter Clayton Jr.",
+   "TEAM_ABBREVIATION": "MEM",
+   "pos": "PG",
+   "overall_score": 0.32,
+   "new": 0.248,
+   "delta": -0.072,
+   "rank_old": 306,
+   "rank_new": 324,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Malik Monk",
+   "TEAM_ABBREVIATION": "SAC",
+   "pos": "SG",
+   "overall_score": 0.449,
+   "new": 0.379,
+   "delta": -0.07,
+   "rank_old": 166,
+   "rank_new": 239,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Gary Trent Jr.",
+   "TEAM_ABBREVIATION": "MIL",
+   "pos": "SG",
+   "overall_score": 0.19,
+   "new": 0.123,
+   "delta": -0.067,
+   "rank_old": 343,
+   "rank_new": 343,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Will Riley",
+   "TEAM_ABBREVIATION": "WAS",
+   "pos": "SF",
+   "overall_score": 0.283,
+   "new": 0.216,
+   "delta": -0.067,
+   "rank_old": 326,
+   "rank_new": 334,
+   "has_rapm": true
+  },
+  {
+   "PLAYER_NAME": "Kobe Brown",
+   "TEAM_ABBREVIATION": "IND",
+   "pos": "PF",
+   "overall_score": 0.289,
+   "new": 0.225,
+   "delta": -0.064,
+   "rank_old": 323,
+   "rank_new": 332,
+   "has_rapm": false
+  }
+ ],
+ "by_position": [
+  {
+   "pos": "C",
+   "n": 64,
+   "mean_delta": 0.028,
+   "mean_zA": 0.688,
+   "mean_zB": 0.476
+  },
+  {
+   "pos": "PF",
+   "n": 65,
+   "mean_delta": 0.007,
+   "mean_zA": 0.174,
+   "mean_zB": 0.128
+  },
+  {
+   "pos": "PG",
+   "n": 61,
+   "mean_delta": -0.006,
+   "mean_zA": -0.271,
+   "mean_zB": 0.006
+  },
+  {
+   "pos": "SF",
+   "n": 62,
+   "mean_delta": -0.003,
+   "mean_zA": -0.142,
+   "mean_zB": 0.021
+  },
+  {
+   "pos": "SG",
+   "n": 91,
+   "mean_delta": -0.009,
+   "mean_zA": -0.33,
+   "mean_zB": -0.064
+  }
+ ],
+ "top30_by_position": {
+  "old": {
+   "PG": 12,
+   "SF": 7,
+   "C": 4,
+   "SG": 4,
+   "PF": 3
+  },
+  "new": {
+   "PG": 10,
+   "SF": 8,
+   "C": 7,
+   "PF": 3,
+   "SG": 2
+  }
+ }
+}

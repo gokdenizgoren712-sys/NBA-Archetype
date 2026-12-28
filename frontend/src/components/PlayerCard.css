@@ -14,14 +14,14 @@
    Hover'da containment kalkıyor — yoksa kartın rotateX/rotateY + scale(1.02)
    eğilmesi sahne kutusunun kenarından kırpılırdı.
    .compact (Compare) ve .mode (oyun modu kartları) farklı boyda, onlar hariç. */
-.pcard-stage:not(.compact):not(.mode) {
+.pcard-stage:not(.compact):not(.mode):not(.pcs) {
   content-visibility: auto;
   contain-intrinsic-size: 280px 449px;
 }
 /* :not() argümanları da specificity'ye sayıldığı için hover kuralı yukarıdaki
    seçiciyle AYNI zinciri taşımalı, yoksa 0,2,0 vs 0,3,0'a yenilip containment
    hover'da kalkmıyor (kartın eğilmesi kırpılıyor). */
-.pcard-stage:not(.compact):not(.mode):hover { content-visibility: visible; }
+.pcard-stage:not(.compact):not(.mode):not(.pcs):hover { content-visibility: visible; }
 
 .pcard {
   width: 280px;
@@ -311,7 +311,7 @@
    Shares holo/foil/grain overlays with .pcard but its own (wide, not
    cut-corner) shell — a portrait card doesn't read well laid flat. */
 .era-card {
-  position: relative; border-radius: 16px; cursor: pointer; overflow: hidden;
+  position: relative; border-radius: var(--radius-frame); cursor: pointer; overflow: hidden;
   background: linear-gradient(160deg, #17151b 0%, #0c0b0e 55%, #14100a 100%);
   border: 1px solid var(--border);
   box-shadow: 0 16px 32px -16px rgba(0, 0, 0, 0.75);
@@ -330,7 +330,7 @@
 }
 .era-card-head { position: relative; z-index: 3; display: flex; align-items: flex-start; gap: 16px; padding: 16px 18px; }
 .era-card-badge {
-  width: 54px; height: 54px; border-radius: 13px; flex-shrink: 0;
+  width: 54px; height: 54px; border-radius: var(--radius); flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
   font-family: var(--font-logo); font-weight: 800; font-size: 13px; letter-spacing: -0.02em;
 }
@@ -353,7 +353,7 @@
    it hurt readability. Instead: plain per-position archetype-colored glows
    ("sade renk glowu"), same accent edge-bevel + collapse-expand as .pcard. */
 .lineup-card {
-  position: relative; border-radius: 14px; cursor: pointer; overflow: hidden;
+  position: relative; border-radius: var(--radius-frame); cursor: pointer; overflow: hidden;
   background: linear-gradient(160deg, #17151b 0%, #0c0b0e 55%, #14100a 100%);
   border: 1px solid var(--border);
   transition: border-color 0.3s ease;
@@ -384,7 +384,7 @@
   position: absolute; z-index: 5; top: 50%; right: 10px; transform: translateY(-50%);
   display: flex; align-items: center; gap: 6px;
   background: rgba(10, 9, 7, 0.6); backdrop-filter: blur(4px);
-  padding: 4px 6px; border-radius: 9px;
+  padding: 4px 6px; border-radius: var(--radius);
 }
 .lineup-card-rank { position: absolute; z-index: 5; top: 12px; left: 14px; font-family: var(--font-logo); font-size: 11px; font-weight: 700; color: var(--text-faint); }
 .lineup-card-score {
@@ -419,14 +419,14 @@
 .lineup-playercards-row { display: grid; grid-template-columns: repeat(5, 1fr); justify-items: center; margin: 10px 0; overflow-x: auto; padding-bottom: 2px; }
 .lineup-slot-fallback {
   width: 100%; display: flex; align-items: center; justify-content: center; text-align: center;
-  border-radius: 10px; padding: 20px 6px; font-size: 10px; color: var(--text-faint);
+  border-radius: var(--radius-frame); padding: 20px 6px; font-size: 10px; color: var(--text-faint);
   background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 /* ── Info card — About page's "What We Do" tiles. Same edge-bevel + organic
    blob glow as the other cards, but static (no collapse — already short). */
 .info-card {
-  position: relative; border-radius: 16px; overflow: hidden;
+  position: relative; border-radius: var(--radius-frame); overflow: hidden;
   background: linear-gradient(160deg, #17151b 0%, #0c0b0e 55%, #14100a 100%);
   border: 1px solid var(--border);
   padding: 16px; transition: border-color 0.3s ease;
@@ -445,7 +445,7 @@
    .era-card/.lineup-card (accent edge-bevel, organic blob glow, collapse-
    expand) but narrow/vertical for a sidebar column. */
 .changelog-card {
-  position: relative; border-radius: 14px; cursor: pointer; overflow: hidden;
+  position: relative; border-radius: var(--radius-frame); cursor: pointer; overflow: hidden;
   background: linear-gradient(160deg, #17151b 0%, #0c0b0e 55%, #14100a 100%);
   border: 1px solid var(--border);
   transition: border-color 0.3s ease;
@@ -462,7 +462,7 @@
 .changelog-card-head { position: relative; z-index: 3; padding: 12px 14px; }
 .changelog-card-top { display: flex; align-items: center; gap: 8px; }
 .changelog-version {
-  font-family: var(--font-logo); font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 20px;
+  font-family: var(--font-logo); font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: var(--radius-frame);
 }
 .changelog-date { font-size: 9.5px; color: var(--text-faint); margin-left: auto; }
 .changelog-chev { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.3, 1); font-size: 9px; color: var(--text-faint); flex-shrink: 0; }
@@ -493,7 +493,7 @@
    holo, organic blob) as everywhere else, adapted for a "pick one" grid
    instead of a data card: no photo, just an icon + a live/soon badge. */
 .mode-card {
-  position: relative; border-radius: 18px; overflow: hidden; cursor: pointer;
+  position: relative; border-radius: var(--radius-frame); overflow: hidden; cursor: pointer;
   background: linear-gradient(160deg, #17151b 0%, #0c0b0e 55%, #14100a 100%);
   border: 1px solid var(--border);
   padding: 30px 20px 26px; text-align: center;
@@ -512,11 +512,11 @@
 .mode-card-badge {
   position: absolute; z-index: 3; top: 12px; right: 12px;
   font-family: var(--font-logo); font-size: 8.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-  padding: 3px 9px; border-radius: 20px; border: 1px solid; color: var(--accent); border-color: var(--accent-line);
+  padding: 3px 9px; border-radius: var(--radius); border: 1px solid; color: var(--accent); border-color: var(--accent-line);
   background: var(--accent-a);
 }
 .mode-card-icon {
-  position: relative; z-index: 3; width: 58px; height: 58px; margin: 0 auto 16px; border-radius: 16px;
+  position: relative; z-index: 3; width: 58px; height: 58px; margin: 0 auto 16px; border-radius: var(--radius-frame);
   display: flex; align-items: center; justify-content: center; color: var(--accent);
   background: var(--accent-a); border: 1px solid var(--accent-line);
 }
@@ -574,3 +574,119 @@
 /* Katkı: kart detayından tam profil sayfasına bağlantı (profileHref verilirse) */
 .pcard-profile-link { display: flex; align-items: center; justify-content: center; min-height: 44px; font: 700 12px var(--font-logo, inherit); letter-spacing: .1em; text-transform: uppercase; color: var(--accent, #FFB11B); text-decoration: none; }
 .pcard-profile-link:hover { text-decoration: underline; }
+
+
+/* ── Ölçekli kart (size="xs|sm|lg") — GERÇEK yerleşim ölçeği, transform DEĞİL.
+   --pcs çarpanı her piksel ölçüsünü --u üzerinden büyütür/küçültür. "md" (varsayılan)
+   sınıfsızdır, yukarıdaki kurallar aynen geçerli → mevcut sayfalar değişmez.
+   Ölçekli kartlar kapalı yüzü içindir (expand paneli md boyutunda kalır). */
+.pcard-stage.pcs { --u: calc(var(--pcs, 1) * 1px); width: calc(280 * var(--u)); border-radius: calc(17 * var(--u)); box-shadow: 0 calc(24 * var(--u)) calc(48 * var(--u)) calc(-18 * var(--u)) rgba(0,0,0,.8); }
+.pcs-xs { --pcs: 0.46; }
+.pcs-sm { --pcs: 0.6; }
+.pcs-lg { --pcs: 1.18; }
+@media (max-width: 420px) { .pcs-lg { --pcs: 1; } }
+.pcs .pcard { width: calc(280 * var(--u)); border-radius: calc(17 * var(--u)); border-width: max(1px, calc(1 * var(--u)));
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 28 * var(--u)), calc(100% - 28 * var(--u)) 100%, 0 100%); }
+.pcs .pcard-top { padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(8 * var(--u)); }
+.pcs .pcard-rank { font-size: calc(13 * var(--u)); }
+.pcs .pcard-rating { font-size: calc(16 * var(--u)); padding: calc(2 * var(--u)) calc(9 * var(--u)); }
+.pcs .pcard-gp { font-size: max(9px, calc(10 * var(--u))); color: var(--text-secondary, #b5b0a8); }
+.pcs .pcard-photo { height: calc(236 * var(--u)); }
+.pcs .pcard-toppct { font-size: calc(9 * var(--u)); top: calc(8 * var(--u)); left: calc(10 * var(--u)); }
+.pcs .pcard-photo-fade { height: calc(46 * var(--u)); }
+.pcs .pcard-nameband { margin: 0 calc(14 * var(--u)); padding: calc(8 * var(--u)) calc(10 * var(--u)); }
+.pcs .pcard-name { font-size: max(9px, calc(17 * var(--u))); }
+.pcs .pcard-meta { flex-wrap: wrap; row-gap: 0; font-size: max(7.5px, calc(10 * var(--u))); gap: calc(6 * var(--u)); margin-top: calc(2 * var(--u)); }
+.pcs .pcard-stats { margin: calc(9 * var(--u)) calc(12 * var(--u)) 0; padding: calc(9 * var(--u)) calc(10 * var(--u)); border-radius: calc(11 * var(--u)); }
+.pcs .pcard-stats.flat { margin-bottom: calc(12 * var(--u)); }
+.pcs .pcard-stat-val { font-size: calc(14 * var(--u)); }
+.pcs .pcard-stat-lbl { font-size: calc(7.5 * var(--u)); }
+.pcs .pcard-tags { margin: calc(8 * var(--u)) calc(12 * var(--u)) 0; gap: calc(4 * var(--u)); }
+.pcs .pcard-league-tag, .pcs .pcard-sample-tag { font-size: calc(8.5 * var(--u)); padding: calc(2 * var(--u)) calc(7 * var(--u)); }
+/* xs'te okunmayan ayrıntılar gizlenir: 10'luk havuzda isim + rating + arketip yeter */
+.pcs-xs .pcard-stats, .pcs-xs .pcard-tags, .pcs-xs .pcard-toppct, .pcs-xs .pcard-holo, .pcs-xs .pcard-sparkle { display: none; }
+.pcs-xs .pcard-nameband { margin-bottom: calc(14 * var(--u)); }
+.pcs-xs .pcard-name { font-size: calc(21 * var(--u)); }
+.pcs-xs .pcard-meta { font-size: calc(12.5 * var(--u)); }
+.pcs-xs .pcard-rating { font-size: calc(20 * var(--u)); }
+.pcs-xs .pcard-photo { height: calc(200 * var(--u)); }
+
+/* ── Oyun modu (interactive={false}) ─────────────────────────────────── */
+.pcard.pcard-game { cursor: default; }
+.pcard.pcard-game[role="button"] { cursor: pointer; }
+.pcard.pcard-game:hover .pcard-foil { animation: none; }
+.pcard.pcard-game[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pcard.pcard-selected { border-color: var(--accent); }
+/* clip-path dış gölgeyi keser → seçim işareti kartın İÇİNDE: kalın çerçeve + ✓ rozeti */
+.pcard.pcard-selected::after {
+  content: "✓"; position: absolute; inset: 0; z-index: 6; pointer-events: none; border-radius: inherit;
+  border: calc(3 * var(--u, 1px)) solid var(--accent); box-sizing: border-box;
+  background: linear-gradient(180deg, var(--accent-b), transparent 40%);
+  font: 700 calc(16 * var(--u, 1px))/1 var(--font-logo); color: #fff; text-shadow: 0 1px 3px #000; text-align: left; padding: calc(8 * var(--u, 1px)) 0 0 calc(10 * var(--u, 1px));
+}
+.pcard.pcard-disabled { opacity: .42; filter: grayscale(.7); cursor: not-allowed; pointer-events: none; }
+.pcard.pcard-masked { --accent: #9ca3af; --accent-a: #9ca3af30; --accent-b: #9ca3af20; --accent-line: #9ca3af44; }
+.pcard-photo-mask {
+  position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-logo); font-weight: 700; font-size: calc(110 * var(--u, 1px));
+  color: rgba(255,255,255,.14); background: radial-gradient(ellipse at 50% 70%, rgba(255,255,255,.06), transparent 70%);
+}
+.pcard-hid { letter-spacing: .3em; color: var(--text-muted); }
+
+/* ── Big Games kart modu (game prop): nadirlik çerçevesi + OFF/DEF/CHEM + rozet + maaş ───────────── */
+.pcard-gamerar { font: 700 calc(9 * var(--u, 1px))/1 var(--font-mono, monospace); letter-spacing: .12em; text-transform: uppercase; padding: calc(3 * var(--u, 1px)) calc(7 * var(--u, 1px)); border-radius: 99px; background: rgba(255,255,255,.08); color: #d6d3cd; }
+.pcard-gamerar.r-legend { background: linear-gradient(90deg,#f0abfc,#67e8f9,#fde68a); color: #1a1226; }
+.pcard-gamerar.r-star { background: #f5c542; color: #2a1d00; }
+.pcard-gamerar.r-starter { background: #cfd3d8; color: #15181c; }
+.pcard-gamerar.r-rotation { background: #b8793f; color: #1f1105; }
+.pcard.pcard-rar-legend { border-color: #e9b8ff; }
+.pcard.pcard-rar-star { border-color: #f5c542; }
+.pcard.pcard-rar-starter { border-color: #cfd3d8; }
+.pcard.pcard-rar-rotation { border-color: #b8793f; }
+.pcard.pcard-rar-bench { border-color: rgba(255,255,255,.16); }
+/* Efsane: holografik kenar + 600 ms parlama YALNIZ açılışta (glow prop'u verilince) */
+.pcard.pcard-rar-legend { box-shadow: inset 0 0 0 calc(2 * var(--u, 1px)) #e9b8ff, inset 0 0 calc(26 * var(--u, 1px)) rgba(103,232,249,.28); }
+.pcard.pcard-rar-glow { animation: pcard-legend-glow .6s ease-out 1; }
+@keyframes pcard-legend-glow { 0% { filter: brightness(1.9) saturate(1.5); } 100% { filter: none; } }
+@media (prefers-reduced-motion: reduce) { .pcard.pcard-rar-glow { animation: none; } }
+.pcard-gstats { margin: calc(9 * var(--u, 1px)) calc(12 * var(--u, 1px)) calc(12 * var(--u, 1px)); padding: calc(9 * var(--u, 1px)) calc(10 * var(--u, 1px)); border-radius: calc(11 * var(--u, 1px)); background: rgba(0,0,0,.28); }
+.pcard-gfoot { display: flex; justify-content: space-between; align-items: center; margin-top: calc(7 * var(--u, 1px)); min-height: calc(14 * var(--u, 1px)); }
+.pcard-gbadges { display: inline-flex; gap: calc(4 * var(--u, 1px)); flex-wrap: nowrap; }
+.pcard-gbadge { font: 600 calc(8 * var(--u, 1px))/1 var(--font-mono, monospace); padding: calc(2 * var(--u, 1px)) calc(6 * var(--u, 1px)); border-radius: 99px; background: var(--accent-b); color: #fff; white-space: nowrap; }
+.pcard-gsalary { font: 700 calc(11 * var(--u, 1px))/1 var(--font-mono, monospace); color: #f5c542; }
+/* xs: yalnız sayılar (rozet/maaş gizli); küçük ölçekte bile okunur */
+.pcs-xs .pcard-gstats { display: block; margin: 0 calc(8 * var(--u)) calc(8 * var(--u)); padding: calc(5 * var(--u)) calc(6 * var(--u)); }
+.pcs-xs .pcard-gstats .pcard-stat-val { font-size: calc(26 * var(--u)); } .pcs-xs .pcard-gstats .pcard-stat-lbl { font-size: calc(13 * var(--u)); }
+.pcs-xs .pcard-gfoot { display: none; }
+.pcs-xs .pcard-gamerar { font-size: calc(15 * var(--u)); }
+
+/* Kanıt rozeti: sakin, sert köşe */
+.pcard-ev { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.pcard-ev-pill { padding: 2px 8px; border: 1px solid var(--frame); border-radius: var(--radius); background: var(--fill-1); color: var(--text-muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.pcard-ev.high .pcard-ev-pill { color: var(--text-primary); }
+.pcard-ev.low .pcard-ev-pill { border-color: rgba(255,177,27,.35); color: var(--accent); }
+.pcard-ev-note { font-size: 12px; color: var(--text-muted); }
+
+/* Tahmini özellik işareti: küçük, sert köşeli, görünür metin */
+.pcard-est { margin: 0; padding: 0 5px; border: 1px solid rgba(255,177,27,.45); border-radius: var(--radius); background: none; color: var(--accent); font: 600 10px/16px var(--font-sans, inherit); letter-spacing: .04em; text-transform: none; cursor: pointer; vertical-align: middle; }
+.pcard-est:hover, .pcard-est:focus-visible, .pcard-est[aria-expanded="true"] { background: var(--accent-dim); outline: none; }
+.pcard-est-note { margin: 0 0 9px; padding: 6px 8px; border: 1px solid var(--frame); border-radius: var(--radius); background: var(--fill-1); font-size: 12px; line-height: 1.4; color: var(--text-secondary); }
+
+/* Savunma puanı: genel puandan ayrı, küçük ve sakin satır */
+.pcard-def { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--frame); display: flex; flex-direction: column; gap: 3px; }
+.pcard-def-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 12px; color: var(--text-secondary); }
+.pcard-def-lbl { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+.pcard-def-val { font: 700 15px var(--font-logo); color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.pcard-def-pos b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.pcard-def-tag { padding: 0 5px; border: 1px solid var(--frame); border-radius: var(--radius); font-size: 10px; line-height: 16px; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+.pcard-def-note { font-size: 11px; line-height: 1.35; color: var(--text-muted); }
+
+/* Arketip etiketi yanındaki tahmini işareti: statik (liste/kart yüzü) ve açıklama (satır içi) */
+.pcard-est.static { cursor: help; text-decoration: none; }
+.pcard-est-inline { display: block; margin-top: 4px; font: 400 12px/1.4 var(--font-sans, inherit); letter-spacing: 0; text-transform: none; color: var(--text-secondary); }
+.pa-trait-note, .cmp-trait-note { margin: 0 0 12px; font-size: 12px; color: var(--text-muted); }
+
+/* Uzun arketip etiketi (sıfat + est.) kart yüzünde sarabilir; takım·pozisyon bölünmez */
+.pcard-meta { flex-wrap: wrap; row-gap: 2px; }
+.pcard-team { white-space: nowrap; }
+.pcard-arch { text-align: center; }

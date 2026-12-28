@@ -67,3 +67,24 @@
   .au-box { padding: 28px 20px; }
   .au-top { padding: 0 16px; }
 }
+
+/* Eşlik uygulaması devri (/app-auth): hesap satırı + iki düğme */
+.au-acct { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--panel-border); border-radius: var(--radius); background: var(--field); min-width: 0; }
+.au-acct-mark { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--accent-border); border-radius: var(--radius); background: var(--accent-dim); color: var(--accent); font: 700 22px var(--font-logo); }
+.au-acct-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.au-acct-who b { font-size: 16px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
+.au-acct-l { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.au-acct-mail { font-size: 13px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.au-status:empty { display: none; }
+.au-status { display: flex; flex-direction: column; gap: 10px; }
+.au-hint { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.au-actions { display: flex; flex-direction: column; gap: 12px; }
+.au-actions .pa-btn { display: flex; width: 100%; }
+.au-fine { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); text-align: center; }
+
+/* /app-auth: ikincil "Google'ı da bağla" önerisi — ana düğmenin altında, hafif panel */
+.au-gopt { display: flex; flex-direction: column; gap: 8px; padding: 16px 0 0; border-top: 1px solid var(--hairline); }
+.au-gopt-t { margin: 0; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.au-gopt-s { margin: 0 0 4px; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.au-gopt-done { margin: 0; font-size: 14px; color: var(--good); overflow-wrap: anywhere; }
+.au-gopt .au-actions { margin-top: 4px; }

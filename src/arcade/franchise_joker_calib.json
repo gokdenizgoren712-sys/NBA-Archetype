@@ -1,0 +1,42 @@
+{
+ "generated": "2026-12-19",
+ "script": "scripts/bigg_franchise_balance.py --calibrate",
+ "mode": "daily",
+ "runs": 60,
+ "history": [
+  {
+   "round": 0,
+   "max": 0.367,
+   "title_per_season": 0.06,
+   "mean_titles": 0.3
+  },
+  {
+   "round": 1,
+   "max": 0.317,
+   "title_per_season": 0.0633,
+   "mean_titles": 0.32
+  },
+  {
+   "round": 2,
+   "max": 0.317,
+   "title_per_season": 0.0967,
+   "mean_titles": 0.48
+  },
+  {
+   "round": 3,
+   "max": 0.267,
+   "title_per_season": 0.0567,
+   "mean_titles": 0.28
+  }
+ ],
+ "coef": {
+  "pair-ecosystem-spacer": 0.8253,
+  "pair-ecosystem-finisher": 0.7506,
+  "pair-ecosystem-rim-runner": 0.9129,
+  "pair-rim-runner-spacer": 0.8881,
+  "badge-playmaking": 0.9676,
+  "badge-speed": 0.8881,
+  "pair-anchor-ecosystem": 0.9129,
+  "pair-engine-finisher": 0.9399
+ }
+}

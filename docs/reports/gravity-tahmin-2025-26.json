@@ -1,0 +1,488 @@
+{
+ "season": "2025-26",
+ "n_listed": 234,
+ "n_pool": 582,
+ "threshold": 0.86,
+ "weights": [
+  0.6,
+  0.4
+ ],
+ "target_vs_live_score_corr": 1.0,
+ "variants": {
+  "A": {
+   "n_features": 24,
+   "targets": {
+    "AVGGRAVITYSCORE": {
+     "pearson": 0.882,
+     "spearman": 0.882,
+     "median_abs_pct_err": 0.089,
+     "resid_sd": 0.136,
+     "top20_mean_err": -0.086,
+     "calib_slope": 0.996
+    },
+    "OFFBALL": {
+     "pearson": 0.887,
+     "spearman": 0.886,
+     "median_abs_pct_err": 0.084,
+     "resid_sd": 0.133,
+     "top20_mean_err": -0.097,
+     "calib_slope": 0.996
+    }
+   },
+   "composite": {
+    "pearson": 0.887,
+    "median_abs_pct_err": 0.083,
+    "resid_sd": 0.132,
+    "pass_accuracy": 0.902,
+    "pass_precision": 0.75,
+    "pass_recall": 0.455,
+    "false_positive": [
+     "Brandon Miller",
+     "Brice Sensabaugh",
+     "LaMelo Ball",
+     "Nickeil Alexander-Walker",
+     "Tre Johnson"
+    ],
+    "false_negative": [
+     "AJ Green",
+     "Brandon Ingram",
+     "Cade Cunningham",
+     "Cam Spencer",
+     "De'Aaron Fox",
+     "DeMar DeRozan",
+     "Deni Avdija",
+     "Desmond Bane",
+     "James Harden",
+     "Kevin Durant",
+     "Kevin Huerter",
+     "Luke Kennard"
+    ],
+    "n_pred_pass": 20,
+    "rank_based": {
+     "precision": 0.727,
+     "recall": 0.727,
+     "false_positive": [
+      "Brandon Miller",
+      "Brice Sensabaugh",
+      "Collin Gillespie",
+      "Derrick White",
+      "Isaiah Joe",
+      "LaMelo Ball",
+      "Max Christie",
+      "Nickeil Alexander-Walker",
+      "Tre Johnson"
+     ],
+     "false_negative": [
+      "AJ Green",
+      "Brandon Ingram",
+      "DeMar DeRozan",
+      "Deni Avdija",
+      "Kevin Durant",
+      "Kevin Huerter",
+      "Luke Kennard",
+      "Reed Sheppard",
+      "Victor Wembanyama"
+     ]
+    }
+   },
+   "corr_with_3and_D": {
+    "actual_gravity": 0.552,
+    "predicted_oof": 0.57
+   }
+  },
+  "B": {
+   "n_features": 28,
+   "targets": {
+    "AVGGRAVITYSCORE": {
+     "pearson": 0.887,
+     "spearman": 0.888,
+     "median_abs_pct_err": 0.089,
+     "resid_sd": 0.133,
+     "top20_mean_err": -0.087,
+     "calib_slope": 0.993
+    },
+    "OFFBALL": {
+     "pearson": 0.892,
+     "spearman": 0.893,
+     "median_abs_pct_err": 0.09,
+     "resid_sd": 0.13,
+     "top20_mean_err": -0.093,
+     "calib_slope": 0.992
+    }
+   },
+   "composite": {
+    "pearson": 0.893,
+    "median_abs_pct_err": 0.088,
+    "resid_sd": 0.129,
+    "pass_accuracy": 0.906,
+    "pass_precision": 0.72,
+    "pass_recall": 0.545,
+    "false_positive": [
+     "Brandon Miller",
+     "Collin Gillespie",
+     "Isaiah Joe",
+     "LaMelo Ball",
+     "Max Christie",
+     "Nickeil Alexander-Walker",
+     "Tre Johnson"
+    ],
+    "false_negative": [
+     "AJ Green",
+     "Brandon Ingram",
+     "Cade Cunningham",
+     "De'Aaron Fox",
+     "DeMar DeRozan",
+     "Deni Avdija",
+     "Duncan Robinson",
+     "Jaylen Brown",
+     "Kevin Durant",
+     "Kevin Huerter",
+     "Luke Kennard",
+     "Reed Sheppard"
+    ],
+    "n_pred_pass": 25,
+    "rank_based": {
+     "precision": 0.667,
+     "recall": 0.667,
+     "false_positive": [
+      "Brandon Miller",
+      "Brice Sensabaugh",
+      "Collin Gillespie",
+      "Derrick White",
+      "Isaiah Joe",
+      "Khris Middleton",
+      "LaMelo Ball",
+      "Max Christie",
+      "Nickeil Alexander-Walker",
+      "Payton Pritchard",
+      "Tre Johnson"
+     ],
+     "false_negative": [
+      "AJ Green",
+      "Brandon Ingram",
+      "Cade Cunningham",
+      "DeMar DeRozan",
+      "Deni Avdija",
+      "Kevin Durant",
+      "Kevin Huerter",
+      "Luke Kennard",
+      "Reed Sheppard",
+      "Tim Hardaway Jr.",
+      "Victor Wembanyama"
+     ]
+    }
+   },
+   "corr_with_3and_D": {
+    "actual_gravity": 0.552,
+    "predicted_oof": 0.599
+   }
+  },
+  "C": {
+   "n_features": 31,
+   "targets": {
+    "AVGGRAVITYSCORE": {
+     "pearson": 0.886,
+     "spearman": 0.887,
+     "median_abs_pct_err": 0.088,
+     "resid_sd": 0.134,
+     "top20_mean_err": -0.085,
+     "calib_slope": 0.991
+    },
+    "OFFBALL": {
+     "pearson": 0.892,
+     "spearman": 0.894,
+     "median_abs_pct_err": 0.087,
+     "resid_sd": 0.131,
+     "top20_mean_err": -0.092,
+     "calib_slope": 0.991
+    }
+   },
+   "composite": {
+    "pearson": 0.892,
+    "median_abs_pct_err": 0.091,
+    "resid_sd": 0.13,
+    "pass_accuracy": 0.91,
+    "pass_precision": 0.731,
+    "pass_recall": 0.576,
+    "false_positive": [
+     "Brandon Miller",
+     "Collin Gillespie",
+     "Isaiah Joe",
+     "LaMelo Ball",
+     "Max Christie",
+     "Nickeil Alexander-Walker",
+     "Tre Johnson"
+    ],
+    "false_negative": [
+     "AJ Green",
+     "Brandon Ingram",
+     "Cade Cunningham",
+     "De'Aaron Fox",
+     "DeMar DeRozan",
+     "Deni Avdija",
+     "Jaylen Brown",
+     "Kevin Durant",
+     "Kevin Huerter",
+     "Luke Kennard",
+     "Reed Sheppard",
+     "Simone Fontecchio"
+    ],
+    "n_pred_pass": 26,
+    "rank_based": {
+     "precision": 0.667,
+     "recall": 0.667,
+     "false_positive": [
+      "Brandon Miller",
+      "Brice Sensabaugh",
+      "Collin Gillespie",
+      "Collin Sexton",
+      "Derrick White",
+      "Isaiah Joe",
+      "LaMelo Ball",
+      "Max Christie",
+      "Nickeil Alexander-Walker",
+      "Payton Pritchard",
+      "Tre Johnson"
+     ],
+     "false_negative": [
+      "AJ Green",
+      "Brandon Ingram",
+      "Cade Cunningham",
+      "DeMar DeRozan",
+      "Deni Avdija",
+      "Kevin Durant",
+      "Kevin Huerter",
+      "Luke Kennard",
+      "Reed Sheppard",
+      "Tim Hardaway Jr.",
+      "Victor Wembanyama"
+     ]
+    }
+   },
+   "corr_with_3and_D": {
+    "actual_gravity": 0.552,
+    "predicted_oof": 0.597
+   }
+  }
+ },
+ "actual_pass_n": 33,
+ "examples": {
+  "Stephen Curry": {
+   "listed": false,
+   "GP": 43,
+   "A": {
+    "pred": 0.982,
+    "interval90": [
+     0.764,
+     1.0
+    ],
+    "p_pass": 0.821
+   },
+   "B": {
+    "pred": 0.988,
+    "interval90": [
+     0.775,
+     1.0
+    ],
+    "p_pass": 0.839
+   },
+   "C": {
+    "pred": 0.99,
+    "interval90": [
+     0.777,
+     1.0
+    ],
+    "p_pass": 0.843
+   }
+  },
+  "Anthony Davis": {
+   "listed": false,
+   "GP": 20,
+   "A": {
+    "pred": 0.451,
+    "interval90": [
+     0.233,
+     0.668
+    ],
+    "p_pass": 0.001
+   },
+   "B": {
+    "pred": 0.43,
+    "interval90": [
+     0.217,
+     0.643
+    ],
+    "p_pass": 0.0
+   },
+   "C": {
+    "pred": 0.425,
+    "interval90": [
+     0.211,
+     0.638
+    ],
+    "p_pass": 0.0
+   }
+  },
+  "Trae Young": {
+   "listed": false,
+   "GP": 15,
+   "A": {
+    "pred": 0.908,
+    "interval90": [
+     0.691,
+     1.0
+    ],
+    "p_pass": 0.643
+   },
+   "B": {
+    "pred": 0.94,
+    "interval90": [
+     0.727,
+     1.0
+    ],
+    "p_pass": 0.731
+   },
+   "C": {
+    "pred": 0.957,
+    "interval90": [
+     0.743,
+     1.0
+    ],
+    "p_pass": 0.772
+   }
+  },
+  "Darius Garland": {
+   "listed": false,
+   "GP": 45,
+   "A": {
+    "pred": 0.849,
+    "interval90": [
+     0.631,
+     1.0
+    ],
+    "p_pass": 0.467
+   },
+   "B": {
+    "pred": 0.87,
+    "interval90": [
+     0.657,
+     1.0
+    ],
+    "p_pass": 0.53
+   },
+   "C": {
+    "pred": 0.867,
+    "interval90": [
+     0.654,
+     1.0
+    ],
+    "p_pass": 0.522
+   }
+  },
+  "Jayson Tatum": {
+   "listed": false,
+   "GP": 16,
+   "A": {
+    "pred": 0.931,
+    "interval90": [
+     0.713,
+     1.0
+    ],
+    "p_pass": 0.703
+   },
+   "B": {
+    "pred": 0.872,
+    "interval90": [
+     0.66,
+     1.0
+    ],
+    "p_pass": 0.538
+   },
+   "C": {
+    "pred": 0.865,
+    "interval90": [
+     0.652,
+     1.0
+    ],
+    "p_pass": 0.516
+   }
+  },
+  "Kevin Durant": {
+   "listed": true,
+   "GP": 78,
+   "actual_composite_pct": 0.996,
+   "live_score_Gravity": 0.998,
+   "A": {
+    "pred": 0.791,
+    "interval90": [
+     0.573,
+     1.0
+    ],
+    "p_pass": 0.3
+   },
+   "B": {
+    "pred": 0.813,
+    "interval90": [
+     0.6,
+     1.0
+    ],
+    "p_pass": 0.357
+   },
+   "C": {
+    "pred": 0.813,
+    "interval90": [
+     0.6,
+     1.0
+    ],
+    "p_pass": 0.359
+   }
+  },
+  "Jalen Brunson": {
+   "listed": true,
+   "GP": 74,
+   "actual_composite_pct": 0.926,
+   "live_score_Gravity": 0.928,
+   "A": {
+    "pred": 0.883,
+    "interval90": [
+     0.665,
+     1.0
+    ],
+    "p_pass": 0.568
+   },
+   "B": {
+    "pred": 0.88,
+    "interval90": [
+     0.667,
+     1.0
+    ],
+    "p_pass": 0.561
+   },
+   "C": {
+    "pred": 0.874,
+    "interval90": [
+     0.66,
+     1.0
+    ],
+    "p_pass": 0.542
+   }
+  }
+ },
+ "unlisted": {
+  "n": 348,
+  "median_gp": 31.0,
+  "median_mpg": 15.2,
+  "listed_median_mpg": 24.9,
+  "pred_pass_n": {
+   "A": 18,
+   "B": 19,
+   "C": 18
+  }
+ },
+ "limitations": [
+  "Hedef sezon-içi listedekiler arasındaki persantil; listede olmayanlar (az maç/sakat/düşük dakika) farklı kitle, model orada doğrulanmadı.",
+  "Model ridge (tek sezon, n=234); belirsizlik OOF artık SD'sinden (normal varsayım).",
+  "Üst uç yanlılığı: tahminler ortalamaya çekilir (üst %20'de ortalama hata negatif); mutlak eşikte duyarlılık düşer, sıra-tabanlı eşik bunu ayırır.",
+  "3-and-D ile korelasyon: gerçek Gravity r≈0.55, tahmin r≈0.57–0.60; eski proxy r=0.865 idi, yani tahmin 3-and-D'den bağımsız değil ama o ölçüde örtüşmüyor; yine de tahmin gerçekten biraz daha 3-and-D'ye benziyor (özellikle B/C: isabet ve sonuç metrikleri)."
+ ]
+}

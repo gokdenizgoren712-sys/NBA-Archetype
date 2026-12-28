@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useLang } from "../contexts/LanguageContext";
 import { gameClass } from "./ui/sportTheme";
 import "./ui/sport-theme.css";
 import "./ui/rules.css";
@@ -11,8 +12,9 @@ import "./ui/rules.css";
 //   sections: [{ title?, rows: [{ k, v, c? }] }]  moda özel ayrıntılar, "More about this mode" altında
 // Erişilebilirlik: odak pencereye taşınır, Tab pencere içinde döner, Esc kapatır, kapanınca odak geri gider.
 export default function RulesSheet({
-  sport = "basketball", title, sub, steps = [], sections = [], cta, footnote, onClose, dismissLabel = "Got it",
+  sport = "basketball", title, sub, steps = [], sections = [], cta, footnote, onClose, dismissLabel,
 }) {
+  const { t } = useLang();
   const box = useRef(null);
   useEffect(() => {
     const prev = document.activeElement;
@@ -36,7 +38,7 @@ export default function RulesSheet({
       <div ref={box} className="sb-rsheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="head">
           <h2>{title}</h2>
-          <button type="button" className="x" data-first onClick={onClose} aria-label="Close">×</button>
+          <button type="button" className="x" data-first onClick={onClose} aria-label={t("gm.rs.close")}>×</button>
         </div>
         {sub && <p className="sub">{sub}</p>}
         <div className="body">
@@ -47,7 +49,7 @@ export default function RulesSheet({
           )}
           {sections.length > 0 && (
             <details className="more">
-              <summary>More about this mode</summary>
+              <summary>{t("gm.rs.more")}</summary>
               {sections.map((s, si) => (
                 <section key={si}>
                   {s.title && <h3>{s.title}</h3>}
@@ -61,7 +63,7 @@ export default function RulesSheet({
           {footnote && <p className="foot">{footnote}</p>}
         </div>
         <div className="actions">
-          <button type="button" className="sb-btn solid" onClick={onClose}>{dismissLabel}</button>
+          <button type="button" className="sb-btn solid" onClick={onClose}>{dismissLabel ?? t("gm.rs.got_it")}</button>
           {cta && <button type="button" className="sb-btn" onClick={cta.onClick}>{cta.label}</button>}
         </div>
       </div>

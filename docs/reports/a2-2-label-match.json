@@ -1,0 +1,49 @@
+{
+ "n": 22,
+ "old_match": 11,
+ "new_match": 6,
+ "variant_match": 11,
+ "lost": [
+  {
+   "player": "Jalen Brunson",
+   "label_core": [
+    "Engine"
+   ],
+   "old": "Engine",
+   "new": "Ecosystem"
+  },
+  {
+   "player": "Anthony Edwards",
+   "label_core": [
+    "Engine"
+   ],
+   "old": "Engine",
+   "new": "Force"
+  },
+  {
+   "player": "Stephen Curry",
+   "label_core": [
+    "Engine"
+   ],
+   "old": "Engine",
+   "new": "Ecosystem"
+  },
+  {
+   "player": "Donovan Mitchell",
+   "label_core": [
+    "Engine"
+   ],
+   "old": "Engine",
+   "new": "Ecosystem"
+  },
+  {
+   "player": "James Harden",
+   "label_core": [
+    "Engine"
+   ],
+   "old": "Engine",
+   "new": "Ecosystem"
+  }
+ ],
+ "gained": []
+}

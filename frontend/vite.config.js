@@ -28,11 +28,12 @@ function mobileViewport(mode) {
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss(), mobileViewport(mode)],
   // RankIt mobil paketi kendi API'sinden veri alir; web sitesinin yuzlerce MB'lik
-  // oyuncu/futbol fotograf arsivini APK icine kopyalamaz.
+  // oyuncu fotograf arsivini APK icine kopyalamaz.
   publicDir: MOBILE_MODES.has(mode) ? false : 'public',
   server: {
     proxy: {
-      '/api': `http://localhost:${API_PORT}`,
+      // ws:true — /api/arcade/ws/{kod} (çok oyunculu odalar) geliştirmede de proxy'den geçsin.
+      '/api': { target: `http://localhost:${API_PORT}`, ws: true },
       '/ws': { target: `ws://localhost:${API_PORT}`, ws: true },
     },
   },

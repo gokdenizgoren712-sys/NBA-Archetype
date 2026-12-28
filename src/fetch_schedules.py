@@ -49,10 +49,10 @@ def _normalize_abbrev(ab: str, season: str) -> str:
     return ab
 
 
-def fetch_season_schedule(season: str) -> pd.DataFrame:
+def fetch_season_schedule(season: str, season_type: str = "Regular Season") -> pd.DataFrame:
     from nba_api.stats.endpoints import leaguegamefinder
     df = leaguegamefinder.LeagueGameFinder(
-        season_nullable=season, season_type_nullable="Regular Season",
+        season_nullable=season, season_type_nullable=season_type,
         player_or_team_abbreviation="T",
     ).get_data_frames()[0]
     if df.empty:

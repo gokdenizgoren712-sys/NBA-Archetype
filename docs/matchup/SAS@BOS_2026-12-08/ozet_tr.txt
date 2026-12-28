@@ -1,0 +1,8 @@
+50.000 simülasyon. nötr sahada:
+• Kazanma ihtimali: BOS %45.6 – SAS %54.4 (SAS favori).
+• Medyan skor: BOS 109 – 110 SAS; fark medyanı (BOS bakışıyla) -2, toplam medyanı 219 (P10–P90: 194–244).
+• Uzatma ihtimali: %6.1.
+• Toplam sayı barajları (ÜST ihtimali): 209.5: %68, 214.5: %58, 219.5: %48, 224.5: %38, 229.5: %29.
+• SAS farkı: -2.5: %49, -3.5: %46, -4.5: %42, -5.5: %39, -6.5: %36 ihtimalle aşıyor.
+• Dikkat edilecek oyuncular: Jayson Tatum (BOS, medyan PRA 38, kazanırken 40.1 vs kaybederken 37.1); Derrick White (BOS, medyan PRA 25, kazanırken 27.0 vs kaybederken 24.8); Payton Pritchard (BOS, medyan PRA 24, kazanırken 25.3 vs kaybederken 23.1); Victor Wembanyama (SAS, medyan PRA 33, kazanırken 34.6 vs kaybederken 32.4); De'Aaron Fox (SAS, medyan PRA 26, kazanırken 27.1 vs kaybederken 25.1).
+• Not: model takım reytingleri + oyuncu projeksiyonu; sakatlık/rotasyon haberi gelirse --out / --questionable ile güncellenir.

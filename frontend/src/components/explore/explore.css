@@ -25,7 +25,7 @@
 
 /* Tek seviyeli yumuşak kart */
 .ex-panel {
-  position: relative; border-radius: 20px; overflow: hidden; padding: 22px 24px;
+  position: relative; border-radius: var(--radius-frame); overflow: hidden; padding: 22px 24px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--pc, #FFB11B) 8%, transparent), rgba(255, 255, 255, 0.015) 65%);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pc, #FFB11B) 33%, transparent), 0 24px 60px -34px #000;
   display: flex; flex-direction: column; gap: 12px;
@@ -38,7 +38,7 @@
 /* ── Map ───────────────────────────────────────────────────────────────── */
 .ex-legend { position: relative; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .ex-chip {
-  height: 30px; padding: 0 12px; border-radius: 15px; border: 0; display: flex; align-items: center; gap: 8px;
+  height: 30px; padding: 0 12px; border-radius: var(--radius); border: 0; display: flex; align-items: center; gap: 8px;
   font-size: 13px; color: var(--text-secondary); background: transparent; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s, opacity .15s;
 }
 .ex-chip i { width: 8px; height: 8px; border-radius: 4px; background: var(--c); box-shadow: 0 0 8px var(--c); }
@@ -56,7 +56,7 @@
 .ex-axis.right { right: 2%; top: 50%; transform: translateY(-22px); }
 .ex-reset { position: absolute; right: 0; bottom: 0; z-index: 3; }
 .ex-tip {
-  position: absolute; left: 0; bottom: 0; z-index: 3; pointer-events: none; padding: 10px 14px; border-radius: 12px;
+  position: absolute; left: 0; bottom: 0; z-index: 3; pointer-events: none; padding: 10px 14px; border-radius: var(--radius-frame);
   background: rgba(18, 18, 18, 0.94); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; gap: 2px;
 }
 .ex-tip b { font-size: 14px; color: var(--text-primary); }
@@ -100,7 +100,7 @@
   .ex-axis.right { transform: translateY(8px); }
   .ex-msel {
     position: fixed; left: 12px; right: 12px; bottom: 14px; z-index: 40; display: flex; align-items: center; gap: 14px;
-    padding: 14px 16px; border-radius: 20px; background: rgba(18, 18, 18, 0.94); border: 0; text-align: left; cursor: pointer;
+    padding: 14px 16px; border-radius: var(--radius-frame); background: rgba(18, 18, 18, 0.94); border: 0; text-align: left; cursor: pointer;
     box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.5), inset 0 0 0 1px color-mix(in srgb, var(--c) 25%, transparent);
   }
   .ex-msel .av {
@@ -125,7 +125,7 @@
 .cmp-top { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 40px; }
 .cmp-side { display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 0; }
 .cmp-card { min-height: 420px; display: flex; align-items: flex-start; }
-.cmp-slot { width: 280px; height: 420px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--text-muted); background: rgba(255, 255, 255, 0.03); }
+.cmp-slot { width: 280px; height: 420px; border-radius: var(--radius-frame); display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--text-muted); background: rgba(255, 255, 255, 0.03); }
 .cmp-av { display: none; }
 
 .cmp-picker { position: relative; display: flex; align-items: center; gap: 14px; width: 280px; }
@@ -135,7 +135,7 @@
 .cmp-season svg { position: absolute; right: 0; pointer-events: none; }
 .cmp-q { flex: 1; width: auto; }
 .cmp-results {
-  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30; border-radius: 14px; overflow: hidden;
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30; border-radius: var(--radius-frame); overflow: hidden;
   background: #141414; box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 .cmp-results button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 0; background: none; cursor: pointer; text-align: left; }
@@ -212,8 +212,8 @@
 }
 
 /* Segment (Grid / Network) */
-.ex-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); }
-.ex-seg button { height: 34px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; font-size: 14px; font-weight: 500; color: var(--text-muted); cursor: pointer; }
+.ex-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: rgba(255, 255, 255, 0.04); }
+.ex-seg button { height: 34px; padding: 0 16px; border: 0; border-radius: var(--radius); background: transparent; font-size: 14px; font-weight: 500; color: var(--text-muted); cursor: pointer; }
 .ex-seg button:hover { color: var(--text-primary); }
 .ex-seg button.on { background: rgba(255, 255, 255, 0.08); color: var(--text-primary); }
 
@@ -229,7 +229,7 @@
 .af-heat .rl { height: var(--cell); display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
 .af-heat .rl i { width: 8px; height: 8px; border-radius: 4px; flex-shrink: 0; }
 .af-heat .rl.on { color: var(--text-primary); font-weight: 600; }
-.af-heat .cell { width: var(--cell); height: var(--cell); border-radius: 8px; border: 0; padding: 0; cursor: pointer; transition: transform .12s, outline-color .12s; outline: 2px solid transparent; outline-offset: -2px; }
+.af-heat .cell { width: var(--cell); height: var(--cell); border-radius: var(--radius-frame); border: 0; padding: 0; cursor: pointer; transition: transform .12s, outline-color .12s; outline: 2px solid transparent; outline-offset: -2px; }
 .af-heat .cell:hover:not(:disabled), .af-heat .cell:focus-visible { transform: scale(1.12); outline-color: rgba(242, 239, 234, 0.8); position: relative; z-index: 1; }
 .af-heat .cell.self { cursor: default; opacity: .45; }
 .af-heat .cell.prior { background-image: repeating-linear-gradient(135deg, transparent 0 5px, rgba(11, 11, 11, 0.38) 5px 7px) !important; }
@@ -246,7 +246,7 @@
 .af-pair { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05); }
 .af-pair:hover .af-pill { background: color-mix(in srgb, var(--c) 22%, transparent); }
 .af-pair .rk { width: 18px; font-family: var(--font-logo); font-size: 15px; font-weight: 700; color: var(--text-faint); }
-.af-pill { height: 28px; padding: 0 10px; border-radius: 14px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); white-space: nowrap; transition: background .15s; }
+.af-pill { height: 28px; padding: 0 10px; border-radius: var(--radius); display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); white-space: nowrap; transition: background .15s; }
 .plus { color: var(--text-faint); }
 .af-pair .n { flex: 1; min-width: 0; font-size: 12px; color: var(--text-muted); text-align: right; white-space: nowrap; }
 .af-pair b { width: 44px; text-align: right; font-family: var(--font-logo); font-size: 20px; font-weight: 700; color: #4ade80; text-shadow: 0 0 12px rgba(74, 222, 128, 0.5); font-variant-numeric: tabular-nums; }
@@ -255,7 +255,7 @@
 .af-back { align-self: flex-start; background: none; border: 0; padding: 0; font-size: 13px; color: var(--text-muted); cursor: pointer; }
 .af-back:hover { color: var(--text-primary); }
 .af-drill-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.af-prior { padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.03); font-size: 13px; }
+.af-prior { padding: 12px 14px; border-radius: var(--radius-frame); background: rgba(255, 255, 255, 0.03); font-size: 13px; }
 .af-lu { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05); }
 .af-lu .names { display: flex; flex-wrap: wrap; gap: 6px 12px; }
 .af-lu .names span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-primary); }

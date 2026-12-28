@@ -3,19 +3,16 @@
 // verir". Öncelik URL > localStorage > varsayılan; değişince ikisi de yazılır.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useLang } from "../../contexts/LanguageContext";
 import { fz } from "./fantasyApi";
 
+// Etiket/kısa ad/açıklama sözlükte: fz.fmt.<k>.label|short|d (görüntüleme yeri t ile çevirir; provider'daki fmtInfo zaten çevrilmiş).
 export const FORMATS = [
-  { k: "9cat",   key: "yahoo_h2h_9cat",   label: "H2H 9-Cat",  short: "9-Cat",
-    d: "FG% · FT% · 3PM · PTS · REB · AST · STL · BLK · TO, weekly head-to-head. Yahoo default scoring." },
-  { k: "8cat",   key: "yahoo_h2h_8cat",   label: "H2H 8-Cat",  short: "8-Cat",
-    d: "The nine categories minus turnovers, weekly head-to-head." },
-  { k: "roto",   key: "yahoo_roto_9cat",  label: "Roto 9-Cat", short: "Roto",
-    d: "Nine categories ranked across the full season. No weekly matchups." },
-  { k: "points", key: "yahoo_h2h_points", label: "H2H Points", short: "Points",
-    d: "PTS 1 · REB 1.2 · AST 1.5 · STL 3 · BLK 3 · TO −1." },
-  { k: "hs",     key: "yahoo_high_score", label: "High Score", short: "High Score",
-    d: "PTS 1 · REB 1 · AST 2 · STL 3 · BLK 3. Each starter's best game of the week counts, so ceiling beats consistency." },
+  { k: "9cat",   key: "yahoo_h2h_9cat" },
+  { k: "8cat",   key: "yahoo_h2h_8cat" },
+  { k: "roto",   key: "yahoo_roto_9cat" },
+  { k: "points", key: "yahoo_h2h_points" },
+  { k: "hs",     key: "yahoo_high_score" },
 ];
 export const FMT_BY_K = Object.fromEntries(FORMATS.map((f) => [f.k, f]));
 export const CATS = ["FG%", "FT%", "3PM", "PTS", "REB", "AST", "STL", "BLK", "TO"];
@@ -43,6 +40,7 @@ export function pickOwner(overall, teams) {
 const Ctx = createContext(null);
 
 export function FantasyProvider({ children }) {
+  const { t } = useLang();
   const [params, setParams] = useSearchParams();
   const [state, setState] = useState(() => {
     const st = { ...DEFAULTS, ...readStore() };
@@ -87,8 +85,8 @@ export function FantasyProvider({ children }) {
   const value = useMemo(() => {
     const isCustom = state.f === "custom" && state.custom;
     const fmtInfo = isCustom
-      ? { k: "custom", key: "custom", label: state.custom.label || "Custom", short: "Custom", d: "Your own league settings." }
-      : FMT_BY_K[state.f];
+      ? { k: "custom", key: "custom", label: state.custom.label || t("fz.fmt.custom.label"), short: t("fz.fmt.custom.label"), d: t("fz.fmt.custom.d") }
+      : { ...FMT_BY_K[state.f], label: t(`fz.fmt.${state.f}.label`), short: t(`fz.fmt.${state.f}.short`), d: t(`fz.fmt.${state.f}.d`) };
     const kind = isCustom ? state.custom.kind : state.f === "points" ? "points" : state.f === "hs" ? "high_score" : "categories";
     const cats = isCustom ? (state.custom.categories || []) : state.f === "8cat" ? CATS.slice(0, 8) : kind === "categories" ? CATS : [];
     const rosterSize = isCustom
@@ -106,7 +104,7 @@ export function FantasyProvider({ children }) {
       settingsOpen, openSettings: () => setSettingsOpen(true), closeSettings: () => setSettingsOpen(false),
       query: `?f=${state.f}&t=${state.t}&s=${state.s}${PROJECTIONS.includes(state.pr) ? `&p=${state.pr}` : ""}`,
     };
-  }, [state, set, meta, settingsOpen]);
+  }, [state, set, meta, settingsOpen, t]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
