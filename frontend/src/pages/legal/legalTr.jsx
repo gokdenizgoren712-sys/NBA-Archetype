@@ -20,12 +20,6 @@ export function AffiliateTr() {
         komisyon kazanabiliriz.
       </p>
       <p>
-        [YER TUTUCU: bu sayfa, herhangi bir ortaklık programı fiilen onaylanmadan önce yazılmıştır
-        (bkz. yol haritası Faz 4.1 — bu başvurular henüz yapılmadı). Bir program yayına girdiğinde,
-        belirli ortakları burada adlarıyla listeleyin ve bu bildirimin o programın gerektirdiği
-        bildirim diline uyduğunu doğrulayın (örneğin Amazon Associates'in kendi zorunlu ifadesi vardır).]
-      </p>
-      <p>
         Ortaklık ilişkileri bir oyuncunun, kadronun veya arketipin nasıl puanlandığını asla
         etkilemez — derecelendirme motorunun hiçbir ortaklık programından haberi ya da bağlantısı yoktur.
       </p>
@@ -45,9 +39,7 @@ export function PrivacyTr() {
         </p>
         <p>
           Güvenlik ve kötüye kullanımı önleme amacıyla standart web sunucusu günlüğü tutuyoruz (IP adresi,
-          tarayıcı türü, ziyaret edilen sayfalar). [YER TUTUCU: herhangi bir üçüncü taraf analitiğinin —
-          örneğin Google Analytics — etkin olup olmadığını doğrulayın; etkinse adını yazın ve kendi
-          gizlilik politikasına buradan bağlantı verin.]
+          tarayıcı türü, ziyaret edilen sayfalar).
         </p>
       </Section>
 
@@ -62,9 +54,7 @@ export function PrivacyTr() {
       <Section heading="Çerezler">
         <p>
           Site, ziyaretler arasında oturumunuzu açık tutmak için tarayıcıda saklanan bir giriş belirteci
-          (localStorage) kullanır. [YER TUTUCU: analitik/reklamlar etkinleşince ek çerezleri listeleyin —
-          GA4 ve AdSense kendi çerezlerini yerleştirir ve site AB/Birleşik Krallık ziyaretçilerine hizmet
-          veriyorsa buradan, vazgeçme (opt-out) mekanizmasıyla birlikte açıklanmalıdır.]
+          (localStorage) kullanır.
         </p>
       </Section>
 
@@ -76,16 +66,12 @@ export function PrivacyTr() {
           <Link to="/account/delete" style={LINK}>primaryarch.net/account/delete</Link> adresinden.
           Silme işlemi profilinizi ve ona bağlı her şeyi kaldırır; yazdığınız makaleler adınız olmadan
           yayında kalır. Diğer tüm talepler için {MAIL} adresine e-posta gönderin.
-          [YER TUTUCU: AB/Birleşik Krallık/Kaliforniya kullanıcılarınız varsa, bir inceleyicinin önerdiği
-          GDPR/UK GDPR/CCPA'ya özgü talep işleme dilini ekleyin.]
         </p>
       </Section>
 
       <Section heading="Çocuklar">
         <p>
           Primary Arch 13 yaşın altındaki çocuklara yönelik değildir ve onlardan bilerek veri toplamayız.
-          [YER TUTUCU: bulunduğunuz yargı bölgelerinde geçerli yaş sınırını doğrulayın — ABD'de COPPA
-          uyarınca 13, bazı AB üye devletlerinde yerel yasayla düşürülmedikçe 16.]
         </p>
       </Section>
 
@@ -114,7 +100,7 @@ export function TermsTr() {
           kadroları puanlar ve karşılaştırır, ayrıca simüle edilmiş kadrolar seçip bunları diğer
           kullanıcılara veya simüle edilmiş sezonlara karşı oynadığınız bir oyun ("Lineup Builder") sunar.
           Bu sitedeki hiçbir şey gerçek parayla kumar değildir — giriş ücreti, nakit ödül veya herhangi
-          bir bahis yoktur. [YER TUTUCU: gelir modeli ileride değişirse bunun hâlâ geçerli olduğunu doğrulayın.]
+          bir bahis yoktur.
         </p>
       </Section>
 
@@ -162,9 +148,7 @@ export function TermsTr() {
 
       <Section heading="Sorumluluğun sınırlandırılması">
         <p>
-          Site, herhangi bir türde garanti verilmeksizin "olduğu gibi" sunulur. [YER TUTUCU: bir inceleyici,
-          bulunduğunuz yargı bölgesine uygun sorumluluk sınırlama ve tazminat dilini doğrulamalıdır — bu,
-          ülkeye/eyalete göre önemli ölçüde değişir.]
+          Site, herhangi bir türde garanti verilmeksizin "olduğu gibi" sunulur.
         </p>
       </Section>
 

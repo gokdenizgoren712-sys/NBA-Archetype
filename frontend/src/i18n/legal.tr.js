@@ -30,7 +30,7 @@ export const legalTr = {
   "lg.ct.disc_1": "Primary Arch bağımsız bir istatistik ve eğlence projesidir. NBA, WNBA, NCAA, EuroLeague, herhangi bir G-League takımı veya bunların oyuncuları, takımları ya da ligleriyle bağlantılı değildir; onlar tarafından onaylanmamış veya desteklenmemiştir. Tüm takım, oyuncu ve lig adları yalnızca tanımlama ve yorum amacıyla kullanılır.",
   "lg.ct.disc_2": "Oyuncu arketipleri ve skorları, sitenin kamuya açık verilerden algoritmayla ürettiği kendi istatistiksel görüşleridir — resmî lig istatistikleri ya da onaylı sıralamalar değildir.",
   "lg.ct.src_h": "Veri kaynakları",
-  "lg.ct.src_t": "İstatistikler kamuya açık verilerden alınır (ör. stats.nba.com ve diğer herkese açık basketbol istatistiği sağlayıcıları). [YER TUTUCU: bir inceleyici, her veri kaynağının kullanım koşullarının bu tür herkese açık, ticari olmayan veya ticari (hangisi geçerliyse) yeniden gösterime ve türetilmiş skorlamaya izin verdiğini doğrulamalıdır.]",
+  "lg.ct.src_t": "İstatistikler kamuya açık verilerden alınır (ör. stats.nba.com ve diğer herkese açık basketbol istatistiği sağlayıcıları).",
   "lg.ct.topic": "Konu",
   "lg.ct.topic_wrong": "Yanlış istatistik",
   "lg.ct.topic_missing": "Eksik oyuncu",

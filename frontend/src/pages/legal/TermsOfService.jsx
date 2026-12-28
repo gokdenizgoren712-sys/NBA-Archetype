@@ -19,8 +19,7 @@ export default function TermsOfService() {
           players into archetypes, scores and compares lineups, and offers a game (the
           "Lineup Builder") where you draft simulated rosters and play them against other
           users or simulated seasons. Nothing on this site is real-money gambling — no
-          entry fees, no cash prizes, no wagering of any kind. [PLACEHOLDER: confirm this
-          remains true if a monetization model changes later.]
+          entry fees, no cash prizes, no wagering of any kind.
         </p>
       </Section>
 
@@ -73,9 +72,7 @@ export default function TermsOfService() {
 
       <Section heading="Limitation of liability">
         <p>
-          The site is provided "as is" without warranties of any kind. [PLACEHOLDER: a
-          reviewer should confirm the liability-limitation and indemnification language
-          appropriate for your jurisdiction — this varies significantly by country/state.]
+          The site is provided "as is" without warranties of any kind.
         </p>
       </Section>
 
