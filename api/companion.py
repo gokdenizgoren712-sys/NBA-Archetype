@@ -216,6 +216,7 @@ def export_docs(conn, uid: int) -> list[dict]:
 # ── Oturum yenileme (YALNIZ eşlik uygulamaları; web ve mevcut uygulama oturumu DEĞİŞMEZ) ─────────────────────────────────────────────
 REFRESH_DAYS = 60                # her yenilemede kayar
 FAMILY_MAX_DAYS = 180            # ilk girişten itibaren mutlak üst sınır
+REPLAY_WINDOW_SECONDS = 60       # harcanmış anahtarın (yanıtı ağda kaybolduysa) yeniden denenebileceği pencere
 _TS = "%Y-%m-%d %H:%M:%S"
 
 
@@ -248,7 +249,7 @@ def _session(uid: int, role: str, refresh: str, ttl: int, user: dict) -> dict:
 
 @router.post("/{app}/auth/refresh")
 def refresh_session(app: str, body: RefreshBody):
-    """Yenileme anahtarı → yeni oturum anahtarı + YENİ yenileme anahtarı (eskisi harcanır). Eski anahtar ikinci kez gelirse aile iptal (tüm zincir), 401.
+    """Yenileme anahtarı → yeni oturum anahtarı + YENİ yenileme anahtarı (eskisi harcanır). Eski anahtar ikinci kez gelirse aile iptal (tüm zincir), 401 — İSTİSNA: kullanımından <=60 sn sonra ve ondan sonraki anahtar hiç kullanılmamışken (yanıt kaybolduysa) o anahtar iptal edilip yenisi verilir.
     Şifre değişimi/hesap silme/çıkış sonrası da 401. Paralel iki yenileme isteği göndermeyin: ikincisi 'yeniden kullanım' sayılır."""
     a = (app or "").strip().lower()
     if a not in apps() or a == DEFAULT_APP:
@@ -258,16 +259,15 @@ def refresh_session(app: str, body: RefreshBody):
     if not raw or len(raw) > 200:
         raise bad
     with get_conn() as conn:
+        conn.execute("BEGIN IMMEDIATE")                                    # oku-karar-yaz tek yazma kilidinde: eşzamanlı iki istek sıraya girer
         conn.execute("DELETE FROM companion_refresh_tokens WHERE family_expires_at < datetime('now', '-1 day')")
-        row = conn.execute("""SELECT t.id,t.user_id,t.family,t.tv,t.expires_at,t.family_expires_at,t.used_at,t.revoked,t.app,u.role,u.email,u.username,u.is_banned,u.token_version
+        row = conn.execute("""SELECT t.id,t.user_id,t.family,t.tv,t.expires_at,t.family_expires_at,t.used_at,t.revoked,t.next_id,t.app,u.role,u.email,u.username,u.is_banned,u.token_version,
+                                     CAST((julianday('now') - julianday(t.used_at)) * 86400 AS REAL) AS used_ago
                               FROM companion_refresh_tokens t JOIN users u ON u.id=t.user_id WHERE t.token_hash=?""", (_h(raw),)).fetchone()
         if not row or row["app"] != a:
             raise bad
-        if row["used_at"] is not None or row["revoked"]:
-            _revoke_family(conn, row["family"])                            # yeniden kullanım: çalınmış olabilir → tüm aile
-            conn.commit()
-            raise bad
-        if int(row["tv"]) != int(row["token_version"] or 0) or row["expires_at"] < datetime.utcnow().strftime(_TS):
+        tv = int(row["token_version"] or 0)
+        if row["revoked"] or int(row["tv"]) != tv or row["expires_at"] < datetime.utcnow().strftime(_TS):
             _revoke_family(conn, row["family"])
             conn.commit()
             raise bad
@@ -275,12 +275,23 @@ def refresh_session(app: str, body: RefreshBody):
             _revoke_family(conn, row["family"])
             conn.commit()
             raise api_error(403, "auth.suspended", "This account has been suspended")
-        claimed = conn.execute("UPDATE companion_refresh_tokens SET used_at=datetime('now') WHERE id=? AND used_at IS NULL AND revoked=0", (row["id"],)).rowcount
-        if claimed != 1:                                                   # eşzamanlı ikinci kullanım
-            _revoke_family(conn, row["family"])
-            conn.commit()
-            raise bad
-        new, ttl = issue_refresh(conn, row["user_id"], a, int(row["token_version"] or 0), row["family"], row["family_expires_at"])
+        if row["used_at"] is not None:
+            # Harcanmış anahtar. Kısa tekrar penceresi: yanıt ağda kaybolduysa istemci eski anahtarla yeniden dener. Yalnız (a) kullanımından <= REPLAY_WINDOW_SECONDS sonra
+            # VE (b) zincirde ondan SONRAKİ anahtar hâlâ hiç kullanılmamışken kabul edilir: o anahtar iptal edilir, yerine yenisi verilir. Aksi halde aile iptal (çalıntı sayılır).
+            nxt = conn.execute("SELECT id,used_at,revoked FROM companion_refresh_tokens WHERE id=?", (row["next_id"],)).fetchone() if row["next_id"] else None
+            if not (nxt and nxt["used_at"] is None and not nxt["revoked"] and row["used_ago"] is not None and row["used_ago"] <= REPLAY_WINDOW_SECONDS):
+                _revoke_family(conn, row["family"])
+                conn.commit()
+                raise bad
+            conn.execute("UPDATE companion_refresh_tokens SET revoked=1 WHERE id=?", (nxt["id"],))
+        else:
+            claimed = conn.execute("UPDATE companion_refresh_tokens SET used_at=datetime('now') WHERE id=? AND used_at IS NULL AND revoked=0", (row["id"],)).rowcount
+            if claimed != 1:                                               # BEGIN IMMEDIATE altında olmaması gerekir; yine de güvenli taraf
+                _revoke_family(conn, row["family"])
+                conn.commit()
+                raise bad
+        new, ttl = issue_refresh(conn, row["user_id"], a, tv, row["family"], row["family_expires_at"])      # aile süre sınırı UZAMAZ
+        conn.execute("UPDATE companion_refresh_tokens SET next_id=(SELECT id FROM companion_refresh_tokens WHERE token_hash=?) WHERE id=?", (_h(new), row["id"]))
     return _session(row["user_id"], row["role"], new, ttl, {"id": row["user_id"], "email": row["email"], "username": row["username"], "role": row["role"]})
 
 

@@ -3,7 +3,7 @@ NBA Arketip API — FastAPI backend
 Parquet dosyalarını okuyup JSON olarak sunar.
 """
 
-import sys, json, os, re, time, logging, secrets, unicodedata, hashlib, hmac
+import sqlite3, sys, json, os, re, time, logging, secrets, unicodedata, hashlib, hmac
 from pathlib import Path
 from functools import lru_cache
 from typing import Optional
@@ -3731,25 +3731,37 @@ def google_auth(body: GoogleAuthBody):
     base = _re.sub(r"[^A-Za-z0-9_]", "", info.get("given_name", email.split("@")[0]))[:20] or "user"
     if moderation_words.blocked_word(base):
         base = "member"
+    sub = str(info.get("sub") or "") or None
     with get_conn() as conn:
-        row = conn.execute("SELECT * FROM users WHERE email=?", (email.lower(),)).fetchone()
+        row = conn.execute("SELECT * FROM users WHERE google_sub=?", (sub,)).fetchone() if sub else None   # önce Google kimliğiyle (e-postası farklı bağlı hesap)
+        by_sub = row is not None
+        if not row:
+            row = conn.execute("SELECT * FROM users WHERE email=?", (email.lower(),)).fetchone()
         if row:
             if row["is_banned"]:
                 raise api_error(403, "auth.account_suspended", "Account suspended")
             if row["google_blocked"]:
                 # Kullanıcı Ayarlar'dan Google bağlantısını kendisi kesti: e-posta eşleşse bile Google ile girilmez.
                 raise api_error(403, "auth.google_disabled", "Google sign-in is turned off for this account. Sign in with your password.")
+            if not by_sub and row["google_sub"] and sub and row["google_sub"] != sub:
+                # Aynı e-posta, başka Google hesabı (örn. e-posta adresi başkasına geçmiş): girişe izin yok.
+                raise api_error(403, "auth.google_account_mismatch", "This email is linked to a different Google account")
             user_id, role = row["id"], row["role"]
-            if row["hashed_password"] and not row["email_verified"]:
+            if not by_sub and row["hashed_password"] and not row["email_verified"]:
                 # Önden ele geçirme: biri bu e-postayla şifreli bir hesap açmış
                 # ama e-postanın sahibi olduğunu hiç kanıtlamamış olabilir.
                 # E-postanın gerçek sahibi (Google) gelince o şifre ve açık
                 # oturumlar düşer; şifre gerekirse sıfırlama e-postasıyla alınır.
                 conn.execute("""UPDATE users SET hashed_password='', email_verified=1,
                                 token_version=token_version+1 WHERE id=?""", (user_id,))
-            elif not row["email_verified"]:
+            elif not by_sub and not row["email_verified"]:
                 conn.execute("UPDATE users SET email_verified=1 WHERE id=?", (user_id,))
-            conn.execute("UPDATE users SET google_linked=1 WHERE id=?", (user_id,))
+            conn.execute("UPDATE users SET google_linked=1, google_email=? WHERE id=?", (email.lower(), user_id))
+            if sub and not row["google_sub"]:
+                try:
+                    conn.execute("UPDATE users SET google_sub=? WHERE id=?", (sub, user_id))      # e-postayla ilk eşleşmede kimliği de yaz
+                except sqlite3.IntegrityError:
+                    pass
         else:
             username = base
             for i in range(1, 100):
@@ -3759,9 +3771,9 @@ def google_auth(body: GoogleAuthBody):
                 username = f"{base}{i}"
             # Google düğmesinin altındaki "By continuing you agree…" satırı kabul sayılır.
             cur = conn.execute(
-                "INSERT INTO users (email, username, hashed_password, role, email_verified, terms_version, terms_accepted_at, google_linked)"
-                " VALUES (?,?,?,?,1,?,datetime('now'),1)",
-                (email.lower(), username, "", "user", TERMS_VERSION),
+                "INSERT INTO users (email, username, hashed_password, role, email_verified, terms_version, terms_accepted_at, google_linked, google_sub, google_email)"
+                " VALUES (?,?,?,?,1,?,datetime('now'),1,?,?)",
+                (email.lower(), username, "", "user", TERMS_VERSION, sub, email.lower()),
             )
             user_id, role = cur.lastrowid, "user"
         user_row = conn.execute(
@@ -3879,7 +3891,7 @@ def _has_password(hashed) -> bool:
 def _account_payload(conn, uid: int) -> dict:
     """/api/auth/me ve hesap uçlarının ortak yanıtı (eklemeli: eski alanlar aynen duruyor)."""
     row = conn.execute("""SELECT id,email,username,role,created_at,hashed_password,terms_version,terms_accepted_at,
-                                 pending_email,google_linked
+                                 pending_email,google_linked,google_email
                           FROM users WHERE id=?""", (uid,)).fetchone()
     if not row:
         raise api_error(404, "auth.user_not_found", "User not found")
@@ -3889,6 +3901,8 @@ def _account_payload(conn, uid: int) -> dict:
     # Güncel şartlar kabul edilmediyse site engellemeyen bir bant gösterir.
     out["terms_current"] = out.pop("terms_version", None) == TERMS_VERSION
     out["google_linked"] = bool(out["google_linked"])
+    # Bağlı Google adresi (yalnız bağlıysa); eski bağlı hesaplarda kayıt yoksa hesabın e-postası.
+    out["google_email"] = (out.get("google_email") or out["email"]) if out["google_linked"] else None
     # Kayıtlı basketbol kadroları (mobil çekmece profil kartı). Eski futbol satırları sayılmaz.
     out["saved_roster_count"] = conn.execute(
         "SELECT COUNT(*) FROM saved_rosters WHERE user_id=? AND COALESCE(sport, 'basketball') = 'basketball'", (uid,)
@@ -3936,6 +3950,7 @@ class ConfirmEmailBody(BaseModel):
 
 class LinkGoogleBody(BaseModel):
     credential: str
+    password: Optional[str] = None          # farklı e-postalı Google bağlarken şifreli hesapta zorunlu
 
 
 @app.patch("/api/account")
@@ -4042,7 +4057,8 @@ def change_password(body: ChangePasswordBody, user=Depends(get_current_user)):
 
 @app.post("/api/account/google/unlink")
 def unlink_google(user=Depends(get_current_user)):
-    """Google ile girişi kapatır. Tek giriş yöntemi Google ise (şifre yok) 400; kullanıcı önce şifre belirlemeli."""
+    """Google ile girişi kapatır. Tek giriş yöntemi Google ise (şifre yok) 400; kullanıcı önce şifre belirlemeli.
+    Google kimliği (sub) ve bağlı adres temizlenir; google_blocked yalnız e-posta eşleşmesiyle girişi engeller."""
     uid = int(user["sub"])
     with get_conn() as conn:
         row = conn.execute("SELECT hashed_password, google_linked FROM users WHERE id=?", (uid,)).fetchone()
@@ -4052,23 +4068,52 @@ def unlink_google(user=Depends(get_current_user)):
             raise api_error(400, "auth.google_not_connected", "Google is not connected to this account")
         if not _has_password(row["hashed_password"]):
             raise api_error(400, "auth.google_only_login", "Google is your only sign-in method. Set a password first (use the reset link).")
-        conn.execute("UPDATE users SET google_linked=0, google_blocked=1 WHERE id=?", (uid,))
+        conn.execute("UPDATE users SET google_linked=0, google_blocked=1, google_sub=NULL, google_email=NULL WHERE id=?", (uid,))
         return _account_payload(conn, uid)
 
 
 @app.post("/api/account/google/link")
 def link_google(body: LinkGoogleBody, user=Depends(get_current_user)):
-    """Google ile girişi yeniden açar: Google hesabının e-postası bu hesabınkiyle aynı olmalı."""
+    """Google hesabını bağlar. E-posta aynıysa eskisi gibi (e-posta doğrulanmış sayılır). E-posta FARKLIysa: şifreli hesapta mevcut şifre
+    gerekir (çalınmış oturumla kalıcı arka kapı açılmasın), hesabın e-postası ve email_verified DEĞİŞMEZ, hesabın e-postasına bildirim gider.
+    Bu Google hesabı başka bir hesaba aitse 409 auth.google_in_use; hesaplar birleştirilmez."""
     uid = int(user["sub"])
     info = _google_identity(body.credential)
+    sub = str(info.get("sub") or "") or None
+    gmail = info["email"].lower()
+    notify = None
     with get_conn() as conn:
-        row = conn.execute("SELECT email FROM users WHERE id=?", (uid,)).fetchone()
+        conn.execute("BEGIN IMMEDIATE")                                    # iki eşzamanlı bağlama sıraya girer
+        row = conn.execute("SELECT email,hashed_password,google_linked,google_sub FROM users WHERE id=?", (uid,)).fetchone()
         if not row:
             raise api_error(404, "auth.user_not_found", "User not found")
-        if info["email"].lower() != row["email"].lower():
-            raise api_error(400, "auth.google_email_mismatch", "That Google account uses a different email address")
-        conn.execute("UPDATE users SET google_linked=1, google_blocked=0, email_verified=1 WHERE id=?", (uid,))
-        return _account_payload(conn, uid)
+        same = gmail == row["email"].lower()
+        if (sub and conn.execute("SELECT 1 FROM users WHERE google_sub=? AND id!=?", (sub, uid)).fetchone()) or \
+           (not same and conn.execute("SELECT 1 FROM users WHERE id!=? AND (lower(email)=? OR (google_linked=1 AND lower(google_email)=?))", (uid, gmail, gmail)).fetchone()):
+            raise api_error(409, "auth.google_in_use", "That Google account is already connected to another Primary Arch account")
+        if row["google_linked"] and row["google_sub"] and sub and row["google_sub"] != sub:
+            raise api_error(409, "auth.google_already_linked", "A different Google account is already connected. Disconnect it first.")
+        if not same:
+            if not _has_password(row["hashed_password"]):
+                raise api_error(400, "auth.google_email_mismatch", "That Google account uses a different email address")
+            fail_key = f"login:{row['email'].lower()}"                     # şifre denemesi giriş sayacıyla ortak: ikinci bir kaba kuvvet kapısı olmasın
+            if _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=False) >= LOGIN_FAIL_LIMIT:
+                raise api_error(429, "account.too_many_attempts", "Too many attempts. Try again in 15 minutes.", headers={"Retry-After": str(LOGIN_FAIL_WINDOW)})
+            if not body.password:
+                raise api_error(400, "account.password_required", "Enter your password to connect a Google account with a different email")
+            if not verify_password(body.password, row["hashed_password"]):
+                _auth_hits(fail_key, LOGIN_FAIL_WINDOW, add=True)
+                raise api_error(400, "account.current_password_incorrect", "Your current password is incorrect")
+            _auth_reset(fail_key)
+            notify = row["email"]
+        conn.execute("UPDATE users SET google_linked=1, google_blocked=0, google_email=?, google_sub=COALESCE(?, google_sub), email_verified=CASE WHEN ? THEN 1 ELSE email_verified END WHERE id=?",
+                     (gmail, sub, 1 if same else 0, uid))
+        out = _account_payload(conn, uid)
+    if notify:
+        _send_email(notify, "Primary Arch — A Google account was connected",
+                    f"<p>The Google account {gmail} was just connected to your Primary Arch account, so it can now be used to sign in. "
+                    "If this was not you, change your password and disconnect it in Settings.</p>")
+    return out
 
 
 def _parse_json(v):
@@ -4081,7 +4126,7 @@ def _parse_json(v):
 def _build_export(uid: int) -> dict:
     """Kullanıcının kendi verisi: profil, kayıtlı oyuncu / beşli / kadro, oyun sonuçları, RankIt günlüğü."""
     with get_conn() as conn:
-        prof = conn.execute("SELECT id,email,username,role,created_at,terms_version,terms_accepted_at FROM users WHERE id=?", (uid,)).fetchone()
+        prof = conn.execute("SELECT id,email,username,role,created_at,terms_version,terms_accepted_at,google_linked,google_email FROM users WHERE id=?", (uid,)).fetchone()
         q = lambda sql, lim: [dict(r) for r in conn.execute(sql + f" LIMIT {lim}", (uid,)).fetchall()]   # noqa: E731
         players = q("SELECT player_name, season, created_at FROM saved_players WHERE user_id=? ORDER BY id", 2000)
         lineups = q("SELECT players, score, grade, pct, label, created_at FROM saved_lineups WHERE user_id=? ORDER BY id", 1000)

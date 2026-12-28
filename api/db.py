@@ -1332,11 +1332,15 @@ def init_db():
             ("google_linked", "INTEGER NOT NULL DEFAULT 0"),
             ("google_blocked", "INTEGER NOT NULL DEFAULT 0"),
             ("last_export_at", "TEXT"),
+            # Google hesabı kimliği (tokeninfo 'sub'; e-posta değişse de sabit) ve bağlı Google adresi. Benzersiz (aşağıdaki kısmi indeks), NULL olabilir.
+            ("google_sub", "TEXT"),
+            ("google_email", "TEXT"),
         ]:
             try:
                 conn.execute(f"ALTER TABLE users ADD COLUMN {col} {dfn}")
             except Exception:
                 pass
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL")
         # Google'la açılan hesaplar (şifresiz) zaten Google'a bağlı.
         conn.execute("UPDATE users SET google_linked=1 WHERE hashed_password='' AND google_linked=0")
         # PKCE (2026-09): uygulamanın gönderdiği doğrulayıcı özeti. Doluysa kod
@@ -1350,6 +1354,11 @@ def init_db():
         conn.execute("""INSERT INTO companion_counters(user_id, app, counter)
                         SELECT user_id, app, MAX(MAX(seq), MAX(rev)) FROM companion_docs GROUP BY user_id, app
                         ON CONFLICT(user_id, app) DO UPDATE SET counter = MAX(counter, excluded.counter)""")
+        # Yenileme anahtarı zinciri: harcanan anahtarın yerine verilen SONRAKİ anahtar (ağda kaybolan yanıt için kısa tekrar penceresi).
+        try:
+            conn.execute("ALTER TABLE companion_refresh_tokens ADD COLUMN next_id INTEGER")
+        except Exception:
+            pass
         # Eşlik uygulamaları: kod üretildiği uygulamaya bağlanır (NULL = rankit, eski satırlar).
         try:
             conn.execute("ALTER TABLE mobile_auth_codes ADD COLUMN app TEXT")

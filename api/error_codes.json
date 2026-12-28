@@ -70,6 +70,13 @@
    "403"
   ]
  },
+ "account.password_required": {
+  "detail": "Enter your password to connect a Google account with a different email",
+  "params": [],
+  "status": [
+   "400"
+  ]
+ },
  "account.password_unchanged": {
   "detail": "Choose a password you are not using now",
   "params": [],
@@ -442,6 +449,20 @@
    "400"
   ]
  },
+ "auth.google_account_mismatch": {
+  "detail": "This email is linked to a different Google account",
+  "params": [],
+  "status": [
+   "403"
+  ]
+ },
+ "auth.google_already_linked": {
+  "detail": "A different Google account is already connected. Disconnect it first.",
+  "params": [],
+  "status": [
+   "409"
+  ]
+ },
  "auth.google_disabled": {
   "detail": "Google sign-in is turned off for this account. Sign in with your password.",
   "params": [],
@@ -461,6 +482,13 @@
   "params": [],
   "status": [
    "400"
+  ]
+ },
+ "auth.google_in_use": {
+  "detail": "That Google account is already connected to another Primary Arch account",
+  "params": [],
+  "status": [
+   "409"
   ]
  },
  "auth.google_not_connected": {
