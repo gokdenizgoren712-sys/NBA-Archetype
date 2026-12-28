@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.17.1 — 2026-12-28 (main'e çıktı)
+
 ### Düzeltildi
 - **Yasal sayfalar**: kullanıcıya görünen bitmemiş "[PLACEHOLDER: …]" / "[YER TUTUCU: …]" editör notları kaldırıldı (Gizlilik 4, Şartlar 2, Ortaklık bildirimi 1 — boş kalan paragraf dahil —, İletişim'deki veri kaynağı cümlesi; EN + TR). Yeni hukuki iddia eklenmedi. Test: kullanıcıya görünen kaynaklarda `PLACEHOLDER` / `TODO` / `FILL IN` / `YER TUTUCU` notu girmesin.
 - **Ortak alt bilgi, telefon (≤767 px)**: bağlantılar yatay kayan şeritte kesik görünüyordu (360 px'te "Community guidelines" yarım kalıyordu); artık sarıyor, hiçbir bağlantı kesilmiyor (360/390: iki satır, ≥768 değişmedi). EN + TR.

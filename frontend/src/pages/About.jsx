@@ -14,6 +14,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.17.1", date: "December 2026",
+    label: "Fixes",
+    items: ["Removed unfinished editor notes from the privacy, terms and contact pages", "Footer links no longer get cut off on phones"],
+  },
+  {
     version: "v2.17.0", date: "December 2026",
     label: "Account",
     items: ["Groundwork for using your Primary Arch account in upcoming companion apps", "Your data export will include anything those apps save to your account"],
