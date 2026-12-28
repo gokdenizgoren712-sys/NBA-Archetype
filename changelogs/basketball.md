@@ -11,11 +11,15 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
-## v2.17.1 — 2026-12-28 (main'e çıktı)
+## v2.18.0 — 2026-12-28 (main'e çıktı)
 
 ### Eklendi
 - **Farklı e-postalı Google hesabı bağlama:** `/api/account/google/link` artık e-postası farklı Google hesabını da bağlar (`users.google_sub` benzersiz + `google_email`; idempotent geçiş). Şifreli hesapta farklı e-postalı bağlama için mevcut şifre gerekir (giriş sayacıyla ortak hız sınırı), hesabın e-postası ve `email_verified` değişmez, hesabın e-postasına bildirim gider. Bu Google hesabı başka bir hesaba aitse 409 `auth.google_in_use` (hesaplar birleştirilmez). `/api/auth/google` önce `sub` ile, bulunamazsa e-postayla eşleşir (ilk e-posta eşleşmesinde `sub` yazılır); kayıtlı `sub`'ı olan hesapta aynı e-postayla farklı Google gelirse 403 `auth.google_account_mismatch`. Ban ve `google_blocked` her iki yolda aynı; unlink `sub`/adresi temizler. `/api/account` yanıtına `google_email`, veri dışa aktarımın profiline `google_linked`/`google_email` eklendi.
 - **Companion app yenileme: kısa tekrar penceresi:** yenileme yanıtı ağda kaybolursa istemci eski anahtarla yeniden deneyebilir. Harcanmış anahtar, kullanımından sonraki 60 sn içinde ve zincirde ondan sonraki anahtar hiç kullanılmamışken gelirse aile iptal EDİLMEZ; o kullanılmamış anahtar iptal edilip yenisi verilir. Pencere dışı ya da sonraki anahtar kullanılmışsa aile iptal (401) davranışı aynı; aile süre sınırı uzamaz; karar tek yazma kilidinde (eşzamanlı iki istek güvenli).
+
+## v2.17.1 — 2026-12-28 (main'e çıktı)
+
+### Eklendi
 - **Companion app oturum yenileme (yalnız companion uygulamalar; web ve mevcut uygulama oturumu DEĞİŞMEDİ):** mevcut mobil akış yenileme sunmuyordu (7 günlük anahtar), bu yüzden yalnız companion uygulamalar için `POST /api/companion/{app}/auth/refresh` ve `/auth/logout` eklendi. Takas (`mobile-exchange`) companion uygulamada ayrıca `refresh_token` + `expires_in` + `refresh_expires_in` döner; yenileme anahtarı kullanılınca döner (60 gün kayar, ilk girişten en çok 180 gün), DB'de yalnız SHA-256 özeti tutulur, şifre değişince (token_version)/çıkışta/hesap silinince geçersizdir; eski anahtar ikinci kez kullanılırsa tüm aile iptal olur (401).
 - **Companion belge sayacı kalıcı:** `rev` ve `seq` artık hesap+uygulama başına hiç geri gitmeyen sayaçtan (`companion_counters`) verilir; 90 günlük silme izi temizlense de baştan başlamaz (mevcut satırlardan başlatan, idempotent geçiş her açılışta). Temizlik `purged_through` kaydeder; bunun altında kalan `since` ile gelen istemciye 410 `companion.resync_required` (params.floor) döner, istemci `since=0` ile tam listeyi alır (sayfalarda `floor` taşınır).
 
@@ -47,8 +51,6 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 - **Sıfatlı etiket raporu v3.1: 1983-84…2012-13 (v3'ün düzeltmesi; YALNIZ rapor, canlıya bağlı değil):** `src/sifatli_etiket_v3.py` — eski sezonlarda kısıtlı skor artık ham sütunlardan TÜRETİLEN metriklerle (FGM, FG3M, FTM, TS, PCT_PTS_3PT, takım toplamlı USG/AST_PCT; TOV yok) ve Stretch'in canlı PF/C pozisyon maskesiyle hesaplanır; v3'ün 'yalnız Playmaking' sonucu eksik metrik setindendi (kesinlik: Scoring .25→.97, Stretch .24→.83, Playmaking .84→.91). 2013-26'da tam skorla doğrulama (kesinlik ≥ .80, veri kapsamı kapısı; imza eşiği aynen) → kabul: Scoring, Stretch, Playmaking. Ağırlık payları, canlı tarihsel yolun (sabit 0.70) bugün ekranda boş göründüğü gözlemi, 0.70 etkisi, dikiş, dönem tabloları, öneri. Ek yasaklar yalnız ÖNERİ (onaylı/+öneri iki sürüm; Anchor×Playmaking eklendi). CSV'ye v3 sütunları.
 - **Sıfatlı etiket raporu v2 (Gökdeniz'in 4 düzeltmesi; YALNIZ tablo, canlıya bağlı değil):** kart etiketi en çok tek sıfat (2. sıfat ayrı alan), Gravity aktifse hep birinci (tahmini = ayrı bayrak), açık uyumsuzluk listesi (nedenli, `BAN`/`POS_BAN`), All-Around yok; Ecosystem için A (sade) / B (gevşek) yan yana. `docs/reports/sifatli-etiketler.md` v2 bölümü, CSV'de v2 sütunları. v1 aynen duruyor.
 - **Sıfatlı etiket prototipi (YALNIZ RAPOR, canlıya bağlı değil):** `src/sifatli_etiket.py` — isim = canlı `primary_arch`, sıfat = canlı aktif özellikler (en çok 2; tekrar çiftleri veri>%60/metrik örtüşmesi ile çıkarılır; 3 seçim kuralı: lig yüzdeliği / arketip-içi fark / +histerezis). Rapor `docs/reports/sifatli-etiketler.md`, CSV `docs/reports/sifatli-etiketler.csv`; 2026-27 herkese açık API'den (kısmi sezon). Tanım/eşik/formül/config değişmedi.
-
-### Eklendi
 
 ## v2.15.14 — 2026-12-23 (main'e çıktı)
 

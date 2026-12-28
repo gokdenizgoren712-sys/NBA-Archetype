@@ -4,7 +4,7 @@ import { Section } from "./LegalPageLayout";
 import "./legal.css";
 
 // Football Nerdy / Basketball Nerdy uygulamalarının gizlilik metni (Gökdeniz onayıyla herkese açık).
-// Girişsiz, alt bilgide bağlantısı YOK, sitemap'te YOK (noindex). Kaynak: football-nerdy-board docs/magaza/gizlilik-{en,tr}.md.
+// Girişsiz, alt bilgide bağlantısı YOK, sitemap'te YOK (noindex).
 // Bilinmeyen alanlar (kayıt süresi, ülke, dayanak, yaş, yanıt süresi) bilerek metne konmadı.
 const MAIL = <a href="mailto:info@primaryarch.net">info@primaryarch.net</a>;
 const DELETE_URL = <a href="https://primaryarch.net/account/delete">https://primaryarch.net/account/delete</a>;

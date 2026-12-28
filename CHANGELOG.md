@@ -9,6 +9,16 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.18.0 — 2026-12-28
+
+### basketball
+- Eklendi: hesaba farklı e-postalı Google hesabı da bağlanabilir (mevcut şifreyle; hesabın e-postasına bildirim gider). Google girişi artık değişmeyen Google kimliğiyle eşleşir; başka hesaba bağlı Google reddedilir.
+- Değişti: eşlik uygulamalarında oturum yenileme cevabı ağda kaybolursa 60 saniye içinde yeniden denenebilir, kullanıcı çıkarılmaz.
+
+### frontend
+- Eklendi: Ayarlar'da bağlı Google adresi, şifre adımı ve bağlantıyı kesme; uygulamadan gelen giriş ekranında isteğe bağlı "Google'ı da bağla".
+- Eklendi: /nerdy-privacy (Primary Arch taktik tahtası uygulamalarının gizlilik sayfası, EN + TR).
+
 ## v2.17.1 — 2026-12-28
 
 ### basketball
