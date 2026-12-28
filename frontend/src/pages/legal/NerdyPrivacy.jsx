@@ -5,7 +5,7 @@ import "./legal.css";
 
 // Football Nerdy / Basketball Nerdy uygulamalarının gizlilik metni (Gökdeniz onayıyla herkese açık).
 // Girişsiz, alt bilgide bağlantısı YOK, sitemap'te YOK (noindex). Kaynak: football-nerdy-board docs/magaza/gizlilik-{en,tr}.md.
-// Bilinmeyen alanlar (yürürlük tarihi, kayıt süresi, ülke, dayanak, yaş, yanıt süresi) bilerek metne konmadı.
+// Bilinmeyen alanlar (kayıt süresi, ülke, dayanak, yaş, yanıt süresi) bilerek metne konmadı.
 const MAIL = <a href="mailto:info@primaryarch.net">info@primaryarch.net</a>;
 const DELETE_URL = <a href="https://primaryarch.net/account/delete">https://primaryarch.net/account/delete</a>;
 
@@ -67,6 +67,7 @@ function En() {
             ["Password (only a hash; never in readable form). There is none if you use Google sign-in", "Signing in", "Until the account is deleted"],
             ["Your boards, drills, sessions and weeks, including the player names, team names and notes in them", "To keep your devices the same", "Until you delete them or the account"],
             ["The ID, version and time of change of each item", "To stop one device overwriting another", "With the item; for deleted items see below"],
+            ["IP address and request logs", "Security and preventing abuse", "Standard server logging"],
           ]}
         />
         <p>
@@ -75,8 +76,8 @@ function En() {
           content unless you ask for support, or security or the law requires it.
         </p>
         <p>
-          <strong>Google sign-in:</strong> if you link a Google account, we store its ID and its email address. Unlinking
-          Google deletes them.
+          <strong>Google sign-in:</strong> if you link a Google account, we store that Google account's ID and email address.
+          When you unlink Google they are deleted; your account's own email address stays.
         </p>
         <p>
           <strong>When you delete a board,</strong> its content is removed from the server at once. Only the item's ID and
@@ -175,6 +176,7 @@ function Tr() {
             ["Şifre (yalnız karması; açık hâli saklanmaz). Google ile girersen şifre yoktur", "Giriş", "Hesap silinene kadar"],
             ["Tahtaların, egzersizlerin, antrenmanların, haftaların; içlerindeki oyuncu ve takım adları ve notlar dahil", "Cihazların arasında aynı tutmak", "Sen silene ya da hesap silinene kadar"],
             ["Her parçanın kimliği, sürümü ve değişme zamanı", "İki cihazın birbirini ezmesini önlemek", "Parçayla birlikte; silinen parçanın izi için aşağıya bak"],
+            ["IP adresi ve istek kayıtları", "Güvenlik, kötüye kullanımı önleme", "Standart sunucu günlüğü"],
           ]}
         />
         <p>
@@ -183,8 +185,8 @@ function Tr() {
           dışında içeriğine bakmayız.
         </p>
         <p>
-          <strong>Google ile giriş:</strong> bir Google hesabı bağlarsan hesabın kimliğini ve e-posta adresini saklarız.
-          Google bağlantısını kesersen ikisi de silinir.
+          <strong>Google ile giriş:</strong> bir Google hesabı bağlarsan o Google hesabının kimliğini ve e-posta adresini saklarız.
+          Google bağlantısını kesersen ikisi de silinir; hesabının kendi e-posta adresi kalır.
         </p>
         <p>
           <strong>Bir tahtayı silersen</strong> içeriği sunucudan hemen kaldırılır. Öbür cihazların da silebilmesi için yalnız
@@ -245,6 +247,7 @@ export default function NerdyPrivacy() {
       <div className="lg-grid lg-solo">
         <article className="lg-article">
           <h1>{title}</h1>
+          <span className="lg-date">{tr ? "Yürürlük tarihi: 28 Aralık 2026" : "Effective date: 28 December 2026"}</span>
           {tr ? <Tr /> : <En />}
         </article>
       </div>
