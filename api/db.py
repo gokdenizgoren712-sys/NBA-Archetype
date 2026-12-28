@@ -1332,11 +1332,15 @@ def init_db():
             ("google_linked", "INTEGER NOT NULL DEFAULT 0"),
             ("google_blocked", "INTEGER NOT NULL DEFAULT 0"),
             ("last_export_at", "TEXT"),
+            # Google hesabı kimliği (tokeninfo 'sub'; e-posta değişse de sabit) ve bağlı Google adresi. Benzersiz (aşağıdaki kısmi indeks), NULL olabilir.
+            ("google_sub", "TEXT"),
+            ("google_email", "TEXT"),
         ]:
             try:
                 conn.execute(f"ALTER TABLE users ADD COLUMN {col} {dfn}")
             except Exception:
                 pass
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL")
         # Google'la açılan hesaplar (şifresiz) zaten Google'a bağlı.
         conn.execute("UPDATE users SET google_linked=1 WHERE hashed_password='' AND google_linked=0")
         # PKCE (2026-09): uygulamanın gönderdiği doğrulayıcı özeti. Doluysa kod
