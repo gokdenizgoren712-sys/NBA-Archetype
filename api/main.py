@@ -159,6 +159,8 @@ from .pbp_history import router as _history_router   # F1: /api/history/* (Elo, 
 from .pbp_sync import router as _pbp_router
 from .companion import router as _companion_router
 app.include_router(_companion_router)
+from .billing import router as _billing_router
+app.include_router(_billing_router)
 app.include_router(_pbp_router)
 app.include_router(_history_router)
 from .content_studio import router as _content_router      # admin Content Studio (/api/admin/content/*)
@@ -3304,6 +3306,11 @@ if _rankit_jobs_on():
     _threading.Thread(target=_rankit_logo_backfill_worker, daemon=True).start()
 
 
+if _rankit_jobs_on():
+    from .billing import start as _billing_start      # abonelik onayı ve denetimi; değişkenler eksikse iş yapmaz
+    _billing_start()
+
+
 def _franchise_warm_worker():
     """Franchise Roguelike: kart evreni + comparables havuzu arka planda ısınır (ilk koşu beklemesin). Testlerde kapalı."""
     try:
@@ -4134,6 +4141,8 @@ def _build_export(uid: int) -> dict:
         games = q("SELECT mode, pct, grade, wins, season_result, sim_era, created_at FROM lineup_games WHERE user_id=? ORDER BY id", 5000)
         from . import companion as _cmp
         companion_docs = _cmp.export_docs(conn, uid)
+        from .billing import export_purchases as _exp_purchases
+        subscriptions = _exp_purchases(conn, uid)
         diary = q("""SELECT e.id, e.match_id, e.watched_date, e.rating, e.review, e.is_rewatch, e.visibility, e.classic, e.spoiler, e.created_at,
                             (SELECT group_concat(tag, ',') FROM rankit_entry_tags t WHERE t.entry_id=e.id) AS tags
                      FROM rankit_diary_entries e WHERE e.user_id=? ORDER BY e.id""", 20000)
@@ -4144,7 +4153,7 @@ def _build_export(uid: int) -> dict:
     for r in diary:
         r["tags"] = [t for t in (r.pop("tags") or "").split(",") if t]
     return {"exported_at": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "profile": dict(prof) if prof else None,
-            "saved_players": players, "saved_lineups": lineups, "saved_rosters": rosters, "game_results": games, "rankit_diary": diary, "companion_docs": companion_docs}
+            "saved_players": players, "saved_lineups": lineups, "saved_rosters": rosters, "game_results": games, "rankit_diary": diary, "companion_docs": companion_docs, "subscriptions": subscriptions}
 
 
 def _email_export(uid: int, to: str) -> None:

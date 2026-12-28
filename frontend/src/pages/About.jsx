@@ -14,6 +14,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.19.0", date: "December 2026",
+    label: "Behind the scenes",
+    items: ["Groundwork for optional subscriptions in companion apps. Nothing on this site changes and nothing is on sale"],
+  },
+  {
     version: "v2.18.1", date: "December 2026",
     label: "RankIt",
     items: ["Cleaner bottom menu in RankIt: the small line above the selected tab is gone"],

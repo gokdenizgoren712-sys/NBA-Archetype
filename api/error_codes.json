@@ -677,6 +677,27 @@
    "400"
   ]
  },
+ "billing.not_google": {
+  "detail": "Not allowed",
+  "params": [],
+  "status": [
+   "401"
+  ]
+ },
+ "billing.off": {
+  "detail": "Purchases are not available right now",
+  "params": [],
+  "status": [
+   "503"
+  ]
+ },
+ "billing.store_down": {
+  "detail": "Google Play did not answer. Try again in a moment.",
+  "params": [],
+  "status": [
+   "503"
+  ]
+ },
  "blog.article_not_found": {
   "detail": "Article not found",
   "params": [],

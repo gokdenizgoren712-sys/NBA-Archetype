@@ -899,6 +899,41 @@ def init_db():
         CREATE INDEX IF NOT EXISTS idx_companion_refresh_family ON companion_refresh_tokens(family);
         CREATE INDEX IF NOT EXISTS idx_companion_refresh_user ON companion_refresh_tokens(user_id, app);
 
+        -- Eşlik uygulamalarında Google Play aboneliği (api/billing.py). Hesap silinince bağ kalkar, satın alma satırı kalır (abonelik Google'da sürer).
+        CREATE TABLE IF NOT EXISTS billing_purchases (
+            token_hash   TEXT PRIMARY KEY,
+            token        TEXT NOT NULL,
+            app          TEXT NOT NULL,
+            product_id   TEXT NOT NULL,
+            base_plan_id TEXT,
+            offer_id     TEXT,
+            plan         TEXT NOT NULL,
+            user_id      INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            state        TEXT NOT NULL,
+            until        INTEGER NOT NULL DEFAULT 0,
+            renews       INTEGER NOT NULL DEFAULT 0,
+            acknowledged INTEGER NOT NULL DEFAULT 0,
+            voided       INTEGER NOT NULL DEFAULT 0,
+            is_test      INTEGER NOT NULL DEFAULT 0,
+            replaced_by  TEXT,
+            checked_at   INTEGER NOT NULL,
+            created_at   INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_billing_purchases_user ON billing_purchases(user_id);
+        CREATE INDEX IF NOT EXISTS idx_billing_purchases_until ON billing_purchases(until);
+        CREATE TABLE IF NOT EXISTS billing_installs (
+            token_hash   TEXT NOT NULL,
+            install_hash TEXT NOT NULL,
+            seen_at      INTEGER NOT NULL,
+            PRIMARY KEY (token_hash, install_hash)
+        );
+        CREATE TABLE IF NOT EXISTS billing_events (
+            message_id TEXT PRIMARY KEY,
+            type       TEXT,
+            token_hash TEXT,
+            at         INTEGER NOT NULL
+        );
+
         CREATE INDEX IF NOT EXISTS idx_rankit_matches_start ON rankit_matches(starts_at);
         CREATE INDEX IF NOT EXISTS idx_rankit_matches_comp_status_start
             ON rankit_matches(competition_id,status,starts_at);

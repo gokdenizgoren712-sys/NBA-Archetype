@@ -9,6 +9,11 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.19.0 — 2026-12-28
+
+### Eklendi
+- **Companion uygulamalar için Google Play aboneliği (sunucu tarafı, varsayılan KAPALI):** `api/billing.py`. `POST /api/companion/{app}/billing/right` satın almayı Google'a sorar, gerekiyorsa hemen onaylar, isteğe bağlı hesaba bağlar ve 30 gün internetsiz geçerli imzalı (ES256) hak döner; `GET /api/companion/billing/keys` açık anahtar; `POST /api/billing/google/rtdn` Google bildirimi (Google imzalı kimlik denetimiyle). Saatlik onay, günlük bitiş ve iade denetimi. Her uygulamanın aboneliği ayrıdır. Bir satın alma tek hesaba bağlanır, 30 günde en çok 10 kurulumda geçer; hesap silinince bağ kalkar. Google cevap vermezse "hak yok" denmez, 503 döner. Açmak için `BILLING_ON=1` ve değişkenlerin tamamı gerekir; eksik olanların adı `sync-health.billing` içinde. Veri dışa aktarımına `subscriptions` eklendi. Yeni tablolar: `billing_purchases`, `billing_installs`, `billing_events`.
+
 ## v2.18.1 — 2026-12-28
 
 ### Kaldırıldı
