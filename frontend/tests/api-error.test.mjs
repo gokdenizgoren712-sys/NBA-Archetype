@@ -13,7 +13,7 @@ const CODES = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../.
 const ph = (s) => [...String(s).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");
 // error_codes.json'da Türkçe/ham dosya adı kalan detail'ler: EN değeri okunur İngilizce yazıldı (bilerek farklı).
 // Backend dalında eklenip henüz bu dalda birleşmemiş kodlar: sözlükte olabilir, json'a düşünce normal paritiye girer.
-const PENDING_IN_JSON = new Set([]);
+const PENDING_IN_JSON = new Set(["account.password_required", "auth.google_account_mismatch", "auth.google_already_linked", "auth.google_in_use"]);
 const EN_DIFFERS = new Set(["blog.not_authorized", "lineups.need_two_players", "players.explore_data_missing", "players.historical_data_missing", "validation.invalid_input"]);
 
 test("her hata kodunun EN ve TR anahtarı var (genel kodlar hariç), yer tutucular eşleşir", () => {

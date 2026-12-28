@@ -4,6 +4,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useLang } from "../contexts/LanguageContext";
 import { SEO } from "../hooks/useSEO";
 import AuthLayout from "../components/auth/AuthLayout";
+import GoogleSignIn, { GOOGLE_CONFIGURED } from "../components/GoogleSignIn";
 import { errorText } from "../i18n/apiError";
 import { appAuthBackPath, parseAppAuth, pendingClear, pendingSet, safeDeepLink } from "../lib/appAuth";
 
@@ -22,6 +23,17 @@ export default function AppAuth() {
   const [error, setError] = useState("");
   const [hint, setHint] = useState(false);
   const timers = useRef([]);
+  // Google bağlı mı (isteğe bağlı ikincil öneri): /api/auth/me; bilinmiyorsa (null) öneri gösterilmez.
+  const [google, setGoogle] = useState(null);       // null=bilinmiyor | { email: string|null }
+  useEffect(() => {
+    if (!isLoggedIn || !token || !GOOGLE_CONFIGURED) return undefined;
+    let alive = true;
+    fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((me) => { if (alive && me && "google_email" in me) setGoogle({ email: me.google_email || null }); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [isLoggedIn, token]);
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
   useEffect(() => clearTimers, []);
 
@@ -103,6 +115,19 @@ export default function AppAuth() {
         {error && <p className="au-error" role="alert">{error}</p>}
         <div className="au-actions">
           <button type="button" onClick={authorize} disabled={busy} aria-busy={busy} className="pa-btn primary s54 block au-cta">{label}</button>
+          {google && (
+            <div className="au-gopt">
+              {google.email || google.linked ? (
+                <p className="au-gopt-done" role="status">{google.email ? t("appauth.google_done", { email: google.email }) : t("appauth.google_done_plain")}</p>
+              ) : (
+                <>
+                  <p className="au-gopt-t">{t("appauth.google_title")}</p>
+                  <p className="au-gopt-s">{t("appauth.google_sub")}</p>
+                  <GoogleSignIn mode="link" onLinked={(d) => setGoogle({ email: d?.google_email || null, linked: true })} />
+                </>
+              )}
+            </div>
+          )}
           <button type="button" onClick={otherAccount} disabled={busy} className="pa-btn outline s54 block">{t("appauth.other")}</button>
         </div>
         <p className="au-fine">{t("appauth.fine")}</p>
