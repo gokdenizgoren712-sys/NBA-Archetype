@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import LegalPageLayout, { Section } from "./LegalPageLayout";
 import { useLang } from "../../contexts/LanguageContext";
 import { PrivacyTr } from "./legalTr";
+import { ADS_ENABLED } from "../../lib/ads";
 
 export default function PrivacyPolicy() {
   const { t, lang } = useLang();
@@ -40,6 +41,22 @@ export default function PrivacyPolicy() {
           between visits.
         </p>
       </Section>
+
+      {ADS_ENABLED && (
+        <Section heading="Advertising">
+          <p>
+            Some pages (blog articles, player pages, the glossary and the about page) show ads from Google AdSense.
+            Google and its advertising partners may use cookies, your IP address and similar identifiers to choose
+            ads, limit how often you see them, prevent fraud and measure results. Google explains this
+            at <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noreferrer" style={{ color: "var(--yamabuki)" }}>How Google uses information from sites that use its services</a>.
+          </p>
+          <p>
+            In the European Economic Area, the United Kingdom and Switzerland we ask for your consent first, and you can
+            change it at any time with "Ad choices" at the bottom of the page. Anywhere, you can turn off
+            personalized ads in <a href="https://myadcenter.google.com" target="_blank" rel="noreferrer" style={{ color: "var(--yamabuki)" }}>Google My Ad Center</a>.
+          </p>
+        </Section>
+      )}
 
       <Section heading="Your rights">
         <p>

@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLang } from "../contexts/LanguageContext";
+import { AD_CHOICES_EVENT, hasAdChoices, openAdChoices } from "../lib/ads";
 
 // 2026-08 (roadmap Faz 2.1): siteye ilk kez eklenen footer — önceden hiç
 // yoktu. App.jsx'in sabit-yükseklik (h-screen) kabuğuna, ana içerik satırının
@@ -7,7 +9,14 @@ import { useLang } from "../contexts/LanguageContext";
 // devam ediyor, footer her zaman görünür kalıyor (dashboard-tarzı kabuklarda
 // yaygın desen — sayfa altına gömülü bir footer, bu layout'ta hiç görünmezdi).
 export default function Footer() {
-  const { tl } = useLang();
+  const { t, tl } = useLang();
+  // Reklam izni sorulan bölgede (AEA/BK/İsviçre) izni geri alma yolu; reklam kapalıyken hiç çizilmez
+  const [choices, setChoices] = useState(hasAdChoices);
+  useEffect(() => {
+    const sync = () => setChoices(hasAdChoices());
+    window.addEventListener(AD_CHOICES_EVENT, sync);
+    return () => window.removeEventListener(AD_CHOICES_EVENT, sync);
+  }, []);
   // Handoff v2: 12px, üstte tek iç çizgi, kutu yok. Kabukta içerik kolonunun
   // altında (kenar çubuğunun yanında), yasal bağlantılar her sayfada erişilir.
   return (
@@ -18,6 +27,7 @@ export default function Footer() {
       <Link to="/community-guidelines">{tl("Community Guidelines")}</Link>
       <Link to="/contact">{tl("Contact")}</Link>
       <Link to="/affiliate-disclosure">{tl("Affiliate Disclosure")}</Link>
+      {choices && <button type="button" onClick={openAdChoices}>{t("ads.choices")}</button>}
     </footer>
   );
 }

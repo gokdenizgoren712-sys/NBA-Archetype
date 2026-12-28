@@ -11,6 +11,13 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- **Site reklamı altyapısı (Google AdSense), VARSAYILAN KAPALI**: `VITE_ADSENSE_CLIENT` + `VITE_ADSENSE_SLOT` derlemede dolu değilse Google'a tek istek gitmez. Açılınca yalnız blog yazısı, oyuncu profili, sözlük ve hakkında sayfasının sonunda; oyun, giriş, yönetim, yasal sayfa, RankIt ve mobil paketlerde yok. Reklam gelmezse/engellenirse alan kapanır. İzin sorulan bölgede alt bilgide "Ad choices"; gizlilik sayfasında (EN + TR) reklam bölümü yalnız açıkken görünür. AdSense panelinde "Auto ads" KAPALI kalmalı.
+- **`/ads.txt` ve `/app-ads.txt`**: `ADS_PUBLISHER_ID` (pub-…) verilince Google'ın istediği satır, yokken 404 (eskiden ikisi de sitenin ana sayfasını döndürüyordu).
+
+### Düzeltildi
+- **`index.html` eski adresi gösteriyordu**: sabit canonical (nba-archetypes.onrender.com) her sayfada ikinci canonical oluyordu; kaldırıldı. Paylaşım görseli/adresi ve başlık primaryarch.net / Primary Arch.
+
 ## v2.18.0 — 2026-12-28 (main'e çıktı)
 
 ### Eklendi

@@ -3,6 +3,7 @@
 // Güncel İngilizce metin değişirse buradaki karşılığı da güncellenmeli.
 import { Link } from "react-router-dom";
 import { Section } from "./LegalPageLayout";
+import { ADS_ENABLED } from "../../lib/ads";
 
 const LINK = { color: "var(--yamabuki)" };
 const MAIL = <a href="mailto:info@primaryarch.net" style={LINK}>info@primaryarch.net</a>;
@@ -57,6 +58,22 @@ export function PrivacyTr() {
           (localStorage) kullanır.
         </p>
       </Section>
+
+      {ADS_ENABLED && (
+        <Section heading="Reklamlar">
+          <p>
+            Bazı sayfalarda (blog yazıları, oyuncu sayfaları, sözlük ve hakkında sayfası) Google AdSense reklamları
+            gösterilir. Google ve reklam ortakları; reklam seçmek, bir reklamı ne sıklıkta gördüğünüzü sınırlamak,
+            sahteciliği önlemek ve sonuçları ölçmek için çerez, IP adresi ve benzeri tanımlayıcılar kullanabilir.
+            Google'ın açıklaması: <a href="https://policies.google.com/technologies/partner-sites?hl=tr" target="_blank" rel="noreferrer" style={LINK}>Google, hizmetlerini kullanan sitelerden gelen bilgileri nasıl kullanır</a>.
+          </p>
+          <p>
+            Avrupa Ekonomik Alanı, Birleşik Krallık ve İsviçre'de önce onayınızı isteriz; onayınızı sayfanın altındaki
+            "Reklam tercihleri" bağlantısından istediğiniz an değiştirebilirsiniz. Kişiselleştirilmiş reklamları her
+            yerden <a href="https://myadcenter.google.com" target="_blank" rel="noreferrer" style={LINK}>Google Reklam Merkezim</a> sayfasında kapatabilirsiniz.
+          </p>
+        </Section>
+      )}
 
       <Section heading="Haklarınız">
         <p>

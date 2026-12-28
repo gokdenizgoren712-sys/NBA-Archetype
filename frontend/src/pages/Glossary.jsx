@@ -6,6 +6,7 @@ import { useLang } from "../contexts/LanguageContext";
 import { api } from "../api";
 import PaIcon from "../components/shell/PaIcon";
 import ExploreHeader from "../components/explore/ExploreHeader";
+import AdSlot from "../components/ads/AdSlot";
 import { ARCHETYPE_COLOR as CORE_HEX, ARCHETYPE_BLURB, archetypeArt } from "../constants/archetypeColors";
 import "./fundamentals.css";
 
@@ -228,6 +229,7 @@ export default function GlossaryContent() {
             </div>
           </>
         )}
+        <AdSlot />
       </div>
     </div>
   );
