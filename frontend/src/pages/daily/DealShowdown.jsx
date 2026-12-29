@@ -1,5 +1,6 @@
 import { SEO } from "../../hooks/useSEO";
 import { useLang } from "../../contexts/LanguageContext";
+import { CrownIcon } from "../../game/GameIcons";
 import { rich } from "../../i18n/rich";
 import PlayerCard from "../../components/PlayerCard";
 import RoomLobby from "./RoomLobby";
@@ -112,7 +113,7 @@ function Board({ room, send, msLeft }) {
           const r = results?.[p.pid];
           return (
             <li key={p.pid} className={r?.winner ? "win" : ""}>
-              <strong>{r?.winner ? "👑 " : ""}{names[p.pid]}{p.pid === room.you ? ` ${t("gm.dsd.you")}` : ""}<ConnPill player={p} /></strong>
+              <strong>{r?.winner ? <><CrownIcon size={14} /> </> : null}{names[p.pid]}{p.pid === room.you ? ` ${t("gm.dsd.you")}` : ""}<ConnPill player={p} /></strong>
               <span className="ax-note">
                 {r ? t("gm.dsd.end_line", { season: r.end.season, name: r.end.name, route: r.end.route === "deal" ? t("gm.dsd.end_deal", { r: r.end.round }) : r.end.route === "swap" ? t("gm.dsd.end_swap") : r.end.route === "keep" ? t("gm.dsd.end_keep") : r.end.route }) : p.pid === room.you ? step(phase) : o?.done ? t("gm.dsd.o_done") : o?.phase === "open" ? t("gm.dsd.o_open", { step: step(o.phase), n: o.opened }) : step(o?.phase)}
               </span>

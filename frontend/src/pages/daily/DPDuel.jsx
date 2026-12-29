@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SEO } from "../../hooks/useSEO";
 import { useLang } from "../../contexts/LanguageContext";
+import { CrownIcon } from "../../game/GameIcons";
 import PlayerCard from "../../components/PlayerCard";
 import { rich } from "../../i18n/rich";
 import { arcadeReq } from "../../lib/arcade";
@@ -120,7 +121,7 @@ function Board({ room, send, msLeft }) {
           const win = g.winner?.includes(p.pid);
           return (
             <li key={p.pid} className={win ? "win" : ""}>
-              <strong>{win ? "👑 " : ""}{names[p.pid]}{p.pid === room.you ? t("gm.race.you") : ""}<ConnPill player={p} /></strong>
+              <strong>{win ? <><CrownIcon size={14} /> </> : null}{names[p.pid]}{p.pid === room.you ? t("gm.race.you") : ""}<ConnPill player={p} /></strong>
               <span className="du-grid" aria-label={p.pid === room.you ? t("gm.dp.your_guesses") : t("gm.du.rival_aria", { name: names[p.pid] })}>
                 {(p.pid === room.you ? g.me.map((r) => COLS.map(([k]) => r.cells[k].state)) : o?.grid || []).map((row, i) => <span key={i}>{row.map((s) => SQ[s]).join("")}</span>)}
               </span>

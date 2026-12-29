@@ -49,7 +49,7 @@
 .sb-btn:hover:not(:disabled) { background: var(--sb-accent-a); }
 .sb-btn:disabled { opacity: .45; cursor: not-allowed; }
 .sb-btn.solid {
-  background: var(--sb-accent); color: #0b0b0d;
+  background: var(--sb-accent); color: var(--on-accent);
   box-shadow: 0 0 28px var(--sb-glow);
 }
 .sb-btn.solid:hover:not(:disabled) { background: var(--sb-accent); box-shadow: 0 0 34px var(--sb-glow); }
@@ -91,7 +91,7 @@
   padding: 0; border: 0; background: none; cursor: pointer;
   font: 13px var(--sb-font-body); color: var(--sb-text-2); text-decoration: underline;
 }
-.sb-mode.primary .sb-btn { background: var(--sb-accent); color: #0b0b0d; }
+.sb-mode.primary .sb-btn { background: var(--sb-accent); color: var(--on-accent); }
 
 /* ── Hub (3a) ────────────────────────────────────────────────────────── */
 .sb-hub-head { display: flex; align-items: flex-end; gap: 24px; flex: none; }
@@ -155,7 +155,7 @@
 .sb-lb-ref { padding: 8px 16px 0; font: 12px var(--sb-font-mono); color: var(--sb-muted); letter-spacing: .04em; }
 .sb-lb-list { overflow-y: auto; min-height: 0; flex: 1; }
 .sb-lb-row {
-  min-height: 40px; box-sizing: border-box; padding: 0 16px;
+  min-height: 44px; box-sizing: border-box; padding: 0 16px;
   display: grid; grid-template-columns: 28px 1fr 44px 40px; gap: 8px; align-items: center;
   font: 14px var(--sb-font-body);
 }
@@ -170,7 +170,7 @@
 .sb-lb-foot { margin: 0; padding: 10px 16px; font-size: 12px; color: var(--sb-muted); border-top: 1px solid rgba(255, 255, 255, .08); }
 .sb-lb-filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 0; }
 .sb-chip-sm {
-  font: 600 13px var(--sb-font-body); padding: 5px 10px; border-radius: 999px;
+  font: 600 13px var(--sb-font-body); padding: 5px 10px; border-radius: 4px;
   border: 1px solid rgba(255, 255, 255, .12); color: var(--sb-text-3);
   background: transparent; cursor: pointer;
 }
@@ -203,7 +203,7 @@
 .sb-shape-main { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .sb-shapes { flex: none; display: flex; flex-wrap: wrap; gap: 8px; }
 .sb-shape {
-  min-height: 40px; padding: 0 18px; display: flex; align-items: center;
+  min-height: 44px; padding: 0 18px; display: flex; align-items: center;
   border-radius: 4px; border: 1.5px solid rgba(255, 255, 255, .14);
   background: var(--sb-panel); color: #c9c9d0; cursor: pointer;
   font: 700 18px var(--sb-font-display); letter-spacing: .06em;
@@ -230,8 +230,8 @@
 .sb-shape-foot { flex: none; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .sb-shape-foot .lbl { font: 12px var(--sb-font-mono); color: var(--sb-muted); letter-spacing: .1em; text-transform: uppercase; }
 .sb-pill {
-  min-height: 40px; padding: 0 16px; display: flex; align-items: center;
-  border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, .2);
+  min-height: 44px; padding: 0 16px; display: flex; align-items: center;
+  border-radius: 4px; border: 1.5px solid rgba(255, 255, 255, .2);
   background: transparent; color: var(--sb-text-3); cursor: pointer;
   font: 600 14px var(--sb-font-body);
 }
@@ -259,7 +259,7 @@
   .sb-panel.sb-steps { border: 0; background: none; }
   .sb-step { padding: 0; border: 0; gap: 12px; }
   .sb-step .n {
-    width: 36px; height: 36px; flex: none; display: flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center;
     border: 1.5px solid; border-radius: var(--radius-frame); font-size: 18px;
   }
   .sb-step:nth-child(1) .n { color: var(--sb-pos-pf); background: rgba(255, 177, 27, .1); }

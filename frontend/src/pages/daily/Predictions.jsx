@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { StarIcon } from "../../game/GameIcons";
 import { SEO } from "../../hooks/useSEO";
 import { useLang } from "../../contexts/LanguageContext";
 import { rich } from "../../i18n/rich";
@@ -101,7 +102,7 @@ function Ladder({ items, compact }) {
             <span className="pr-rank">{p.rank}</span>
             {!compact && <PlayerCard size="xs" interactive={false} player={p.card} />}
             <div className="pr-info">
-              <strong>{p.name}{!p.on_pace ? <span title={t("gm.pr.pace_title")} aria-label={t("gm.pr.pace_aria")}> ★</span> : null}</strong>
+              <strong>{p.name}{!p.on_pace ? <span title={t("gm.pr.pace_title")} aria-label={t("gm.pr.pace_aria")}> <StarIcon size={14} /></span> : null}</strong>
               <span className="ax-note">{p.team} · {p.pos} · {p.arch}</span>
               <span className="pr-why">{p.why}</span>
             </div>
@@ -120,7 +121,7 @@ function Cards({ items }) {
       {items.map((p) => (
         <div key={p.name} className="pr-cardwrap">
           <PlayerCard size="xs" interactive={false} player={p.card} />
-          <span className="ax-note">{p.on_pace ? "" : "★ "}{Math.round(p.score)}</span>
+          <span className="ax-note">{p.on_pace ? null : <StarIcon size={14} />} {Math.round(p.score)}</span>
         </div>
       ))}
     </div>
