@@ -12,9 +12,9 @@ export const NAV = {
   analysis: [
     { title: "Scout", items: [
       { to: "/basketball/players",    icon: "nba",        label: "NBA" },
-      { to: "/basketball/gleague",    icon: "gleague",    label: "G League",   dot: "#A8263F" },
-      { to: "/basketball/ncaa",       icon: "ncaa",       label: "NCAA",       dot: "#3D7EC9" },
-      { to: "/basketball/euroleague", icon: "euroleague", label: "EuroLeague", dot: "#FF6900" },
+      { to: "/basketball/gleague",    icon: "gleague",    label: "G League",   dot: "var(--lg-gleague)" },
+      { to: "/basketball/ncaa",       icon: "ncaa",       label: "NCAA",       dot: "var(--lg-ncaa)" },
+      { to: "/basketball/euroleague", icon: "euroleague", label: "EuroLeague", dot: "var(--lg-euroleague)" },
     ] },
     { title: "Analyze", items: [
       { to: "/basketball/explore",  icon: "explore", label: "Explore",

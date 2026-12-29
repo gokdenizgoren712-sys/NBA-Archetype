@@ -77,7 +77,7 @@
 /* ═══ v3 L5/L6: düz okuma paneli, mono eyebrow, kutulu seçiciler ═══ */
 .lg-grid { grid-template-columns: 220px minmax(0, 720px); gap: 32px; padding: 28px clamp(20px, 3vw, 32px) 64px; justify-content: start; }
 .lg-nav { gap: 4px; }
-.lg-nav > span { font: 11px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
+.lg-nav > span { font: 12px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
 .lg-nav a { min-height: var(--touch); border: 1px solid transparent; border-radius: var(--radius); padding: 0 12px; box-shadow: none; }
 .lg-nav a.on { background: var(--accent-dim); border-color: var(--accent-border); color: var(--accent); box-shadow: none; }
 .lg-nav a:focus-visible, .ct-topics button:focus-visible, .ct-links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -110,7 +110,7 @@
 .lg-table-wrap { overflow-x: auto; border: 1px solid var(--panel-border); border-radius: var(--radius); }
 .lg-table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .lg-table { width: 100%; min-width: 520px; border-collapse: collapse; }
-.lg-table th { padding: 10px 14px; text-align: left; font: 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); background: var(--field); border-bottom: 1px solid var(--panel-border); }
+.lg-table th { padding: 10px 14px; text-align: left; font: 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); background: var(--field); border-bottom: 1px solid var(--panel-border); }
 .lg-table td { padding: 12px 14px; vertical-align: top; font-size: 14px; line-height: 1.55; color: var(--text-secondary); border-bottom: 1px solid var(--hairline); }
 .lg-table tr:last-child td { border-bottom: 0; }
 .lg-table td:first-child { color: var(--text-primary); }

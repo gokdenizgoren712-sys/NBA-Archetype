@@ -80,7 +80,7 @@ function CareerChart({ seasons, tint }) {
             <span className="full">{s.season}</span>
             <span className="short">{`'${s.season.slice(2, 4)}`}</span>
             <em style={{ color: ARCHETYPE_COLOR[s.primary_arch] || "var(--text-muted)" }}>{s.primary_arch || "—"}</em>
-            <i style={{ background: ARCHETYPE_COLOR[s.primary_arch] || "#5a5650" }} />
+            <i style={{ background: ARCHETYPE_COLOR[s.primary_arch] || "var(--text-muted)" }} />
           </div>
         ))}
       </div>

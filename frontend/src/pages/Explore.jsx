@@ -292,7 +292,7 @@ export default function ExploreContent() {
                       onMouseEnter={() => !dimmed && setHover(p)}
                       onMouseLeave={() => setHover(null)}
                       onClick={() => !dimmed && setSelected(isSelected ? null : p)}>
-                      {isSelected && <circle cx={cx} cy={cy} r={11} fill="none" stroke="#f2efea" strokeWidth={2}
+                      {isSelected && <circle cx={cx} cy={cy} r={11} fill="none" stroke="var(--text-primary)" strokeWidth={2}
                         style={{ filter: `drop-shadow(0 0 8px ${col})` }} />}
                       <circle cx={cx} cy={cy}
                         r={isSelected ? 5 : isHover ? 5.5 : 4}
@@ -300,7 +300,7 @@ export default function ExploreContent() {
                         style={{ filter: `drop-shadow(0 0 4px ${col}88)`,
                           transition: "cx 0.6s cubic-bezier(0.2,0.8,0.3,1), cy 0.6s cubic-bezier(0.2,0.8,0.3,1)" }} />
                       {highlight && (
-                        <text x={cx + 16} y={cy + 4} fill="#f2efea" fontSize={12} fontWeight={600}
+                        <text x={cx + 16} y={cy + 4} fill="var(--text-primary)" fontSize={12} fontWeight={600}
                           style={{ pointerEvents: "none", paintOrder: "stroke", stroke: "#0b0b0b", strokeWidth: 3 }}>
                           {p.PLAYER_NAME}
                         </text>

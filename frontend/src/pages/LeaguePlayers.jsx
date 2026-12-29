@@ -24,7 +24,7 @@ const PAGE = 24;
 
 export const LEAGUES = {
   gleague: {
-    name: "G League", accent: "#e05070", glow: "#A8263F", cardLeague: "G-Lg",
+    name: "G League", accent: "var(--lg-gleague)", cardLeague: "G-Lg",
     path: "/basketball/gleague",
     seasons: () => api.gleagueSeasons(), players: (p) => api.gleaguePlayers(p),
     group: { key: "teams", param: "team" },
@@ -32,14 +32,14 @@ export const LEAGUES = {
     excluded: ["Initiator"], defaultSort: "prospect_grade", fetchCmd: "python src/fetch_gleague.py",
   },
   ncaa: {
-    name: "NCAA", accent: "#3D7EC9", cardLeague: "NCAA",
+    name: "NCAA", accent: "var(--lg-ncaa)", cardLeague: "NCAA",
     path: "/basketball/ncaa",
     seasons: () => api.ncaaSeasons(), players: (p) => api.ncaaPlayers(p),
     group: { key: "conferences", param: "conference" },
     excluded: ["Initiator"], defaultSort: "prospect_grade", fetchCmd: "python src/fetch_ncaa.py",
   },
   euroleague: {
-    name: "EuroLeague", accent: "#FF6900", cardLeague: "EUR",
+    name: "EuroLeague", accent: "var(--lg-euroleague)", cardLeague: "EUR",
     path: "/basketball/euroleague",
     // Prospect notu yalnızca U21 oyunculara veriliyor (prospect.py max_age=20) —
     // bu yüzden varsayılan sıralama Overall, başlık "prospects" değil.

@@ -162,7 +162,7 @@ export function FacetList({ items, value, onChange, allLabel, allCount, chips = 
   if (chips) return (
     <div className="pa-facet-chips">
       {rows.map(r => (
-        <button key={r.key || "all"} className={value === r.key ? "on" : ""} style={{ "--c": r.color || "#8b857e" }}
+        <button key={r.key || "all"} className={value === r.key ? "on" : ""} style={{ "--c": r.color || "var(--text-muted)" }}
           onClick={() => onChange(r.key)}>
           {r.color && <i />}{r.name}
         </button>

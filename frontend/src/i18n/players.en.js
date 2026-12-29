@@ -125,7 +125,7 @@ export const playersEn = {
   "card.prospect_grade": "Prospect Grade",
   "card.floor": "Floor",
   "card.ceiling": "Ceiling",
-  "card.ceiling_warn": "⚠ Floor is validated · ceiling/grade are model estimates",
+  "card.ceiling_warn": "Floor is validated · ceiling/grade are model estimates",
   "card.strengths": "Strengths",
   "card.weaknesses": "Weaknesses",
   "card.similar_to": "Similar to",

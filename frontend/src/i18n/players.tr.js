@@ -125,7 +125,7 @@ export const playersTr = {
   "card.prospect_grade": "Aday notu",
   "card.floor": "Taban",
   "card.ceiling": "Tavan",
-  "card.ceiling_warn": "⚠ Taban doğrulandı · tavan ve not model tahminidir",
+  "card.ceiling_warn": "Taban doğrulandı · tavan ve not model tahminidir",
   "card.strengths": "Güçlü yanlar",
   "card.weaknesses": "Zayıf yanlar",
   "card.similar_to": "Benzer oyuncular",

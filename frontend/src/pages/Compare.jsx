@@ -18,7 +18,10 @@ import { useCurrentSeason, loadCurrentSeason } from "../hooks/useCurrentSeason";
 // İlk açılışta boş sayfa yerine sezonun ilk iki oyuncusu yüklenir.
 
 const CORE = ["Engine","Ecosystem","Hub","Connector","Creator","Anchor","Spacer","Finisher","Force","Initiator","Stopper","Rim Runner"];
-const YOU = "#60a5fa", OPP = "#f87171";
+// Marka rehberi 2.0: iki oyuncu HER ZAMAN sen/rakip çifti (fuşya/turkuaz); arketip rengi yalnız arketip etiketinde.
+const YOU = "var(--you)", OPP = "var(--opp)";
+const YOU_TEXT = "var(--you-text)", OPP_TEXT = "var(--opp)";   // yazı/ince çizgi: fuşyada açık ton (4,5+)
+const glow = (c, pct) => `color-mix(in srgb, ${c} ${pct}%, transparent)`;
 
 const lastName = (n = "") => n.split(" ").slice(-1)[0];
 const initials = (n = "") => n.split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
@@ -101,6 +104,7 @@ function Picker({ season, seasons, onSeason, onPick, color }) {
 
 /* 12 eksenli üst üste radar */
 function Radar({ a, b, ca, cb }) {
+  // ca/cb: dolgu rengi (--you/--opp)
   const N = CORE.length, R = 78, C = 100;
   const pt = (i, v) => {
     const ang = (Math.PI * 2 * i) / N - Math.PI / 2;
@@ -113,8 +117,8 @@ function Radar({ a, b, ca, cb }) {
       <svg viewBox="0 0 200 200" aria-hidden="true">
         {[0.25, 0.5, 0.75, 1].map(v => <polygon key={v} points={ring(v)} fill="none" stroke="rgba(255,255,255,.07)" />)}
         {CORE.map((_, i) => { const [x, y] = pt(i, 1); return <line key={i} x1={C} y1={C} x2={x} y2={y} stroke="rgba(255,255,255,.04)" />; })}
-        <polygon points={poly(a)} fill={ca} fillOpacity=".18" stroke={ca} strokeWidth="1.4" style={{ filter: `drop-shadow(0 0 6px ${ca})` }} />
-        <polygon points={poly(b)} fill={cb} fillOpacity=".16" stroke={cb} strokeWidth="1.4" style={{ filter: `drop-shadow(0 0 6px ${cb})` }} />
+        <polygon points={poly(a)} fill={ca} fillOpacity=".18" stroke={ca} strokeWidth="1.4" style={{ filter: `drop-shadow(0 0 6px ${glow(ca, 100)})` }} />
+        <polygon points={poly(b)} fill={cb} fillOpacity=".16" stroke={cb} strokeWidth="1.4" style={{ filter: `drop-shadow(0 0 6px ${glow(cb, 100)})` }} />
       </svg>
       {CORE.map((k, i) => {
         const [x, y] = pt(i, 1.2);
@@ -125,18 +129,18 @@ function Radar({ a, b, ca, cb }) {
   );
 }
 
-function H2HRow({ label, a, b, ca, cb, fmt = (v) => Math.round(v), bar = true, lowerBetter = false }) {
+function H2HRow({ label, a, b, ca, cb, cat = YOU_TEXT, cbt = OPP_TEXT, fmt = (v) => Math.round(v), bar = true, lowerBetter = false }) {
   if (a == null && b == null) return null;
   const aw = a != null && b != null && (lowerBetter ? a < b : a > b);
   const bw = a != null && b != null && (lowerBetter ? b < a : b > a);
   const pct = (v) => `${Math.max(0, Math.min(100, v ?? 0))}%`;
   return (
     <div className={`cmp-row${bar ? "" : " nobar"}`}>
-      <b style={{ color: aw ? ca : "var(--text-secondary)", textShadow: aw ? `0 0 12px ${ca}88` : "none" }}>{a != null ? fmt(a) : "—"}</b>
-      {bar && <div className="tr l"><i style={{ width: pct(a), background: ca, opacity: aw ? 1 : 0.45, boxShadow: aw ? `0 0 10px ${ca}` : "none" }} /></div>}
+      <b style={{ color: aw ? cat : "var(--text-secondary)", textShadow: aw ? `0 0 12px ${glow(ca, 53)}` : "none" }}>{a != null ? fmt(a) : "—"}</b>
+      {bar && <div className="tr l"><i style={{ width: pct(a), background: ca, opacity: aw ? 1 : 0.45, boxShadow: aw ? `0 0 10px ${glow(ca, 100)}` : "none" }} /></div>}
       <span>{label}</span>
-      {bar && <div className="tr"><i style={{ width: pct(b), background: cb, opacity: bw ? 1 : 0.45, boxShadow: bw ? `0 0 10px ${cb}` : "none" }} /></div>}
-      <b className="r" style={{ color: bw ? cb : "var(--text-secondary)", textShadow: bw ? `0 0 12px ${cb}88` : "none" }}>{b != null ? fmt(b) : "—"}</b>
+      {bar && <div className="tr"><i style={{ width: pct(b), background: cb, opacity: bw ? 1 : 0.45, boxShadow: bw ? `0 0 10px ${glow(cb, 100)}` : "none" }} /></div>}
+      <b className="r" style={{ color: bw ? cbt : "var(--text-secondary)", textShadow: bw ? `0 0 12px ${glow(cb, 53)}` : "none" }}>{b != null ? fmt(b) : "—"}</b>
     </div>
   );
 }
@@ -194,10 +198,7 @@ export default function CompareContent() {
   }, [side.a.detail, side.b.detail]); // eslint-disable-line
 
   const A = side.a.detail, B = side.b.detail;
-  const archA = A?.primary_arch, archB = B?.primary_arch;
-  // Aynı arketipse iki taraf aynı renge düşmesin
-  const ca = archA && archA !== archB ? ARCH_COLOR[archA] : YOU;
-  const cb = archB && archA !== archB ? ARCH_COLOR[archB] : OPP;
+  const ca = YOU, cb = OPP;
 
   const sim = useMemo(() => (A && B ? cosine(centered(A.scores), centered(B.scores)) : null), [A, B]);
   const verdict = useMemo(() => {
@@ -231,7 +232,7 @@ export default function CompareContent() {
       <div className="cmp-av" lang="en" style={{ "--c": color }}>
         <span className="av">{d ? initials(d.name) : "?"}</span>
         <b>{d?.name || t("cmp.pick")}</b>
-        {d && <em><ArchLabel p={d} /></em>}
+        {d && <em style={{ color: ARCH_COLOR[d.primary_arch] || "var(--text-muted)" }}><ArchLabel p={d} /></em>}
       </div>
       <Picker season={side[k].season || CURRENT} seasons={seasons.length ? seasons : [CURRENT]} color={color}
         onSeason={(s) => setSide(st => ({ ...st, [k]: { ...st[k], season: s } }))}
@@ -246,7 +247,7 @@ export default function CompareContent() {
         <ExploreHeader active="compare" />
 
         <div className="cmp-top">
-          {renderSide("a", A, ca)}
+          {renderSide("a", A, YOU_TEXT)}
           <div className="cmp-vs">
             <span className="vs">{t("cmp.vs")}</span>
             {sim != null && (
@@ -262,7 +263,7 @@ export default function CompareContent() {
               <button className="pa-btn-secondary cmp-share" onClick={share} disabled={!A || !B}>{copied ? t("cmp.link_copied") : t("cmp.share")}</button>
             </div>
           </div>
-          {renderSide("b", B, cb)}
+          {renderSide("b", B, OPP_TEXT)}
         </div>
 
         {A && B && (
@@ -272,7 +273,7 @@ export default function CompareContent() {
               <section className="ex-panel">
                 <div className="ex-h">
                   <span>{t("cmp.arch_profile")}</span>
-                  <span className="cmp-legend"><i lang="en" style={{ color: ca }}>● {lastName(A.name)}</i><i lang="en" style={{ color: cb }}>● {lastName(B.name)}</i></span>
+                  <span className="cmp-legend"><i lang="en" style={{ color: YOU_TEXT }}>● {lastName(A.name)}</i><i lang="en" style={{ color: OPP_TEXT }}>● {lastName(B.name)}</i></span>
                 </div>
                 <Radar a={A.scores} b={B.scores} ca={ca} cb={cb} />
               </section>

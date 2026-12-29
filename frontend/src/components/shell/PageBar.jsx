@@ -35,7 +35,7 @@ export default function PageBar({ onMenu }) {
   return (
     <header className="pa-bar">
       <button className="pa-bar-menu" onClick={onMenu} aria-label={t("shell.open_menu")}>
-        <PaIcon name="menu" size={22} color="#b4afa8" />
+        <PaIcon name="menu" size={22} color="var(--text-secondary)" />
       </button>
       <span className="pa-bar-title">{title}</span>
 
