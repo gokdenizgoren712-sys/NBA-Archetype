@@ -5,6 +5,7 @@ import DOMPurify from "dompurify";
 import { SEO } from "../hooks/useSEO";
 import { useLang } from "../contexts/LanguageContext";
 import { EmptyState } from "../components/states/States";
+import AdSlot from "../components/ads/AdSlot";
 import { articleTheme, fmtDate } from "./Blog";
 import "./blog.css";
 
@@ -98,6 +99,7 @@ export default function BlogPost() {
             </div>
           )}
           <div className="prose-nba bp-prose" dangerouslySetInnerHTML={{ __html: html }} />
+          <AdSlot key={slug} />
 
           <section className="bp-comments">
             <h2>{t("gm.bl.comments")}{comments.length > 0 && <em>{comments.length}</em>}</h2>

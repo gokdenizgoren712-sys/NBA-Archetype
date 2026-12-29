@@ -14,6 +14,7 @@ import { useCurrentSeason } from "../hooks/useCurrentSeason";
 import { useLang } from "../contexts/LanguageContext";
 import { rich } from "../i18n/rich";
 import En from "../components/En";
+import AdSlot from "../components/ads/AdSlot";
 import "./player-profile.css";
 
 // ── Oyuncu profili (handoff 9a / mobil 19c) ─────────────────────────────────
@@ -322,6 +323,7 @@ export default function PlayerProfile() {
               </div>
             )}
           </section>
+          <AdSlot key={name} />
         </div>
       </div>
 

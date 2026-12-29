@@ -1148,6 +1148,25 @@ STATIC_ROUTES = [
 def robots_txt():
     return f"User-agent: *\nAllow: /\nSitemap: {BASE_URL}/sitemap.xml\n"
 
+def _ads_txt() -> PlainTextResponse:
+    """Reklam gelirinin kime ait olduğunu Google'a söyleyen satır. Kimlik (pub-…) sır değil ama hesap açılınca
+    ADS_PUBLISHER_ID ile verilir; yokken 404 (SPA fallback'i index.html döndürüyordu, Google bunu bozuk dosya sayar)."""
+    pub = re.sub(r"^ca-", "", os.environ.get("ADS_PUBLISHER_ID", "").strip())
+    if not re.fullmatch(r"pub-\d{10,20}", pub):
+        raise HTTPException(status_code=404, detail="Not found")
+    return PlainTextResponse(f"google.com, {pub}, DIRECT, f08c47fec0942fa0\n")
+
+
+@app.get("/ads.txt", include_in_schema=False)          # site (AdSense)
+def ads_txt():
+    return _ads_txt()
+
+
+@app.get("/app-ads.txt", include_in_schema=False)      # uygulamalar (AdMob): mağazadaki geliştirici sitesinin kökünde aranır
+def app_ads_txt():
+    return _ads_txt()
+
+
 @app.get("/sitemap.xml", response_class=PlainTextResponse, include_in_schema=False)
 def sitemap_xml():
     import urllib.parse

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import ExploreHeader from "../components/explore/ExploreHeader";
+import AdSlot from "../components/ads/AdSlot";
 import { FUNDAMENTALS_TABS } from "./Glossary";
 import { CORE_COMPONENTS, MODIFIER_COMPONENTS } from "../data/glossary";
 import { ARCHETYPE_COLOR } from "../constants/archetypeColors";
@@ -651,6 +652,7 @@ export default function AboutContent() {
             </div>
           </aside>
         </div>
+        <AdSlot />
       </div>
     </div>
   );

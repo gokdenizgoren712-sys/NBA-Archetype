@@ -125,4 +125,6 @@ export const shellTr = {
   "terms.guidelines": "Topluluk Kuralları",
   "terms.got_it": "Anladım",
   "terms.saving": "Kaydediliyor…",
+  "ads.label": "Reklam",
+  "ads.choices": "Reklam tercihleri",
 };
