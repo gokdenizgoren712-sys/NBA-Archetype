@@ -9,10 +9,15 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
-## v2.19.0 — 2026-12-28
+## v2.19.0 — 2026-12-29
 
 ### Eklendi
 - **Companion uygulamalar için Google Play aboneliği (sunucu tarafı, varsayılan KAPALI):** `api/billing.py`. `POST /api/companion/{app}/billing/right` satın almayı Google'a sorar, gerekiyorsa hemen onaylar, isteğe bağlı hesaba bağlar ve 30 gün internetsiz geçerli imzalı (ES256) hak döner; `GET /api/companion/billing/keys` açık anahtar; `POST /api/billing/google/rtdn` Google bildirimi (Google imzalı kimlik denetimiyle). Saatlik onay, günlük bitiş ve iade denetimi. Her uygulamanın aboneliği ayrıdır. Bir satın alma tek hesaba bağlanır, 30 günde en çok 10 kurulumda geçer; hesap silinince bağ kalkar. Google cevap vermezse "hak yok" denmez, 503 döner. Açmak için `BILLING_ON=1` ve değişkenlerin tamamı gerekir; eksik olanların adı `sync-health.billing` içinde. Veri dışa aktarımına `subscriptions` eklendi. Yeni tablolar: `billing_purchases`, `billing_installs`, `billing_events`.
+
+### frontend
+- **Site reklamı altyapısı (Google AdSense), VARSAYILAN KAPALI**: `VITE_ADSENSE_CLIENT` + `VITE_ADSENSE_SLOT` derlemede dolu değilse Google'a tek istek gitmez. Açılınca yalnız blog yazısı, oyuncu profili, sözlük ve hakkında sayfasının sonunda; oyun, giriş, yönetim, yasal sayfa, RankIt ve mobil paketlerde yok. Reklam gelmezse/engellenirse alan kapanır. İzin sorulan bölgede alt bilgide "Ad choices"; gizlilik sayfasında (EN + TR) reklam bölümü yalnız açıkken görünür. AdSense panelinde "Auto ads" KAPALI kalmalı.
+- **`/ads.txt` ve `/app-ads.txt`**: `ADS_PUBLISHER_ID` (pub-…) verilince Google'ın istediği satır, yokken 404 (eskiden ikisi de sitenin ana sayfasını döndürüyordu).
+- **`index.html` eski adresi gösteriyordu**: sabit canonical (nba-archetypes.onrender.com) her sayfada ikinci canonical oluyordu; kaldırıldı. Paylaşım görseli/adresi ve başlık primaryarch.net / Primary Arch.
 
 ## v2.18.1 — 2026-12-28
 

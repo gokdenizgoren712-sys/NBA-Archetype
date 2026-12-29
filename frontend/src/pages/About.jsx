@@ -17,7 +17,7 @@ const CHANGELOG = [
   {
     version: "v2.19.0", date: "December 2026",
     label: "Behind the scenes",
-    items: ["Groundwork for optional subscriptions in companion apps. Nothing on this site changes and nothing is on sale"],
+    items: ["Groundwork for optional subscriptions in companion apps. Nothing on this site changes and nothing is on sale", "Shared links now show the Primary Arch name and address"],
   },
   {
     version: "v2.18.1", date: "December 2026",
