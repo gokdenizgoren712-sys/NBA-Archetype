@@ -7,7 +7,7 @@
 
 /* Kod kutuları */
 .sb-code { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-.sb-code span { aspect-ratio: 1 / 1.05; display: flex; align-items: center; justify-content: center; border: 1px solid var(--sb-accent); border-radius: 3px; background: rgba(var(--sb-accent-rgb), .1); color: var(--sb-accent); font: 700 clamp(40px, 7vw, 72px) var(--sb-font-display); box-shadow: 0 0 18px rgba(var(--sb-accent-rgb), .18); }
+.sb-code span { aspect-ratio: 1 / 1.05; display: flex; align-items: center; justify-content: center; border: 1px solid var(--sb-accent); border-radius: 4px; background: rgba(var(--sb-accent-rgb), .1); color: var(--sb-accent); font: 700 clamp(40px, 7vw, 72px) var(--sb-font-display); box-shadow: 0 0 18px rgba(var(--sb-accent-rgb), .18); }
 .sb-code.small { gap: 6px; }
 .sb-code.small span { aspect-ratio: 1 / 1; font-size: 26px; box-shadow: none; background: transparent; }
 .sb-code.bad span { border-color: var(--sb-bad-2); color: var(--sb-bad-2); background: transparent; box-shadow: none; }
@@ -26,11 +26,11 @@
 .sb-room-card .sb-btn { width: 100%; min-height: 56px; }
 .sb-room-card .sb-btn.ghost { border-color: rgba(255, 255, 255, .3); color: var(--sb-text); }
 .sb-room-rule { display: flex; gap: 8px; }
-.sb-room-rule button { flex: 1; min-height: 52px; border: 1px solid var(--sb-line); border-radius: 3px; background: transparent; color: var(--sb-text-2); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 700 17px var(--sb-font-display); letter-spacing: .06em; text-transform: uppercase; }
-.sb-room-rule button i { font: normal 11px var(--sb-font-body); color: var(--sb-muted); letter-spacing: 0; text-transform: none; }
+.sb-room-rule button { flex: 1; min-height: 52px; border: 1px solid var(--sb-line); border-radius: 4px; background: transparent; color: var(--sb-text-2); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 700 17px var(--sb-font-display); letter-spacing: .06em; text-transform: uppercase; }
+.sb-room-rule button i { font: normal 12px var(--sb-font-body); color: var(--sb-muted); letter-spacing: 0; text-transform: none; }
 .sb-room-rule button[aria-checked="true"] { border-color: var(--sb-accent); background: var(--sb-accent-a); color: var(--sb-accent); }
 .sb-room-strip { padding: 14px 18px; border: 1px solid var(--sb-line); border-radius: 4px; background: var(--sb-panel); }
-.sb-room-strip .k { display: block; margin-bottom: 4px; font: 11px var(--sb-font-mono); letter-spacing: .12em; color: var(--sb-muted); text-transform: uppercase; }
+.sb-room-strip .k { display: block; margin-bottom: 4px; font: 12px var(--sb-font-mono); letter-spacing: .12em; color: var(--sb-muted); text-transform: uppercase; }
 .sb-room-strip b { font: 500 14px var(--sb-font-body); color: var(--sb-text); }
 .sb-room-err { margin: 0; font-size: 13px; color: var(--sb-bad); }
 
@@ -38,14 +38,14 @@
 .sb-room-seats { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; align-items: center; }
 .sb-room-seats .vs { font: 700 20px var(--sb-font-display); color: var(--sb-muted); letter-spacing: .08em; }
 .sb-seatcard { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border: 1px solid var(--c, var(--sb-line)); border-radius: 4px; background: var(--sb-panel); min-width: 0; }
-.sb-seatcard.s1 { --c: var(--sb-accent); box-shadow: 0 0 18px var(--sb-glow); }
+.sb-seatcard.s1 { --c: var(--seat-1); box-shadow: 0 0 18px var(--seat-1-a); }
 .sb-seatcard.s2 { --c: var(--seat-2); }
 .sb-seatcard.open { border-style: dashed; border-color: var(--sb-line); opacity: .8; box-shadow: none; }
-.sb-seatcard .av { width: 48px; height: 48px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--c, var(--sb-chip)); color: #0b0b0d; font: 700 20px var(--sb-font-display); }
+.sb-seatcard .av { width: 48px; height: 48px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--c, var(--sb-chip)); color: var(--on-accent); font: 700 20px var(--sb-font-display); }
 .sb-seatcard.open .av { background: var(--sb-chip); color: var(--sb-muted); }
 .sb-seatcard .nm { display: block; font: 600 16px var(--sb-font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-seatcard .nm small { font-weight: 400; color: var(--sb-text-2); }
-.sb-seatcard .st { display: block; margin-top: 2px; font: 600 11px var(--sb-font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--sb-accent); }
+.sb-seatcard .st { display: block; margin-top: 2px; font: 600 12px var(--sb-font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--sb-accent); }
 .sb-seatcard.open .st { color: var(--sb-muted); }
 .sb-room-wait { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border: 1px solid var(--sb-line); border-radius: 4px; background: var(--sb-panel); font-size: 15px; }
 .sb-room-wait .dots { display: flex; gap: 5px; }
@@ -76,12 +76,12 @@
 /* Durum kartları (bulunamadı, dolu, ayrıldı, koptu, yükleniyor) */
 .sb-room-state { box-sizing: border-box; padding: 22px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--tone, var(--sb-line)); border-radius: 4px; background: var(--sb-panel); }
 .sb-room-state.bad { --tone: var(--sb-bad-2); } .sb-room-state.warn { --tone: var(--sb-warn); } .sb-room-state.good { --tone: var(--sb-good); }
-.sb-room-state .k { font: 11px var(--sb-font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--tone, var(--sb-muted)); }
+.sb-room-state .k { font: 12px var(--sb-font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--tone, var(--sb-muted)); }
 .sb-room-state h2 { margin: 0; font: 700 30px var(--sb-font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--tone, var(--sb-text)); }
 .sb-room-state p { margin: 0; font-size: 14px; color: var(--sb-text-2); }
 .sb-room-state .sb-btn { min-height: 44px; }
 .sb-room-state .sb-btn.ghost { border-color: rgba(255, 255, 255, .3); color: var(--sb-text); }
-.sb-room-banner { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; border-radius: 3px; font-size: 13px; border: 1px solid var(--tone); color: var(--tone); background: transparent; }
+.sb-room-banner { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; border-radius: 4px; font-size: 13px; border: 1px solid var(--tone); color: var(--tone); background: transparent; }
 .sb-room-banner.warn { --tone: var(--sb-warn); } .sb-room-banner.bad { --tone: var(--sb-bad-2); }
 .sb-vs .sb-room-banner { flex: none; }
 
@@ -96,3 +96,6 @@
 
 .sb-room-banners { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; flex-direction: column; gap: 6px; width: min(560px, calc(100vw - 32px)); pointer-events: none; }
 .sb-room-banners .sb-room-banner { background: var(--sb-panel, #0c0e10); }
+/* Koltuk avatarı: dolgu rengi + kendi yazı rengi (rehber: fuşya üstü beyaz, turkuaz üstü #032326) */
+.sb-seatcard.s1 .av { background: var(--sb-you); color: var(--sb-you-ink); }
+.sb-seatcard.s2 .av { background: var(--sb-opp); color: var(--sb-opp-ink); }

@@ -10,6 +10,9 @@ export default function ModeScreen({ meta, daily, board, onStart, onDaily, onUnl
   const [scout4, setScout4] = useState(false);
   const owned = (k) => !!meta?.unlocks.includes(k);
   const coaches = meta?.coaches || [];
+  // Açılışta tek dolu altın düğme: devam varsa o, yoksa açık olan ilk mod; ötekiler altın çerçeveli (.outline)
+  const firstOpen = resume ? null : RUN_MODES.find((m) => { const st = modeState(m, meta); return !st.locked && !(m.id === "daily" && daily?.played); })?.id;
+  const leagueFilled = !resume && !firstOpen;
   const picked = coaches.find((c) => c.id === coach);
   const eff = picked ? coachEffect(picked, meta.coach_shift) : null;
   const unlockRow = (key, labelKey) => meta && (
@@ -43,7 +46,7 @@ export default function ModeScreen({ meta, daily, board, onStart, onDaily, onUnl
                 <button type="button" className="ax-btn ghost fr-tap" disabled={busy || !st.affordable} onClick={() => onUnlock(m.lock)}>{st.affordable ? t("fr_mode_unlock", { n: st.cost }) : t("fr_mode_need", { n: st.cost })}</button>
               )}
               {!st.locked && (
-                <button type="button" className="ax-btn fr-tap" disabled={busy || (isDaily && !!daily?.played)} onClick={() => (isDaily ? onDaily() : onStart(newRunBody(m.id, { coach, scout4 }, meta)))}>
+                <button type="button" className={`ax-btn fr-tap${m.id === firstOpen ? "" : " outline"}`} disabled={busy || (isDaily && !!daily?.played)} onClick={() => (isDaily ? onDaily() : onStart(newRunBody(m.id, { coach, scout4 }, meta)))}>
                   {isDaily && daily?.started ? t("fr_daily_resume") : t("fr_mode_start")}
                 </button>
               )}
@@ -53,7 +56,7 @@ export default function ModeScreen({ meta, daily, board, onStart, onDaily, onUnl
       </ul>
 
       <ul className="fr-modes"><li className="fr-mode"><b>{t("fr_lg_mode")}</b><small>{t("fr_lg_mode_sub")}</small><small>{t("fr_mode_seasons", { n: 5 })}</small>
-        <button type="button" className="ax-btn fr-tap" disabled={busy} onClick={onLeague}>{t("fr_mode_start")}</button></li></ul>
+        <button type="button" className={`ax-btn fr-tap${leagueFilled ? "" : " outline"}`} disabled={busy} onClick={onLeague}>{t("fr_mode_start")}</button></li></ul>
 
       {meta && (
         <div className="fr-fo" aria-label={t("fr_fo_title")}>

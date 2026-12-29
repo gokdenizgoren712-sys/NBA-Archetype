@@ -432,7 +432,7 @@ export function SeasonSimView({
                   <div className="text-[12px]" style={{color:"var(--text-muted)"}}>{t("gm.ssp.league_awards")}</div>
                   {leagueAwards.map((a, i) => (
                     <div key={i} className="text-[13px] text-gray-200">
-                      {a.icon} {tEngine(t, a.label)} — {a.name} <span style={{color:"var(--text-faint)"}}>({a.team})</span>
+                      {tEngine(t, a.label)} — {a.name} <span style={{color:"var(--text-faint)"}}>({a.team})</span>
                     </div>
                   ))}
                 </div>

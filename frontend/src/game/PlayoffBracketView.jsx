@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { stepBracket, seriesMVP } from "./playoffBracket";
 import ChampionModal from "./ChampionModal";
 import { useLang } from "../contexts/LanguageContext";
+import { StarIcon } from "./GameIcons";
 
 function Team({ team, series, side }) {
   const wins = side === "A" ? series.wA : series.wB;
@@ -26,7 +27,7 @@ function SeriesCard({ series, showMVP, wide }) {
     <div className={`sb-br-card${wide ? " wide" : ""}${series.teamA.isUser || series.teamB.isUser ? " mine" : ""}`}>
       <Team team={series.teamA} series={series} side="A" />
       <Team team={series.teamB} series={series} side="B" />
-      {mvp && <div className="mvp" title={t("gm.br.mvp_tip", { pts: mvp.pts })}>★ {mvp.name} ({mvp.abbr})</div>}
+      {mvp && <div className="mvp" title={t("gm.br.mvp_tip", { pts: mvp.pts })}><StarIcon size={14} /> {mvp.name} ({mvp.abbr})</div>}
     </div>
   );
 }

@@ -6,13 +6,12 @@ const base = (size) => ({
   width: size, height: size, viewBox: "0 0 24 24",
   fill: "none", xmlns: "http://www.w3.org/2000/svg",
 });
-const S = { stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
+const S = { stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" };
 
 export function StarIcon({ size = 16 }) {
   return (
     <svg {...base(size)}>
-      <polygon points="12,2.5 14.9,8.6 21.5,9.5 16.7,14.2 17.9,20.8 12,17.6 6.1,20.8 7.3,14.2 2.5,9.5 9.1,8.6"
-        fill="currentColor" stroke="none" />
+      <polygon points="12,2.5 14.9,8.6 21.5,9.5 16.7,14.2 17.9,20.8 12,17.6 6.1,20.8 7.3,14.2 2.5,9.5 9.1,8.6" {...S} />
     </svg>
   );
 }
@@ -305,6 +304,15 @@ export function ShieldIcon({ size = 16 }) {
   return (
     <svg {...base(size)}>
       <path d="M12 2.8l7 2.6v5.9c0 4.3-2.9 8.1-7 9.9-4.1-1.8-7-5.6-7-9.9V5.4l7-2.6z" {...S} />
+    </svg>
+  );
+}
+
+export function LockIcon({ size = 16 }) {
+  return (
+    <svg {...base(size)}>
+      <rect x="5" y="10.5" width="14" height="10" rx="2" {...S} />
+      <path d="M8 10.5 V7.5 a4 4 0 0 1 8 0 v3" {...S} />
     </svg>
   );
 }
