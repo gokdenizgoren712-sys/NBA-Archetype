@@ -182,6 +182,8 @@ cd frontend && npm run dev        # frontend
                          dün gece / geçen hafta (Pazar→Cumartesi ET) tabloları + CSV, Alp'in sosyal medya veri ihtiyacı için.
                          Günlük maç kaydı (leaguegamelog P/T) SUNUCUDA çekilip volume'a (season_data/content/) yazılır, nba_season ile aynı
                          kilit; her Pazar haftalık anlık görüntü. Fantasy sekmesi sözleşmesi: docs/plans/social.md. Ağ/LLM yok, testler sahte veri.
+- api/billing.py       : companion uygulamalarda Google Play aboneliği (doğrulama, onay, imzalı hak, bildirim, saatlik denetim). Varsayılan
+                         KAPALI (BILLING_ON); paket/ürün/anahtar yalnız env'de. Her uygulamanın aboneliği ayrı. sync-health: "billing". Test: tests/test_billing.py.
 - api/main.py          : FastAPI — /api/players, /api/gleague|ncaa|euroleague/players(+/scores,
                          +/seasons), /api/historical/*, /api/lineup-compat, /api/affinity, vb.
 - frontend/            : React/Vite — Players/GLeague/NCAAPage/EuroLeaguePage/Compare/Explore/

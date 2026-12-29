@@ -125,4 +125,6 @@ export const shellEn = {
   "terms.guidelines": "Community Guidelines",
   "terms.got_it": "Got it",
   "terms.saving": "Saving…",
+  "ads.label": "Advertisement",
+  "ads.choices": "Ad choices",
 };

@@ -1,0 +1,4 @@
+/* Reklam alanı: içerikten çizgi ve etiketle ayrılır; yükseklik önceden ayrılır ki sayfa zıplamasın */
+.pa-ad { width: 100%; min-width: 0; margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--hairline); display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+.pa-ad > span { font-size: 12px; color: var(--text-muted); }
+.pa-ad ins.adsbygoogle { display: block; width: 100%; min-height: 280px; background: var(--field); text-decoration: none; }

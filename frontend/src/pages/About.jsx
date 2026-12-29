@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import ExploreHeader from "../components/explore/ExploreHeader";
+import AdSlot from "../components/ads/AdSlot";
 import { FUNDAMENTALS_TABS } from "./Glossary";
 import { CORE_COMPONENTS, MODIFIER_COMPONENTS } from "../data/glossary";
 import { ARCHETYPE_COLOR } from "../constants/archetypeColors";
@@ -13,6 +14,11 @@ import "./fundamentals.css";
 // açılır kartlar kalktı; her bölüm doğrudan ilgili sayfaya bağlanıyor.
 
 const CHANGELOG = [
+  {
+    version: "v2.19.0", date: "December 2026",
+    label: "Behind the scenes",
+    items: ["Groundwork for optional subscriptions in companion apps. Nothing on this site changes and nothing is on sale", "Shared links now show the Primary Arch name and address"],
+  },
   {
     version: "v2.18.1", date: "December 2026",
     label: "RankIt",
@@ -646,6 +652,7 @@ export default function AboutContent() {
             </div>
           </aside>
         </div>
+        <AdSlot />
       </div>
     </div>
   );
