@@ -16,6 +16,8 @@
   --font-logo: "Rajdhani", ui-sans-serif, sans-serif;
   --font-sans: "Outfit", ui-sans-serif, sans-serif;
 
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;   /* küçük etiket, tarih, tablo sayısı, kod */
+
   /* Remap violet → yamabuki (Primary Arch gold accent) */
   --color-violet-50:  #fff8e6;
   --color-violet-100: #ffedb8;
@@ -68,8 +70,18 @@
   --ink-divider:    #3a3a3a;
   --divider-fade: linear-gradient(90deg, transparent, rgba(255,255,255,.08) 20%, rgba(255,255,255,.08) 80%, transparent);
   --row-line:     inset 0 -1px 0 rgba(255,255,255,.05);
-  --you: #60a5fa;
-  --opp: #f87171;
+  /* Marka rehberi 2.0: rakip çifti. Hep ikisi birlikte; düğme, başlık ve logoda kullanılmaz. Gerçek takım rengi varsa o kalır */
+  --you: #DC1B99;  --you-ink: #ffffff;   /* basketbol: fuşya */
+  --opp: #54E2E7;  --opp-ink: #032326;   /* basketbol: turkuaz */
+  --you-football: #AE44FE;  --you-football-ink: #170833;
+  --opp-football: #5DCDFA;  --opp-football-ink: #04202F;
+  --you-text: #EC33A7;                   /* fuşya yazı ve ince çizgi: koyu zeminde 4,5 üstü */
+  --on-accent: #14110A;                  /* altın ve neon dolgunun üstündeki yazı */
+  --line: #262626;
+  /* koyu zeminde yazı ve çizgi tonları */
+  --blue-text: #5983D1;
+  --red-text: #F0444E;
+  --lg-nba: #E8654C;  --lg-gleague: #DC5869;  --lg-ncaa: #4586D1;  --lg-euroleague: #FF6900;
   --nba-red:      #c8102e;
   --nba-blue:     #1d428a;
   --danger:       #f87171;
@@ -134,7 +146,7 @@ h1, h2, h3, h4 { font-family: var(--font-logo); }
 .prose-nba ul { list-style: disc; padding-left: 1.5em; margin: .5em 0; }
 .prose-nba ol { list-style: decimal; padding-left: 1.5em; margin: .5em 0; }
 .prose-nba blockquote { border-left: 3px solid var(--accent); padding-left: 1em; opacity: .8; margin: .5em 0; }
-.prose-nba code { font-family: monospace; background: var(--bg-elevated); padding: .1em .3em; border-radius: 3px; font-size: .9em; }
+.prose-nba code { font-family: var(--font-mono); background: var(--bg-elevated); padding: .1em .3em; border-radius: 3px; font-size: .9em; }
 .prose-nba img { max-width: 100%; border-radius: 6px; margin: 1em 0; }
 .prose-nba hr  { border: none; border-top: 1px solid var(--border); margin: 1.5em 0; }
 .prose-nba a   { color: var(--accent); text-decoration: underline; }

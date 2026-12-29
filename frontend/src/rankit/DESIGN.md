@@ -41,7 +41,7 @@ typography:
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace (var(--font-mono))"
+    fontFamily: "JetBrains Mono (var(--font-mono))"
     fontSize: "11px"
     fontWeight: 500
     letterSpacing: "0.1em"

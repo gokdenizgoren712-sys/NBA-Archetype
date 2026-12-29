@@ -42,7 +42,7 @@
   /* Yazı tipleri (self-host: index.css) */
   --sb-font-display: "Rajdhani", ui-sans-serif, sans-serif;
   --sb-font-body:    "Outfit", ui-sans-serif, sans-serif;
-  --sb-font-mono:    ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --sb-font-mono:    var(--font-mono);
 
   /* Şekil */
   --sb-r-sm: 3px;   /* masaüstü */

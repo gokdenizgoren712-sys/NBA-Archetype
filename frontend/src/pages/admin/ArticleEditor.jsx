@@ -223,7 +223,7 @@ export default function ArticleEditor() {
       .tiptap ul { list-style:disc; padding-left:1.5em; margin:.5em 0; }
       .tiptap ol { list-style:decimal; padding-left:1.5em; margin:.5em 0; }
       .tiptap blockquote { margin:1em 0; font-family:var(--font-logo); font-size:1.6em; font-weight:700; line-height:1.2; color:#FFB11B; }
-      .tiptap code { font-family:monospace; background:var(--bg-elevated); padding:.1em .3em; border-radius:3px; font-size:.9em; }
+      .tiptap code { font-family:var(--font-mono); background:var(--bg-elevated); padding:.1em .3em; border-radius:3px; font-size:.9em; }
       .tiptap img { max-width:100%; border-radius:6px; margin:1em 0; }
       .tiptap hr { border:none; border-top:1px solid var(--border); margin:1.5em 0; }
       .tiptap a { color:var(--accent); text-decoration:underline; }

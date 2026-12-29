@@ -17,12 +17,12 @@
 .ss-blurb { margin: 0 0 14px; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
 .ss-feats { list-style: none; margin: 0; padding: 0; }
 .ss-feats li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid var(--hairline); }
-.ss-feats .n { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--m); padding-top: 3px; }
+.ss-feats .n { font: 12px var(--font-mono); color: var(--m); padding-top: 3px; }
 .ss-feats b { display: block; font: 700 17px var(--font-logo); letter-spacing: .08em; text-transform: uppercase; color: var(--text-primary); }
 .ss-feats span:not(.n) { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
 .ss-card-foot { align-self: end; display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
 .ss-leagues { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
-.ss-leagues .pa-chip { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; min-height: 30px; }
+.ss-leagues .pa-chip { font: 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; min-height: 30px; }
 .ss-card .ss-enter.pa-btn { border-color: var(--m); color: var(--m); }
 .ss-card .ss-enter.pa-btn:hover:not(:disabled) { border-color: var(--m); background: color-mix(in srgb, var(--m) 10%, transparent); }
 .ss-card .ss-enter.pa-btn:focus-visible { outline-color: var(--m); }

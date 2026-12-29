@@ -174,7 +174,7 @@ export default function RankItReleases() {
               {r.notes && (
                 <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{r.notes}</div>
               )}
-              <div style={{ fontSize: 12, color: "var(--text-faint)", fontFamily: "monospace",
+              <div style={{ fontSize: 12, color: "var(--text-faint)", fontFamily: "var(--font-mono)",
                 wordBreak: "break-all" }}>
                 sha256 {r.sha256}
               </div>

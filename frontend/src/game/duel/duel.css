@@ -6,7 +6,7 @@
 .duel-err { color: #f87171; font-size: 14px; margin: 8px 0; }
 .duel-gc { position: relative; display: inline-block; }
 .duel-gc-over { position: absolute; left: 4px; right: 4px; top: 22px; display: flex; gap: 3px; flex-wrap: wrap; pointer-events: none; z-index: 8; justify-content: flex-start; }
-.duel-pill { font: 700 9px/1 var(--font-mono, monospace); padding: 2px 5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 999px; background: rgba(0,0,0,.72); color: #fff; }
+.duel-pill { font: 700 9px/1 var(--font-mono); padding: 2px 5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 999px; background: rgba(0,0,0,.72); color: #fff; }
 .duel-pill.fat { color: #fbbf24; } .duel-pill.foul { color: #f87171; } .duel-pill.tag { background: var(--accent, #FFB11B); color: #111; }
 .duel-gc.target { outline: 3px dashed var(--accent, #FFB11B); outline-offset: 3px; border-radius: var(--radius-frame); }
 .duel-gc[draggable="true"] { cursor: grab; }
@@ -21,7 +21,7 @@
 .duel-salary { position: relative; height: 30px; border-radius: var(--radius); background: var(--fill-1); overflow: hidden; display: grid; align-items: center; }
 .duel-salary-fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #4ade80, #FFB11B); opacity: .35; transition: width .18s ease; }
 .duel-salary.over .duel-salary-fill { background: #f87171; opacity: .5; }
-.duel-salary span { position: relative; padding: 0 10px; font: 600 12px var(--font-mono, monospace); }
+.duel-salary span { position: relative; padding: 0 10px; font: 600 12px var(--font-mono); }
 .duel-mix { display: flex; flex-wrap: wrap; gap: 6px; }
 .duel-chip { font-size: 12px; padding: 4px 9px; border-radius: 999px; background: var(--fill-1); }
 .duel-chip b { margin-left: 4px; }
@@ -43,7 +43,7 @@
 .duel-row.in { opacity: .6; }
 .duel-row-main { display: grid; min-width: 0; } .duel-row-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .duel-row-main small { color: var(--text-muted); font-size: 11px; }
-.duel-row-stats { font: 600 13px var(--font-mono, monospace); } .duel-row-sal { font: 700 13px var(--font-mono, monospace); color: #f5c542; }
+.duel-row-stats { font: 600 13px var(--font-mono); } .duel-row-sal { font: 700 13px var(--font-mono); color: #f5c542; }
 .duel-add { min-width: 44px; min-height: 44px; padding: 0; }
 
 /* ── Maç sahası ── */
@@ -132,7 +132,7 @@
 /* ── Online (Play a friend) ── */
 .duel-roomdeck { display: grid; gap: 8px; text-align: left; margin: 10px 0; }
 .duel-roomdeck-pick { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .duel-roomdeck-pick select { flex: 1 1 180px; min-height: 44px; }
-.duel-roomdeck-sal { font: 700 13px var(--font-mono, monospace); color: #f5c542; }
+.duel-roomdeck-sal { font: 700 13px var(--font-mono); color: #f5c542; }
 .duel-roomdeck-ready { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; color: var(--text-muted); } .duel-roomdeck-ready li.ok { color: #4ade80; }
 .duel-online { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; min-height: 28px; }
 .duel-timer { font-size: 13px; color: var(--text-secondary); padding: 4px 12px; border-radius: 999px; background: var(--fill-1); } .duel-timer.mine { background: var(--accent-dim, var(--fill-sel)); color: var(--text-primary); } .duel-timer b { font-variant-numeric: tabular-nums; }

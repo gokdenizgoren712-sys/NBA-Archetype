@@ -27,7 +27,7 @@
 .au-form { display: flex; flex-direction: column; gap: 16px; }
 .au-field { display: flex; flex-direction: column; gap: 6px; }
 .au-lbl { display: flex; align-items: baseline; justify-content: space-between; }
-.au-lbl label { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.au-lbl label { font: 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
 .au-lbl a { font-size: 13px; color: var(--text-primary); text-decoration: underline; }
 .au-field input {
   box-sizing: border-box; width: 100%; min-height: var(--touch); padding: 0 14px; border: 1px solid var(--panel-border); border-radius: var(--radius);
@@ -54,7 +54,7 @@
 .au-sent span { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
 
 /* Google: ayraç + düğme + onay satırı (işlev korunuyor; mockup'ta yok, sade tutuldu) */
-.au-or { display: flex; align-items: center; gap: 14px; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.au-or { display: flex; align-items: center; gap: 14px; font: 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
 .au-or::before, .au-or::after { content: ""; flex: 1; height: 1px; background: var(--hairline); }
 .au-google { display: flex; flex-direction: column; gap: 10px; }
 .au-google .btn { display: flex; justify-content: center; min-height: 44px; }
@@ -73,7 +73,7 @@
 .au-acct-mark { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--accent-border); border-radius: var(--radius); background: var(--accent-dim); color: var(--accent); font: 700 22px var(--font-logo); }
 .au-acct-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .au-acct-who b { font-size: 16px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
-.au-acct-l { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.au-acct-l { font: 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
 .au-acct-mail { font-size: 13px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .au-status:empty { display: none; }
 .au-status { display: flex; flex-direction: column; gap: 10px; }
@@ -84,7 +84,7 @@
 
 /* /app-auth: ikincil "Google'ı da bağla" önerisi — ana düğmenin altında, hafif panel */
 .au-gopt { display: flex; flex-direction: column; gap: 8px; padding: 16px 0 0; border-top: 1px solid var(--hairline); }
-.au-gopt-t { margin: 0; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.au-gopt-t { margin: 0; font: 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
 .au-gopt-s { margin: 0 0 4px; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
 .au-gopt-done { margin: 0; font-size: 14px; color: var(--good); overflow-wrap: anywhere; }
 .au-gopt .au-actions { margin-top: 4px; }

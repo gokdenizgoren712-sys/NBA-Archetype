@@ -28,7 +28,7 @@
   --arc-red: #f87171;
   --arc-amber: #fb923c;
   --arc-focus: #ffb11b;
-  --arc-mono: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  --arc-mono: var(--font-mono);
   --arc-display: var(--font-logo, Rajdhani), sans-serif;
   --arc-sans: var(--font-sans, Outfit), system-ui, sans-serif;
   position: fixed;

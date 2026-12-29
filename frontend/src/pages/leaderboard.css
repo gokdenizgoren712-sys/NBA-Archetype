@@ -3,7 +3,7 @@
 .lb-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 .lb-head .pa-eyebrow { margin-bottom: 8px; }
 .lb-modes { display: inline-flex; gap: 6px; }
-.lb-modes button { min-height: 36px; padding: 0 14px; border: 1px solid var(--panel-border); border-radius: var(--radius); background: var(--field); color: var(--text-secondary); font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.lb-modes button { min-height: 36px; padding: 0 14px; border: 1px solid var(--panel-border); border-radius: var(--radius); background: var(--field); color: var(--text-secondary); font: 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
 .lb-modes button.on { background: var(--accent-dim); border-color: var(--accent-border); color: var(--accent); }
 .lb-modes button:focus-visible, .lb-retry:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .lb-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
@@ -13,12 +13,12 @@
 .lb-best-row b { font: 700 64px/1 var(--font-logo); font-variant-numeric: tabular-nums; }
 .lb-best-row strong { display: block; font: 700 20px var(--font-logo); letter-spacing: .06em; text-transform: uppercase; color: var(--text-primary); }
 .lb-best-row span { font-size: 13px; color: var(--text-muted); }
-.lb-ref { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.lb-ref { font: 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
 .lb-table { padding: 0; overflow: hidden; }
 .lb-tr { display: grid; grid-template-columns: 48px minmax(0, 1.4fr) minmax(0, 1fr) 70px 70px 70px; align-items: center; gap: 12px; min-height: 52px; padding: 0 18px; border-bottom: 1px solid var(--hairline); font-size: 14px; color: var(--text-secondary); }
 .lb-tr:last-child { border-bottom: 0; }
 .lb-tr.me { background: var(--accent-dim); }
-.lb-th { min-height: 40px; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.lb-th { min-height: 40px; font: 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
 .lb-tr .r { text-align: right; }
 .lb-tr .rk { font: 700 18px var(--font-logo); color: var(--text-muted); }
 .lb-tr .nm { font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

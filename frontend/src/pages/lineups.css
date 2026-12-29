@@ -6,7 +6,7 @@
 .lu-head h1 { margin: 0; font: 700 clamp(44px, 5vw, 64px)/1 var(--font-logo); letter-spacing: .04em; text-transform: uppercase; color: var(--text-primary); }
 .lu-season { position: relative; min-height: var(--touch); display: flex; align-items: center; gap: 10px; padding: 0 38px 0 14px; border: 1px solid var(--panel-border); border-radius: var(--radius); background: var(--field); cursor: pointer; }
 .lu-season:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-.lu-season span { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.lu-season span { font: 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
 .lu-season select { appearance: none; -webkit-appearance: none; background: transparent; border: 0; outline: none; padding: 0; font: 700 20px var(--font-logo); letter-spacing: .04em; color: var(--accent); cursor: pointer; }
 .lu-season select option { background: var(--modal); color: var(--text-primary); }
 .lu-season svg { position: absolute; right: 12px; pointer-events: none; }
@@ -17,11 +17,11 @@
 
 .lu-panel { position: relative; border: 1px solid var(--panel-border); border-radius: var(--radius); background: var(--panel); padding: 0 18px 18px; display: flex; flex-direction: column; gap: 14px; }
 .lu-h { display: flex; align-items: baseline; gap: 10px; margin: 0 -18px; padding: 16px 18px; border-bottom: 1px solid var(--hairline); font: 700 20px var(--font-logo); letter-spacing: .08em; text-transform: uppercase; color: var(--text-primary); }
-.lu-h em { font-style: normal; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-muted); }
+.lu-h em { font-style: normal; font: 12px var(--font-mono); color: var(--text-muted); }
 
 .lu-slots { display: flex; flex-direction: column; gap: 14px; }
 .lu-slot { position: relative; display: flex; flex-direction: column; gap: 6px; }
-.lu-slot-lbl { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.lu-slot-lbl { font: 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
 .lu-slot-field { display: flex; align-items: center; gap: 10px; min-height: var(--touch); padding: 0 14px; border: 1px solid var(--panel-border); border-radius: var(--radius); background: var(--field); }
 .lu-slot-field:hover { border-color: rgba(255, 255, 255, .24); }
 .lu-slot-field:focus-within { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -65,7 +65,7 @@
 .lu-tabs button.on { background: var(--accent-dim); border-color: var(--accent-border); color: var(--accent); }
 .lu-tabs button:focus-visible, .lu-chips button:focus-visible, .lu-row-main:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .lu-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.lu-chips button { min-height: 34px; padding: 0 12px; border: 1px solid var(--panel-border); border-radius: var(--radius); font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); background: var(--field); cursor: pointer; }
+.lu-chips button { min-height: 34px; padding: 0 12px; border: 1px solid var(--panel-border); border-radius: var(--radius); font: 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); background: var(--field); cursor: pointer; }
 .lu-chips button.on { background: var(--accent-dim); border-color: var(--accent-border); color: var(--accent); }
 .lu-note { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
 .lu-list { display: flex; flex-direction: column; gap: 12px; }
@@ -76,19 +76,19 @@
 .lu-row .rk { display: flex; align-items: center; justify-content: center; font: 700 16px var(--font-logo); color: var(--text-muted); }
 .lu-row .slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .lu-row .sl { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; padding: 0 14px; border-left: 1px solid var(--hairline); }
-.lu-row .sl .p { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; color: var(--text-muted); }
+.lu-row .sl .p { font: 11px var(--font-mono); letter-spacing: .12em; color: var(--text-muted); }
 .lu-row .sl .n { max-width: 100%; font: 600 15px var(--font-sans, inherit); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lu-row .sl .a { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
 .lu-row .sl .a::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
 .lu-row .fit { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-left: 1px solid var(--hairline); }
 .lu-row .fit b { font: 700 38px/1 var(--font-logo); font-variant-numeric: tabular-nums; }
-.lu-row .fit i { font: normal 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; color: var(--text-muted); }
+.lu-row .fit i { font: normal 11px var(--font-mono); letter-spacing: .14em; color: var(--text-muted); }
 .lu-row .fit em { font-style: normal; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
 .lu-row-body { padding: 14px 18px 18px; border-top: 1px solid var(--hairline); display: flex; flex-direction: column; gap: 14px; }
 .lu-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .lu-card-fallback { display: flex; align-items: center; justify-content: center; min-height: 80px; border-radius: var(--radius); font-size: 13px; color: var(--text-muted); background: var(--field); }
 .lu-real-stats { display: flex; gap: 24px; flex-wrap: wrap; }
-.lu-real-stats span { display: flex; flex-direction: column; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.lu-real-stats span { display: flex; flex-direction: column; font: 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
 .lu-real-stats b { font: 700 20px var(--font-logo); color: var(--text-primary); }
 
 @media (max-width: 1400px) {

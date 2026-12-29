@@ -93,7 +93,9 @@ test("v3 yazı: 11px altında yazı yok; küçük etiketler mono 11px .1em büy�
     }
   }
   assert.deepEqual(off, []);
-  assert.match(read("rankit.css"), /--font-mono:ui-monospace,SFMono-Regular,Menlo,monospace/);
+  // marka rehberi 2.1: üçüncü yazı tipi tek yerde (index.css); RankIt kendi tanımını yapmaz
+  assert.doesNotMatch(read("rankit.css"), /--font-mono:\S/);
+  assert.match(read("../index.css"), /--font-mono: "JetBrains Mono"/);
 });
 
 test("§1.6 aralık ölçeği: yalnız 7·9·11·13·16·18·22·26·34 (mikro ≤6, kilit 10, 7e 60)", () => {

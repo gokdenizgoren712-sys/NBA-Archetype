@@ -11,6 +11,11 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Değişti
+
+- **Marka rehberi temeli:** üçüncü yazı tipi JetBrains Mono (küçük etiket, tarih, alt alta sayılar, kod); bütün `monospace` yazıları tek değişkene bağlandı (`--font-mono`).
+- **Ortak renk değişkenleri** (`index.css`): rakip çifti `--you` fuşya, `--opp` turkuaz ve futbol karşılıkları, vurgu üstü yazı, çizgi, lig renkleri, mavi ve kırmızının koyu zemin tonu.
+
 ## v2.19.0 — 2026-12-29 (main'e çıktı)
 
 ### Eklendi
