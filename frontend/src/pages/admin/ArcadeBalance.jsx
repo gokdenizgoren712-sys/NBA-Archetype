@@ -12,7 +12,7 @@ const FLAG = {
   ok: { c: "#4ade80", t: "On target" },
   warn: { c: "#facc15", t: "Watch" },
   bad: { c: "#f87171", t: "Off target" },
-  insufficient: { c: "#8b857e", t: "Insufficient data" },
+  insufficient: { c: "var(--text-muted)", t: "Insufficient data" },
 };
 const pct = (x) => (x == null ? "—" : `${(x * 100).toFixed(1)}%`);
 const ci = (a, f = pct) => (a ? `${f(a[0])} – ${f(a[1])}` : "—");

@@ -43,4 +43,6 @@ export const legalEn = {
   "lg.ct.message_ph": "What did you see, and where? A player name, a season or a link helps us find it fast.",
   "lg.ct.send_note": "Opens a ready-to-send email in your mail app — nothing is sent from this page.",
   "lg.ct.send": "Write email",
+  "footer.guidelines_short": "Guidelines",
+  "footer.affiliate_short": "Affiliate",
 };

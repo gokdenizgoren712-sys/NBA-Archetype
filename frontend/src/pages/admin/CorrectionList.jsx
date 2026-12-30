@@ -53,7 +53,7 @@ export default function CorrectionList() {
       {msg && <p className="ad-note" role="status" style={{ marginBottom: 12 }}>{msg}</p>}
 
       {loading ? <SkeletonRows count={5} height={70} /> : rows.length === 0 ? (
-        <EmptyState tint="#f2efea" title={tab === "pending" ? "Nothing waiting" : `No ${tab} corrections`}
+        <EmptyState tint="var(--text-primary)" title={tab === "pending" ? "Nothing waiting" : `No ${tab} corrections`}
           body={tab === "pending" ? "Suggestions from player profiles land here." : null} />
       ) : (
         <div className="ad-table scroll" style={{ "--cols": "minmax(0,1fr) minmax(0,1.2fr) 150px 190px" }}>

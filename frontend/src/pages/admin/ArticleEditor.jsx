@@ -196,7 +196,7 @@ export default function ArticleEditor() {
           </label>
           <div className="ae-field">
             <span>Status</span>
-            <b className="ad-status" style={{ "--c": meta.status === "published" ? "#4ade80" : "#b4afa8" }}><i />{meta.status === "published" ? "Published" : "Draft"}</b>
+            <b className="ad-status" style={{ "--c": meta.status === "published" ? "#4ade80" : "var(--text-secondary)" }}><i />{meta.status === "published" ? "Published" : "Draft"}</b>
           </div>
           <div className="ae-field">
             <span>Cover image</span>

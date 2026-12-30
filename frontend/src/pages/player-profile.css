@@ -34,7 +34,7 @@
 .pp-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
 .pp-h > span { font: 700 20px var(--font-logo); letter-spacing: .08em; text-transform: uppercase; color: var(--text-primary); }
 .pp-h > span i { display: none; }
-.pp-h em { font-style: normal; font: 12px var(--font-mono); letter-spacing: .06em; color: var(--accent); }
+.pp-h em { font: normal 400 13px var(--font-sans); color: var(--accent); }
 
 .pp-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 40px; }
 .pp-bars > div { display: grid; grid-template-columns: 96px minmax(0, 1fr) 32px; align-items: center; gap: 12px; }

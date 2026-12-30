@@ -208,8 +208,11 @@
 /* Mobil: kabuk sabit yükseklikli (her sayfa kendi içinde kaydırır), footer akışa alınamaz. Bağlantılar SARAR (yatay kaydırma
    kesik metin gösteriyordu: 360px'te "Community guidelines" yarım kalıyordu); satır başına tek dokunma hedefi (44px), boşluk dar. */
 @media (max-width: 767px) {
-  .pa-footer { padding: 0 16px; gap: 0 16px; justify-content: flex-start; }
+  /* Tek satır: telif satırı gizli, uzun adlar kısa (Guidelines / Affiliate); satır tek 44px'lik dokunma hedefi */
+  .pa-footer { padding: 0 16px; gap: 0 16px; justify-content: space-between; }
   .pa-footer > * { white-space: nowrap; min-height: var(--touch); display: inline-flex; align-items: center; }
+  .pa-foot-c, .pa-foot-full { display: none !important; }
+  .pa-foot-short { display: inline !important; }
 }
 
 /* Sistem durumları artık components/ui/ui.css içindeki .pa-sys ailesinde (v3 L7). */
@@ -289,3 +292,5 @@
 
 /* Dar ekranda dil düğmesi dokunma hedefi 44 */
 @media (max-width: 767px) { .pa-lang .pa-sport-btn, .pa-drawer .pa-lang .pa-sport-btn { height: var(--touch); min-width: var(--touch); } }
+
+.pa-foot-short { display: none; }

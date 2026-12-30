@@ -56,7 +56,7 @@ export default function UserList() {
     }>
       {err && <p className="ad-note" role="status" style={{ marginBottom: 12 }}>{err}</p>}
       {loading ? <SkeletonRows count={8} height={52} /> : shown.length === 0 ? (
-        <EmptyState tint="#f2efea" title={q ? "No user matches" : "No users yet"} body={q ? "Try part of the username or the email." : null} />
+        <EmptyState tint="var(--text-primary)" title={q ? "No user matches" : "No users yet"} body={q ? "Try part of the username or the email." : null} />
       ) : (
         <div className="ad-table scroll" style={{ "--cols": "minmax(0,1fr) minmax(0,1fr) 80px 90px 110px 250px" }}>
           <div className="ad-th"><span>User</span><span>Email</span><span>Role</span><span>Status</span><span>Joined</span><span /></div>

@@ -26,7 +26,7 @@ const ROLE_SHORT = {
 // genelindeki nötr/faint gri hiyerarşisiyle örtüşmüyor, GRADE_HEX/VAL_HEX gibi
 // bu bileşene özgü küçük bir palet (bkz. DESIGN.md "one-off scale" prensibi).
 const corrHex = (v) => {
-  if (v >= 0.60) return "#3b82f6";
+  if (v >= 0.60) return "var(--blue-text)";
   if (v >= 0.40) return "#0ea5e9";
   if (v >= 0.25) return "#10b981";
   if (v >= 0.10) return "#4b5563";
@@ -73,15 +73,15 @@ export default function RoleImpactChart() {
           {!open && (
             <div className="flex gap-1.5 ml-2">
               {data.by_impact.slice(0, 3).map((slot, i) => {
-                const hex = i === 0 ? "#3b82f6" : i === 1 ? "#0ea5e9" : "#10b981";
+                const hex = i === 0 ? "var(--blue-text)" : i === 1 ? "#0ea5e9" : "#10b981";
                 return (
-                  <span key={slot} className="text-[10px] px-1.5 py-0.5 rounded font-mono"
-                    style={{ background: hex + "26", color: hex }}>
+                  <span key={slot} className="text-xs px-1.5 py-0.5 rounded font-mono"
+                    style={{ background: `color-mix(in srgb, ${hex} 15%, transparent)`, color: hex }}>
                     {ROLE_SHORT[slot] || slot}
                   </span>
                 );
               })}
-              <span className="text-[10px] self-center" style={{ color: "var(--text-faint)" }}>{t("lu.ri.wins")}</span>
+              <span className="text-xs self-center" style={{ color: "var(--text-faint)" }}>{t("lu.ri.wins")}</span>
             </div>
           )}
         </div>
@@ -92,7 +92,7 @@ export default function RoleImpactChart() {
         <div className="px-4 pb-4">
           {/* Insight text */}
           <div className="text-xs rounded-[var(--radius-frame)] p-3 mb-4 leading-relaxed" style={{ color: "var(--text-muted)", background: "var(--bg-elevated)" }}>
-            <span className="font-medium" style={{ color: "#60a5fa" }}>{t("lu.ri.formula")}</span>
+            <span className="font-medium" style={{ color: "var(--blue-text)" }}>{t("lu.ri.formula")}</span>
             {t(`lu.slot.${data.by_impact[0]}`)} (r={roles.find(r=>r.slot===data.by_impact[0])?.net_corr.toFixed(2)}) {t("lu.ri.and")}{" "}
             {t(`lu.slot.${data.by_impact[1]}`)} (r={roles.find(r=>r.slot===data.by_impact[1])?.net_corr.toFixed(2)})
             {" "}{t("lu.ri.are")}{" "}
@@ -106,7 +106,7 @@ export default function RoleImpactChart() {
           <div className="flex gap-1 mb-3">
             {["impact","coverage","avg"].map((k)=>(
               <button key={k} onClick={() => setSort(k)}
-                className={`text-[10px] px-2 py-1 rounded transition-colors ${
+                className={`text-xs px-2 py-1 rounded transition-colors ${
                   sort === k
                     ? "bg-[var(--accent)] text-[var(--bg-base)]"
                     : "bg-[var(--bg-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -131,24 +131,24 @@ export default function RoleImpactChart() {
 
               return (
                 <div key={r.slot} className="flex items-center gap-2">
-                  <span className="w-6 text-[9px] font-mono shrink-0" style={{ color: "var(--text-faint)" }}>
+                  <span className="w-6 text-xs font-mono shrink-0" style={{ color: "var(--text-faint)" }}>
                     {ROLE_SHORT[r.slot]}
                   </span>
-                  <span className="w-32 text-[10px] shrink-0 truncate" style={{ color: "var(--text-muted)" }}>{t(`lu.slot.${r.slot}`)}</span>
+                  <span className="w-32 text-xs shrink-0 truncate" style={{ color: "var(--text-muted)" }}>{t(`lu.slot.${r.slot}`)}</span>
                   <div className="flex-1 h-3 rounded-full overflow-hidden" style={{ background: "var(--bg-elevated)" }}>
                     <div
                       className="h-full rounded-full transition-all"
                       style={{ width: `${Math.max(barW, 2)}%`, background: corrHex(r.net_corr) }}
                     />
                   </div>
-                  <span className="w-10 text-right text-[10px] font-mono shrink-0" style={{ color: corrHex(r.net_corr) }}>
+                  <span className="w-10 text-right text-xs font-mono shrink-0" style={{ color: corrHex(r.net_corr) }}>
                     {sort === "impact"
                       ? `+${r.net_corr.toFixed(2)}`
                       : sort === "coverage"
                       ? fmtPctN((r.coverage_rate*100).toFixed(0), lang)
                       : (r.avg_score*100).toFixed(0)}
                   </span>
-                  <span className="w-28 text-[9px] shrink-0" style={{ color: "var(--text-faint)" }}>{secondary}</span>
+                  <span className="w-28 text-xs shrink-0" style={{ color: "var(--text-faint)" }}>{secondary}</span>
                 </div>
               );
             })}

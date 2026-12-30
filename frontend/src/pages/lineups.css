@@ -17,7 +17,7 @@
 
 .lu-panel { position: relative; border: 1px solid var(--panel-border); border-radius: var(--radius); background: var(--panel); padding: 0 18px 18px; display: flex; flex-direction: column; gap: 14px; }
 .lu-h { display: flex; align-items: baseline; gap: 10px; margin: 0 -18px; padding: 16px 18px; border-bottom: 1px solid var(--hairline); font: 700 20px var(--font-logo); letter-spacing: .08em; text-transform: uppercase; color: var(--text-primary); }
-.lu-h em { font-style: normal; font: 12px var(--font-mono); color: var(--text-muted); }
+.lu-h em { font: normal 400 13px var(--font-sans); color: var(--text-muted); }
 
 .lu-slots { display: flex; flex-direction: column; gap: 14px; }
 .lu-slot { position: relative; display: flex; flex-direction: column; gap: 6px; }
