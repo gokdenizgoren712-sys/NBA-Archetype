@@ -228,7 +228,7 @@ main.pa-grid:has(> .ax) { overflow-y: auto; }
 
 /* Bağlantı rozetleri (online modlar): kendi bağlantın kopunca üstte şerit, rakibinki adın yanında pill */
 .rl-banner { position: sticky; top: 0; z-index: 6; margin: 0 0 10px; padding: 8px 12px; border-radius: var(--radius-frame); background: #a16207; color: #fff; font-size: 13px; font-weight: 700; }
-.conn-pill { margin-left: 6px; padding: 1px 7px; border-radius: 4px; background: var(--fill-1); color: var(--text-muted); font: 600 12px var(--font-mono); font-style: normal; letter-spacing: .04em; white-space: nowrap; }
+.conn-pill { margin-left: 6px; padding: 1px 7px; border-radius: 4px; background: var(--fill-1); color: var(--text-muted); font: 600 12px var(--font-sans); font-style: normal; letter-spacing: .04em; white-space: nowrap; }
 
 /* ── Cap Space (günlük bütçe-beşli) ── kart slotun gerçek genişliğine uyar (container query), 390'da 3 sütun */
 .cs-budget { position: sticky; top: 0; z-index: 5; margin: 14px 0 6px; padding: 10px 12px; background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: var(--radius-frame); }

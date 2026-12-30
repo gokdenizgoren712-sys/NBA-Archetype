@@ -64,7 +64,7 @@
 .sb-skin .g-section-title::before { width: 8px; height: 8px; border-radius: 50%; background: var(--sb-text); box-shadow: none; }
 .sb-skin .g-section-title.nodot::before { display: none; }
 .sb-skin .g-status {
-  font: 600 12px var(--sb-font-mono); padding: 5px 10px; border-radius: 4px; background: rgba(255, 255, 255, .08); color: var(--sb-text);
+  font: 600 12px var(--sb-font-body); padding: 5px 10px; border-radius: 4px; background: rgba(255, 255, 255, .08); color: var(--sb-text);
 }
 .sb-skin .g-seg { background: none; padding: 0; gap: 8px; }
 .sb-skin .g-seg-btn {

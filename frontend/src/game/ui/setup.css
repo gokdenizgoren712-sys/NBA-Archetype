@@ -78,7 +78,7 @@
   border-color: var(--sb-accent);
   box-shadow: 0 0 24px rgba(var(--sb-accent-rgb), .25);
 }
-.sb-mode-meta { display: flex; gap: 12px; align-items: center; font: 12px var(--sb-font-mono); color: var(--sb-muted); }
+.sb-mode-meta { display: flex; gap: 12px; align-items: center; font: 12px var(--sb-font-body); color: var(--sb-muted); }
 .sb-mode-meta .tag { color: #d0d0d8; }
 .sb-mode-meta .live { color: var(--sb-accent); font-weight: 600; }
 .sb-mode-main { display: flex; flex-direction: column; gap: 6px; }

@@ -125,3 +125,4 @@ button.fr-joker { cursor: pointer; min-height: 44px; } .fr-joker.sel { outline: 
 .fr-lg-bar { display: grid; gap: 6px; margin: 8px 0 12px; } .fr-lg-players { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
 .fr-lg-players li { display: grid; background: var(--bg-elevated); border: 1px solid var(--frame); border-radius: var(--radius); padding: 6px 10px; min-width: 0; } .fr-lg-players li.me { border-color: var(--accent, #FFB11B); } .fr-lg-players li.ai { opacity: .7; }
 .fr-lg-players small { color: var(--text-secondary); font-size: 12px; } .fr-league { display: grid; gap: 8px; min-width: 0; } .fr-lg-rank li { grid-template-columns: 40px 1fr auto; }
+.fr-start > .ax-eyebrow:not(:first-child) { margin-top: 20px; }

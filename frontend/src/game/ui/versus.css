@@ -135,7 +135,7 @@
 .sb-vs-title .t { flex: 1; min-width: 0; }
 .sb-vs-title h1 { margin: 2px 0 0; font: 700 46px/1.02 var(--sb-font-display); letter-spacing: .08em; text-transform: uppercase; }
 .sb-vs-title p { margin: 6px 0 0; font-size: 14px; color: var(--sb-text-2); }
-.sb-vs-status { flex: none; font: 600 12px var(--sb-font-mono); padding: 7px 12px; border: 1px solid var(--sb-line); border-radius: 4px; background: rgba(12, 14, 16, .9); letter-spacing: .06em; text-transform: uppercase; }
+.sb-vs-status { flex: none; font: 600 12px var(--sb-font-body); padding: 7px 12px; border: 1px solid var(--sb-line); border-radius: 4px; background: rgba(12, 14, 16, .9); letter-spacing: .06em; text-transform: uppercase; }
 .sb-vs-lock { flex: 1; min-height: 460px; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; }
 .sb-vs-court { box-sizing: border-box; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .sb-vs-court .scores { display: flex; justify-content: space-between; align-items: baseline; flex: none; }
