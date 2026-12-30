@@ -95,7 +95,7 @@ const DARK = {
   shieldHome: null, shieldAway: null, crestInk: null, light: false, stub: false,
 };
 
-export function skinTokens(id, { homeColor = "#3a3f47", awayColor = "#2a2e34" } = {}) {
+export function skinTokens(id, { homeColor = "#AE44FE", awayColor = "#5DCDFA" } = {}) {
   switch (id) {
     case "broadsheet":
       // 4d: --card-base #e8e4d9, --card-ink #17120a, --card-eyebrow #5c554a,

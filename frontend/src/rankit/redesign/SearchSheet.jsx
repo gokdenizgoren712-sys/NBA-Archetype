@@ -27,9 +27,9 @@ import { Shield, CrestPair } from "./MatchCard";
 import { communityHeat, communityRatingCount, communityVerdictCovered, inkFor, MIN_COMMUNITY_RATINGS, RAMP, RAMP_OFF } from "./heat";
 import { useDialog } from "./useDialog";
 
-const INK = "#f4edeb";
-const INK_3 = "#ad9c99";   // BUILD §1.4 ink-3 — diger redesign dosyalariyla ayni jeton
-const INK_4 = "#93817e";
+const INK = "#f2f2f4";
+const INK_3 = "#a8a8b2";   // BUILD §1.4 ink-3 — diger redesign dosyalariyla ayni jeton
+const INK_4 = "#8a8a94";
 const GOLD = "#ffb11b";
 
 const EMPTY = { matches: [], players: [], teams: [], members: [], lists: [] };

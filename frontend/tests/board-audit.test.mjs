@@ -84,7 +84,7 @@ test("kaynak: denetimde duzeltilen baglantilar yerinde", () => {
   // 2a/2b: tek kalkan kontrolu; ikinci "Hide scores" yalniz bayrak kapaliyken.
   assert.match(app, /\{!RANKIT_NEW_CARD && <button className=\{`ri-hide-score/);
   assert.match(app, /className="ri-shield-row"/);
-  assert.match(css, /\.ri-shield\.on\{color:#3fb08c/, "kalkan acikken yesil (tahta), altin degil");
+  assert.match(css, /\.ri-shield\.on\{color:var\(--good\)/, "kalkan acikken yesil (tahta), altin degil");
   // 2a: hero'nun altinda gunun listesi.
   assert.match(app, /<section className="ri-section ri-tonight">/);
   // 2q: Friends takip ettiklerinin akisi (/activity), Home akisi degil.

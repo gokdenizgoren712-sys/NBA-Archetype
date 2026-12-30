@@ -24,8 +24,8 @@ test("kontroller görünür hâlde en az 44px", () => {
   assert.match(block, /\.rankit-app \.ri-chat-compose button,\.rankit-app \.ri-replying-to button\{min-width:44px\}/);
 });
 
-test("takip düğmesi görünür 44 (zemin kenarlığı hilesi yok), 4px, Rajdhani 700 11px", () => {
-  assert.match(block, /\.rankit-app \.ri-relationship\{border:0;border-radius:4px;padding:0 14px;font:700 11px\/1 var\(--font-logo\);letter-spacing:\.1em\}/);
+test("takip düğmesi görünür 44 (zemin kenarlığı hilesi yok), 4px, Rajdhani 700 12px", () => {
+  assert.match(block, /\.rankit-app \.ri-relationship\{border:0;border-radius:4px;padding:0 14px;font:700 12px\/1 var\(--font-logo\);letter-spacing:\.1em\}/);
   assert.match(read("rankit.css"), /\.rankit-app \.ri-relationship\{min-height:44px;/);
 });
 
@@ -40,11 +40,11 @@ test("atlıkarınca noktaları 44px dokunma; düzen düğmesi 4px köşe", () =>
 
 test("başlık (2a): kalkan ve zil 44 yuvarlak, aralık 9; dar telefonda NIGHTS gizli ama okunur", () => {
   assert.match(block, /\.rankit-app \.ri-header-tools\{gap:9px\}/);
-  assert.match(block, /\.rankit-app \.ri-shield,\.rankit-app \.ri-header-tools>button:not\(\.ri-shield\)\{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:999px;background:#1d1214;/);
+  assert.match(block, /\.rankit-app \.ri-shield,\.rankit-app \.ri-header-tools>button:not\(\.ri-shield\)\{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:999px;background:var\(--ri-panel\);/);
   assert.match(block, /@media \(max-width:419px\)\{\s*\.rankit-app \.ri-streak\{padding:0 9px!important\}\s*\.rankit-app \.ri-streak-word\{position:absolute;width:1px;height:1px;/);
   const streak = read("redesign", "StreakRing.jsx");
   assert.match(streak, /className="ri-streak"\s+role="img"\s+aria-label=\{active \? `Streak: \$\{nights\}/);
-  assert.match(streak, /className="ri-streak-word" style=\{\{ font: "500 11px\/1 var\(--font-mono\)", letterSpacing: "\.1em"/);
+  assert.match(streak, /className="ri-streak-word" style=\{\{ font: "500 12px\/1 var\(--font-mono\)", letterSpacing: "\.1em"/);
 });
 
 test("düğme ve bağlantı yazısı mono değil (v3: mono yalnız mikro etiket)", () => {

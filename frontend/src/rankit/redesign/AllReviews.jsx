@@ -22,7 +22,7 @@ const SORTS = [
   ["lowest", "Lowest"],
 ];
 
-const INK_3 = "#ad9c99";
+const INK_3 = "#a8a8b2";
 
 /* "2h" — 5c zamanı böyle yazıyor, tam tarih değil. Bir inceleme akışında
    önemli olan ne kadar taze olduğu. */
@@ -49,8 +49,8 @@ function RespectMark({ on, size = 11 }) {
     <span aria-hidden="true" style={{
       width: size, height: size, display: "inline-block",
       transform: "rotate(45deg)", borderRadius: r,
-      border: `1.5px solid ${on ? "#f4edeb" : INK_3}`,
-      background: on ? "#f4edeb" : "transparent",
+      border: `1.5px solid ${on ? "#f2f2f4" : INK_3}`,
+      background: on ? "#f2f2f4" : "transparent",
     }} />
   );
 }
