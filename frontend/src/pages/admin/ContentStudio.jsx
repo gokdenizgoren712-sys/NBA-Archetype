@@ -153,13 +153,13 @@ export default function ContentStudio() {
       {state.loading ? <SkeletonRows count={8} height={44} />
         : state.error ? (
           tab === "fantasy" && [404, 503].includes(state.code)
-            ? <EmptyState tint="#f2efea" title="Fantasy week table is not available yet"
+            ? <EmptyState tint="var(--text-primary)" title="Fantasy week table is not available yet"
                 body="This tab fills in as soon as the Fantasy weekly data is published. Nothing to do on your side." />
             : <ErrorState title={state.code === 503 ? "No game log yet" : "Couldn't load this table"} body={state.error}
                 onRetry={() => setTick(t => t + 1)} />
         )
         : !shown.length ? (
-          <EmptyState tint="#f2efea" title="No games in this period"
+          <EmptyState tint="var(--text-primary)" title="No games in this period"
             body={tab === "week" ? "Pick another week. Weeks run Sunday to Saturday (Eastern time)." : "Pick another game day."} />
         ) : shown.map(t => (
           <ContentTable key={t.key} table={t} kind={kind} label={label}
