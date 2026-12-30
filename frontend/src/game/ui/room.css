@@ -59,7 +59,7 @@
 .sb-room-eras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .sb-room-era { box-sizing: border-box; min-height: 88px; padding: 14px 16px; text-align: left; display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--sb-line); border-radius: 4px; background: var(--sb-panel); color: var(--sb-text); cursor: pointer; font: inherit; }
 .sb-room-era b { font: 700 19px var(--sb-font-display); letter-spacing: .04em; }
-.sb-room-era span { font: 12px var(--sb-font-mono); color: var(--sb-text-2); }
+.sb-room-era span { font: 12px var(--sb-font-body); color: var(--sb-text-2); }
 .sb-room-era:hover:not(:disabled), .sb-room-era:focus-visible { border-color: var(--sb-accent); background: var(--sb-accent-a); }
 .sb-room-era:disabled { cursor: default; opacity: .75; }
 .sb-room-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }

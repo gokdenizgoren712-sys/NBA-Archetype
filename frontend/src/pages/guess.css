@@ -8,7 +8,7 @@
 
 .gs-people { display: flex; flex-direction: column; gap: 18px; padding: 18px 20px; }
 .gs-add { display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
-.gs-lab, .gs-th, .gs-foot, .gs-hint, .gs-count, .gs-div { font: 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.gs-lab, .gs-th, .gs-foot, .gs-count, .gs-div { font: 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
 .gs-add-row { display: flex; gap: 8px; }
 .gs-add-row input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--panel-border); border-radius: var(--radius); background: var(--field); color: var(--text-primary); font: 15px var(--font-sans); }
 .gs-add-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -25,6 +25,7 @@
 .gs-bar .o { background: var(--good); }
 .gs-bar .u { background: var(--danger); }
 .gs-bar .none { flex-grow: 1; background: var(--raised); }
+.gs-hint { font: 14px var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--text-muted); }
 .gs-card-meta { display: flex; justify-content: space-between; font: 12px var(--font-mono); font-variant-numeric: tabular-nums; }
 .gs-card-meta .o { color: var(--good); }
 .gs-card-meta .u { color: var(--danger); }

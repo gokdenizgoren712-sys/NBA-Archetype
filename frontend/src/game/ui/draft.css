@@ -15,7 +15,7 @@
   font: 600 16px var(--sb-font-body);
 }
 .sb-tagchip {
-  flex: none; font: 600 12px var(--sb-font-mono); padding: 7px 12px;
+  flex: none; font: 600 12px var(--sb-font-body); padding: 7px 12px;
   border: 1px solid var(--sb-accent); color: var(--sb-accent); border-radius: 4px; white-space: nowrap;
 }
 .sb-progress { width: 300px; display: flex; flex-direction: column; gap: 6px; margin-left: auto; }
