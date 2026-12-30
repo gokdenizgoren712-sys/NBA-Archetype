@@ -82,9 +82,9 @@ const GamesSurface = GAMES_IN_APP ? lazy(() => import("../arcade/GamesSurface"))
 // Renkli logo altın taşır; bu bölgede altın THE HUNT'ın (One Gold Rule).
 function GamesMark({ size = 24 }) {
   return <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true" style={{ flex: "none" }}>
-    <polygon points="24,4 34,6.7 41.3,14 44,24 41.3,34 34,41.3 24,44 14,41.3 6.7,34 4,24 6.7,14 14,6.7" stroke="#cdbfbc" strokeWidth="3.6" strokeLinejoin="round"/>
-    <path d="M 14 6.7 C 22 18 22 30 14 41.3 M 34 6.7 C 26 18 26 30 34 41.3" stroke="#93817e" strokeWidth="3.6" strokeLinecap="round"/>
-    <path d="M 6 24 H 42" stroke="#cdbfbc" strokeWidth="3.6" strokeLinecap="round"/>
+    <polygon points="24,4 34,6.7 41.3,14 44,24 41.3,34 34,41.3 24,44 14,41.3 6.7,34 4,24 6.7,14 14,6.7" stroke="#a8a8b2" strokeWidth="3.6" strokeLinejoin="round"/>
+    <path d="M 14 6.7 C 22 18 22 30 14 41.3 M 34 6.7 C 26 18 26 30 34 41.3" stroke="#8a8a94" strokeWidth="3.6" strokeLinecap="round"/>
+    <path d="M 6 24 H 42" stroke="#a8a8b2" strokeWidth="3.6" strokeLinecap="round"/>
   </svg>;
 }
 
@@ -1216,7 +1216,7 @@ function DiscoverView({ hideScores, onOpen, onOpenCompetition, onOpenHunt, onOpe
     </section>
     <section className="ri-section"><div className="ri-section-head"><div><small>CURATED BY MEMBERS</small><h2>Popular lists</h2></div><button onClick={onCreateList}>Create</button></div>
       {!listCatalog.length && <EmptyState title="No lists yet" body="A list is a shelf of matches someone curates. Nobody has made one." action="Create a list" onAction={onCreateList}/>}
-      <div className="ri-list-row">{listCatalog.map((l, index) => <button key={l.id || l.title} onClick={()=>l.id && onOpenList(l.id)} style={{"--list-accent":l.accent || ["#FFB11B","#3FB08C","#7B61FF"][index%3]}}><div className="ri-list-cover"><i/><i/><i/><i/></div><ListPlus size={18}/><strong>{l.title}</strong><span>{l.match_count ?? l.count ?? 0} matches · @{l.username || "member"}</span></button>)}</div>
+      <div className="ri-list-row">{listCatalog.map((l, index) => <button key={l.id || l.title} onClick={()=>l.id && onOpenList(l.id)} style={{"--list-accent":l.accent || ["#FFB11B", "#A8A8B2"][index % 2]}}><div className="ri-list-cover"><i/><i/><i/><i/></div><ListPlus size={18}/><strong>{l.title}</strong><span>{l.match_count ?? l.count ?? 0} matches · @{l.username || "member"}</span></button>)}</div>
     </section></>;
 }
 
@@ -1293,7 +1293,7 @@ function ActivityView({ initialShelf = false, diaryEntries = [], diaryLoaded = t
               : <MatchCard key={m.id} match={m} hideScores={hideScores} onOpen={onOpen} onOpenCompetition={onOpenCompetition}/>)}</div>
             <EndOfList count={sortedWatchlist.length}/></>)
       : show === "Lists" ? (listCatalog.length
-          // 3h'in satir dili: 68px, #281a1c, 14px yaricap.
+          // 3h'in satir dili: 68px, #1a1a1a, 14px yaricap.
           ? <div className="ri-dlists">{listCatalog.map(l=><button type="button" key={l.id} onClick={()=>onOpenList(l.id)}>
               <span><strong>{l.title}</strong><small>{(l.match_count ?? 0).toLocaleString("en-GB")} {l.match_count === 1 ? "match" : "matches"} · {l.ranked ? "Ranked" : "Unranked"}</small></span>
               <ChevronRight size={15} aria-hidden="true"/></button>)}</div>

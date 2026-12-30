@@ -32,8 +32,8 @@ import { useDialog } from "./useDialog";
 import ContentActions from "./ContentActions";
 import { useBlockedAuthors } from "./blockedAuthors";
 
-const INK = "#f4edeb";
-const INK_3 = "#ad9c99";
+const INK = "#f2f2f4";
+const INK_3 = "#a8a8b2";
 
 /* "Sep 2026" — 3h ayı ve yılı yazıyor, günü değil: bir rafta önemli olan
    maçın hangi dönemden olduğu. */

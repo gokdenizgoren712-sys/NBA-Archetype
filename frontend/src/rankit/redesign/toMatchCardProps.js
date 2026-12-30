@@ -59,6 +59,11 @@ function fitScore(base, homeScore, awayScore, cardWidth, crestSize) {
   return Math.max(18, Math.min(base, Math.floor(fits)));
 }
 
+/* Marka rehberi 2.0: takım rengi bilinmiyorsa gri yedek yerine spor dalının rakip çifti
+   (basketbol #DC1B99 / #54E2E7, futbol #AE44FE / #5DCDFA). */
+const RIVAL = { basketball: ["#DC1B99", "#54E2E7"], football: ["#AE44FE", "#5DCDFA"] };
+export const rival = (sport) => RIVAL[String(sport || "").toLowerCase()] || RIVAL.football;
+
 export function toMatchCardProps(match, opts = {}) {
   if (!match) return null;
   const { hideScores = false, compact = false, scoreSize, cardWidth, crestSize,
@@ -104,8 +109,8 @@ export function toMatchCardProps(match, opts = {}) {
     // Saatin üstündeki gün — yalnız yaklaşan maçta (ertelenen/iptal kendi
     // durumunu söyler, biten ve canlıda saat yok).
     kickoffDay: match.status === "upcoming" ? kickoffDay(match.starts_at || match.startsAt, nowMs) : "",
-    homeColor: match.home?.color || "#3a3f47",
-    awayColor: match.away?.color || "#2a2e34",
+    homeColor: match.home?.color || rival(match.sport)[0],
+    awayColor: match.away?.color || rival(match.sport)[1],
     homeCrestInk: crestInk(match.home?.color),
     awayCrestInk: crestInk(match.away?.color),
     homeCrestUrl: match.home?.crest_url || "",
