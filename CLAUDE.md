@@ -190,6 +190,7 @@ cd frontend && npm run dev        # frontend
                          Affinity/LineupGame(oyun) sayfaları, "Primary Arch" marka kimliği
 
 ## KOD STİLİ
+- **`main`'e çıkış (Gökdeniz, 2027-01-02):** doğrudan push yok; dal → test → PR → CI yeşil → ana oturum birleştirir. Kurallar: `docs/YAYIN_PROTOKOLU.md`.
 - Türkçe yorumlar (kullanıcı Türkçe çalışıyor), kısa ve öz.
 - Frontend kullanıcı-karşı TÜM metin İNGİLİZCE olmalı (i18n/en.js + tr.js dil anahtarlarıyla
   toggle edilen bilinçli çeviriler hariç) — yorumlar Türkçe kalabilir.
