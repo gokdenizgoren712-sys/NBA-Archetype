@@ -34,6 +34,20 @@ export default function AppAuth() {
       .catch(() => {});
     return () => { alive = false; };
   }, [isLoggedIn, token]);
+  // 18 yaş onayı uygulama başına bir kez sorulur; yanıt gelmezse (null) kutu yine gösterilir, sunucu kararı verir.
+  const [adultKnown, setAdultKnown] = useState(null);
+  const [adult, setAdult] = useState(false);
+  useEffect(() => {
+    setAdultKnown(null); setAdult(false);
+    if (!link.ok || !isLoggedIn || !token) return undefined;
+    let alive = true;
+    fetch(`/api/companion/${encodeURIComponent(link.app)}/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((me) => { if (alive) setAdultKnown(me?.adult === true); })
+      .catch(() => { if (alive) setAdultKnown(false); });
+    return () => { alive = false; };
+  }, [link, isLoggedIn, token]);
+  const askAdult = adultKnown === false;
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
   useEffect(() => clearTimers, []);
 
@@ -52,17 +66,19 @@ export default function AppAuth() {
     return () => document.removeEventListener("visibilitychange", onHide);
   }, []);
 
-  const authorize = useCallback(async () => {
-    if (!link.ok) return;
+  const authorize = useCallback(async (e) => {
+    e?.preventDefault();
+    if (!link.ok || (askAdult && !adult)) return;
     clearTimers(); setHint(false); setError(""); setState("loading");
     try {
       const res = await fetch("/api/auth/mobile-code", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ challenge: link.challenge, app: link.app }),
+        body: JSON.stringify({ challenge: link.challenge, app: link.app, ...(askAdult ? { adult: true } : {}) }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
+        if (data?.code === "companion.adult_required") setAdultKnown(false);
         const msg = LINK_CODES.has(data?.code) ? t("appauth.err_link") : errorText(t, data);
         throw new Error(msg || t("appauth.fail"));
       }
@@ -77,7 +93,7 @@ export default function AppAuth() {
       setState("idle");
       setError(err instanceof TypeError ? t("appauth.network") : err.message);
     }
-  }, [link, token, t]);
+  }, [link, token, t, askAdult, adult]);
 
   const otherAccount = () => { pendingSet(appAuthBackPath(link.app, link.challenge)); logout(); };   // oturum kalkınca giriş yönlendirmesi devreye girer
 
@@ -113,8 +129,14 @@ export default function AppAuth() {
           {state === "expired" && <p className="au-note" role="status">{t("appauth.expired")}</p>}
         </div>
         {error && <p className="au-error" role="alert">{error}</p>}
-        <div className="au-actions">
-          <button type="button" onClick={authorize} disabled={busy} aria-busy={busy} className="pa-btn primary s54 block au-cta">{label}</button>
+        <form className="au-actions" onSubmit={authorize}>
+          {askAdult && (
+            <label className="au-check">
+              <input type="checkbox" required checked={adult} onChange={(e) => setAdult(e.target.checked)} />
+              <span>{t("appauth.adult")}</span>
+            </label>
+          )}
+          <button type="submit" disabled={busy || adultKnown === null} aria-busy={busy} className="pa-btn primary s54 block au-cta">{label}</button>
           {google && (
             <div className="au-gopt">
               {google.email || google.linked ? (
@@ -129,7 +151,7 @@ export default function AppAuth() {
             </div>
           )}
           <button type="button" onClick={otherAccount} disabled={busy} className="pa-btn outline s54 block">{t("appauth.other")}</button>
-        </div>
+        </form>
         <p className="au-fine">{t("appauth.fine")}</p>
       </AuthLayout>
     </>

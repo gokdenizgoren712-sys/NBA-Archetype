@@ -3543,6 +3543,7 @@ class MobileAuthExchangeBody(BaseModel):
 class MobileCodeBody(BaseModel):
     challenge: Optional[str] = None  # base64url(SHA-256(verifier)), 43 karakter
     app: Optional[str] = None        # eşlik uygulaması; boş = rankit. İzinli liste env COMPANION_APPS
+    adult: Optional[bool] = None     # eşlik uygulamasında 18 yaş onayı; bir kez yazılır (companion_people)
 
 class DeleteAccountBody(BaseModel):
     password: str = ""   # şifreli hesap: şifre
@@ -4234,6 +4235,11 @@ def create_mobile_auth_code(body: Optional[MobileCodeBody] = None, user=Depends(
     code_hash = hashlib.sha256(raw_code.encode("utf-8")).hexdigest()
     expires_at = (datetime.utcnow() + timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
     with get_conn() as conn:
+        if app_id != _cmp.DEFAULT_APP:
+            if body.adult is True:
+                _cmp.confirm_adult(conn, uid, app_id)
+            elif not _cmp.is_adult(conn, uid, app_id):
+                raise api_error(403, "companion.adult_required", "Confirm that you are 18 or older — sign in again")
         conn.execute("DELETE FROM mobile_auth_codes WHERE expires_at < datetime('now') OR used_at IS NOT NULL")
         conn.execute(
             "INSERT INTO mobile_auth_codes(code_hash,user_id,expires_at,challenge,app) VALUES(?,?,?,?,?)",

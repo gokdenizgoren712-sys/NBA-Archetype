@@ -213,6 +213,99 @@ def export_docs(conn, uid: int) -> list[dict]:
     return out
 
 
+# ── Kişi ve giriş kartı: eşlik sunucusu (takım sunucusu) oturum anahtarını HİÇ görmez ────────────────────────────────────────────────────
+PASS_SECONDS = 120
+PEOPLE_MAX = 200
+
+
+def _own(app: str) -> str:
+    a = (app or "").strip().lower()
+    if a not in apps() or a == DEFAULT_APP:
+        raise api_error(404, "auth.unknown_app", "Unknown app")
+    return a
+
+
+def is_adult(conn, uid: int, app: str) -> bool:
+    r = conn.execute("SELECT adult_at FROM companion_people WHERE user_id=? AND app=?", (uid, app)).fetchone()
+    return bool(r and r["adult_at"])
+
+
+def _person(conn, uid: int, app: str) -> str:
+    conn.execute("INSERT INTO companion_people(user_id,app,pid) VALUES(?,?,?) ON CONFLICT(user_id, app) DO NOTHING", (uid, app, secrets.token_hex(16)))
+    return conn.execute("SELECT pid FROM companion_people WHERE user_id=? AND app=?", (uid, app)).fetchone()["pid"]
+
+
+def confirm_adult(conn, uid: int, app: str) -> None:
+    """18 yaş onayını bir kez yazar (ilk onayın zamanı korunur)."""
+    _person(conn, uid, app)
+    conn.execute("UPDATE companion_people SET adult_at=datetime('now') WHERE user_id=? AND app=? AND adult_at IS NULL", (uid, app))
+
+
+class PassBody(BaseModel):
+    # "pass" Python'da ayrılmış sözcük; JSON alanı "ticket"
+    ticket: str
+
+
+class PeopleBody(BaseModel):
+    ids: list[str]
+
+
+@router.get("/{app}/me")
+def who_am_i(app: str, user=Depends(get_current_user)):
+    """Oturumdaki kişinin takma adı ve 18 yaş onayı. E-posta ve hesap numarası verilmez."""
+    _own(app)
+    a, uid = _ctx(app, user, "r")
+    with get_conn() as conn:
+        name = conn.execute("SELECT username FROM users WHERE id=?", (uid,)).fetchone()["username"]
+        return {"name": name, "adult": is_adult(conn, uid, a)}
+
+
+@router.post("/{app}/ticket")
+def make_ticket(app: str, user=Depends(get_current_user)):
+    """Tek kullanımlık giriş kartı. 18 yaş onayı yoksa 403."""
+    _own(app)
+    a, uid = _ctx(app, user, "w")
+    raw = secrets.token_urlsafe(32)
+    exp = (datetime.utcnow() + timedelta(seconds=PASS_SECONDS)).strftime(_TS)
+    with get_conn() as conn:
+        if not is_adult(conn, uid, a):
+            raise api_error(403, "companion.adult_required", "Confirm that you are 18 or older — sign in again")
+        conn.execute("DELETE FROM companion_passes WHERE expires_at < datetime('now')")
+        conn.execute("INSERT INTO companion_passes(pass_hash,user_id,app,expires_at) VALUES(?,?,?,?)", (_h(raw), uid, a, exp))
+    return {"ticket": raw, "expires_in": PASS_SECONDS}
+
+
+@router.post("/{app}/ticket/check")
+def check_ticket(app: str, body: PassBody):
+    """Eşlik sunucusu çağırır: kartı harcar, rastgele kişi kimliğini ve takma adı verir. Kartın kendisi yetkidir, ayrı anahtar gerekmez."""
+    a = _own(app)
+    bad = api_error(401, "companion.ticket_invalid", "This sign-in ticket is no longer valid")
+    if not body.ticket or len(body.ticket) > 200:
+        raise bad
+    with get_conn() as conn:
+        conn.execute("BEGIN IMMEDIATE")                                    # iki istek aynı kartı harcayamaz
+        r = conn.execute("""SELECT p.user_id, u.username, u.is_banned FROM companion_passes p JOIN users u ON u.id=p.user_id
+                            WHERE p.pass_hash=? AND p.app=? AND p.expires_at >= datetime('now')""", (_h(body.ticket), a)).fetchone()
+        if not r or r["is_banned"] or not is_adult(conn, r["user_id"], a):
+            raise bad
+        conn.execute("DELETE FROM companion_passes WHERE pass_hash=?", (_h(body.ticket),))
+        return {"id": _person(conn, r["user_id"], a), "name": r["username"]}
+
+
+@router.post("/{app}/people/gone")
+def people_gone(app: str, body: PeopleBody):
+    """Verilen kimliklerden artık hesabı olmayanlar: eşlik sunucusu onların verisini siler. Kimlikler 128 bit rastgele, tahmin edilemez."""
+    a = _own(app)
+    ids = list(dict.fromkeys(body.ids))
+    if len(ids) > PEOPLE_MAX or any(not re.fullmatch(r"[0-9a-f]{32}", i) for i in ids):
+        raise api_error(400, "companion.invalid_people", "Invalid list of people")
+    if not ids:
+        return {"gone": []}
+    with get_conn() as conn:
+        have = {r["pid"] for r in conn.execute(f"SELECT pid FROM companion_people WHERE app=? AND pid IN ({','.join('?' * len(ids))})", (a, *ids)).fetchall()}
+    return {"gone": [i for i in ids if i not in have]}
+
+
 # ── Oturum yenileme (YALNIZ eşlik uygulamaları; web ve mevcut uygulama oturumu DEĞİŞMEZ) ─────────────────────────────────────────────
 REFRESH_DAYS = 60                # her yenilemede kayar
 FAMILY_MAX_DAYS = 180            # ilk girişten itibaren mutlak üst sınır

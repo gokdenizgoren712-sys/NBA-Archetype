@@ -26,6 +26,7 @@ export const accountEn = {
   "appauth.title": "Continue to the app",
   "appauth.sub": "Use your Primary Arch account in the app. No separate account is created.",
   "appauth.desc": "Use your Primary Arch account in a companion app.",
+  "appauth.adult": "I am 18 or older.",
   "appauth.signed_as": "Signed in as",
   "appauth.continue": "Continue to the app",
   "appauth.busy": "Authorizing…",

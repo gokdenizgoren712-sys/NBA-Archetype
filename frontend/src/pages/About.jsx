@@ -15,6 +15,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.21.0", date: "January 2027",
+    label: "Companion apps",
+    items: ["Signing in to a companion app now asks you once to confirm that you are 18 or older", "The privacy page of our companion apps now covers shared teams"],
+  },
+  {
     version: "v2.20.2", date: "January 2027",
     label: "Privacy",
     items: ["The privacy page of our companion apps now covers adverts and subscriptions"],

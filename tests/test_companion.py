@@ -44,8 +44,8 @@ def _pkce():
     return v, base64.urlsafe_b64encode(hashlib.sha256(v.encode()).digest()).rstrip(b"=").decode()
 
 
-def _code(client, token, app=None, challenge=None):
-    body = {k: v for k, v in (("app", app), ("challenge", challenge)) if v is not None}
+def _code(client, token, app=None, challenge=None, adult=True):
+    body = {k: v for k, v in (("app", app), ("challenge", challenge), ("adult", adult if app and app != "rankit" else None)) if v is not None}
     return client.post("/api/auth/mobile-code", json=body or None, headers=_h(token))
 
 
@@ -73,7 +73,7 @@ def test_bilinmeyen_uygulama_400_ve_scheme_istemciden_alinmaz(client):
     token, _ = _register(client)
     _, ch = _pkce()
     assert _code(client, token, "nope", ch).status_code == 400
-    r = client.post("/api/auth/mobile-code", json={"app": "alpha", "challenge": ch, "scheme": "evil", "deep_link": "evil://x"}, headers=_h(token))
+    r = client.post("/api/auth/mobile-code", json={"app": "alpha", "challenge": ch, "adult": True, "scheme": "evil", "deep_link": "evil://x"}, headers=_h(token))
     assert r.status_code == 200 and r.json()["deep_link"].startswith("alphaapp://auth?code=") and r.json()["app"] == "alpha"
 
 
@@ -464,3 +464,55 @@ def test_pencere_icinde_bile_sifre_degisince_reddedilir(client):
     with get_conn() as conn:
         conn.execute("UPDATE users SET token_version=token_version+1")
     assert _rf(client, d["refresh_token"]).status_code == 401
+
+
+# ── 18 yaş onayı, giriş kartı ve silinen hesaplar ──
+def test_companion_sign_in_needs_the_adult_confirmation_once(client):
+    t, _ = _register(client)
+    _, ch = _pkce()
+    for v in (None, False):
+        r = _code(client, t, "alpha", ch, adult=v)
+        assert r.status_code == 403 and r.json()["code"] == "companion.adult_required"
+    me = client.get("/api/companion/alpha/me", headers=_h(t)).json()
+    assert me["adult"] is False and set(me) == {"name", "adult"}
+    assert client.post("/api/companion/alpha/ticket", headers=_h(t)).status_code == 403
+    assert _code(client, t, "alpha", ch, adult=True).status_code == 200
+    assert _code(client, t, "alpha", ch, adult=None).status_code == 200          # bir kez sorulur
+    assert client.get("/api/companion/alpha/me", headers=_h(t)).json()["adult"] is True
+    assert _code(client, t, "beta", ch, adult=None).status_code == 403            # uygulama başına
+    assert _code(client, t).status_code == 200                                    # rankit etkilenmez
+
+
+def test_ticket_is_single_use_bound_to_the_app_and_hides_the_account(client):
+    t, uid = _register(client)
+    _login(client, t, "alpha")
+    _login(client, t, "beta")
+    tk = client.post("/api/companion/alpha/ticket", headers=_h(t)).json()["ticket"]
+    chk = lambda app, k: client.post(f"/api/companion/{app}/ticket/check", json={"ticket": k})
+    assert chk("beta", tk).status_code == 401
+    a = chk("alpha", tk)
+    assert a.status_code == 200 and set(a.json()) == {"id", "name"} and a.json()["id"] != str(uid)
+    assert chk("alpha", tk).status_code == 401 and chk("alpha", "x" * 40).status_code == 401
+    again = client.post("/api/companion/alpha/ticket", headers=_h(t)).json()["ticket"]
+    assert chk("alpha", again).json()["id"] == a.json()["id"]                     # aynı kişi, aynı kimlik
+    other = client.post("/api/companion/beta/ticket", headers=_h(t)).json()["ticket"]
+    assert chk("beta", other).json()["id"] != a.json()["id"]                      # uygulamalar arası bağ kurulamaz
+    assert client.get("/api/companion/alpha/me").status_code == 401
+    assert client.post("/api/companion/rankit/ticket", headers=_h(t)).status_code == 404
+
+
+def test_expired_ticket_and_deleted_account(client):
+    from api.db import get_conn
+    t, uid = _register(client)
+    _login(client, t)
+    pid = client.post("/api/companion/alpha/ticket/check", json={"ticket": client.post("/api/companion/alpha/ticket", headers=_h(t)).json()["ticket"]}).json()["id"]
+    old = client.post("/api/companion/alpha/ticket", headers=_h(t)).json()["ticket"]
+    with get_conn() as conn:
+        conn.execute("UPDATE companion_passes SET expires_at=datetime('now','-1 minute') WHERE user_id=?", (uid,))
+    assert client.post("/api/companion/alpha/ticket/check", json={"ticket": old}).status_code == 401
+    gone = lambda ids: client.post("/api/companion/alpha/people/gone", json={"ids": ids})
+    assert gone([pid, "0" * 32]).json() == {"gone": ["0" * 32]}
+    with get_conn() as conn:
+        conn.execute("DELETE FROM users WHERE id=?", (uid,))
+    assert gone([pid]).json() == {"gone": [pid]}
+    assert gone(["nope"]).status_code == 400 and gone([]).json() == {"gone": []}
