@@ -24,6 +24,7 @@ from .rankit_live_sync import background_jobs_enabled
 
 JOB_NAME = "fantasy_inseason"
 INTERVAL_MINUTES = 60
+MISSING_RETRY_MINUTES = 10   # deploy dosyayı sildi ama claim satırı volume'da kaldı: bir saat bekleme
 STARTUP_DELAY = 45          # deploy sonrası önce uygulama ısınsın, RankIt işleri önce çalışsın
 
 
@@ -44,12 +45,18 @@ def _opening_night() -> dt.date | None:
     return pd.to_datetime(pd.read_parquet(p)["START"].iloc[0]).date()
 
 
-def _claim() -> bool:
+def _wait_minutes() -> int:
+    """Maç kaydı dosyası yoksa (yeni deploy) saatlik beklemeyi kısalt; hata sürerse 10 dk'da bir denenir."""
+    from src.fantasy.update import DATA_DIR, SEASON
+    return INTERVAL_MINUTES if (DATA_DIR / f"{SEASON}__player_gamelogs.parquet").exists() else MISSING_RETRY_MINUTES
+
+
+def _claim(minutes: int = INTERVAL_MINUTES) -> bool:
     with get_conn() as conn:
         cur = conn.execute(f"""INSERT INTO rankit_sync_state(job_name,last_attempt)
             VALUES(?,datetime('now'))
             ON CONFLICT(job_name) DO UPDATE SET last_attempt=datetime('now')
-            WHERE last_attempt IS NULL OR last_attempt < datetime('now','-{INTERVAL_MINUTES} minutes')""", (JOB_NAME,))
+            WHERE last_attempt IS NULL OR last_attempt < datetime('now','-{int(minutes)} minutes')""", (JOB_NAME,))
         return cur.rowcount > 0
 
 
@@ -58,7 +65,7 @@ def tick(today: dt.date | None = None) -> dict | None:
     opening = _opening_night()
     if opening is None or not season_started(today or dt.date.today(), opening):
         return None
-    if not _claim():
+    if not _claim(_wait_minutes()):
         return None
     from src.fantasy.update import run_update
     return run_update(log=lambda m: print(m, flush=True))

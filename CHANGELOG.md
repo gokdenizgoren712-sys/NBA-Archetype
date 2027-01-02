@@ -9,6 +9,12 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.20.1 — 2027-01-02
+
+### Düzeltildi
+
+- **Yayından sonra boş kalan Fantasy bölümleri:** yeni yayın maç kaydı dosyasını siliyor, ama "saatte bir çek" kaydı kalıcı diskte durduğu için dosya bir saate kadar geri gelmiyordu. Dosya yoksa bekleme artık 10 dakika (`api/fantasy_live.py`); dosya varken saatlik düzen aynı.
+
 ## v2.20.0 — 2027-01-02
 
 Marka rehberi 2.0: site, oyunlar, fantasy ve RankIt aynı zemin, yazı tipi ve renkleri kullanır.
