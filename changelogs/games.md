@@ -10,6 +10,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.20.0 — 2027-01-02 (main'e çıktı)
+
 ### Değişti
 - **Marka rehberi 2.0 — oyun alanı** (yalnız oyun dosyaları; index.css/kabuk değişmedi): "sen" fuşya (`--you`/`--you-text`), "rakip" turkuaz (`--opp`); koltuk/rakip renkleri `sport-theme.css`te tek yerde, avatar yazısı `-ink`ten. B notu artık rakip rengini ödünç almıyor (`--sb-grade-b`). `--sb-good/bad` #4ADE80/#F87171. Altın dolgu üstü yazı `var(--on-accent)`.
 - Günlük oyun sayfa başlıkları sitenin `.pa-h1` stiline (Rajdhani 700, büyük harf, 54/34 px). Köşeler: kontrol 4, panel 6; hap/2–3 px'ler 4. Kart dışı 12 px altı yazılar 12; dokunma alanları 44. Franchise açılışında tek dolu altın düğme (ilk açık mod), ötekiler altın çerçeveli (`.ax-btn.outline`).

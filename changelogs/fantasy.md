@@ -12,6 +12,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.20.0 — 2027-01-02 (main'e çıktı)
+
 ### Değişti — marka rehberi 2.0 (fantasy sayfaları)
 - `--fz-*` renkleri ve JSX'teki sabit griler/yeşil/kırmızı/altın ortak değişkenlere bağlandı. Altın üstü yazı `--on-accent`, altın parlamalar kalktı.
 - Takasta verdiğin taraf fuşya, aldığın turkuaz; haftalık eşleşmede sen/rakip aynı çift (adlar yazılı). Mock'ta yeşil oyuncu rengi mor oldu.

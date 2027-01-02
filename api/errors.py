@@ -14,8 +14,11 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+
+NOT_READY = "service.not_ready"      # sözlükte yok: istemci İngilizce `detail`i gösterir
 
 
 class ApiError(HTTPException):
@@ -40,6 +43,14 @@ def install(app: FastAPI) -> None:
         if exc.params:
             body["params"] = jsonable_encoder(exc.params, custom_encoder={Exception: str})
         return JSONResponse(status_code=exc.status_code, content=jsonable_encoder(body), headers=exc.headers)
+
+    @app.exception_handler(HTTPException)
+    async def _plain(request: Request, exc: HTTPException):          # noqa: ANN202
+        # Kodsuz 503'ü site "bakım" sayar ve BÜTÜN sayfayı bakım ekranı yapar (frontend/src/lib/maintenance.js). Uçlardan gelen
+        # "veri henüz hazır değil" 503'leri bakım değildir: kod alırlar, metin aynen kalır. Gerçek bakım maintenance_gate'ten gelir.
+        if exc.status_code == 503 and isinstance(exc.detail, str):
+            return JSONResponse(status_code=503, content={"detail": exc.detail, "code": NOT_READY}, headers=exc.headers)
+        return await http_exception_handler(request, exc)
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError):   # noqa: ANN202
