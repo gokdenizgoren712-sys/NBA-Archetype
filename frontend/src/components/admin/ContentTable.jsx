@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { downloadCsv } from "../../lib/contentCsv";
-import ShareCardSlot from "./ShareCard";
+import ShareCard from "./ShareCard";
 
 // Content Studio'nun TEK genel tablo bileşeni: sunucudan gelen {key,title,columns,rows,note}'u çizer.
 // Fantasy sekmesi de aynı bileşeni kullanır — kolonlar yanıttan gelir, burada sabit kolon yok.
@@ -16,7 +17,8 @@ const spec = (c) => {
   return { min: 66, fr: 0.9 };
 };
 
-export default function ContentTable({ table, kind, label, cardKind }) {
+export default function ContentTable({ table, kind, label, source, onPost }) {
+  const [share, setShare] = useState(false);
   const cols = table.columns || [];
   const rows = table.rows || [];
   const specs = cols.map(spec);
@@ -27,10 +29,13 @@ export default function ContentTable({ table, kind, label, cardKind }) {
       <div className="ad-h2">
         <b>{table.title}</b>
         <span className="cs-actions">
-          <ShareCardSlot table={table} kind={cardKind} />
+          <button className="ad-sm" aria-expanded={share} onClick={() => setShare(v => !v)} disabled={!rows.length}>Share image</button>
           <button className="ad-sm" onClick={() => downloadCsv(table, kind, label)} disabled={!rows.length}>Download CSV</button>
         </span>
       </div>
+      {share && rows.length > 0 && (
+        <ShareCard table={table} kind={kind} source={source} onPost={onPost} onClose={() => setShare(false)} />
+      )}
       {rows.length === 0 ? (
         <p className="ad-note">No rows.</p>
       ) : (

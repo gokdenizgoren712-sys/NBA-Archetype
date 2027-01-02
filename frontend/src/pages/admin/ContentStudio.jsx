@@ -86,6 +86,8 @@ export default function ContentStudio() {
   const kind = { night: "Last night", week: "Last week", fantasy: "Fantasy week" }[tab];
   const job = status?.job;
   const shown = tab === "fantasy" ? fantasyTables(data?.sections) : (data?.tables || []);
+  // Paylaşım kartındaki tarih/hafta ve gönderi bağlantısı
+  const source = { tab, date: data?.date, start: data?.start, end: data?.end, week: data?.week };
 
   const aside = (
     <>
@@ -162,8 +164,7 @@ export default function ContentStudio() {
           <EmptyState tint="var(--text-primary)" title="No games in this period"
             body={tab === "week" ? "Pick another week. Weeks run Sunday to Saturday (Eastern time)." : "Pick another game day."} />
         ) : shown.map(t => (
-          <ContentTable key={t.key} table={t} kind={kind} label={label}
-            cardKind={t.key === "top" || t.key === "leaders" ? "top5" : undefined} />
+          <ContentTable key={`${tab}:${t.key}`} table={t} kind={kind} label={label} source={source} />
         ))}
     </AdminLayout>
   );

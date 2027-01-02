@@ -62,7 +62,7 @@ istatistikleri Content Studio'ya eklenir.
 | Günlük maç kaydı (güncel sezon, oyuncu+takım, normal sezon+playoff) | Yazıldı, **canlıda henüz çalışmadı** | `api/content_sync.py`; `POST /api/admin/content/refresh` |
 | Tablo + CSV | Yazıldı (CSV istemcide, Excel için BOM + formül koruması) | `ContentTable.jsx`, `lib/contentCsv.js` |
 | Fantasy sekmesi | Yeni sözleşmeye bağlandı (`sections`), canlıda denenmedi | `GET /api/admin/content/fantasy-week?week=` + `/fantasy-week/weeks` (`api/fantasy_week.py`) |
-| Paylaşım kartı (PNG) | Yer ayrıldı, sonraki tur | `components/admin/ShareCard.jsx` (sözleşme dosyada) |
+| Paylaşım kartı (PNG) | Yazıldı (2027-01-02, `social`) | `components/admin/ShareCard.jsx` (panel), `lib/shareCard.js` (yerleşim ve çizim) |
 | Oyuncu/takım sorgusu (#2), Predictions (#4), Maç simülasyonu (#6) | Yapılmadı | — |
 
 **Fantasy sözleşmesi** (gerçek, `api/fantasy_week.py`): `GET /api/admin/content/fantasy-week?week=YYYY-Www[&refresh=1]` (yalnız admin) →

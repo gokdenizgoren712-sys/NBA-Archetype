@@ -25,15 +25,18 @@ export function csvFilename(kind, label, table) {
   return ["primary-arch", slug(kind), slug(label), slug(table?.key)].filter(Boolean).join("_") + ".csv";
 }
 
-export function downloadCsv(table, kind, label) {
-  // BOM: Excel UTF-8'i doğru okusun (Jokić, Dončić)
-  const blob = new Blob(["﻿" + tableToCsv(table)], { type: "text/csv;charset=utf-8" });
+export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = csvFilename(kind, label, table);
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function downloadCsv(table, kind, label) {
+  // BOM: Excel UTF-8'i doğru okusun (Jokić, Dončić)
+  downloadBlob(new Blob(["\uFEFF" + tableToCsv(table)], { type: "text/csv;charset=utf-8" }), csvFilename(kind, label, table));
 }
