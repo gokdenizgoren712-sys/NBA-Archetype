@@ -370,6 +370,47 @@ def init_db():
             generated_at TEXT NOT NULL,
             PRIMARY KEY (season, week_label)
         );
+        -- Content Studio gönderi takvimi ve takipçi kaydı (api/social_posts.py). version: araya giren düzenleme ezilmesin.
+        -- Sonuç alanları boşsa NULL kalır (0 değil).
+        CREATE TABLE IF NOT EXISTS social_posts (
+            id                INTEGER PRIMARY KEY AUTOINCREMENT,
+            version           INTEGER NOT NULL DEFAULT 1,
+            status            TEXT NOT NULL DEFAULT 'idea',
+            ext_no            TEXT NOT NULL DEFAULT '',
+            planned_date      TEXT,
+            planned_time      TEXT,
+            title             TEXT NOT NULL,
+            caption           TEXT NOT NULL DEFAULT '',
+            format            TEXT NOT NULL DEFAULT '',
+            owner             TEXT NOT NULL DEFAULT '',
+            ig_url            TEXT NOT NULL DEFAULT '',
+            link_tab          TEXT NOT NULL DEFAULT '',
+            link_table        TEXT NOT NULL DEFAULT '',
+            link_period       TEXT NOT NULL DEFAULT '',
+            link_player       TEXT NOT NULL DEFAULT '',
+            notes             TEXT NOT NULL DEFAULT '',
+            duration_s        REAL,
+            viewers           INTEGER,
+            non_follower_pct  REAL,
+            engagement_pct    REAL,
+            sends             INTEGER,
+            skip_pct          REAL,
+            avg_watch_s       REAL,
+            likes             INTEGER,
+            comments          INTEGER,
+            saves             INTEGER,
+            profile_visits    INTEGER,
+            follows           INTEGER,
+            views             INTEGER,
+            traffic_sources   TEXT NOT NULL DEFAULT '',
+            created_at        TEXT NOT NULL,
+            updated_at        TEXT NOT NULL,
+            updated_by        TEXT NOT NULL DEFAULT ''
+        );
+        CREATE TABLE IF NOT EXISTS social_followers (
+            day        TEXT PRIMARY KEY,
+            followers  INTEGER NOT NULL
+        );
         -- Yahoo Fantasy bağlantısı (api/fantasy_yahoo.py): token'lar FERNET ile şifreli (anahtar sunucu sırrından türetilir)
         CREATE TABLE IF NOT EXISTS yahoo_connections (
             user_id      INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,

@@ -79,3 +79,15 @@ cat_leaders, over, under, risers, schedule. Arayüz `sections`'ı genel tabloya 
 - Playoff + normal sezon dahil; Play-In (`PlayIn` sezon türü) şimdilik dışarıda, gerekirse `src/pbp/fetch.py::SEASON_TYPES`'a eklenir.
 - Doğrulanmadı: gerçek `leaguegamelog` yanıtıyla hiç çalıştırılmadı (bulut ortamından erişilemiyor; testler sahte veriyle). İlk tur sonrası
   `GET /api/rankit/sync-health` → `providers.content_gamelog` ve `/admin/content` → "Game log updated …" ile bakılır.
+
+## Gönderi takvimi (2027-01-02, `social` dalı, release bekliyor)
+
+- Kod: `api/social_posts.py` (uçlar `/api/admin/content/posts*`, `/followers`), `src/content/posts_csv.py` (CSV),
+  tablolar `social_posts` + `social_followers` (`api/db.py`), arayüz `components/admin/PostsTab.jsx` + `lib/posts.js`.
+  Test: `tests/test_social_posts.py`, `frontend/tests/posts.test.mjs` (uydurma veri; depo herkese açık).
+- Çakışma: her kayıtta `version`; düzenle/sil eski sürümle gelirse 409 + güncel kayıt.
+- CSV eşleştirme (çoğalmayı önler): `#`+tarih, sonra `#`+başlık, tarih+başlık, (tarihsiz ve `#`siz satırda) başlık. Her kayıt en çok bir
+  satırla eşleşir. Dolu hücre günceller, boş hücre silmez. Durum sütunu yoksa: sonuç rakamı olan yeni satır "posted", diğeri "idea".
+- Tarih gün.ay.yıl ya da yyyy-aa-gg okunur; ondalık virgül, `%`, "B/K/Mn" ekleri tanınır; Excel'in windows-1254 CSV'si de okunur.
+- Açık: ekibin gerçek Excel dosyasıyla denenmedi (ilk yüklemede önizlemeye bakılmalı). Instagram'a otomatik gönderme ve sitede herkese açık
+  bölüm kapsam dışı.

@@ -165,6 +165,8 @@ app.include_router(_pbp_router)
 app.include_router(_history_router)
 from .content_studio import router as _content_router      # admin Content Studio (/api/admin/content/*)
 app.include_router(_content_router)
+from .social_posts import router as _social_router        # Content Studio gönderi takvimi (/api/admin/content/posts)
+app.include_router(_social_router)
 
 # Fantasy Assistant — kullanıcının gerçek ligi için chatbot (ANTHROPIC_API_KEY yoksa 503, site etkilenmez)
 from .fantasy_assistant import router as _fantasy_assistant_router

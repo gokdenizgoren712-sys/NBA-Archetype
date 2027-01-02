@@ -29,6 +29,10 @@ export default function ContentTable({ table, kind, label, source, onPost }) {
       <div className="ad-h2">
         <b>{table.title}</b>
         <span className="cs-actions">
+          {onPost && <button className="ad-sm" onClick={() => onPost({
+            title: table.title.replace(/\s*\(.*\)\s*$/, ""), link_table: table.key, link_tab: source?.tab || "",
+            link_period: source?.date || source?.start || source?.week || "",
+          })}>Create post</button>}
           <button className="ad-sm" aria-expanded={share} onClick={() => setShare(v => !v)} disabled={!rows.length}>Share image</button>
           <button className="ad-sm" onClick={() => downloadCsv(table, kind, label)} disabled={!rows.length}>Download CSV</button>
         </span>

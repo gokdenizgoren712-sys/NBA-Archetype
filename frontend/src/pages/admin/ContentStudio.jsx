@@ -3,6 +3,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import AdminLayout, { authFetch, ago } from "./AdminLayout";
 import { fantasyTables } from "../../lib/fantasyTables";
 import ContentTable from "../../components/admin/ContentTable";
+import PostsTab from "../../components/admin/PostsTab";
 import { EmptyState, ErrorState, SkeletonRows } from "../../components/states/States";
 
 // ── Admin · Content Studio ───────────────────────────────────────────────────
@@ -12,7 +13,7 @@ import { EmptyState, ErrorState, SkeletonRows } from "../../components/states/St
 // {title, week, range, completed, snapshot, sections:[{id,title,columns:[{key,label,type}],rows,note?}]};
 // GET /admin/content/fantasy-week/weeks → {weeks:[{week,start,end,completed,snapshot}]} (seçici).
 // sections aynı tablo bileşeniyle çizilir (type → hizalama). Veri yoksa (404/503) sekme "not available yet" der.
-const TABS = [["night", "Last night"], ["week", "Last week"], ["fantasy", "Fantasy"]];
+const TABS = [["night", "Last night"], ["week", "Last week"], ["fantasy", "Fantasy"], ["posts", "Posts"]];
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const short = (iso) => { const [, m, d] = String(iso).split("-"); return `${MONTH[+m - 1]} ${+d}`; };
 const weekLabel = (start) => {
@@ -42,6 +43,9 @@ export default function ContentStudio() {
   const [got, setGot] = useState({ key: "", tab: "", ok: false, status: 0, data: null });
   const [msg, setMsg] = useState("");
   const [tick, setTick] = useState(0);
+  const [draft, setDraft] = useState(null);     // tablodan/karttan "Create post"
+  const openTab = (k) => { setDraft(null); setTab(k); };
+  const createPost = (link) => { setDraft(link); setTab("posts"); };
 
   useEffect(() => {
     let live = true;
@@ -59,6 +63,7 @@ export default function ContentStudio() {
   // Yükleniyor durumu isteğin anahtarından TÜRER (efekt içinde senkron setState yok)
   const reqKey = `${tab}|${date}|${weekStart}|${fantasyWeek}|${tick}`;
   useEffect(() => {
+    if (tab === "posts") return undefined;
     let live = true;
     const q = {
       night: `/admin/content/last-night${date ? `?date=${date}` : ""}`,
@@ -103,12 +108,13 @@ export default function ContentStudio() {
     <AdminLayout title="Content Studio" aside={aside}>
       <nav className="cs-tabs" aria-label="Content sections">
         {TABS.map(([k, name]) => (
-          <button key={k} className={tab === k ? "on" : ""} aria-pressed={tab === k} onClick={() => setTab(k)}>{name}</button>
+          <button key={k} className={tab === k ? "on" : ""} aria-pressed={tab === k} onClick={() => openTab(k)}>{name}</button>
         ))}
       </nav>
       {msg && <p className="ad-note" role="status" style={{ marginBottom: 12 }}>{msg}</p>}
       {job?.last_error && <p className="ad-note" role="status" style={{ marginBottom: 12 }}>Last fetch failed: {job.last_error}</p>}
 
+      {tab === "posts" ? <PostsTab token={token} draft={draft} /> : <>
       <div className="cs-toolbar">
         {tab === "night" && (
           <label>Game day
@@ -164,8 +170,9 @@ export default function ContentStudio() {
           <EmptyState tint="var(--text-primary)" title="No games in this period"
             body={tab === "week" ? "Pick another week. Weeks run Sunday to Saturday (Eastern time)." : "Pick another game day."} />
         ) : shown.map(t => (
-          <ContentTable key={`${tab}:${t.key}`} table={t} kind={kind} label={label} source={source} />
+          <ContentTable key={`${tab}:${t.key}`} table={t} kind={kind} label={label} source={source} onPost={createPost} />
         ))}
+      </>}
     </AdminLayout>
   );
 }

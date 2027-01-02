@@ -6,6 +6,9 @@ Kapsam: Sosyal medya içerik verisi (Alp) — plan ve kararlar.
 
 ### Eklendi
 - Content Studio paylaşım kartı (PNG): her tabloda "Share image". Top 5 listesi ya da tek satır kartı; 1080×1350, 1080×1920 (Story/Reels, güvenli alanlı), 1080×1080; önizleme, düzenlenebilir başlık, isteğe bağlı RankIt ortak markası. Tarayıcıda çizilir (yazılar yüklendikten sonra), dış istek yok.
+- Content Studio "Posts" sekmesi: gönderi takvimi (liste ve haftalık görünüm), durum, sorumlu, Instagram linki, site verisi bağlantısı, sonuç rakamları, takipçi kaydı. Yalnız admin; başkasının araya giren düzenlemesi ezilmez (409 + uyarı).
+- CSV içe/dışa aktarma: ekibin Excel sütun başlıkları tanınır, kaydetmeden önce önizleme, aynı dosya ikinci kez yüklenince kayıt çoğalmaz, boş hücre mevcut değeri silmez.
+- Her tabloda ve paylaşım kartında "Create post": kaynak bilgisi dolu taslak.
 
 ## v2.7.3 — 2026-12-13 (main'e çıktı)
 
