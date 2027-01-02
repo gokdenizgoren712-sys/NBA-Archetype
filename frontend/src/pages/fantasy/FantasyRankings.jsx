@@ -17,18 +17,21 @@ const PAGE = 40;
 const POS = ["All", "PG", "SG", "SF", "PF", "C"];
 
 function diffCell(d) {
-  if (d == null) return { t: "–", c: "#8a8a8a" };
+  if (d == null) return { t: "–", c: "var(--text-muted)" };
   const r = Math.round(d);
-  return { t: `${r > 0 ? "+" : r < 0 ? "−" : "±"}${Math.abs(r)}`, c: r >= 3 ? GOOD : r <= -3 ? BAD : "#8a8a8a" };
+  return { t: `${r > 0 ? "+" : r < 0 ? "−" : "±"}${Math.abs(r)}`, c: r >= 3 ? GOOD : r <= -3 ? BAD : "var(--text-muted)" };
 }
 
 // Tavan endeksi = 4 maçın en iyisi / ortalama. Eşikler draftlanabilir ilk 156
 // oyuncunun üçte birlik dilimleri (2026-09-29: 1.30 ve 1.385).
 function volatility(ci, t) {
-  if (ci == null) return { t: "–", c: "#e5e5e5" };
+  if (ci == null) return { t: "–", c: "var(--text-primary)" };
   const l = ci < 1.3 ? "Low" : ci < 1.385 ? "Mid" : "High";
-  return { t: `${t(`fz.rk.vol.${l}`)} ${ci.toFixed(2)}×`, c: l === "High" ? GOOD : "#e5e5e5" };
+  return { t: `${t(`fz.rk.vol.${l}`)} ${ci.toFixed(2)}×`, c: l === "High" ? GOOD : "var(--text-primary)" };
 }
+
+// Sıralama yönü: aşağı ok; artan sırada yukarı döner.
+const Dir = ({ asc, size = 12 }) => <PaIcon name="chevron" size={size} style={{ display: "inline-block", verticalAlign: "-0.125em", transform: asc ? "rotate(180deg)" : undefined }} />;
 
 // Sıralama durumu: null = varsayılan (değere göre, en iyi önce). Sütun tıklaması: varsayılan yön → ters yön → sıfırla.
 const DEFAULT_DIR = (key) => (key === "adp" ? "asc" : "desc");
@@ -53,7 +56,7 @@ function Dropdown({ label, value, options, onPick }) {
   return (
     <div ref={ref} style={{ position: "relative" }}>
       <button className={`fz-chipbtn${value ? " on" : ""}`} aria-haspopup="true" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        {cur ? cur.l : label}<PaIcon name="chevron" size={13} color="#8a8a8a" />
+        {cur ? cur.l : label}<PaIcon name="chevron" size={13} style={{ color: "var(--text-muted)" }} />
       </button>
       {open && (
         <div className="fz-pop" style={{ left: 0, right: "auto", minWidth: 220 }}>
@@ -214,7 +217,7 @@ export default function FantasyRankings() {
   };
 
   // "Where the model and the simulation disagree": iki sayı yan yana, işaretli fark. Hepsi oyuncu başına fantezi puanı (G/Z değil).
-  const gapTone = (d) => (d > 0 ? GOOD : d < 0 ? BAD : "#8a8a8a");
+  const gapTone = (d) => (d > 0 ? GOOD : d < 0 ? BAD : "var(--text-muted)");
   const differRow = (p) => (
     <div key={p.player_id} className="fz-differ" role="link" tabIndex={0} onClick={() => openPlayer(p)}
       onKeyDown={(e) => e.key === "Enter" && openPlayer(p)}
@@ -250,7 +253,7 @@ export default function FantasyRankings() {
               return (
                 <div key={c} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, opacity: punt.includes(c) ? 0.35 : 1 }}>
                   <span className="fz-meta">{c}</span>
-                  <div style={{ position: "relative", width: 24, height: 4, borderRadius: 2, background: "#1f1f1f" }}>
+                  <div style={{ position: "relative", width: 24, height: 4, borderRadius: 2, background: "var(--field)" }}>
                     <span style={{ position: "absolute", top: 0, height: 4, borderRadius: 2, left: `${z >= 0 ? 50 : 50 - w}%`, width: `${w}%`, background: z >= 0 ? GOOD : BAD }} />
                   </div>
                 </div>
@@ -259,17 +262,17 @@ export default function FantasyRankings() {
           </div>
         )}
         {f.kind === "points" && (
-          <div style={{ display: "flex", gap: 18, paddingLeft: 38, fontSize: 12, color: "#8a8a8a" }}>
-            <span>{t("fz.rk.games_s")} <span style={{ color: "#e5e5e5" }}>{Math.round(p.proj_gp)}</span></span>
-            <span>{t("fz.rk.season_s")} <span style={{ color: "#e5e5e5" }}>{fmtNumber(Math.round(p.fp_total))}</span></span>
+          <div style={{ display: "flex", gap: 18, paddingLeft: 38, fontSize: 12, color: "var(--text-muted)" }}>
+            <span>{t("fz.rk.games_s")} <span style={{ color: "var(--text-primary)" }}>{Math.round(p.proj_gp)}</span></span>
+            <span>{t("fz.rk.season_s")} <span style={{ color: "var(--text-primary)" }}>{fmtNumber(Math.round(p.fp_total))}</span></span>
             <span>{t("fz.rk.over_s")} <span style={{ color: p.value_over_replacement >= 0 ? GOOD : BAD }}>{sgn(p.value_over_replacement, 0)}</span></span>
           </div>
         )}
         {f.kind === "high_score" && (
-          <div style={{ display: "flex", gap: 18, paddingLeft: 38, fontSize: 12, color: "#8a8a8a" }}>
-            <span>{t("fz.rk.per_game_s")} <span style={{ color: "#e5e5e5" }}>{fmt1(p.fp_game)}</span></span>
+          <div style={{ display: "flex", gap: 18, paddingLeft: 38, fontSize: 12, color: "var(--text-muted)" }}>
+            <span>{t("fz.rk.per_game_s")} <span style={{ color: "var(--text-primary)" }}>{fmt1(p.fp_game)}</span></span>
             <span>{t("fz.rk.vol_s")} <span style={{ color: volatility(p.ceiling_index, t).c }}>{volatility(p.ceiling_index, t).t}</span></span>
-            <span>{t("fz.rk.four_s")} <span style={{ color: "#e5e5e5" }}>{p.four_game_weeks}</span></span>
+            <span>{t("fz.rk.four_s")} <span style={{ color: "var(--text-primary)" }}>{p.four_game_weeks}</span></span>
           </div>
         )}
       </div>
@@ -285,14 +288,14 @@ export default function FantasyRankings() {
   const sortable = heads.filter((h) => h[3] && h[3] !== "value" || h[0] === valueHead || h[0] === "Weekly best" || h[0] === "Over repl.");
   const filterRow = (
     <>
-      <span className="fz-desk-only" style={{ width: 1, height: 22, background: "#262626" }} />
+      <span className="fz-desk-only" style={{ width: 1, height: 22, background: "var(--line)" }} />
       <Dropdown label={t("fz.rk.archetype")} value={arch} options={archOpts} onPick={setArch} />
       <button className={`fz-chipbtn${flag === "rookie" ? " on" : ""}`} onClick={() => setFlag(flag === "rookie" ? null : "rookie")}>{t("fz.rk.rookies")}</button>
       <Dropdown label={t("fz.rk.flags")} value={flag === "rookie" ? null : flag} options={flagOpts.filter((o) => o.k !== "rookie")} onPick={setFlag} />
       <div style={{ flex: 1 }} />
       {sort && (
         <button className="fz-chipbtn on" onClick={() => pickSort(null)} title={t("fz.rk.reset_title")}>
-          {t("fz.rk.sorted_by", { l: sortLabel(sort.key), dir: sort.dir === "asc" ? "▲" : "▼" })}
+          {rich(t("fz.rk.sorted_by", { l: sortLabel(sort.key) }), { dir: <Dir asc={sort.dir === "asc"} /> })}
         </button>
       )}
       {phone && (
@@ -303,7 +306,7 @@ export default function FantasyRankings() {
             <option value="">{t("fz.rk.default")}</option>
             {[...new Map(sortable.filter((h) => h[3] !== "value").map((h) => [h[3], h])).values()].map((h) => <option key={h[3]} value={h[3]}>{hd(h[0])}</option>)}
           </select>
-          {sort && <button className="fz-chipbtn" onClick={() => pickSort({ key: sort.key, dir: sort.dir === "asc" ? "desc" : "asc" })} aria-label={t("fz.rk.reverse")}>{sort.dir === "asc" ? "▲" : "▼"}</button>}
+          {sort && <button className="fz-chipbtn" onClick={() => pickSort({ key: sort.key, dir: sort.dir === "asc" ? "desc" : "asc" })} aria-label={t("fz.rk.reverse")}><Dir asc={sort.dir === "asc"} size={16} /></button>}
         </label>
       )}
       {simOk && (
@@ -364,7 +367,7 @@ export default function FantasyRankings() {
         <div className="fz-sticky">
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: phone ? "nowrap" : "wrap", overflowX: phone ? "auto" : "visible" }}>
             <label className={`fz-search${q ? " filled" : ""}`} style={phone ? { minWidth: 150 } : undefined}>
-              <PaIcon name="search" size={16} color="#8a8a8a" />
+              <PaIcon name="search" size={16} style={{ color: "var(--text-muted)" }} />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("fz.rk.search")} aria-label={t("fz.rk.search")} />
             </label>
             <div style={{ display: "flex", gap: 2, flexWrap: phone ? "nowrap" : "wrap" }}>
@@ -386,7 +389,7 @@ export default function FantasyRankings() {
                       <button className={`fz-sort ${a[0]}${active && (sort || k !== "value" || l !== "#") ? " on" : ""}`} onClick={() => pickSort(nextSort(sort, k))}
                         aria-label={t("fz.rk.sort_by", { l: hl })} style={{ width: "auto" }}
                         title={l === valueHead || l === "Weekly best" || l === "Over repl." ? t("fz.rk.sort_value") : t("fz.rk.sort_by", { l: hl })}>
-                        {hl}<span className="ar" aria-hidden="true">{active ? (dir === "asc" ? "▲" : "▼") : "▼"}</span>
+                        {hl}<span className="ar" aria-hidden="true"><Dir asc={active && dir === "asc"} /></span>
                       </button>
                     ) : hl}
                     {tip && <InfoTip label={t("fz.rk.what_is", { l: hl })} align={a === "right" ? "right" : "left"}><p>{tip}</p></InfoTip>}

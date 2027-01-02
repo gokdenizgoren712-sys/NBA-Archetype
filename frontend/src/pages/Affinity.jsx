@@ -122,7 +122,7 @@ function NetworkGraph({ archs, matrix, sampleCounts, hoveredArch, setHoveredArch
             <circle cx={n.x} cy={n.y} r={isActive ? 10 : 7} fill={col} opacity={dim ? 0.35 : 1}
               stroke={selectedNode === n.arch ? "#fff" : "none"} strokeWidth={2}
               style={{ transition: "r 0.25s ease, opacity 0.25s ease" }} />
-            <text lang="en" x={labelX} y={labelY} fill={dim ? "#5a5650" : col}
+            <text lang="en" x={labelX} y={labelY} fill={dim ? "var(--text-muted)" : col}
               fontSize={isActive ? 15 : 14} fontWeight={isActive ? 700 : 600}
               textAnchor="middle" dominantBaseline="middle"
               style={{ pointerEvents: "none", transition: "fill 0.25s ease" }}>
@@ -170,7 +170,7 @@ function Drill({ cell, data, loading, onBack }) {
           <div key={i} className="af-lu">
             <div className="names">
               {players.map((p, j) => (
-                <span key={j} lang="en" style={{ "--c": ARCH_COLOR[archetypes[j]] || "#8b857e" }}><i />{p}</span>
+                <span key={j} lang="en" style={{ "--c": ARCH_COLOR[archetypes[j]] || "var(--text-muted)" }}><i />{p}</span>
               ))}
             </div>
             <div className="meta">

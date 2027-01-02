@@ -1,7 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
-  <polygon points="24,4 34,6.7 41.3,14 44,24 41.3,34 34,41.3 24,44 14,41.3 6.7,34 4,24 6.7,14 14,6.7"
-    stroke="#FFB11B" stroke-width="4" stroke-linejoin="round" />
-  <path d="M 14 6.7 C 22 18 22 30 14 41.3" stroke="#1d428a" stroke-width="4" stroke-linecap="round" />
-  <path d="M 34 6.7 C 26 18 26 30 34 41.3" stroke="#c8102e" stroke-width="4" stroke-linecap="round" />
-  <path d="M 4 24 H 44" stroke="#00A3AF" stroke-width="4" stroke-linecap="round" />
+  <!-- Sekme simgesi 16-32 px: çizgi formu dağılır, dolu yapı (BrandIcons.jsx Logo size<24 ile aynı); kural 6-42 -->
+  <mask id="m">
+    <rect width="48" height="48" fill="#fff" />
+    <path d="M 14 6.7 C 22 18 22 30 14 41.3" stroke="#000" stroke-width="6" stroke-linecap="round" />
+    <path d="M 34 6.7 C 26 18 26 30 34 41.3" stroke="#000" stroke-width="6" stroke-linecap="round" />
+    <path d="M 6 24 H 42" stroke="#000" stroke-width="6" stroke-linecap="round" />
+  </mask>
+  <polygon points="24,4 34,6.7 41.3,14 44,24 41.3,34 34,41.3 24,44 14,41.3 6.7,34 4,24 6.7,14 14,6.7" fill="#FFB11B" mask="url(#m)" />
+  <path d="M 6 24 H 42" stroke="#00A3AF" stroke-width="4" stroke-linecap="round" />
 </svg>

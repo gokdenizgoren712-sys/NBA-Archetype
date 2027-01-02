@@ -9,9 +9,24 @@ import { rich } from "../../i18n/rich.jsx";
 import { fz } from "./fantasyApi";
 import { FORMATS, PROJECTIONS, useFantasy } from "./useFantasy";
 
-export const GOOD = "#4ade80";
-export const BAD = "#f87171";
-const MUTED = "#8a8a8a";
+export const GOOD = "var(--good)";
+export const BAD = "var(--danger)";
+const MUTED = "var(--text-muted)";
+const tint = (c, pct) => `color-mix(in srgb, ${c} ${pct}%, transparent)`;
+
+// Çizgi simgeler (24 kare, 1,5 çizgi, yuvarlak uç) — metin karakteri/emoji yerine. PaIcon setinde olmayanlar.
+const LINE = {
+  right: "M4 12h15M13 6l6 6-6 6", left: "M20 12H5M11 6l-6 6 6 6",
+  chat: "M4 5.5h16v10.5H10l-4.5 3.5V16H4z", more: "M5 12h.01M12 12h.01M19 12h.01",
+};
+export function LineIcon({ name, size = 16, style }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={size <= 16 ? 2 : 1.5}
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, verticalAlign: "-0.125em", ...style }}>
+      <path d={LINE[name]} />
+    </svg>
+  );
+}
 
 export const sgn = (v, nd = 1) => (v == null ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(nd)}`);
 export const fmt1 = (v, nd = 1) => (v == null ? "–" : Number(v).toFixed(nd));
@@ -116,7 +131,7 @@ export function RangeBar({ lo, hi, v, min, max, lg = false, title }) {
 export function Meter({ p, width = 52 }) {
   const v = Math.round((p ?? 0) * 100);
   const c = v >= 65 ? GOOD : v >= 35 ? MUTED : BAD;
-  const tc = v >= 65 ? GOOD : v >= 35 ? "#e5e5e5" : BAD;
+  const tc = v >= 65 ? GOOD : v >= 35 ? "var(--text-primary)" : BAD;
   return (
     <div className="fz-meter">
       <div className="tr" style={{ width }}><div style={{ width: `${v}%`, background: c }} /></div>
@@ -166,12 +181,12 @@ export function TierHeader({ label, drop }) {
 export function heatStyle(n, mode) {
   if (mode === "g") {
     return {
-      background: n <= 2 ? `${BAD}33` : n < 3.5 ? "#1a1a1a" : n < 4.5 ? `${GOOD}29` : `${GOOD}55`,
-      color: n <= 2 ? BAD : n < 3.5 ? MUTED : n < 4.5 ? GOOD : "#e5e5e5",
+      background: n <= 2 ? tint(BAD, 20) : n < 3.5 ? "var(--raised)" : n < 4.5 ? tint(GOOD, 16) : tint(GOOD, 33),
+      color: n <= 2 ? BAD : n < 3.5 ? MUTED : n < 4.5 ? GOOD : "var(--text-primary)",
     };
   }
-  if (mode === "b2b") return { background: n === 0 ? "#131313" : n === 1 ? "#1a1a1a" : `${BAD}33`, color: n === 0 ? MUTED : n === 1 ? "#e5e5e5" : BAD };
-  return { background: n === 0 ? "#131313" : n === 1 ? "#1a1a1a" : `${GOOD}29`, color: n === 0 ? MUTED : n === 1 ? "#e5e5e5" : GOOD };
+  if (mode === "b2b") return { background: n === 0 ? "var(--panel)" : n === 1 ? "var(--raised)" : tint(BAD, 20), color: n === 0 ? MUTED : n === 1 ? "var(--text-primary)" : BAD };
+  return { background: n === 0 ? "var(--panel)" : n === 1 ? "var(--raised)" : tint(GOOD, 16), color: n === 0 ? MUTED : n === 1 ? "var(--text-primary)" : GOOD };
 }
 
 export function HeatCell({ w, mode = "g", height }) {
@@ -384,7 +399,7 @@ function Pop({ label, value, txt, chevron = true, children, name }) {
     <div ref={ref} style={{ position: "relative" }}>
       <button className="fz-pill" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen((o) => !o)} aria-label={name}>
         <span className="k">{label}</span><span className={`v${txt ? " txt" : ""}`}>{value}</span>
-        {chevron && <PaIcon name="chevron" size={14} color={MUTED} />}
+        {chevron && <PaIcon name="chevron" size={14} style={{ color: MUTED }} />}
       </button>
       {open && children(() => setOpen(false))}
     </div>
@@ -411,7 +426,7 @@ function TeamsSlotControls({ compact = false }) {
             <button key={n} className={n === f.s ? "on" : ""} aria-pressed={n === f.s} onClick={() => f.set({ s: n })}>{n}</button>
           ))}
         </div>
-        <span className="fz-meta">{rich(t("fz.slots.snake"), { picks: <span style={{ color: "#e5e5e5" }}>{f.picks.slice(0, 4).join(", ")}</span> })}</span>
+        <span className="fz-meta">{rich(t("fz.slots.snake"), { picks: <span style={{ color: "var(--text-primary)" }}>{f.picks.slice(0, 4).join(", ")}</span> })}</span>
       </div>
     </div>
   );
@@ -495,7 +510,7 @@ export function FantasyBar() {
           )}
         </Pop>
         <button className="fz-icon-btn" title={t("fz.bar.settings")} aria-label={t("fz.bar.settings")} onClick={f.openSettings}>
-          <PaIcon name="sliders" size={18} color={MUTED} />
+          <PaIcon name="sliders" size={18} style={{ color: MUTED }} />
         </button>
         {status && <><span className="fz-bar-sep" /><span className="fz-meta">{status}</span></>}
       </div>
@@ -504,7 +519,7 @@ export function FantasyBar() {
         <span className="status">{status}</span>
         <button className="fz-fmtchip" onClick={() => setSheet(true)} aria-label={t("fz.bar.change_fl")}>
           <span className="f">{f.fmtInfo.short}</span><span className="m">{f.t} · #{f.s}</span>
-          <PaIcon name="chevron" size={13} color={MUTED} />
+          <PaIcon name="chevron" size={13} style={{ color: MUTED }} />
         </button>
       </div>
 

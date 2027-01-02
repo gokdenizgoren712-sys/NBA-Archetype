@@ -22,15 +22,26 @@
   --sb-faint:     #80808a;   /* mockup #6c6c76 -> 4.5:1 kontrast için açıldı */
 
   /* Durum */
-  --sb-good:      #4cd98c;
+  --sb-good:      #4ADE80;
   --sb-warn:      #ffcc33;
   --sb-warn-2:    #ff9f5a;
-  --sb-bad:       #ff7a7a;
-  --sb-bad-2:     #ff6b6b;
+  --sb-bad:       #F87171;
+  --sb-bad-2:     #F87171;
   --sb-special:   #c58bff;
 
-  /* Çok oyunculu: sen = spor accent'i, rakip = mavi */
-  --sb-opp:       #5b9dff;
+  /* Çok oyunculu (marka rehberi 2.0): sen = fuşya, rakip = turkuaz (index.css --you/--opp). Altın yalnız düğme/seçili sekme/kazanan.
+     Koltuk yazı/çizgi rengi: fuşya için --you-text (koyu zeminde 4,5+); dolgu için --you + --you-ink. Ad ya da numara her koltukta yazılı. */
+  --sb-you:       var(--you);
+  --sb-you-ink:   var(--you-ink);
+  --sb-you-text:  var(--you-text);
+  --sb-opp:       var(--opp);
+  --sb-opp-ink:   var(--opp-ink);
+  --seat-1:       var(--you-text);
+  --seat-2:       var(--opp);
+  --seat-1-a:     rgba(236, 51, 167, .25);
+  --seat-2-a:     rgba(84, 226, 231, .25);
+  /* B notu rakip rengini ödünç almaz: kendi değişkeni (eski mavi) */
+  --sb-grade-b:   #5b9dff;
 
   /* Basketbol mevkileri */
   --sb-pos-pg:    #5b9dff;
@@ -42,13 +53,13 @@
   /* Yazı tipleri (self-host: index.css) */
   --sb-font-display: "Rajdhani", ui-sans-serif, sans-serif;
   --sb-font-body:    "Outfit", ui-sans-serif, sans-serif;
-  --sb-font-mono:    ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --sb-font-mono:    var(--font-mono);
 
   /* Şekil */
-  --sb-r-sm: 3px;   /* masaüstü */
+  --sb-r-sm: 4px;   /* kontrol */
   --sb-r-md: 6px;
-  --sb-r-card: 12px; /* mobil kart */
-  --sb-r-sheet: 14px; /* alt sayfa üst köşe */
+  --sb-r-card: 6px; /* panel (mobil kart dahil) */
+  --sb-r-sheet: 6px; /* alt sayfa üst köşe */
 
   background: var(--sb-page);
   color: var(--sb-text);

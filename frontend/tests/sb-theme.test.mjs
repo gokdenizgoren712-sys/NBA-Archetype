@@ -34,8 +34,8 @@ test("bilinmeyen spor basketbola düşer; sarmalayıcı sınıfı doğru", () =>
 test("mockup paleti: zemin, panel, durum ve mevki renkleri", () => {
   for (const [k, v] of Object.entries({
     "--sb-page": "#0a0a0c", "--sb-side": "#0b0b0d", "--sb-canvas": "#0c0e10",
-    "--sb-text": "#f2f2f4", "--sb-opp": "#5b9dff",
-    "--sb-good": "#4cd98c", "--sb-special": "#c58bff",
+    "--sb-text": "#f2f2f4", "--sb-opp": "var\\(--opp\\)", "--sb-you": "var\\(--you\\)", "--sb-grade-b": "#5b9dff",
+    "--sb-good": "#4ADE80", "--sb-special": "#c58bff",
     "--sb-pos-pg": "#5b9dff", "--sb-pos-sg": "#4fd6c8", "--sb-pos-sf": "#9be564",
     "--sb-pos-pf": "#FFB11B", "--sb-pos-c": "#ff6b6b",
   })) assert.match(css, new RegExp(k + ": *" + v + ";"), k);

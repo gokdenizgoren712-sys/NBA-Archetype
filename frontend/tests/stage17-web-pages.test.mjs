@@ -400,7 +400,7 @@ test("10a: §13.4 dört durum, altın yalnız iki eylemde; takipçi listesinin b
   assert.match(page, /\{list && kind === "following" && <span>/);
   assert.match(page, /kind === "following" \? `\$\{remaining\.toLocaleString\(\)\} more` : "Show more"/);
   const c = css();
-  assert.match(c, /\.riw-rel\.is-mutual \{ border-color: rgba\(63, 176, 140, \.4\); color: #3fb08c; \}/);
+  assert.match(c, /\.riw-rel\.is-mutual \{ border-color: rgba\(var\(--ri-good-rgb\),\.4\); color: var\(--good\); \}/);
   assert.match(c, /\.riw-rel:is\(\.is-follow, \.is-follow-back, \.is-cta\) \{ background: var\(--ri-gold, #ffb11b\);/);
   const base = c.match(/\.riw-rel \{([^}]*)\}/)[1];
   assert.doesNotMatch(base, /gold|#ffb11b/, "FOLLOWING nötr");
@@ -428,7 +428,7 @@ test("12b/12c karoları: kart olmayan maç kart gibi davranmaz (ısı, skor yok)
   assert.match(tile, /<button type="button" className=\{`riw-tile is-\$\{kind\}`\}/);
   const c = css();
   assert.match(c, /\.riw-tile \{\s*min-width: 0; min-height: 174px;/);
-  assert.match(c, /\.riw-tile\.is-next \{ justify-content: space-between; background: #1d1214; border: 1px solid #d43a63; \}/);
+  assert.match(c, /\.riw-tile\.is-next \{ justify-content: space-between; background: var\(--ri-panel\); border: 1px solid #d43a63; \}/);
   assert.match(c, /\.riw-hunt-grid \{ display: grid; grid-template-columns: repeat\(6, minmax\(0, 1fr\)\); gap: 13px; \}/);
   assert.match(c, /\.riw-entry header button::after \{[^}]*top: -15px; bottom: -15px; \}/);
   assert.match(c, /\.riw-lists-new::after \{[^}]*top: -6px; bottom: -6px; \}/);

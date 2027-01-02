@@ -3,21 +3,23 @@ name: RankIt by Primary Arch
 description: A match diary in Primary Arch's dialect — gold on near-black, cards you collect rather than rows you scan.
 colors:
   gold: "#ffb11b"
-  gold-ink: "#17120a"
-  green: "#3fb08c"
-  ground-app: "#120a0b"
-  ground-web: "#120a0b"
-  surface-sunken: "#0e0708"
-  surface: "#1d1214"
-  surface-card: "#281a1c"
-  surface-sheet: "#321f21"
-  line: "rgba(255,196,176,.13)"
-  line-mid: "rgba(255,196,176,.19)"
-  line-strong: "rgba(255,196,176,.29)"
-  text-primary: "#f4edeb"
-  text-secondary: "#cdbfbc"
-  text-muted: "#ad9c99"
-  text-faint: "#93817e"
+  gold-ink: "#14110a"
+  green: "#4ade80"
+  bad: "#f87171"
+  heat-hot: "#f5402e"
+  ground-app: "#0b0b0b"
+  ground-web: "#0b0b0b"
+  surface-sunken: "#0b0b0b"
+  surface: "#131313"
+  surface-card: "#1a1a1a"
+  surface-sheet: "#222222"
+  line: "#262626"
+  line-mid: "#303030"
+  line-strong: "#3d3d3d"
+  text-primary: "#f2f2f4"
+  text-secondary: "#a8a8b2"
+  text-muted: "#a8a8b2"
+  text-faint: "#8a8a94"
 typography:
   display:
     fontFamily: "Rajdhani, var(--font-logo), system-ui, sans-serif"
@@ -41,8 +43,8 @@ typography:
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace (var(--font-mono))"
-    fontSize: "11px"
+    fontFamily: "JetBrains Mono (var(--font-mono))"
+    fontSize: "12px"
     fontWeight: 500
     letterSpacing: "0.1em"
 rounded:
@@ -97,9 +99,9 @@ components:
 
 > **v3 (2026-10-15, owner's decision).** The RankIt-Handoff v3 design supersedes the
 > neutral palette and the corner, label and focus rules below wherever they conflict.
-> Palette is warm (tokens in the front matter above). Cards 6px, controls 4px, round
-> elements (avatars, dots, rings, switches) stay round. Micro labels are mono 11px
-> uppercase `.1em` (`var(--font-mono)`); nothing is smaller than 11px. No resting
+> Palette is the site black (brand guide 2.0) (tokens in the front matter above). Cards 6px, controls 4px, round
+> elements (avatars, dots, rings, switches) stay round. Micro labels are mono 12px
+> uppercase `.1em` (`var(--font-mono)`); nothing is smaller than 12px (match and player card art keeps its own format). No resting
 > shadows and no ambient glows; sheets, drawers and dialogs keep theirs. The focus ring
 > is 2px gold via `--ri-focus`. Gold still marks one thing per region (One Gold Rule)
 > and MatchCard (with its skins) is frozen. Sections below that describe the old
@@ -142,28 +144,28 @@ ramp. There is no third accent and none should be added.
 ### Primary
 - **Yamabuki Gold** (`#ffb11b`): the product's only attention colour. Active nav, the Rank
   gem, star fills, section eyebrows, the primary CTA, the CLASSIC stamp when earned. On the
-  darkest ground it measures 10.9:1.
-- **Gold Ink** (`#17120a`): the near-black used *on* gold — never a background of its own.
-  10.25:1 on `#ffb11b`.
+  ground it measures 10.8:1.
+- **Gold Ink** (`#14110a`): the near-black used *on* gold — never a background of its own.
+  10.4:1 on `#ffb11b`.
 
 ### Secondary
-- **Signal Green** (`#3fb08c`): confirmation and broadcast only — "Saved to diary",
+- **Signal Green** (`--good`, `#4ade80`): confirmation and broadcast only — "Saved to diary",
   the watch-along panel. It never competes with gold for attention and never marks
-  navigation. 7.36:1 on the app ground.
+  navigation. 11.3:1 on the ground.
 
 ### Neutral
-- **Ground (app)** (`#090a0b`) and **Ground (web)** (`#0b0c0e`): the two page grounds.
-  They differ by two points of luminance and that difference is not meaningful — treat them
-  as one colour and prefer `#090a0b` for new work.
-- **Sunken** (`#0c0d0f`): inputs and search fields, one step *below* the ground.
-- **Surface** (`#121315`): inactive pills and chips.
-- **Card** (`#151618`): the match card body and its relatives.
-- **Sheet** (`#1a1b1e`): overlays that rise above the page.
-- **Line** (`rgba(255,255,255,.09)`): every divider and card edge. One line colour only.
-- **Text Primary** (`#eceded`) · **Secondary** (`#c9cccd`) · **Muted** (`#9aa0a6`) ·
-  **Faint** (`#7f868b`): the full text ramp. Measured against the darkest ground these are
-  16.4:1, 12.3:1, 7.5:1 and 5.4:1; against the lightest surface (`#1a1b1e`) the floor is
-  still 4.66:1. Every step clears WCAG AA on every surface in this system.
+- **Ground** (`#0b0b0b`, `--ri-bg`): the page ground, app and web alike (brand guide 2.0).
+- **Panel** (`#131313`, `--ri-panel`): inactive pills, sheets' base. **Box** (`#1a1a1a`,
+  `--ri-box`): cards and inputs. **Raised** (`#222222`, `--ri-raised`): overlays and skeleton
+  fill. Layering is always ground < panel < box < raised.
+- **Line** (`#262626`, `--ri-line`; `#303030` / `#3d3d3d` for mid / strong): every divider and edge.
+- **Text Primary** (`#f2f2f4`) · **Secondary** (`#a8a8b2`) · **Muted** (`#8a8a94`): the text
+  ramp. Measured against ground, panel, box and raised these are 17.6 / 16.6 / 15.6 / 14.2,
+  8.4 / 7.9 / 7.4 / 6.8 and 5.8 / 5.4 / 5.1 / 4.65. Gold measures 10.8 on the ground, Signal
+  Green 11.3, error `#f87171` 7.1; `#14110a` on gold 10.4. Everything clears AA (4.5).
+- **Error** (`--ri-bad` `#f87171`) is not the heat gradient: the heat ramp keeps `#f5402e`
+  (`--ri-heat-hot`). Match-card team colours stay the card's own; when a team colour is
+  unknown the sport's rival pair is used (basketball `#DC1B99` / `#54E2E7`, football `#AE44FE` / `#5DCDFA`).
 
 ### Named Rules
 
@@ -309,10 +311,10 @@ the default state of the current card and it is wrong.
 Never a label that restates the glyph below it.
 
 **Pill.** 32px tall, `999px`, `#121315` / muted text; active flips to gold ground with
-`#17120a` ink and weight 700. Minimum touch target is 44×44 on the phone (48dp on Android)
+`#14110a` ink and weight 700. Minimum touch target is 44×44 on the phone (48dp on Android)
 — the current 31–34px chips do not meet this and new ones must.
 
-**Primary CTA.** Full width, gold, `#17120a` ink, 10px radius. On success it becomes the
+**Primary CTA.** Full width, gold, `#14110a` ink, 10px radius. On success it becomes the
 green "saved" variant. The CTA must return to its actionable state the moment the form is
 dirty again — a green "Saved" button above an unsaved change is a lie.
 

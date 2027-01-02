@@ -849,7 +849,7 @@ export const fantasyTr = {
   "fz.pl.flag.trend": "{d} Sezon başına {sign}%{n}. {note}",
   "fz.pl.seo_title": "{name} fantezi",
   "fz.pl.seo_desc": "{name} 2026-27 fantezi basketbol projeksiyonu, aralıkları ve fikstürü.",
-  "fz.pl.back": "← Sıralamalar",
+  "fz.pl.back": "Sıralamalar",
   "fz.pl.rookie": "Çaylak",
   "fz.pl.no_card": "Henüz kart yok",
   "fz.pl.pick": "{y} draftında {n}. pick. ",

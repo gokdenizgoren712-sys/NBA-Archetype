@@ -3,7 +3,7 @@
 // ikon kendi marka renklerini taşır (lig ikonları, NBA topu vb.).
 const BRAND = {
   gold: "#FFB11B", blue: "#1d428a", red: "#c8102e", teal: "#3FB08C", asagi: "#00A3AF",
-  gray: "#9ca3af", l1: "#e8654c", l2: "#A8263F", l3: "#3D7EC9", l4: "#FF6900",
+  gray: "#9ca3af", l1: "var(--lg-nba)", l2: "var(--lg-gleague)", l3: "var(--lg-ncaa)", l4: "var(--lg-euroleague)",
 };
 
 const PATHS = {

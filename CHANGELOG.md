@@ -9,6 +9,53 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.20.0 — 2027-01-02
+
+Marka rehberi 2.0: site, oyunlar, fantasy ve RankIt aynı zemin, yazı tipi ve renkleri kullanır.
+
+### Düzeltildi
+
+- **Yanlış bakım ekranı:** veri henüz hazır değilken (ör. yayından sonraki ilk dakika, sezon maç kaydı yokken) bazı uçlar kodsuz 503 dönüyordu ve site bunu bakım sanıp bütün sayfayı kapatıyordu. Uçlardan gelen kodsuz 503 artık `service.not_ready` kodu alır (`api/errors.py`); gerçek bakım (`MAINTENANCE_MODE`) değişmedi.
+
+### frontend
+
+#### Değişti
+
+- **Marka rehberi temeli:** üçüncü yazı tipi JetBrains Mono (küçük etiket, tarih, alt alta sayılar, kod); bütün `monospace` yazıları tek değişkene bağlandı (`--font-mono`).
+- **Ortak renk değişkenleri** (`index.css`): rakip çifti `--you` fuşya, `--opp` turkuaz ve futbol karşılıkları, vurgu üstü yazı, çizgi, lig renkleri, mavi ve kırmızının koyu zemin tonu.
+- **İkinci tur:** Compare'de oyuncu değiştirme kutusu kendi sütununda kalır; telefonda alt bilgi tek satır; Explore haritasında eksen yazıları üst üste binmez; cümleler Outfit'e alındı; rol etkisi grafiği ve yönetim grileri ortak renklerde.
+
+### games
+
+#### Değişti
+- **Marka rehberi 2.0 — oyun alanı** (yalnız oyun dosyaları; index.css/kabuk değişmedi): "sen" fuşya (`--you`/`--you-text`), "rakip" turkuaz (`--opp`); koltuk/rakip renkleri `sport-theme.css`te tek yerde, avatar yazısı `-ink`ten. B notu artık rakip rengini ödünç almıyor (`--sb-grade-b`). `--sb-good/bad` #4ADE80/#F87171. Altın dolgu üstü yazı `var(--on-accent)`.
+- Günlük oyun sayfa başlıkları sitenin `.pa-h1` stiline (Rajdhani 700, büyük harf, 54/34 px). Köşeler: kontrol 4, panel 6; hap/2–3 px'ler 4. Kart dışı 12 px altı yazılar 12; dokunma alanları 44. Franchise açılışında tek dolu altın düğme (ilk açık mod), ötekiler altın çerçeveli (`.ax-btn.outline`).
+- **Mono denetimi + küçük yazılar (2. tur):** JetBrains Mono yalnız etiket/sayı/kod/tarihte kaldı; cümle, düğme ve durum metinleri (tagchip, g-status, vs-status, oda dönemi, mod meta, conn-pill, lb-modes, gs-hint) Outfit'e alındı. LineupGame.jsx eski grileri rehber renklerine (#A8A8B2/#8A8A94/#F2F2F4); leaderboard 11 px → 12, mod düğmesi 44. Franchise açılışında bölüm başlığı boşluğu.
+- Arayüzdeki emojiler (👑 ★ 🔒 ve ödül satırı 🏅🌟⭐🛡🔥🏆) çizgi simgeye çevrildi; ödül metinleri emojisiz (engineText eşleşmesi eski emojili metni de kabul eder, TR/EN i18n birlikte). Paylaşım metni emojileri ve oyuncu kartı aynen kaldı. GameIcons çizgi 1,5.
+
+### fantasy
+
+#### Değişti — marka rehberi 2.0 (fantasy sayfaları)
+- `--fz-*` renkleri ve JSX'teki sabit griler/yeşil/kırmızı/altın ortak değişkenlere bağlandı. Altın üstü yazı `--on-accent`, altın parlamalar kalktı.
+- Takasta verdiğin taraf fuşya, aldığın turkuaz; haftalık eşleşmede sen/rakip aynı çift (adlar yazılı). Mock'ta yeşil oyuncu rengi mor oldu.
+- Beyaz dolu düğmeler çerçeveli ikincil. Emoji/metin karakterleri (💬 ✕ ▲▼ → ‹ › ⋯ ×) çizgi simge oldu.
+- Dokunma alanı 44 px, yazı en az 12 px, kontrol köşesi 4 / panel 6; mono yalnız etiket ve sayıda.
+
+#### Düzeltildi
+- 390/360 px'te taşmalar: ana sayfa draft sırası ızgarası (düğmeler üst üste biniyordu), oyuncu sayfası model/simülasyon tablosu. ADP'de iki etiketli satır sütunları kaydırmıyor.
+- Soluk yazılar (mock boş pick numaraları, seçili plan satırı) 4,5 kontrastın üstüne çıkarıldı.
+
+### rankit
+
+#### Marka rehberi 2.0 uyumu (RankIt)
+**Değişti**
+- Bordo/kahve zemin gitti: zemin #0B0B0B, panel #131313, kutu #1A1A1A, yükselmiş #222, çizgi #262626, yazı #F2F2F4 / #A8A8B2 / #8A8A94 (rol değişkenleri `--ri-bg/panel/box/raised/line/ink`, `rankit-tokens.css`). Altın vurgu aynı; altın üstü yazı `--on-accent` (#14110A). Gölge/iskelet/üst-alt çubuk saydamlıkları da değişkenden.
+- Olumlu #3fb08c → `--good`; hata #f5402e → `--ri-bad` #F87171 (ısı gradyanı #f5402e kalır, `--ri-heat-hot`). Liste vurguları altın/nötr (mor yok).
+- 12px altı etiketler 12px (`--ri-fs-label`); kart/oyuncu kartı biçimi (FROZEN) aynen. JetBrains Mono yalnız küçük etiket/tarih/yığılı sayı; cümle ve düğmelerden çıktı. `rankit.css` kendi `--font-mono` tanımını bırakıp `index.css`'inkini kullanır.
+- Maç kartında takım rengi yoksa gri yerine spor çifti (basketbol #DC1B99/#54E2E7, futbol #AE44FE/#5DCDFA).
+- Android: splash (#0B0B0B + altın RankIt işareti + "BY PRIMARY ARCH") tüm boyutlarda, eski mavi mipmap'ler yeni işaretle, ikon zemini düz #FFB11B / işaret #14110A (degrade yok), `capacitor.config.json` backgroundColor #0B0B0B. APK üretilmedi.
+- DESIGN.md yeni renklere güncellendi (kontrast ≥4.65). Testler: 11px kuralları 12'ye ve pinli renkler yeni jetonlara çekildi; başka test gevşetilmedi.
+
 ## v2.19.0 — 2026-12-29
 
 ### Eklendi

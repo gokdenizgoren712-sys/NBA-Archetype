@@ -10,9 +10,9 @@ import { ARCHETYPE_COLOR } from "../../constants/archetypeColors";
 import { SEO } from "../../hooks/useSEO";
 import { fz } from "./fantasyApi";
 import {
-  ArchChip, BAD, CatBar, ErrorNote, FLAGS, flagD, flagL, GOOD, HeatCell, ProjectionTag, RangeBar, SkeletonList, fmt1, projL, sgn,
+  ArchChip, BAD, CatBar, ErrorNote, FLAGS, flagD, flagL, GOOD, HeatCell, LineIcon, ProjectionTag, RangeBar, SkeletonList, fmt1, projL, sgn,
 } from "./ui";
-const MUTED_C = "#8a8a8a";
+const MUTED_C = "var(--text-muted)";
 import { useAsync, useFantasy } from "./useFantasy";
 
 const STATS = ["pts", "reb", "ast", "stl", "blk", "fg3m", "tov"];   // etiket: fz.pl.st.<k>
@@ -39,12 +39,12 @@ function Histogram({ q }) {
   const tick = (i) => Math.round(lo + (i / 5) * (hi - lo));
   return (
     <>
-      <div style={{ position: "relative", height: 150, display: "flex", alignItems: "flex-end", gap: 4, boxShadow: "inset 0 -1px 0 #262626" }}>
+      <div style={{ position: "relative", height: 150, display: "flex", alignItems: "flex-end", gap: 4, boxShadow: "inset 0 -1px 0 var(--line)" }}>
         {mass.map((m, i) => {
           const mid = lo + (i + 0.5) * w;
-          return <div key={i} style={{ flex: 1, height: `${(m / top) * 100}%`, borderRadius: "3px 3px 0 0", background: mid >= ceil ? "#e5e5e5" : "#3a3a3a" }} />;
+          return <div key={i} style={{ flex: 1, height: `${(m / top) * 100}%`, borderRadius: "4px 4px 0 0", background: mid >= ceil ? "var(--text-primary)" : "var(--fz-faint)" }} />;
         })}
-        <div style={{ position: "absolute", top: -6, bottom: 0, left: `${ceilPct}%`, borderLeft: "1px dashed #e5e5e5" }}>
+        <div style={{ position: "absolute", top: -6, bottom: 0, left: `${ceilPct}%`, borderLeft: "1px dashed var(--text-primary)" }}>
           {/* Çizgi sağ yarıdaysa etiket solunda: dar ekranda sağa taşıyordu */}
           <span style={{ position: "absolute", top: -4, ...(ceilPct > 50 ? { right: 8 } : { left: 8 }), fontSize: 12, whiteSpace: "nowrap" }}>
             {t("fz.pl.ceiling", { v: fmt1(ceil) })}
@@ -90,7 +90,7 @@ export default function FantasyPlayer() {
   const best = ranked.filter((x) => x.z > 0.3).slice(0, 3).map((x) => x.c);
   const worst = ranked.length ? ranked[ranked.length - 1] : null;
   const pos = p.eligible?.length ? p.eligible.join(",") : t("fz.util");
-  const archColor = ARCHETYPE_COLOR[p.archetype] || "#8a8a8a";
+  const archColor = ARCHETYPE_COLOR[p.archetype] || "var(--text-muted)";
   const games = p.proj_gp_range || [];
   const po = (data.schedule || []).filter((w) => w.is_playoff).reduce((a, w) => a + w.games, 0);
   const dist = f.kind === "high_score" ? data.game_distribution?.high_score : data.game_distribution?.points;
@@ -117,7 +117,7 @@ export default function FantasyPlayer() {
     <>
       <SEO title={t("fz.pl.seo_title", { name: p.name })} description={t("fz.pl.seo_desc", { name: p.name })} path={`/basketball/fantasy/player/${p.player_id}`} />
       <div className="fz-page">
-        <button className="fz-link" style={{ alignSelf: "flex-start" }} onClick={() => navigate("/basketball/fantasy/rankings")}>{t("fz.pl.back")}</button>
+        <button className="fz-link" style={{ alignSelf: "flex-start" }} onClick={() => navigate("/basketball/fantasy/rankings")}><LineIcon name="left" size={14} /> {t("fz.pl.back")}</button>
         <div className="fz-player" style={{ display: "grid", gridTemplateColumns: "280px minmax(0,1fr)", gap: 44 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             {card ? <PlayerCard player={{ ...card, overall_tier: card.overall_tier || "" }} rank={p.rank} />
@@ -183,7 +183,7 @@ export default function FantasyPlayer() {
                 )}
               </div>
               <div style={{ display: "flex", gap: 28 }}>
-                {[[t("fz.pl.rank_fmt", { fmt: f.fmtInfo.short }), p.rank, "#e5e5e5"], ["ADP", Math.round(p.adp), "#8a8a8a"], [t("fz.pl.st.gp"), Math.round(p.proj_gp), "#e5e5e5"]].map(([l, v, c]) => (
+                {[[t("fz.pl.rank_fmt", { fmt: f.fmtInfo.short }), p.rank, "var(--text-primary)"], ["ADP", Math.round(p.adp), "var(--text-muted)"], [t("fz.pl.st.gp"), Math.round(p.proj_gp), "var(--text-primary)"]].map(([l, v, c]) => (
                   <div key={l} style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
                     <span className="fz-meta">{l}</span>
                     <span className="fz-num" style={{ fontSize: 32, lineHeight: 1.1, color: c }}>{v}</span>
@@ -195,7 +195,7 @@ export default function FantasyPlayer() {
             {isCats && p.archetype && (
               <div className="fz-card" style={{ padding: "18px 22px", display: "flex", gap: 18, alignItems: "flex-start", flexWrap: "wrap" }}>
                 <span className="fz-d" style={{ fontSize: 16, color: archColor, whiteSpace: "nowrap" }}>
-                  <span lang="en">{p.archetype}</span> → {best.length ? best.join(", ") : t("fz.pl.no_standout")}
+                  <span lang="en">{p.archetype}</span> <LineIcon name="right" size={14} /> {best.length ? best.join(", ") : t("fz.pl.no_standout")}
                 </span>
                 <span className="fz-sub" style={{ lineHeight: 1.55 }}>
                   {best.length
@@ -227,7 +227,7 @@ export default function FantasyPlayer() {
                       <span className="fz-h2">{t("fz.pl.ms")}</span>
                       <span className="fz-meta">{t("fz.pl.ms_both")}</span>
                     </div>
-                    <div role="table" aria-label={t("fz.pl.ms_aria")} style={{ display: "grid", gridTemplateColumns: "104px 56px 84px 56px minmax(0,1fr)", gap: "8px 10px", alignItems: "center" }}>
+                    <div className="fz-msgrid" role="table" aria-label={t("fz.pl.ms_aria")} style={{ display: "grid", gridTemplateColumns: "104px 56px 84px 56px minmax(0,1fr)", gap: "8px 10px", alignItems: "center" }}>
                       <span /><span className="fz-meta" style={{ textAlign: "right" }}>{t("fz.pl.model")}</span><span className="fz-meta" style={{ textAlign: "right" }}>{t("fz.pl.sim")}</span>
                       <span className="fz-meta" style={{ textAlign: "right" }}>{t("fz.pl.gap")}</span>
                       <span className="fz-meta" style={{ textAlign: "right" }} title={t("fz.pl.mid80_t")}>{t("fz.pl.mid80_h")}</span>
@@ -268,7 +268,7 @@ export default function FantasyPlayer() {
                     {fpByStat.map((x) => (
                       <div key={x.l} className="fz-cbar" style={{ gridTemplateColumns: "90px minmax(0,1fr) 44px" }}>
                         <span className="c" style={{ fontSize: 13, fontFamily: "inherit", fontWeight: 400 }}>{x.l}</span>
-                        <div className="fz-track"><span className="fill" style={{ left: 0, width: `${(Math.abs(x.v) / fpMax) * 100}%`, background: x.v >= 0 ? "#4ade80" : "#f87171" }} /></div>
+                        <div className="fz-track"><span className="fill" style={{ left: 0, width: `${(Math.abs(x.v) / fpMax) * 100}%`, background: x.v >= 0 ? "var(--good)" : "var(--danger)" }} /></div>
                         <span className="v">{fmt1(x.v)}</span>
                       </div>
                     ))}
@@ -290,12 +290,12 @@ export default function FantasyPlayer() {
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
                 <span className="fz-h2">{t("fz.pl.schedule")}</span>
-                <span className="fz-meta">{rich(t("fz.pl.playoffs"), { n: <span style={{ color: "#e5e5e5" }}>{t("fz.pl.games_n", { n: po })}</span> })}</span>
+                <span className="fz-meta">{rich(t("fz.pl.playoffs"), { n: <span style={{ color: "var(--text-primary)" }}>{t("fz.pl.games_n", { n: po })}</span> })}</span>
               </div>
               <div className="fz-weeks" style={{ display: "grid", gridTemplateColumns: "repeat(24, minmax(0,1fr))", gap: 4 }}>
                 {(data.schedule || []).map((w) => (
                   <div key={w.week} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-                    <div style={{ width: "100%", borderRadius: 6, boxShadow: w.is_playoff ? "0 0 0 1px #8a8a8a" : "none" }}>
+                    <div style={{ width: "100%", borderRadius: 4, boxShadow: w.is_playoff ? "0 0 0 1px var(--text-muted)" : "none" }}>
                       <HeatCell w={{ ...w, pending_expected: w.games_expected - w.games }} height={36} />
                     </div>
                     <span className="fz-meta">{w.week}</span>

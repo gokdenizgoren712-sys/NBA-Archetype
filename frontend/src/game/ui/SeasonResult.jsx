@@ -192,7 +192,7 @@ export default function SeasonResult({ sim, players, bench, noSave, onReset, ext
           {StatsPanel}
           <section className="sb-panel sb-sr-awards">
             <h2 className="sb-card-title">{t("gm.sr.league_awards")}</h2>
-            <ul className="awards">{awardsAll.map((a, i) => <li key={i}>{a.icon} {tEngine(t, a.label)} — {a.name} <em>({a.team})</em></li>)}</ul>
+            <ul className="awards">{awardsAll.map((a, i) => <li key={i}>{tEngine(t, a.label)} — {a.name} <em>({a.team})</em></li>)}</ul>
           </section>
         </div>
       )}

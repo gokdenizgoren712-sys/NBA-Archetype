@@ -1,5 +1,6 @@
 import { SEO } from "../../hooks/useSEO";
 import { useLang } from "../../contexts/LanguageContext";
+import { CrownIcon } from "../../game/GameIcons";
 import PlayerCard from "../../components/PlayerCard";
 import RoomLobby from "./RoomLobby";
 import ConnPill from "./ConnPill";
@@ -56,7 +57,7 @@ function Board({ room, send, msLeft }) {
           const r = g.results?.[pl.pid];
           return (
             <div key={pl.pid} className={`cd-team${g.turn === pl.pid ? " turn" : ""}${r?.winner ? " win" : ""}`}>
-              <p className="ax-eyebrow">{r?.winner ? "👑 " : ""}{pl.name}{pl.pid === room.you ? t("gm.race.you") : ""}<ConnPill player={pl} /></p>
+              <p className="ax-eyebrow">{r?.winner ? <><CrownIcon size={14} /> </> : null}{pl.name}{pl.pid === room.you ? t("gm.race.you") : ""}<ConnPill player={pl} /></p>
               {r && <p className="cd-pct">{Math.round(r.pct)}%<small> · {t("gm.ch.arch_count", { n: r.archetypes })}</small></p>}
               <div className="ch-row">
                 {g.teams[pl.pid].map((p) => <PlayerCard key={p.name} size="xs" interactive={false} player={p.card} />)}

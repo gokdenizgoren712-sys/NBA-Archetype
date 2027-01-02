@@ -14,12 +14,12 @@ const EXACT = {
 };
 // [regex, anahtar, yakalama grubu adları]
 const PATTERNS = [
-  [/^🏅 League MVP — (.+)$/, "gm.eng.aw.mvp", ["name"]],
-  [/^🌟 All-NBA — (.+)$/, "gm.eng.aw.allnba", ["name"]],
-  [/^⭐ All-Star — (.+)$/, "gm.eng.aw.allstar", ["name"]],
-  [/^🛡 Defensive POY — (.+)$/, "gm.eng.aw.dpoy", ["name"]],
-  [/^🔥 Sixth Man of the Year — (.+)$/, "gm.eng.aw.sixth", ["name"]],
-  [/^🏆 Finals MVP — (.+)$/, "gm.eng.aw.fmvp", ["name"]],
+  [/^(?:[🏅🌟⭐🛡🔥🏆] )?League MVP — (.+)$/, "gm.eng.aw.mvp", ["name"]],
+  [/^(?:[🏅🌟⭐🛡🔥🏆] )?All-NBA — (.+)$/, "gm.eng.aw.allnba", ["name"]],
+  [/^(?:[🏅🌟⭐🛡🔥🏆] )?All-Star — (.+)$/, "gm.eng.aw.allstar", ["name"]],
+  [/^(?:[🏅🌟⭐🛡🔥🏆] )?Defensive POY — (.+)$/, "gm.eng.aw.dpoy", ["name"]],
+  [/^(?:[🏅🌟⭐🛡🔥🏆] )?Sixth Man of the Year — (.+)$/, "gm.eng.aw.sixth", ["name"]],
+  [/^(?:[🏅🌟⭐🛡🔥🏆] )?Finals MVP — (.+)$/, "gm.eng.aw.fmvp", ["name"]],
   [/^MVP pedigree \+([\d.]+)$/, "gm.eng.n.mvp", ["v"]],
   [/^DPOY defense \+([\d.]+)$/, "gm.eng.n.dpoy", ["v"]],
   [/^Championship DNA \+([\d.]+) \(playoffs\)$/, "gm.eng.n.dna", ["v"]],

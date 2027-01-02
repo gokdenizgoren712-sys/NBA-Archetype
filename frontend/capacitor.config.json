@@ -3,7 +3,7 @@
   "appName": "RankIt by Primary Arch",
   "webDir": "dist",
   "android": {
-    "backgroundColor": "#090a0b"
+    "backgroundColor": "#0b0b0b"
   },
   "server": {
     "androidScheme": "https"

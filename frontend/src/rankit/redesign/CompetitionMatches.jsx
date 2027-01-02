@@ -23,9 +23,9 @@ import { hidesScore, readPrefs } from "../rankitPrefs";
 import { Shield } from "./MatchCard";
 import { communityHeat, communityRatingCount, communityVerdictCovered, heatSteps, inkFor, MIN_COMMUNITY_RATINGS } from "./heat";
 
-const INK = "#f4edeb";
-const INK_3 = "#ad9c99";
-const INK_4 = "#93817e";
+const INK = "#f2f2f4";
+const INK_3 = "#a8a8b2";
+const INK_4 = "#8a8a94";
 const LINE = "rgba(255,255,255,.09)";
 const GOLD = "#ffb11b";
 
@@ -103,7 +103,7 @@ function Fixture({ match, onOpen, hideScores }) {
       {verdictCovered && !hidden && <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 9, marginTop: 8, color: INK_3, fontSize: "0.6875rem" }}>
         <span>Rate it first — then see whether the room agreed with you.</span>
         <button type="button" onClick={event => { event.stopPropagation(); setCommunityRevealed(true); }}
-          style={{ flex: "none", border: 0, padding: 0, background: "none", color: GOLD, font: "700 11px var(--font-logo)", cursor: "pointer" }}>REVEAL ANYWAY</button>
+          style={{ flex: "none", border: 0, padding: 0, background: "none", color: GOLD, font: "700 12px var(--font-logo)", cursor: "pointer" }}>REVEAL ANYWAY</button>
       </div>}
     </div>
   );

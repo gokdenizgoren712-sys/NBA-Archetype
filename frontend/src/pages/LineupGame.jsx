@@ -136,7 +136,7 @@ function ScoreReveal({ fit, lineup, primaryCount, onReset, lang, affinityMatrix,
           : <>{t("gm.sg.ref_below", { total: fmtNumber(leaderboard.total), mode: modeLabel })}</>)
       : <>{t("gm.sg.ref_none", { mode: modeLabel })}</>;
 
-  const gHex = GRADE_HEX[grade] || "#9ca3af";
+  const gHex = GRADE_HEX[grade] || "#A8A8B2";
     const [shareOpen, setShareOpen] = useState(false);
 
   // Sezon motoru burada kurulur: rotasyon sonuç sayfasında düzenleniyor, sezon aynı motorla oynanıyor.
@@ -214,7 +214,7 @@ function ShareCard({ pct, grade, fit, lineup, simEra, coach }) {
   // Sitenin tasarım dilinin canvas'a çevrilmiş hâli: koyu zemin + nokta
   // matrisi + holo şeritler + aura parıltısı, Rajdhani başlıklar, mevki
   // rozetleri, era-ağırlıklı sütun barları. Sağ altta logo + isim.
-  const TXT = { primary: "#f2efea", muted: "#b4afa8", faint: "#8b857e" };
+  const TXT = { primary: "#F2F2F4", muted: "#A8A8B2", faint: "#8A8A94" };
   // GRADE_HEX/POS_HEX/VAL_HEX (module scope, üstte) ile birebir aynıydı — tekilleştirildi.
 
   // Logo işareti — favicon.svg ile birebir aynı geometri (12-gen + dikiş
@@ -249,7 +249,7 @@ function ShareCard({ pct, grade, fit, lineup, simEra, coach }) {
     ctx.scale(2, 2);
     ctx.textBaseline = "alphabetic";
 
-    const gHex = GRADE_HEX[grade] || "#9ca3af";
+    const gHex = GRADE_HEX[grade] || "#A8A8B2";
     const font = (w, s, f = "Rajdhani") => { ctx.font = `${w} ${s}px ${f}, system-ui, sans-serif`; };
     const body = (w, s) => { ctx.font = `${w} ${s}px Outfit, system-ui, sans-serif`; };
 
@@ -353,7 +353,7 @@ function ShareCard({ pct, grade, fit, lineup, simEra, coach }) {
 
     const drawPlayer = (p, slot, x, y, isBench) => {
       if (!p) return;
-      const hex = isBench ? "#6b7280" : (POS_HEX[slot] || "#9ca3af");
+      const hex = isBench ? "#8A8A94" : (POS_HEX[slot] || "#A8A8B2");
       const pf = computePlayerFit(p, simEraObj);
       const q = Math.round(pf.quality * 100);
       // mevki rozeti
@@ -476,9 +476,9 @@ function ShareCard({ pct, grade, fit, lineup, simEra, coach }) {
       {/* Butonlar */}
       <div className="grid grid-cols-3 gap-2">
         {[
-          { onClick: download, icon: <DownloadIcon size={13} />, label: t("gm.sg.save_png"), color: "#9ca3af" },
+          { onClick: download, icon: <DownloadIcon size={13} />, label: t("gm.sg.save_png"), color: "var(--text-secondary)" },
           { onClick: tweet,    icon: <XLogoIcon size={12} />,    label: t("gm.sg.tweet_btn"), color: "#60a5fa" },
-          { onClick: copyLink, icon: copied ? <CheckIcon size={13} /> : <LinkIcon size={13} />, label: copied ? t("gm.sg.copied") : t("gm.sg.copy_link"), color: copied ? "#4ade80" : "#9ca3af" },
+          { onClick: copyLink, icon: copied ? <CheckIcon size={13} /> : <LinkIcon size={13} />, label: copied ? t("gm.sg.copied") : t("gm.sg.copy_link"), color: copied ? "#4ade80" : "#A8A8B2" },
         ].map(({ onClick, icon, label, color }) => (
           <button key={label} onClick={onClick}
             className="h-11 rounded-[var(--radius-frame)] text-[14px] font-medium transition-all inline-flex items-center justify-center gap-1.5"

@@ -9,7 +9,7 @@ export default function LangSwitch({ compact = false, bar = false }) {
   const { lang, setLang, t } = useLang();
   const seg = (
     <div className={`pa-sport pa-lang${compact ? " compact" : ""}${bar ? " pa-lang-seg" : ""}`} role="group" aria-label={t("shell.language")}>
-      {bar && <PaIcon name="globe" size={16} color="#b4afa8" />}
+      {bar && <PaIcon name="globe" size={16} color="var(--text-secondary)" />}
       {LANGS.map(([code, short, full]) => (
         <button key={code} type="button" lang={code} title={full} aria-label={full}
           aria-pressed={lang === code}
@@ -27,7 +27,7 @@ export default function LangSwitch({ compact = false, bar = false }) {
       {seg}
       <button type="button" lang={oc} className="pa-lang-one" title={of} aria-label={`${t("shell.language")}: ${of}`}
         onClick={() => setLang(oc)}>
-        <PaIcon name="globe" size={16} color="#b4afa8" /><span>{os}</span>
+        <PaIcon name="globe" size={16} color="var(--text-secondary)" /><span>{os}</span>
       </button>
     </>
   );

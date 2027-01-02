@@ -6,7 +6,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useLang } from "../../contexts/LanguageContext";
 import { SEO } from "../../hooks/useSEO";
 import { fz } from "./fantasyApi";
-import { ErrorNote, SkeletonList, formatPatch } from "./ui";
+import { LineIcon, ErrorNote, SkeletonList, formatPatch } from "./ui";
 import { useFantasy, useIsPhone } from "./useFantasy";
 
 const TABS = ["league", "mock", "assistant"];
@@ -91,11 +91,11 @@ export default function FantasySaved() {
   const list = (rows || []).filter((r) => r.kind === tab);
 
   const tabBar = (
-    <div style={{ display: "flex", gap: 4, boxShadow: "inset 0 -1px 0 #1a1a1a", padding: phone ? "0 8px" : 0 }}>
+    <div style={{ display: "flex", gap: 4, boxShadow: "inset 0 -1px 0 var(--raised)", padding: phone ? "0 8px" : 0 }}>
       {TABS.map((k) => (
         <button key={k} onClick={() => setParams({ tab: k }, { replace: true })}
           style={{ flex: phone ? 1 : "none", height: phone ? 48 : 44, padding: "0 14px", border: 0, background: "transparent", cursor: "pointer",
-                   color: tab === k ? "#e5e5e5" : "#8a8a8a", boxShadow: tab === k ? "inset 0 -2px 0 #e5e5e5" : "none",
+                   color: tab === k ? "var(--text-primary)" : "var(--text-muted)", boxShadow: tab === k ? "inset 0 -2px 0 var(--text-primary)" : "none",
                    fontSize: phone ? 13 : 15, fontWeight: 500 }}>{t(`fz.sv.tab.${k}`)}</button>
       ))}
     </div>
@@ -136,7 +136,7 @@ export default function FantasySaved() {
                     <span className="fz-meta" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{meta(r)}</span>
                   </button>
                   {r.grade && <span className="fz-num" style={{ fontSize: 17 }}>{r.grade.replace("-", "−")}</span>}
-                  <button className="fz-close" style={{ color: "#e5e5e5", width: 44, height: 44 }} aria-label={t("fz.sv.actions_for", { name: r.name })} onClick={() => setMenu(r)}>⋯</button>
+                  <button className="fz-close" style={{ color: "var(--text-primary)", width: 44, height: 44 }} aria-label={t("fz.sv.actions_for", { name: r.name })} onClick={() => setMenu(r)}><LineIcon name="more" size={20} /></button>
                 </div>
               ) : (
                 <div key={r.id} className="fz-row" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 110px auto", gap: 18, alignItems: "center", minHeight: 64 }}>
@@ -170,9 +170,9 @@ export default function FantasySaved() {
             <span className="fz-grip" style={{ marginBottom: 10 }} />
             <span className="fz-meta" style={{ padding: "4px 12px 8px" }}>{menu.name}</span>
             {[[t("fz.sv.open"), () => { setMenu(null); open(menu.id); }], [t("fz.sv.duplicate"), () => { setMenu(null); duplicate(menu.id); }]].map(([l, fn]) => (
-              <button key={l} onClick={fn} style={{ height: 52, border: 0, borderRadius: "var(--radius)", background: "transparent", color: "#e5e5e5", fontSize: 16, textAlign: "left", padding: "0 12px" }}>{l}</button>
+              <button key={l} onClick={fn} style={{ height: 52, border: 0, borderRadius: "var(--radius)", background: "transparent", color: "var(--text-primary)", fontSize: 16, textAlign: "left", padding: "0 12px" }}>{l}</button>
             ))}
-            <button onClick={() => remove(menu.id)} style={{ height: 52, border: 0, borderRadius: "var(--radius)", background: "transparent", color: "#f87171", fontSize: 16, textAlign: "left", padding: "0 12px" }}>{t("fz.sv.delete")}</button>
+            <button onClick={() => remove(menu.id)} style={{ height: 52, border: 0, borderRadius: "var(--radius)", background: "transparent", color: "var(--danger)", fontSize: 16, textAlign: "left", padding: "0 12px" }}>{t("fz.sv.delete")}</button>
             <button className="fz-btn" style={{ height: 52, marginTop: 6, fontSize: 16 }} onClick={() => setMenu(null)}>{t("fz.sv.cancel")}</button>
           </div>
         </div>

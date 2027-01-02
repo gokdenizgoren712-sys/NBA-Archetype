@@ -18,7 +18,7 @@ function freshness(iso) {
   if (age < 14 * DAY) return { t: "Aging", c: "#facc15" };
   return { t: "Stale", c: "#fb923c" };
 }
-const RUN_LABEL = { ok: ["Succeeded", "#4ade80"], error: ["Failed", "#f87171"], running: ["Running", "#60a5fa"], never_run: ["Never run", "#8b857e"], unreadable: ["Unreadable", "#f87171"] };
+const RUN_LABEL = { ok: ["Succeeded", "#4ade80"], error: ["Failed", "#f87171"], running: ["Running", "#60a5fa"], never_run: ["Never run", "var(--text-muted)"], unreadable: ["Unreadable", "#f87171"] };
 
 export default function AdminData() {
   const { token } = useAuth();
@@ -64,7 +64,7 @@ export default function AdminData() {
   };
 
   const running = status?.running || status?.status === "running";
-  const [runLbl, runC] = RUN_LABEL[running ? "running" : status?.status] || ["Unknown", "#8b857e"];
+  const [runLbl, runC] = RUN_LABEL[running ? "running" : status?.status] || ["Unknown", "var(--text-muted)"];
   const fresh = (sources || []).filter(s => freshness(s.updated_at).t === "Fresh").length;
   const KPIS = [
     { v: running ? "Running" : ago(status?.last_run), l: "Last NBA refresh", c: running ? "#60a5fa" : null },

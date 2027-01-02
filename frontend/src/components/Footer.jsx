@@ -21,12 +21,12 @@ export default function Footer() {
   // altında (kenar çubuğunun yanında), yasal bağlantılar her sayfada erişilir.
   return (
     <footer className="pa-footer">
-      <span>© {new Date().getFullYear()} Primary Arch</span>
+      <span className="pa-foot-c">© {new Date().getFullYear()} Primary Arch</span>
       <Link to="/privacy-policy">{tl("Privacy")}</Link>
       <Link to="/terms-of-service">{tl("Terms")}</Link>
-      <Link to="/community-guidelines">{tl("Community Guidelines")}</Link>
+      <Link to="/community-guidelines"><span className="pa-foot-full">{tl("Community Guidelines")}</span><span className="pa-foot-short">{t("footer.guidelines_short")}</span></Link>
       <Link to="/contact">{tl("Contact")}</Link>
-      <Link to="/affiliate-disclosure">{tl("Affiliate Disclosure")}</Link>
+      <Link to="/affiliate-disclosure"><span className="pa-foot-full">{tl("Affiliate Disclosure")}</span><span className="pa-foot-short">{t("footer.affiliate_short")}</span></Link>
       {choices && <button type="button" onClick={openAdChoices}>{t("ads.choices")}</button>}
     </footer>
   );

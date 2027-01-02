@@ -13,7 +13,7 @@
         android:scaleX="1.875"
         android:scaleY="1.875">
         <path
-            android:fillColor="#17120A"
+            android:fillColor="#14110A"
             android:fillType="evenOdd"
             android:pathData="M0,0H16.5L24,7.5V24H7.5L0,16.5Z M12,6.36L13.8,10.5L18.3,10.92L14.94,13.92L15.9,18.36L12,16.08L8.1,18.36L9.06,13.92L5.7,10.92L10.2,10.5Z" />
     </group>

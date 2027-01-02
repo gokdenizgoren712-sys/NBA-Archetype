@@ -11,6 +11,17 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.20.0 — 2027-01-02 (main'e çıktı)
+
+### Marka rehberi 2.0 uyumu (RankIt)
+**Değişti**
+- Bordo/kahve zemin gitti: zemin #0B0B0B, panel #131313, kutu #1A1A1A, yükselmiş #222, çizgi #262626, yazı #F2F2F4 / #A8A8B2 / #8A8A94 (rol değişkenleri `--ri-bg/panel/box/raised/line/ink`, `rankit-tokens.css`). Altın vurgu aynı; altın üstü yazı `--on-accent` (#14110A). Gölge/iskelet/üst-alt çubuk saydamlıkları da değişkenden.
+- Olumlu #3fb08c → `--good`; hata #f5402e → `--ri-bad` #F87171 (ısı gradyanı #f5402e kalır, `--ri-heat-hot`). Liste vurguları altın/nötr (mor yok).
+- 12px altı etiketler 12px (`--ri-fs-label`); kart/oyuncu kartı biçimi (FROZEN) aynen. JetBrains Mono yalnız küçük etiket/tarih/yığılı sayı; cümle ve düğmelerden çıktı. `rankit.css` kendi `--font-mono` tanımını bırakıp `index.css`'inkini kullanır.
+- Maç kartında takım rengi yoksa gri yerine spor çifti (basketbol #DC1B99/#54E2E7, futbol #AE44FE/#5DCDFA).
+- Android: splash (#0B0B0B + altın RankIt işareti + "BY PRIMARY ARCH") tüm boyutlarda, eski mavi mipmap'ler yeni işaretle, ikon zemini düz #FFB11B / işaret #14110A (degrade yok), `capacitor.config.json` backgroundColor #0B0B0B. APK üretilmedi.
+- DESIGN.md yeni renklere güncellendi (kontrast ≥4.65). Testler: 11px kuralları 12'ye ve pinli renkler yeni jetonlara çekildi; başka test gevşetilmedi.
+
 ## v2.7.0 — 2026-12-12 (main'e çıktı)
 
 ### Düzeltildi

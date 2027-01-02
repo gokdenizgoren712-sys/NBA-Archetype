@@ -8,8 +8,8 @@
 .sb-sr-hero .big { font: 700 84px/1 var(--sb-font-display); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
 .sb-sr-hero .big s { text-decoration: none; color: var(--sb-faint); margin: 0 10px; }
 .sb-sr-hero .mid { flex: 1; min-width: 260px; display: flex; flex-direction: column; gap: 8px; }
-.sb-sr-hero .bar { height: 8px; border-radius: 2px; background: rgba(255, 255, 255, .1); }
-.sb-sr-hero .bar i { display: block; height: 8px; border-radius: 2px; background: var(--sb-accent); box-shadow: 0 0 12px var(--sb-glow); transition: width .1s linear; }
+.sb-sr-hero .bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .1); }
+.sb-sr-hero .bar i { display: block; height: 8px; border-radius: 4px; background: var(--sb-accent); box-shadow: 0 0 12px var(--sb-glow); transition: width .1s linear; }
 .sb-sr-hero .mid p { margin: 0; font-size: 14px; color: var(--sb-text-2); }
 .sb-sr-hero .mid p b { font-weight: 600; color: #fff; }
 .sb-sr-hero .mid p b.good { color: var(--sb-good); } .sb-sr-hero .mid p b.bad { color: var(--sb-bad); }
@@ -45,7 +45,7 @@
 .sb-sr .tbl .row.head { font: 12px var(--sb-font-mono); color: var(--sb-muted); }
 .sb-sr .tbl .row.bench { color: var(--sb-muted); }
 .sb-sr .tbl .row.tot { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--sb-line); font-weight: 700; color: #fff; }
-.sb-sr .tbl em { font-style: normal; font-size: 11px; margin-left: 3px; }
+.sb-sr .tbl em { font-style: normal; font-size: 12px; margin-left: 3px; }
 .sb-sr .tbl em.up { color: var(--sb-good); } .sb-sr .tbl em.dn { color: var(--sb-bad); }
 .sb-sr-log .list { max-height: 260px; overflow-y: auto; margin-top: 8px; }
 .sb-sr-log .g { display: grid; grid-template-columns: 28px 28px minmax(0, 1fr) 70px 18px; gap: 8px; min-height: 28px; align-items: center; font-size: 13px; color: var(--sb-text-2); }
@@ -73,7 +73,7 @@
 .sb-br-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .sb-br-controls p { margin: 0; font-size: 13px; color: var(--sb-muted); flex: 1; min-width: 200px; }
 .sb-br-controls .btns { display: flex; gap: 8px; }
-.sb-br-controls .sb-btn { min-height: 40px; padding: 0 18px; font-size: 15px; }
+.sb-br-controls .sb-btn { min-height: 44px; padding: 0 18px; font-size: 15px; }
 .sb-br-boxes { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
 .sb-br-boxes .lbl { color: var(--sb-muted); }
 .sb-br-box .h { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; font-size: 13px; }

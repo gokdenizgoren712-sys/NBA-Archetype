@@ -12,7 +12,7 @@
 .pf-tabs { box-shadow: inset 0 -1px 0 var(--hairline); padding-bottom: 0; }
 .pf-tabs .pa-tab { border-radius: 0; border-width: 0 0 2px; }
 .pf-tabs .pa-tab[aria-selected="true"] { background: transparent; border-color: var(--accent); }
-.pf-tabs em { margin-left: 6px; font: normal 12px ui-monospace, monospace; color: var(--text-muted); }
+.pf-tabs em { margin-left: 6px; font: normal 12px var(--font-mono); color: var(--text-muted); }
 .pf-list { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--radius); }
 .pf-row { display: grid; grid-template-columns: minmax(0, 1.6fr) auto 120px 40px 110px auto; gap: 14px; align-items: center; min-height: 60px; padding: 8px 18px; border-bottom: 1px solid var(--hairline); }
 .pf-row:last-child { border-bottom: 0; }
@@ -22,11 +22,11 @@
 .pf-row .nm a { color: inherit; }
 .pf-row .dots { display: flex; gap: 4px; }
 .pf-row .dots i { width: 8px; height: 8px; border-radius: 50%; }
-.pf-row .mode { font: 12px ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); }
+.pf-row .mode { font: 12px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); }
 .pf-row .grade { font: 700 18px var(--font-logo); color: var(--text-primary); text-align: center; }
 .pf-row .sc { display: flex; align-items: baseline; gap: 8px; justify-content: flex-end; }
 .pf-row .sc b { font: 700 24px var(--font-logo); font-variant-numeric: tabular-nums; }
-.pf-row .sc em { font: normal 11px ui-monospace, monospace; color: var(--text-muted); text-transform: uppercase; }
+.pf-row .sc em { font: normal 12px var(--font-mono); color: var(--text-muted); text-transform: uppercase; }
 .pf-row .x, .pf-row .rm button { min-width: var(--touch); min-height: var(--touch); border: 0; background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 20px; border-radius: var(--radius); }
 .pf-row .rm { display: flex; }
 .pf-row .rm button { font: 600 13px var(--font-sans); }

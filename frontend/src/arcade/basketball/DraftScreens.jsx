@@ -12,6 +12,7 @@ import { priceOf } from "../../game/salary";
 import { ARCHETYPE_COLOR } from "../../constants/archetypeColors";
 import { apiUrl } from "../../lib/apiOrigin";
 import { Head, Sheet, Pips } from "../ui";
+import { StarIcon } from "../../game/GameIcons";
 import { MODE_LABEL, lastName } from "../format";
 
 const eraYears = (era) => (era.years[1] >= 2026 ? `${era.years[0]}–` : `${era.years[0]}–${String(era.years[1]).slice(-2)}`);
@@ -320,7 +321,7 @@ export function PositionSheet({ draft, reveal }) {
   const firstOpen = !draft.lineup[primary] ? primary : POSITIONS.find((s) => !draft.lineup[s]) || BENCH_SLOTS.find((s) => !draft.lineup[s]);
   const [slot, setSlot] = useState(firstOpen);
   const tag = (pos) => {
-    if (pos === primary) return ["★ Primary", "is-primary"];
+    if (pos === primary) return ["Primary", "is-primary"];
     if (BENCH_SLOTS.includes(pos)) return ["Bench", ""];
     const pen = posPenaltyFor(p, pos);
     if (pen >= 1) return ["Versatile", ""];
@@ -484,7 +485,7 @@ export function RosterSheet({ draft, onClose }) {
       <button key={slot} type="button" onClick={() => tap(slot)} disabled={!canRearrange && !pl}
         className={`arc-court-slot${bench ? " is-bench" : ""}${pl ? " is-filled" : ""}${pl?._isPrimary ? " is-primary" : ""}${moveSrc === slot ? " is-moving" : ""}`}
         aria-label={`${slot}: ${pl ? pl.PLAYER_NAME : "open"}${pl?._isPrimary ? ", primary" : ""}`}>
-        <small className="arc-label">{slot}{pl?._isPrimary ? " ★" : ""}</small>
+        <small className="arc-label">{slot}{pl?._isPrimary ? <> <StarIcon size={12} /></> : null}</small>
         <strong>{pl ? lastName(pl.PLAYER_NAME) : "—"}</strong>
       </button>
     );
@@ -494,7 +495,7 @@ export function RosterSheet({ draft, onClose }) {
       <div className="arc-row" style={{ justifyContent: "space-between" }}>
         <div className="arc-stack" style={{ gap: 6 }}>
           <h2 className="arc-h2">Your roster</h2>
-          <small className="arc-label">{filled} of 9 placed · ★ ×{primaryCount}</small>
+          <small className="arc-label">{filled} of 9 placed · <StarIcon size={12} /> ×{primaryCount}</small>
         </div>
         <button type="button" className="arc-ghost is-small" onClick={onClose}>Done</button>
       </div>

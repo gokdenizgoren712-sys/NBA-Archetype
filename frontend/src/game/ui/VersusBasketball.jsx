@@ -23,7 +23,7 @@ const last = (n) => (n || "").split(" ").slice(-1)[0];
 const pct100 = (v) => Math.round((v || 0) * 100);
 const archHex = (a) => ARCH_HEX[a] || "#8a8a94";
 const valColor = (v) => (v >= 0.75 ? "var(--sb-good)" : v >= 0.55 ? "var(--sb-warn)" : v >= 0.4 ? "var(--sb-warn-2)" : "var(--sb-bad)");
-const GRADE_COLOR = { S: "var(--sb-special)", A: "var(--sb-good)", B: "var(--sb-opp)", C: "var(--sb-warn)", D: "var(--sb-bad)" };
+const GRADE_COLOR = { S: "var(--sb-special)", A: "var(--sb-good)", B: "var(--sb-grade-b)", C: "var(--sb-warn)", D: "var(--sb-bad)" };
 const gradeFor = (p) => (p >= 85 ? "S" : p >= 78 ? "A" : p >= 70 ? "B" : p >= 62 ? "C" : "D");
 
 export function capFor(lineup) {

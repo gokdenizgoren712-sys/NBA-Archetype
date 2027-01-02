@@ -11,9 +11,19 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.20.0 — 2027-01-02 (main'e çıktı)
+
+### Değişti
+
+- **Marka rehberi temeli:** üçüncü yazı tipi JetBrains Mono (küçük etiket, tarih, alt alta sayılar, kod); bütün `monospace` yazıları tek değişkene bağlandı (`--font-mono`).
+- **Ortak renk değişkenleri** (`index.css`): rakip çifti `--you` fuşya, `--opp` turkuaz ve futbol karşılıkları, vurgu üstü yazı, çizgi, lig renkleri, mavi ve kırmızının koyu zemin tonu.
+- **İkinci tur:** Compare'de oyuncu değiştirme kutusu kendi sütununda kalır; telefonda alt bilgi tek satır; Explore haritasında eksen yazıları üst üste binmez; cümleler Outfit'e alındı; rol etkisi grafiği ve yönetim grileri ortak renklerde.
+
 ## v2.19.0 — 2026-12-29 (main'e çıktı)
 
 ### Eklendi
+- **Marka 2.0 ikinci tur**: Compare'da sezon + arama satırı kendi sütununda kalır (1024/1280/1440 taşma yok); mobil alt bilgi tek satır (kısa "Guidelines/Affiliate", telif gizli, 44 px); Explore haritası eksen yazıları dar ekranda kenara alındı (üst üste binmez); mono yalnız etiket: `Percentile within…` / `.pp-h`, `.lu-h` notları ve sıralama kutusu Outfit; RoleImpactChart 12 px altı yazılar 12 px, maviler `--blue-text`; admin eski griler `--text-*`.
+- **Marka rehberi 2.0 (site, oyunlar/fantasy/RankIt/admin hariç)**: og-image yeniden (1200x630, renkli logo, Rajdhani, "Read the game by archetype", primaryarch.net; kaynak `design/og-image.html`, üretim `node scripts/build-og-image.mjs`); favicon 16-32 px için dolu yapı, kural 6-42; Compare'da iki oyuncu hep `--you`/`--opp` (arketip rengi yalnız arketip etiketinde, yazı `--you-text`); G League/NCAA/EuroLeague/NBA renkleri `--lg-*`'dan (nav.js, PaIcon.jsx, LeaguePlayers.jsx); eski gri hex'ler (#b4afa8/#8b857e/#f2efea/#5a5650) `--text-*`'a; kart dışı 12 px altı yazılar 12 px; mono yalnız etiket/tarih/sayı (düğmeler ve not cümleleri Outfit; mono ağırlıkları 400/500); dokunma hedefi 44 (giriş bağlantıları, dil düğmesi mobil, Explore segmentleri, History çipi, Lineups/Fundamentals çipleri); kullanılmayan BrandIcons simgeleri ve LeagueIcons.jsx silindi; kart notundaki ⚠ kaldırıldı.
 - **Site reklamı altyapısı (Google AdSense), VARSAYILAN KAPALI**: `VITE_ADSENSE_CLIENT` + `VITE_ADSENSE_SLOT` derlemede dolu değilse Google'a tek istek gitmez. Açılınca yalnız blog yazısı, oyuncu profili, sözlük ve hakkında sayfasının sonunda; oyun, giriş, yönetim, yasal sayfa, RankIt ve mobil paketlerde yok. Reklam gelmezse/engellenirse alan kapanır. İzin sorulan bölgede alt bilgide "Ad choices"; gizlilik sayfasında (EN + TR) reklam bölümü yalnız açıkken görünür. AdSense panelinde "Auto ads" KAPALI kalmalı.
 - **`/ads.txt` ve `/app-ads.txt`**: `ADS_PUBLISHER_ID` (pub-…) verilince Google'ın istediği satır, yokken 404 (eskiden ikisi de sitenin ana sayfasını döndürüyordu).
 

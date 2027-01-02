@@ -1,8 +1,9 @@
 /* RankIt v3 — kozmetik sözleşme (Aşama 19'un BUILD §1 testinin v3 hâli).
-   Sahibin 2026-10-15 kararı: RankIt-Handoff v3 tasarımı; SICAK palet (zemin
-   #120a0b, yüzey #1d1214, kart #281a1c, sayfa #321f21, sıcak çizgi
-   rgba(255,196,176,.13)), kart 6px / kontrol 4px, mono 11px etiket, en küçük
-   yazı 11px, yerinde gölge ve ortam parıltısı yok, odak halkası altın.
+   Marka rehberi 2.0 (2026-12-29, Gökdeniz): sitenin siyahı — zemin #0B0B0B
+   (--ri-bg), panel #131313, kutu #1A1A1A, yükselmiş #222222, çizgi #262626,
+   yazı #F2F2F4 / #A8A8B2 / #8A8A94 (rankit-tokens.css); kart 6px / kontrol 4px,
+   mono 12px etiket, en küçük yazı 12px (kart biçimi hariç), yerinde gölge ve
+   ortam parıltısı yok, odak halkası altın.
    Değişmeyen: altın bir şeyi İŞARETLER (yıldız, kaş, avatar altın değil);
    MatchCard ve kartın kendi paleti dondurulmuş. Aralık ölçeği (Aşama 19)
    aynen geçerli: kilit 10'luk aralık (§7.3), 7e'nin 60'ı (§19.2), ≤6 mikro. */
@@ -78,22 +79,24 @@ test("§1.5 Rajdhani yalnız 700, Outfit en çok 500, düz aile yığını yok",
   assert.deepEqual(off, []);
 });
 
-test("v3 yazı: 11px altında yazı yok; küçük etiketler mono 11px .1em büyük harf", () => {
+test("marka rehberi 2.0 yazı: 12px altında yazı yok; küçük etiketler mono 12px .1em büyük harf", () => {
   const off = [];
   for (const { name, css } of sheets) {
     for (const { sel, body } of rules(css)) {
       if (FROZEN.test(sel)) continue;
       for (const m of body.matchAll(/(?:font\s*:\s*\d{3}\s+|font-size\s*:\s*)([\d.]+)px/g)) {
-        if (Number(m[1]) < 11) off.push(`${name} ${sel.slice(-40)} ${m[1]}px`);
+        if (Number(m[1]) < 12) off.push(`${name} ${sel.slice(-40)} ${m[1]}px`);
       }
       if (/var\(--font-mono\)/.test(body)) {
-        assert.match(body, /font\s*:\s*500 11px/, `${sel}: mono etiket 500 11px`);
+        assert.match(body, /font\s*:\s*500 12px/, `${sel}: mono etiket 500 12px`);
         assert.match(body, /letter-spacing\s*:\s*\.1em/, `${sel}: mono etiket .1em`);
       }
     }
   }
   assert.deepEqual(off, []);
-  assert.match(read("rankit.css"), /--font-mono:ui-monospace,SFMono-Regular,Menlo,monospace/);
+  // marka rehberi 2.1: üçüncü yazı tipi tek yerde (index.css); RankIt kendi tanımını yapmaz
+  assert.doesNotMatch(read("rankit.css"), /--font-mono:\S/);
+  assert.match(read("../index.css"), /--font-mono: "JetBrains Mono"/);
 });
 
 test("§1.6 aralık ölçeği: yalnız 7·9·11·13·16·18·22·26·34 (mikro ≤6, kilit 10, 7e 60)", () => {
@@ -157,28 +160,28 @@ test("v3 gölge: sayfa ve diyaloglar korur, yerinde duranlar gölgesiz", () => {
   assert.ok(all.includes("026px70pxrgba(0,0,0,.6)"), "diyalog");
   const v3 = stripComments(read("web", "rankit-v3.css"));
   assert.doesNotMatch(v3, /\.riw-sheet,[^{]*\{\s*box-shadow:\s*none/, "web sayfası gölgesini korur");
-  assert.match(v3, /\.riw-top \{ background: #0e0708; \}/);
-  assert.match(v3, /\.riw \{ background: #120a0b; \}/);
+  assert.match(v3, /\.riw-top \{ background: var\(--ri-bg\); \}/);
+  assert.match(v3, /\.riw \{ background: var\(--ri-bg\); \}/);
 });
 
 test("yıldızlar mürekkep (tahta), asla altın", () => {
-  assert.match(read("rankit.css"), /\.ri-star-glyph>span\{position:absolute;inset:0 auto 0 0;width:var\(--star-fill\);overflow:hidden;color:#f4edeb\}/);
-  assert.match(read("rankit.css"), /\.ri-stars button\.on\{color:#f4edeb\}/);
-  assert.match(read("web", "rankit-inspector.css"), /\.riw-rate-glyph > span \{[^}]*color: #f4edeb; \}/);
+  assert.match(read("rankit.css"), /\.ri-star-glyph>span\{position:absolute;inset:0 auto 0 0;width:var\(--star-fill\);overflow:hidden;color:var\(--ri-ink\)\}/);
+  assert.match(read("rankit.css"), /\.ri-stars button\.on\{color:var\(--ri-ink\)\}/);
+  assert.match(read("web", "rankit-inspector.css"), /\.riw-rate-glyph > span \{[^}]*color: var\(--ri-ink\); \}/);
   for (const { css } of sheets) assert.doesNotMatch(css, /star[^{]*\{[^}]*color:\s*var\(--ri-gold/);
 });
 
 test("§3.1 REVEAL ANYWAY nötr (cümle ink-2, eylem ink-3)", () => {
-  assert.match(read("redesign", "CommunityVerdictGate.jsx"), /className="ri-gate-action"[^>]*color: "#ad9c99"/);
+  assert.match(read("redesign", "CommunityVerdictGate.jsx"), /className="ri-gate-action"[^>]*color: "#a8a8b2"/);
   assert.match(read("redesign", "MatchCard.jsx"), /className="ri-gate-action"[\s\S]{0,200}color: t\.eyebrow/);
 });
 
 test("telefon: kaşlar ve avatarlar altın değil; 2a'nın boş eylemi nötr", () => {
   const phone = read("rankit.css");
-  assert.match(phone, /\.ri-section-head small,\.ri-page-title small,\.ri-detail-kicker,\.ri-rating-panel>small,\.ri-broadcast>small\{font:500 11px\/1 var\(--font-mono\);letter-spacing:\.1em;color:#93817e;text-transform:uppercase\}/);
-  assert.match(phone, /\.ri-avatar\{[^}]*color:#cdbfbc\}/);
-  assert.match(phone, /\.ri-empty\.is-quiet button\{border:1px solid rgba\(255,196,176,\.19\);background:#321f21;color:#f4edeb\}/);
-  assert.match(read("rankit-v030.css"), /\.rankit-app \.ri-hunt-summary small\{[^}]*color:#93817e[^}]*\}/);
+  assert.match(phone, /\.ri-section-head small,\.ri-page-title small,\.ri-detail-kicker,\.ri-rating-panel>small,\.ri-broadcast>small\{font:500 12px\/1 var\(--font-mono\);letter-spacing:\.1em;color:var\(--ri-ink-3\);text-transform:uppercase\}/);
+  assert.match(phone, /\.ri-avatar\{[^}]*color:var\(--ri-ink-2\)\}/);
+  assert.match(phone, /\.ri-empty\.is-quiet button\{border:1px solid var\(--ri-line-2\);background:var\(--ri-raised\);color:var\(--ri-ink\)\}/);
+  assert.match(read("rankit-v030.css"), /\.rankit-app \.ri-hunt-summary small\{[^}]*color:var\(--ri-ink-3\)[^}]*\}/);
   assert.match(read("RankItPrototype.jsx"), /action="Find a match" onAction=\{\(\) => onNavigate\("Discover"\)\} quiet\/>/);
 });
 
@@ -186,5 +189,5 @@ test("telefon zili: nokta yalnız okunmamış varken, heat-5 (web zili gibi)", (
   const app = read("RankItPrototype.jsx");
   assert.match(app, /\{unreadAlerts > 0 && <i aria-hidden="true"\/>\}/);
   assert.doesNotMatch(app, /<Bell size=\{19\}\/><i\/>/);
-  assert.match(read("rankit.css"), /\.ri-header i\{position:absolute;width:6px;height:6px;border-radius:50%;background:#f5402e;right:6px;top:6px\}/);
+  assert.match(read("rankit.css"), /\.ri-header i\{position:absolute;width:6px;height:6px;border-radius:50%;background:var\(--ri-bad\);right:6px;top:6px\}/);
 });
