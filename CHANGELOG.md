@@ -9,6 +9,12 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.20.2 — 2027-01-02
+
+### Değişti
+
+- **Eşlik uygulamalarının gizlilik sayfası (TR + EN):** reklam (AdMob), Premium ve yalnız cihazda duran takım bilgileri eklendi; reklamlı sürüm testçiye ulaşmadan önce yayında.
+
 ## v2.20.1 — 2027-01-02
 
 ### Düzeltildi

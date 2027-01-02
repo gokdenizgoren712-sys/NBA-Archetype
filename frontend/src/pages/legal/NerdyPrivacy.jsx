@@ -8,6 +8,9 @@ import "./legal.css";
 // Bilinmeyen alanlar (kayıt süresi, ülke, dayanak, yaş, yanıt süresi) bilerek metne konmadı.
 const MAIL = <a href="mailto:info@primaryarch.net">info@primaryarch.net</a>;
 const DELETE_URL = <a href="https://primaryarch.net/account/delete">https://primaryarch.net/account/delete</a>;
+const ADS_URL = "https://policies.google.com/technologies/partner-sites";
+const ADS_EN = <a href={ADS_URL}>How Google uses the data</a>;
+const ADS_TR = <a href={ADS_URL}>Google'ın veriyi nasıl kullandığı</a>;
 
 function Table({ head, rows }) {
   return (
@@ -31,17 +34,26 @@ function En() {
         <ul>
           <li>You can use the app without an account. Nothing you write or draw then reaches us.</li>
           <li>If you sign in, your work is also kept on our server so that it stays the same on your devices.</li>
-          <li>We do not sell your data. The app has no adverts, no advertising ID and no usage tracking.</li>
+          <li>We do not sell your work or your account data, and we do not give them to advertisers. We do not measure how you use the app.</li>
+          <li>The free version shows Google AdMob adverts. AdMob receives data about your device; see section 5. Premium has no adverts.</li>
         </ul>
       </Section>
       <Section heading="1. Without an account">
         <p>These stay only on your device, in the app's own storage:</p>
         <ul>
           <li>boards: player numbers, the player and team names you type, drawings, steps, recorded movements and notes</li>
+          <li>
+            your team: player names and numbers; with Premium also the calendar, attendance, player notes and goals. Even if
+            you sign in, these stay only on your device and in the backup files you make
+          </li>
+          <li>
+            your club (Premium): name, colour and the logo you choose. The logo is not sent to us; it appears only on the
+            pictures, pages and videos you share
+          </li>
           <li>drills, sessions and weeks</li>
           <li>your settings: language, look, running speed limit</li>
         </ul>
-        <p>A message you type under "Build" is read on your device. It is not sent over the internet.</p>
+        <p>A message you type under "Build by writing" is read on your device. It is not sent over the internet.</p>
         <p>
           The app does not ask for your location, contacts, camera or microphone. "Record a movement" records where the
           players on the screen go. It does not record sound or video.
@@ -86,7 +98,7 @@ function En() {
         </p>
         <p><strong>When you sign out,</strong> your work stays both on your device and in your account.</p>
         <p>
-          <strong>Who sees it:</strong> we do not sell your data. Only services working for us process it: hosting
+          <strong>Who sees it:</strong> we do not sell the data in your account. Only services working for us process it: hosting
           (Railway), account emails (Brevo) and, if you choose it, Google sign-in (Google).
         </p>
         <p><strong>Legal basis:</strong> providing the service you asked for and keeping it secure.</p>
@@ -103,7 +115,36 @@ function En() {
           <li>If you work for a club, follow its consent rules. A parent's consent may be needed for player data.</li>
         </ul>
       </Section>
-      <Section heading="5. Deleting, and your rights">
+      <Section heading="5. Adverts">
+        <p>
+          The free version shows a strip on list pages and, now and then, a full-screen advert. You can also choose to watch an
+          advert for one more build; it starts only when you tap. Google AdMob shows them. To show and count adverts and to
+          prevent abuse, AdMob receives:
+        </p>
+        <ul>
+          <li>your internet (IP) address and a rough location taken from it; we do not ask for location permission</li>
+          <li>the advertising ID and similar device identifiers</li>
+          <li>app opens and what you do with an advert, such as a tap</li>
+          <li>technical details such as speed and crashes</li>
+        </ul>
+        <p>
+          We ask Google for adverts that are <strong>not personalised</strong>. We do not give Google your boards, player names
+          or account for advertising. Where consent is required, you are asked before any advert; change your choice under "Ad
+          choices" in Profile. You can delete the advertising ID in Android settings. {ADS_EN}
+        </p>
+      </Section>
+      <Section heading="6. Premium">
+        <p>
+          Google Play takes the payment; we never see your card details. To know whether Premium is valid, our server keeps the
+          purchase key Google gives, the state and end date of the plan, and a random number the app made when it was
+          installed. If you are signed in, the purchase is linked to your account. If you delete the account, the purchase
+          record stays without your account, because the time you paid for goes on working on that phone.
+        </p>
+        <p>
+          Deleting your account or the app does not cancel a Google Play subscription; cancel it in Google Play as well.
+        </p>
+      </Section>
+      <Section heading="7. Deleting, and your rights">
         <ul>
           <li><strong>One item:</strong> "Delete" in the menu of its row.</li>
           <li><strong>Everything on the device:</strong> clear the app's data in Android settings or uninstall the app.</li>
@@ -119,7 +160,7 @@ function En() {
           <li>For corrections, objections and other rights, write to {MAIL}.</li>
         </ul>
       </Section>
-      <Section heading="6. Changes">
+      <Section heading="8. Changes">
         <p>
           If what the app does with data changes, we update this text before the change goes live. We also announce
           important changes in the app.
@@ -140,17 +181,26 @@ function Tr() {
         <ul>
           <li>Uygulamayı hesapsız kullanabilirsin. O zaman yazdığın ve çizdiğin hiçbir şey bize gelmez.</li>
           <li>Hesapla giriş yaparsan çalışmaların cihazların arasında aynı kalsın diye sunucumuzda da saklanır.</li>
-          <li>Verini satmıyoruz. Uygulamada reklam, reklam kimliği ve kullanım ölçümü yok.</li>
+          <li>Çalışmalarını ve hesabını satmıyoruz, reklam şirketlerine vermiyoruz. Kullanım ölçümü yapmıyoruz.</li>
+          <li>Ücretsiz sürümde Google AdMob reklamları var. AdMob cihazın hakkında veri alır; 5. bölüme bak. Premium'da reklam yok.</li>
         </ul>
       </Section>
       <Section heading="1. Hesapsız kullanım">
         <p>Şunlar yalnız cihazında, uygulamanın kendi alanında durur:</p>
         <ul>
           <li>tahtalar: oyuncu numaraları, yazdığın oyuncu ve takım adları, çizimler, adımlar, kaydettiğin hareketler, notlar</li>
+          <li>
+            takımın: oyuncu adları ve numaraları; Premium'da takvim, yoklama, oyuncu notları ve hedefleri. Hesap açsan da
+            bunlar yalnız cihazında ve aldığın yedek dosyasında durur
+          </li>
+          <li>
+            kulübün (Premium): ad, renk ve seçtiğin logo. Logo bize gönderilmez; yalnız senin paylaştığın görsel, sayfa ve
+            videolarda yer alır
+          </li>
           <li>egzersizler, antrenmanlar ve haftalar</li>
           <li>ayarların: dil, görünüş, koşu sınırı</li>
         </ul>
-        <p>"Kur" bölümüne yazdığın mesaj cihazında okunur, internete gönderilmez.</p>
+        <p>"Yazarak kur" bölümüne yazdığın mesaj cihazında okunur, internete gönderilmez.</p>
         <p>
           Uygulama konumuna, rehberine, kamerana ve mikrofonuna erişim istemez. "Hareketi kaydet" ekrandaki oyuncuların
           yerini kaydeder; ses ya da görüntü çekmez.
@@ -194,7 +244,7 @@ function Tr() {
         </p>
         <p><strong>Çıkış yaparsan</strong> çalışmaların hem cihazında hem hesabında kalır.</p>
         <p>
-          <strong>Kim görür:</strong> verini satmayız. Yalnız bizim adımıza çalışan hizmetler işler: barındırma (Railway),
+          <strong>Kim görür:</strong> hesabındaki veriyi satmayız. Yalnız bizim adımıza çalışan hizmetler işler: barındırma (Railway),
           hesap e-postaları (Brevo), seçersen Google ile giriş (Google).
         </p>
         <p><strong>Hukuki dayanak:</strong> istediğin hizmeti sunmak ve hizmeti güvende tutmak.</p>
@@ -211,7 +261,36 @@ function Tr() {
           <li>Kulüpte çalışıyorsan kulübünün izin kurallarına uy. Oyuncu verisi için veli izni gerekebilir.</li>
         </ul>
       </Section>
-      <Section heading="5. Silme ve hakların">
+      <Section heading="5. Reklamlar">
+        <p>
+          Ücretsiz sürümde liste sayfalarında şerit reklam, seyrek olarak da tam ekran reklam çıkar. İstersen bir kurma hakkı
+          için ayrıca reklam izleyebilirsin; bu yalnız sen dokununca başlar. Reklamı Google AdMob gösterir. AdMob, reklam
+          göstermek, saymak ve kötüye kullanımı önlemek için şunları alır:
+        </p>
+        <ul>
+          <li>internet adresi (IP) ve ondan çıkan yaklaşık konum; konum izni istemeyiz</li>
+          <li>reklam kimliği ve benzeri cihaz kimlikleri</li>
+          <li>uygulamanın açılması ve reklamla etkileşim, örneğin dokunma</li>
+          <li>uygulamanın hızı ve çökmeleri gibi teknik bilgiler</li>
+        </ul>
+        <p>
+          Google'dan <strong>kişiselleştirilmemiş</strong> reklam isteriz. Tahtalarını, oyuncu adlarını ve hesabını Google'a
+          reklam için vermeyiz. İzin gereken ülkelerde reklamdan önce sana sorulur; seçimini Profil'deki "Reklam tercihleri"
+          ile değiştirirsin. Reklam kimliğini Android ayarlarından silebilirsin. {ADS_TR}
+        </p>
+      </Section>
+      <Section heading="6. Premium">
+        <p>
+          Ödemeyi Google Play alır; kart bilgini görmeyiz. Premium'un geçerli olup olmadığını anlamak için sunucumuzda şunlar
+          durur: Google'ın verdiği satın alma anahtarı, paketin durumu ve bitiş tarihi, uygulamanın kurulurken ürettiği
+          rastgele numara. Hesapla giriş yaptıysan satın alma hesabına bağlanır. Hesabını silersen satın alma kaydı adsız
+          kalır, çünkü ödediğin süre o telefonda çalışmaya devam eder.
+        </p>
+        <p>
+          Hesabı ya da uygulamayı silmek Google Play aboneliğini iptal etmez; aboneliği Google Play'den ayrıca iptal et.
+        </p>
+      </Section>
+      <Section heading="7. Silme ve hakların">
         <ul>
           <li><strong>Tek parça:</strong> listede satırın menüsünden "Sil".</li>
           <li><strong>Cihazdaki her şey:</strong> Android ayarlarında uygulamanın verilerini temizle ya da uygulamayı kaldır.</li>
@@ -227,7 +306,7 @@ function Tr() {
           <li>Düzeltme, itiraz ve öbür haklar için {MAIL} adresine yaz.</li>
         </ul>
       </Section>
-      <Section heading="6. Değişiklikler">
+      <Section heading="8. Değişiklikler">
         <p>
           Uygulamanın veriyle yaptığı şey değişirse bu metin, değişiklik yayına girmeden önce güncellenir. Önemli
           değişiklikleri uygulamada da söyleriz.
@@ -247,7 +326,7 @@ export default function NerdyPrivacy() {
       <div className="lg-grid lg-solo">
         <article className="lg-article">
           <h1>{title}</h1>
-          <span className="lg-date">{tr ? "Yürürlük tarihi: 28 Aralık 2026" : "Effective date: 28 December 2026"}</span>
+          <span className="lg-date">{tr ? "Yürürlük tarihi: 2 Ocak 2027" : "Effective date: 2 January 2027"}</span>
           {tr ? <Tr /> : <En />}
         </article>
       </div>

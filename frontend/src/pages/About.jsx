@@ -15,6 +15,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.20.2", date: "January 2027",
+    label: "Privacy",
+    items: ["The privacy page of our companion apps now covers adverts and subscriptions"],
+  },
+  {
     version: "v2.20.1", date: "January 2027",
     label: "Fantasy",
     items: ["Season-to-date Fantasy numbers come back within minutes after a site update instead of up to an hour"],
