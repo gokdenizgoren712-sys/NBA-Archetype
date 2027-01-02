@@ -122,14 +122,14 @@
 .aura-search.expanded .aura-search-glow { opacity: 0.85; }
 .aura-search-icon {
   flex-shrink: 0;
-  color: var(--text-muted, #8b857e);
+  color: var(--text-muted);
   transition: color 0.25s;
   position: relative; z-index: 1;
 }
 .aura-search.expanded .aura-search-icon { color: var(--yamabuki, #FFB11B); }
 .aura-search-input {
   border: none; outline: none; background: transparent;
-  color: var(--text-primary, #f2efea); font-size: 13px;
+  color: var(--text-primary); font-size: 13px;
   margin-left: 0; width: 0; opacity: 0; min-width: 0;
   transition: width 0.35s cubic-bezier(0.2, 0.8, 0.3, 1), opacity 0.2s, margin-left 0.35s;
 }
@@ -161,7 +161,7 @@
    engine also honors option background/color (Chromium, Firefox). */
 .aura-select option {
   background: #141414;
-  color: var(--text-primary, #f2efea);
+  color: var(--text-primary);
 }
 
 /* Ghost number/text input — underline only, no box, until focus. */

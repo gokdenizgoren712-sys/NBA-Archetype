@@ -1,10 +1,10 @@
 /* 7a "FROM PEOPLE YOU FOLLOW" — telefonun 2q akışının masaüstü satırı.
  *
  * Görsel kaynak `RankIt Web.dc.html#7a`:
- *   satır      #1d1214, 14px yarıçap, hairline, 14/16 dolgu, 11px aralık
+ *   satır      #131313, 14px yarıçap, hairline, 14/16 dolgu, 11px aralık
  *   baş        34px avatar · @kullanıcı Rajdhani 700 12px · 10px yıldızlar ·
- *              "Arsenal 3–1 Tottenham · 2h" Outfit 11.5px #93817e
- *   yorum      Outfit 12px/1.5 #cdbfbc
+ *              "Arsenal 3–1 Tottenham · 2h" Outfit 11.5px #8a8a94
+ *   yorum      Outfit 12px/1.5 #a8a8b2
  *   sağ        respect elması + sayı
  *   koleksiyon "Finished Madrid Derbies — 6 of 6 rated this season."
  *

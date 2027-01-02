@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLang } from "../../contexts/LanguageContext";
+import { StarIcon } from "../GameIcons";
 import { arcadeReq, shareText } from "../../lib/arcade";
 import { raceUrl } from "./franchiseModel";
 
@@ -16,7 +17,7 @@ export function RaceTable({ race }) {
           <b>{p.name}</b>
           <div className="ax-score">{p.score}</div>
           <small>{t("fr_rc_titles", { n: p.titles })}</small>
-          <ol className="fr-race-seasons">{p.seasons.map((s) => <li key={s.season} className={s.title ? "champ" : ""}>{s.record[0]}–{s.record[1]}{s.title ? " ★" : ""}</li>)}</ol>
+          <ol className="fr-race-seasons">{p.seasons.map((s) => <li key={s.season} className={s.title ? "champ" : ""}>{s.record[0]}–{s.record[1]}{s.title ? <> <StarIcon size={12} /></> : null}</li>)}</ol>
         </div>
       ))}
     </div>

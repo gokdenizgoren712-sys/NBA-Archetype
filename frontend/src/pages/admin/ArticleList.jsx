@@ -7,7 +7,7 @@ import { EmptyState, SkeletonRows } from "../../components/states/States";
 // ── Admin · Content (handoff 17e) ───────────────────────────────────────────
 // Başlık + /blog/slug · durum noktası · güncellenme · aksiyonlar. Şemada spor
 // ve görüntülenme alanı yok; tasarımdaki o iki kolon eklenmedi.
-const ST = { published: ["Published", "#4ade80"], draft: ["Draft", "#b4afa8"] };
+const ST = { published: ["Published", "#4ade80"], draft: ["Draft", "var(--text-secondary)"] };
 
 export default function ArticleList() {
   const { token } = useAuth();
@@ -31,13 +31,13 @@ export default function ArticleList() {
   return (
     <AdminLayout title="Content" aside={<button className="ad-btn" onClick={() => navigate("/admin/articles/new")}>New article</button>}>
       {loading ? <SkeletonRows count={5} height={58} /> : articles.length === 0 ? (
-        <EmptyState tint="#f2efea" title="No articles yet" body="Write the first one — it stays a draft until you publish it."
+        <EmptyState tint="var(--text-primary)" title="No articles yet" body="Write the first one — it stays a draft until you publish it."
           actions={[{ label: "New article", primary: true, onClick: () => navigate("/admin/articles/new") }]} />
       ) : (
         <div className="ad-table scroll" style={{ "--cols": "minmax(0,1fr) 120px 130px 200px" }}>
           <div className="ad-th"><span>Title</span><span>Status</span><span>Updated</span><span /></div>
           {articles.map(a => {
-            const [lbl, c] = ST[a.status] || [a.status, "#8b857e"];
+            const [lbl, c] = ST[a.status] || [a.status, "var(--text-muted)"];
             return (
               <div key={a.id} className="ad-tr">
                 <div className="ad-cell-main">

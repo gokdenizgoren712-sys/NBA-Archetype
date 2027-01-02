@@ -38,9 +38,11 @@ test("seri: 7 maç çipi, seçilen maçın box score'u, 4 galibiyette 'See resul
 });
 
 test("iki taraf rengi tek yerde (versus.css), kapsam sport-theme sarmalayıcısında", () => {
-  const css = src("game", "ui", "versus.css");
-  assert.match(css, /--seat-1: #7db2ff/);
-  assert.match(css, /--seat-2: #ff8a96/);
+  // Marka rehberi 2.0: sen = fuşya (--you-text), rakip = turkuaz (--opp); tanım sport-theme.css'te, versus/room onu kullanır
+  const theme = src("game", "ui", "sport-theme.css");
+  assert.match(theme, /--seat-1: +var\(--you-text\)/);
+  assert.match(theme, /--seat-2: +var\(--opp\)/);
+  assert.doesNotMatch(src("game", "ui", "versus.css"), /--seat-[12]: #/);
   assert.match(src("game", "ui", "VersusUi.jsx"), /<GameStage sport=\{sport\} className=\{`sb-vs/);
 });
 

@@ -15,7 +15,7 @@ test("sayfa uç noktayı 7/30 günle çağırır ve dört bayrak durumunu çizer
   const s = src("pages/admin/ArcadeBalance.jsx");
   assert.match(s, /\/admin\/arcade-balance\?days=\$\{days\}/);
   assert.deepEqual([...s.matchAll(/\[7, 30\]/g)].length, 1);
-  for (const f of ["ok", "warn", "bad", "insufficient"]) assert.match(s, new RegExp(`\\b${f}: \\{ c: "#`));
+  for (const f of ["ok", "warn", "bad", "insufficient"]) assert.match(s, new RegExp(`\\b${f}: \\{ c: "(?:#|var\\()`));
   assert.match(s, /Insufficient data/);
 });
 

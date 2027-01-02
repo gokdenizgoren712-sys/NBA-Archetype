@@ -2,7 +2,7 @@
    Üst bar + iki bölmeli düz panel. Gölge/ışıma yok, 4px köşe, hairline. */
 .au-page { position: relative; height: 100%; overflow-y: auto; display: flex; flex-direction: column; box-sizing: border-box; }
 .au-top { flex: none; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; box-shadow: inset 0 -1px 0 var(--hairline); }
-.au-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.au-logo { display: flex; align-items: center; gap: 10px; min-height: var(--touch); text-decoration: none; }
 .au-logo span { font-family: var(--font-logo); font-size: 17px; letter-spacing: .12em; padding-top: 2px; }
 .au-logo b { font-weight: 600; color: #fff; }
 .au-logo em { font-style: normal; font-weight: 700; color: var(--accent); }
@@ -28,7 +28,7 @@
 .au-field { display: flex; flex-direction: column; gap: 6px; }
 .au-lbl { display: flex; align-items: baseline; justify-content: space-between; }
 .au-lbl label { font: 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
-.au-lbl a { font-size: 13px; color: var(--text-primary); text-decoration: underline; }
+.au-lbl a { display: inline-flex; align-items: center; min-height: var(--touch); font-size: 13px; color: var(--text-primary); text-decoration: underline; }
 .au-field input {
   box-sizing: border-box; width: 100%; min-height: var(--touch); padding: 0 14px; border: 1px solid var(--panel-border); border-radius: var(--radius);
   background: var(--field); color: var(--text-primary); font-size: 15px; outline: none; transition: border-color .15s;
@@ -48,7 +48,7 @@
 .au-check a { color: var(--text-primary); text-decoration: underline; }
 .au-cta { margin-top: 4px; }
 .au-foot { margin: 0; font-size: 14px; color: var(--text-secondary); text-align: center; }
-.au-foot a { color: var(--text-primary); text-decoration: underline; }
+.au-foot a { display: inline-flex; align-items: center; min-height: var(--touch); color: var(--text-primary); text-decoration: underline; }
 .au-sent { display: flex; flex-direction: column; gap: 10px; padding: 20px; border: 1px solid var(--panel-border); border-radius: var(--radius); background: var(--field); }
 .au-sent b { font-size: 15px; color: var(--text-primary); font-weight: 600; }
 .au-sent span { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
@@ -73,7 +73,7 @@
 .au-acct-mark { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--accent-border); border-radius: var(--radius); background: var(--accent-dim); color: var(--accent); font: 700 22px var(--font-logo); }
 .au-acct-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .au-acct-who b { font-size: 16px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
-.au-acct-l { font: 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.au-acct-l { font: 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
 .au-acct-mail { font-size: 13px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .au-status:empty { display: none; }
 .au-status { display: flex; flex-direction: column; gap: 10px; }
@@ -84,7 +84,7 @@
 
 /* /app-auth: ikincil "Google'ı da bağla" önerisi — ana düğmenin altında, hafif panel */
 .au-gopt { display: flex; flex-direction: column; gap: 8px; padding: 16px 0 0; border-top: 1px solid var(--hairline); }
-.au-gopt-t { margin: 0; font: 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.au-gopt-t { margin: 0; font: 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
 .au-gopt-s { margin: 0 0 4px; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
 .au-gopt-done { margin: 0; font-size: 14px; color: var(--good); overflow-wrap: anywhere; }
 .au-gopt .au-actions { margin-top: 4px; }

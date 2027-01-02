@@ -24,7 +24,7 @@ export function SectionSwitch({ section, compact = false }) {
           <button key={key} role="tab" aria-selected={on} title={label}
             className={`pa-sport-btn${on ? " on" : ""}`}
             onClick={() => !on && navigate(SECTION_HOME[key])}>
-            <PaIcon name={icon} size={compact ? 18 : 15} color={on ? SECTION_ACCENT[key] : "#8b857e"} />
+            <PaIcon name={icon} size={compact ? 18 : 15} color={on ? SECTION_ACCENT[key] : "var(--text-muted)"} />
             {!compact && label}
           </button>
         );
@@ -70,7 +70,7 @@ export default function Sidebar() {
     const body = (
       <>
         <span className="pa-nav-ic">
-          {custom || <PaIcon name={icon} size={collapsed ? 20 : 18} color={on ? accent : "#8b857e"} />}
+          {custom || <PaIcon name={icon} size={collapsed ? 20 : 18} color={on ? accent : "var(--text-muted)"} />}
         </span>
         {!collapsed && <span className="pa-nav-lbl">{label}</span>}
         {dot && <span className="pa-nav-dot" style={{ background: dot }} />}

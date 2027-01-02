@@ -1,5 +1,6 @@
 import { SEO } from "../../hooks/useSEO";
 import { useLang } from "../../contexts/LanguageContext";
+import { CrownIcon } from "../../game/GameIcons";
 import PlayerCard from "../../components/PlayerCard";
 import RoomLobby from "./RoomLobby";
 import ConnPill from "./ConnPill";
@@ -73,7 +74,7 @@ function Board({ room, send, msLeft }) {
           const done = g.answered.includes(p.pid);
           return (
             <li key={p.pid} className={g.winners?.includes(p.pid) ? "win" : ""}>
-              <strong>{g.winners?.includes(p.pid) ? "👑 " : ""}{names[p.pid]}{p.pid === room.you ? t("gm.race.you") : ""}<ConnPill player={p} /></strong>
+              <strong>{g.winners?.includes(p.pid) ? <><CrownIcon size={14} /> </> : null}{names[p.pid]}{p.pid === room.you ? t("gm.race.you") : ""}<ConnPill player={p} /></strong>
               <span className="ax-note">{playing ? (done ? t("gm.race.answered") : t("gm.race.thinking")) : pk ? `${pk.correct ? "✓" : "✗"}${pk.points ? ` +${pk.points}` : ""}` : ""}</span>
               <span className="hr-pts">{g.scores[p.pid] || 0}</span>
             </li>

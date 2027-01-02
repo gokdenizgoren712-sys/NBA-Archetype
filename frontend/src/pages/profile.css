@@ -26,7 +26,7 @@
 .pf-row .grade { font: 700 18px var(--font-logo); color: var(--text-primary); text-align: center; }
 .pf-row .sc { display: flex; align-items: baseline; gap: 8px; justify-content: flex-end; }
 .pf-row .sc b { font: 700 24px var(--font-logo); font-variant-numeric: tabular-nums; }
-.pf-row .sc em { font: normal 11px var(--font-mono); color: var(--text-muted); text-transform: uppercase; }
+.pf-row .sc em { font: normal 12px var(--font-mono); color: var(--text-muted); text-transform: uppercase; }
 .pf-row .x, .pf-row .rm button { min-width: var(--touch); min-height: var(--touch); border: 0; background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 20px; border-radius: var(--radius); }
 .pf-row .rm { display: flex; }
 .pf-row .rm button { font: 600 13px var(--font-sans); }

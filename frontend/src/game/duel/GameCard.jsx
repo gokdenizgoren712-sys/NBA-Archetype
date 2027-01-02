@@ -1,5 +1,6 @@
 import PlayerCard from "../../components/PlayerCard";
 import { useLang } from "../../contexts/LanguageContext";
+import { LockIcon } from "../GameIcons";
 import { toCardProps, fatigueLabel } from "./duelModel";
 
 /** PlayerCard (oyun modu) + oyun üstü göstergeleri: yorgunluk, faul jetonu, kilit, oturan kart.
@@ -17,7 +18,7 @@ export default function GameCard({ card, size = "sm", selected = false, disabled
       <div className="duel-gc-over" aria-hidden="true">
         {fat && <span className="duel-pill fat" title={t("duel_tip_fatigue")}>{fat}</span>}
         {fouls > 0 && <span className="duel-pill foul" title={t("duel_tip_fouls")}>{"●".repeat(fouls)}</span>}
-        {locked && <span className="duel-pill lock" title={t("duel_tip_lock")}>🔒</span>}
+        {locked && <span className="duel-pill lock" title={t("duel_tip_lock")}><LockIcon size={12} /></span>}
         {tag && <span className="duel-pill tag">{tag}</span>}
       </div>
     </div>

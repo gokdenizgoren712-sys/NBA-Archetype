@@ -10,6 +10,7 @@ import { stepBracket } from "../../game/playoffBracket";
 import { apiUrl } from "../../lib/apiOrigin";
 import { Head, CloseButton, Sheet } from "../ui";
 import { MODE_LABEL } from "../format";
+import { StarIcon } from "../../game/GameIcons";
 
 const pctOf = (v) => Math.round((Number(v) || 0) * 100);
 export const SITE_GAME_URL = "https://primaryarch.net/basketball/game";
@@ -59,7 +60,7 @@ export function ResultScreen({ draft, score, era, isGuest, posted, token, onBack
             <span className="arc-body">{coach ? `Coached by ${coach.name}` : "No coach"}</span>
           </span>
         </section>
-        {primaryCount > 0 && <p className="arc-note">★ Chemistry bonus · {primaryCount} primary slot{primaryCount === 1 ? "" : "s"} (+{Math.round(score.chemBonus * 100)})</p>}
+        {primaryCount > 0 && <p className="arc-note"><StarIcon size={12} /> Chemistry bonus · {primaryCount} primary slot{primaryCount === 1 ? "" : "s"} (+{Math.round(score.chemBonus * 100)})</p>}
 
         <section className="arc-panel arc-stack" style={{ gap: 12 }}>
           <small className="arc-label">Five pillars · what the {era.label} wants</small>

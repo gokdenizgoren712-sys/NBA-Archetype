@@ -43,4 +43,6 @@ export const legalTr = {
   "lg.ct.message_ph": "Ne gördünüz ve nerede? Bir oyuncu adı, sezon ya da bağlantı bulmamızı hızlandırır.",
   "lg.ct.send_note": "E-posta uygulamanızda göndermeye hazır bir e-posta açar — bu sayfadan hiçbir şey gönderilmez.",
   "lg.ct.send": "E-posta yaz",
+  "footer.guidelines_short": "Kurallar",
+  "footer.affiliate_short": "Ortaklık",
 };

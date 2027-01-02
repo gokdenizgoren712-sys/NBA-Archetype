@@ -27,9 +27,9 @@ import { useBackClose } from "./backStack";
 import { useDialog } from "./useDialog";
 import { externalLinkProps } from "../openExternal";
 
-const INK = "#f4edeb";
+const INK = "#f2f2f4";
 const GOLD = "#ffb11b";
-const GREEN = "#3fb08c";
+const GREEN = "#4ade80";
 
 /* 4g — bağlan. `mark` kabuktan geliyor: RankIt işareti §8.1'e göre 9.
    prompt'ta yeniden çiziliyor, burada ikinci bir kopyası olmasın. */

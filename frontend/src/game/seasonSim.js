@@ -459,12 +459,12 @@ function computeSeasonAwards({ profiles, benchProfiles, players, bench, wins, ch
   // League MVP: elit üretim + iyi takım (bar ~30 eşdeğer, galibiyetle artar)
   if (mvpBest && wins >= 50) {
     const odds = Math.min(0.88, (mvpScore(mvpBest) - 30) * 0.06 + (wins - 50) * 0.015);
-    if (rand() < odds) awards.push(`🏅 League MVP — ${mvpBest.name}`);
+    if (rand() < odds) awards.push(`League MVP — ${mvpBest.name}`);
   }
   // All-NBA / All-Star: kalite tabanlı tier seçimi
   for (const l of starterLines) {
-    if (l.q >= 0.80)      awards.push(`🌟 All-NBA — ${l.name}`);
-    else if (l.q >= 0.70) awards.push(`⭐ All-Star — ${l.name}`);
+    if (l.q >= 0.80)      awards.push(`All-NBA — ${l.name}`);
+    else if (l.q >= 0.70) awards.push(`All-Star — ${l.name}`);
   }
   // DPOY: simüle savunma üretimi (STL + BLK) + savunma arketibi + takım başarısı
   const dpoyScore = (l, i) => l.stl + l.blk * 1.5
@@ -475,20 +475,20 @@ function computeSeasonAwards({ profiles, benchProfiles, players, bench, wins, ch
     if (dpoyScore(starterLines[i], i) > dpoyScore(starterLines[dBest], dBest)) dBest = i;
   if (starterLines.length && wins >= 46) {
     const odds = Math.min(0.75, (dpoyScore(starterLines[dBest], dBest) - 4.2) * 0.14 + (wins - 46) * 0.01);
-    if (rand() < odds) awards.push(`🛡 Defensive POY — ${starterLines[dBest].name}`);
+    if (rand() < odds) awards.push(`Defensive POY — ${starterLines[dBest].name}`);
   }
   // 6th Man: en iyi bench (üretim-tabanlı); gerçek 6MOY tag'i şansı artırır
   if (benchLines.length) {
     const b6 = benchLines.reduce((a, b) => (mvpScore(b) > mvpScore(a) ? b : a), benchLines[0]);
     const hasTag = benchProfiles.find(p => p.name === b6.name)?.sixth;
     if (mvpScore(b6) >= 14 && rand() < (hasTag ? 0.72 : 0.32))
-      awards.push(`🔥 Sixth Man of the Year — ${b6.name}`);
+      awards.push(`Sixth Man of the Year — ${b6.name}`);
   }
   // Finals MVP: şampiyonlukta en iyi üretim — RH'de gösterilmez, çünkü buradaki
   // `champion` her zaman İÇ SENTETİK Quick-Sim playoff'undan gelir (RH kullanıcıya
   // hiç göstermediği bir playoff), gerçek bracket'in Finals MVP'si ayrı yerde
   // (playoffBracket.js seriesMVP / ChampionModal) hesaplanıyor.
-  if (!isRH && champion && mvpBest) awards.push(`🏆 Finals MVP — ${mvpBest.name}`);
+  if (!isRH && champion && mvpBest) awards.push(`Finals MVP — ${mvpBest.name}`);
 
   return { statLines: [...starterLines, ...benchLines], awards };
 }
@@ -544,13 +544,13 @@ export function computeLeagueAwards(teams) {
   // "iyi takım" eğilimini yansıtır, ama saf skor egemen kalır).
   const mvpBest = pool.reduce((a, b) =>
     (mvpScore(b.line) + b.wins * 0.15) > (mvpScore(a.line) + a.wins * 0.15) ? b : a, pool[0]);
-  leagueAwards.push({ label: "League MVP", icon: "🏅", name: mvpBest.line.name, team: mvpBest.teamAbbr });
+  leagueAwards.push({ label: "League MVP", name: mvpBest.line.name, team: mvpBest.teamAbbr });
 
   // All-NBA (top-5) — sadece starter'lar arasından. All-Star kasıtlı olarak
   // yok: 30 takımlık havuzda 10 kişilik ek liste "Season Awards"ı gereksiz
   // kalabalıklaştırıyordu.
   const starters = pool.filter(p => !p.line.bench).sort((a, b) => mvpScore(b.line) - mvpScore(a.line));
-  starters.slice(0, 5).forEach(p => leagueAwards.push({ label: "All-NBA", icon: "🌟", name: p.line.name, team: p.teamAbbr }));
+  starters.slice(0, 5).forEach(p => leagueAwards.push({ label: "All-NBA", name: p.line.name, team: p.teamAbbr }));
 
   // DPOY: aynı savunma-üretim formülü (STL+BLK ağırlıklı + savunma arketibi)
   const dpoyScore = p => {
@@ -560,13 +560,13 @@ export function computeLeagueAwards(teams) {
     ) * 3.0;
   };
   const dBest = pool.reduce((a, b) => (dpoyScore(b) > dpoyScore(a) ? b : a), pool[0]);
-  leagueAwards.push({ label: "Defensive POY", icon: "🛡", name: dBest.line.name, team: dBest.teamAbbr });
+  leagueAwards.push({ label: "Defensive POY", name: dBest.line.name, team: dBest.teamAbbr });
 
   // 6th Man: sadece bench havuzundan
   const benchPool = pool.filter(p => p.line.bench);
   if (benchPool.length) {
     const b6 = benchPool.reduce((a, b) => (mvpScore(b.line) > mvpScore(a.line) ? b : a), benchPool[0]);
-    leagueAwards.push({ label: "Sixth Man of the Year", icon: "🔥", name: b6.line.name, team: b6.teamAbbr });
+    leagueAwards.push({ label: "Sixth Man of the Year", name: b6.line.name, team: b6.teamAbbr });
   }
 
   return leagueAwards;

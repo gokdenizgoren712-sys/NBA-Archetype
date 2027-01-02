@@ -32,7 +32,7 @@ import { useBackClose } from "./backStack";
 import { FollowPicker } from "./FirstRun";
 import { useDialog } from "./useDialog";
 
-const INK_4 = "#93817e";
+const INK_4 = "#8a8a94";
 
 /* 46x28 anahtar. Açıkken --ri-green: yeşil burada "durum" değil "açık" —
    ısı paleti veri için ayrılmış (§1), bir anahtar veri değil. */

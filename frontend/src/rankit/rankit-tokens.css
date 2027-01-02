@@ -14,7 +14,7 @@
    px kutular büyümez (taşmanın kaynağı buydu). %100'de görünüm birebir aynı.
    Rol dışı boyutlar dosyalarda doğrudan rem (N/16) olarak duruyor; yeni iş rollere otursun. */
 :root{
-  --ri-fs-label:.6875rem;    /* 11px — mono/uppercase etiket, taban: altına inme */
+  --ri-fs-label:.75rem;      /* 12px — mono/uppercase etiket, marka rehberi 2.0: en küçük 12px, altına inme */
   --ri-fs-body:.75rem;       /* 12px — Outfit gövde */
   --ri-fs-title:.8125rem;    /* 13px — kart/satır başlığı */
   --ri-fs-headline:1.3125rem;/* 21px — h2 */
@@ -27,4 +27,23 @@
   --ri-space-xs:4px;--ri-space-sm:8px;--ri-space-md:13px;--ri-space-lg:18px;--ri-space-xl:26px;
   --ri-header-h:64px;
   --ri-nav-h:73px;
+}
+
+/* Renk rolleri — marka rehberi 2.0 (koyu tema). Sitenin index.css'iyle aynı siyah:
+   zemin < panel < kutu < yükselmiş katman; bu sıra korunur (eskiden bordo/kahve idi).
+   Her rolün -rgb eşi, saydam kullanım için (rgba(var(--ri-bg-rgb),.9)).
+   --on-accent ve --good index.css'ten gelir; burada yeniden tanımlanmaz. */
+:root{
+  --ri-bg:#0b0b0b;       --ri-bg-rgb:11,11,11;
+  --ri-panel:#131313;    --ri-panel-rgb:19,19,19;
+  --ri-box:#1a1a1a;      --ri-box-rgb:26,26,26;
+  --ri-raised:#222222;   --ri-raised-rgb:34,34,34;
+  --ri-line:#262626;     --ri-line-2:#303030;   --ri-line-3:#3d3d3d;
+  --ri-ink:#f2f2f4;      --ri-ink-rgb:242,242,244;
+  --ri-ink-2:#a8a8b2;    /* ikincil */
+  --ri-ink-3:#8a8a94;    /* etiket */
+  --ri-good-rgb:74,222,128;   /* --good (#4ade80) saydam hâli */
+  --ri-oa-rgb:20,17,10;       /* --on-accent (#14110a) saydam hâli */
+  --ri-bad:#f87171;      --ri-bad-rgb:248,113,113;     /* hata, canlı etiket, çevrimdışı */
+  --ri-heat-hot:#f5402e; --ri-heat-rgb:245,64,46;      /* YALNIZ ısı ölçeğinin sıcak ucu (gradyanla birlikte) */
 }

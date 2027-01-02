@@ -147,7 +147,7 @@ export default function MatchCard(props) {
     heatLabel = "", ratings = "", footNote = "",
     homeCrestInk = "#fff", awayCrestInk = "#fff",
     homeCrestUrl = "", awayCrestUrl = "",
-    homeColor = "#3a3f47", awayColor = "#2a2e34",
+    homeColor = "#AE44FE", awayColor = "#5DCDFA",
     shirtNo = "", potmUrl = "",
     style, className, onClick, onOpenCompetition,
   } = props;

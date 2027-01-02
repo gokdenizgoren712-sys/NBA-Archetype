@@ -13,10 +13,10 @@
  *     Yalnızca GERÇEKTEN hepsi gösterildiyse; kesilmiş bir "ilk 40" listesi
  *     bunu diyemez.
  *
- * Renk tek: iskelet dolgusu #1c1d21 (§5), zemin #1d1214 (3k).
+ * Renk tek: iskelet dolgusu #222222 (panel #131313 üstünde okunur; marka rehberi 2.0), zemin #131313 (3k).
  */
-const FILL = "#1c1d21";
-const GROUND = "#1d1214";
+const FILL = "#222222";
+const GROUND = "#131313";
 const HAIR = "rgba(255,255,255,.09)";
 
 /* §2.3 yarıçapı, türetilmiş. */
@@ -123,7 +123,7 @@ export function SkeletonCard({ compact = false, crestSize, cut, artHeight = 150,
         </div>
         <HeatRow gap={4} height={5} />
       </div>
-      <div style={{ marginTop: "auto", height: 44, background: "rgba(18,10,11,.5)", borderTop: `1px solid ${HAIR}` }} />
+      <div style={{ marginTop: "auto", height: 44, background: "rgba(11,11,11,.5)", borderTop: `1px solid ${HAIR}` }} />
     </div>
   );
 }

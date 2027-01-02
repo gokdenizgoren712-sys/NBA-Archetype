@@ -1,4 +1,5 @@
 import { useLang } from "../../contexts/LanguageContext";
+import { StarIcon } from "../GameIcons";
 import { seasonMap, runSummary, PHASE_KEY, resultKey } from "./franchiseModel";
 
 /** Koşu haritası: 5 sezon zaman şeridi (masaüstü yatay, mobil dikey liste); her sezonda sonuç + puan. */
@@ -9,7 +10,7 @@ export function RunMap({ view, compact = false }) {
     <ol className={`fr-map${compact ? " compact" : ""}`} aria-label={t("fr_run_map")}>
       {m.map((s) => (
         <li key={s.season} className={`${s.status}${s.title ? " champ" : ""}`} aria-current={s.status === "current" ? "step" : undefined}>
-          <span className="fr-node" aria-hidden="true">{s.title ? "★" : s.season}</span>
+          <span className="fr-node" aria-hidden="true">{s.title ? <StarIcon size={14} /> : s.season}</span>
           <div className="fr-map-text">
             <b>{t("fr_season")} {s.season}</b>
             {s.status === "done" && <small>{s.record[0]}–{s.record[1]} · {s.labelKey ? t(s.labelKey) : s.label} · +{s.points}</small>}

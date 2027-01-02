@@ -145,7 +145,7 @@ export default function ReviewArticle({ row, isLoggedIn, variant = "short" }) {
   return (
     <article>
       <div>
-        <strong style={{ font: "700 11px var(--font-logo)" }}>@{row.username}</strong>
+        <strong style={{ font: "700 12px var(--font-logo)" }}>@{row.username}</strong>
         <Stars value={row.rating || 0} compact />
         {actions}
       </div>

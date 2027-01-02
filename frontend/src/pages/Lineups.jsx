@@ -158,7 +158,7 @@ function LineupRow({ rank, slots, fit, meta, expandBody }) {
         <span className="rk">{rank}</span>
         <div className="slots">
           {slots.map((s, i) => (
-            <div key={i} className="sl" style={{ "--c": s.color || "#8b857e" }}>
+            <div key={i} className="sl" style={{ "--c": s.color || "var(--text-muted)" }}>
               {s.pos && <span className="p">{s.pos}</span>}
               {/* dar sütunda tam ad kesiliyordu — soyad, tam ad title'da */}
               <span className="n" lang="en" title={s.name}>{s.name}</span>

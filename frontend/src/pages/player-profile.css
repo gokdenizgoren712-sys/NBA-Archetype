@@ -8,7 +8,7 @@
 .pp-head h1 { margin: 0; font: 700 clamp(40px, 5vw, 64px)/1 var(--font-logo); letter-spacing: .04em; text-transform: uppercase; color: var(--text-primary); text-wrap: balance; }
 .pp-stats { display: flex; gap: 28px; }
 .pp-stats > div { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-.pp-stats span { font: 11px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); }
+.pp-stats span { font: 12px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); }
 .pp-stats b { font: 700 40px/1 var(--font-logo); color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .pp-stats .hot b { color: var(--accent); }
 .pp-actions { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
@@ -29,12 +29,12 @@
 .pp-quick > div { display: flex; flex-direction: column; align-items: center; gap: 4px; border-right: 1px solid var(--hairline); }
 .pp-quick > div:last-child { border-right: 0; }
 .pp-quick b { font: 700 30px/1 var(--font-logo); color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.pp-quick span { font: 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.pp-quick span { font: 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
 
 .pp-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
 .pp-h > span { font: 700 20px var(--font-logo); letter-spacing: .08em; text-transform: uppercase; color: var(--text-primary); }
 .pp-h > span i { display: none; }
-.pp-h em { font-style: normal; font: 12px var(--font-mono); letter-spacing: .06em; color: var(--accent); }
+.pp-h em { font: normal 400 13px var(--font-sans); color: var(--accent); }
 
 .pp-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 40px; }
 .pp-bars > div { display: grid; grid-template-columns: 96px minmax(0, 1fr) 32px; align-items: center; gap: 12px; }
@@ -70,7 +70,7 @@
 .pp-sim:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pp-sim > b { font: 700 17px var(--font-logo); letter-spacing: .04em; color: var(--text-primary); }
 .pp-sim > strong { font: 700 24px var(--font-logo); color: var(--accent); }
-.pp-sim > strong small { margin-left: 6px; font: 11px var(--font-mono); letter-spacing: .1em; color: var(--text-muted); }
+.pp-sim > strong small { margin-left: 6px; font: 12px var(--font-mono); letter-spacing: .1em; color: var(--text-muted); }
 .pp-sim .pp-chip { align-self: flex-start; }
 
 .pp-muted { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-muted); }
@@ -135,7 +135,7 @@
 /* Futbol profili: sezon tablosu */
 .pp-scroll { overflow-x: auto; }
 .pp-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-.pp-table th { text-align: left; padding: 8px 12px; font: 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); font-weight: 400; border-bottom: 1px solid var(--hairline); }
+.pp-table th { text-align: left; padding: 8px 12px; font: 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); font-weight: 400; border-bottom: 1px solid var(--hairline); }
 .pp-table td { padding: 12px; border-bottom: 1px solid var(--hairline); color: var(--text-primary); white-space: nowrap; }
 .pp-table tr:last-child td { border-bottom: 0; }
 
@@ -143,13 +143,13 @@
 .pp-about-copy { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .pp-evidence { display: flex; flex-wrap: wrap; gap: 8px; }
 .pp-ev { display: inline-flex; align-items: baseline; gap: 8px; min-height: 34px; padding: 0 12px; align-items: center; border: 1px solid var(--panel-border); border-radius: var(--radius); background: var(--field); font-size: 13px; }
-.pp-ev i { font: normal 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.pp-ev i { font: normal 12px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
 .pp-ev b { font: 700 16px var(--font-logo); color: var(--text-primary); }
 .pp-ev em { font-style: normal; font-size: 12px; }
 .pp-ev.good em { color: var(--good); }
 .pp-ev.bad em { color: var(--danger); }
 .pp-fine { margin: 0; font-size: 12px; color: var(--text-muted); }
-.pp-cap { margin: 10px 0 0; font: 11px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.pp-cap { margin: 10px 0 0; font: 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
 .pp-desc-h { margin: 0; font: 700 22px var(--font-logo); letter-spacing: .06em; text-transform: uppercase; color: var(--text-primary); }
 
 /* Savunma puanı bloğu (ayrı; içi boşsa yer kaplamaz) */
