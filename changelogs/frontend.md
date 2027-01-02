@@ -11,6 +11,8 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.20.2 — 2027-01-02
+
 ### Değişti
 
 - **Eşlik uygulamalarının gizlilik sayfası (TR + EN):** reklam (AdMob), Premium ve yalnız cihazda duran takım bilgileri eklendi. Reklamlı sürüm testçiye ulaşmadan önce yayına girer.
