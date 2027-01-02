@@ -326,7 +326,7 @@ export default function NerdyPrivacy() {
       <div className="lg-grid lg-solo">
         <article className="lg-article">
           <h1>{title}</h1>
-          <span className="lg-date">{tr ? "Yürürlük tarihi: 28 Aralık 2026" : "Effective date: 28 December 2026"}</span>
+          <span className="lg-date">{tr ? "Yürürlük tarihi: 2 Ocak 2027" : "Effective date: 2 January 2027"}</span>
           {tr ? <Tr /> : <En />}
         </article>
       </div>
