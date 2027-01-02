@@ -15,6 +15,11 @@ import "./fundamentals.css";
 
 const CHANGELOG = [
   {
+    version: "v2.20.1", date: "January 2027",
+    label: "Fantasy",
+    items: ["Season-to-date Fantasy numbers come back within minutes after a site update instead of up to an hour"],
+  },
+  {
     version: "v2.20.0", date: "January 2027",
     label: "One look",
     items: ["Primary Arch, the games, Fantasy and RankIt now share the same background, fonts and colors", "In games and matchups you are always pink and your opponent is always turquoise", "Trades and player comparisons use the same two colors, so the sides are easy to tell apart", "Small text is larger, and several pages fit better on phones", "Fixed: the site could briefly show the maintenance page while data was still loading"],

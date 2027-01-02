@@ -12,6 +12,12 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+## v2.20.1 — 2027-01-02
+
+### Düzeltildi
+
+- **Yayından sonra boş kalan Fantasy bölümleri:** yeni yayın maç kaydı dosyasını siliyor, ama "saatte bir çek" kaydı kalıcı diskte durduğu için dosya bir saate kadar geri gelmiyordu. Dosya yoksa bekleme artık 10 dakika (`api/fantasy_live.py`); dosya varken saatlik düzen aynı.
+
 ## v2.20.0 — 2027-01-02 (main'e çıktı)
 
 ### Değişti — marka rehberi 2.0 (fantasy sayfaları)

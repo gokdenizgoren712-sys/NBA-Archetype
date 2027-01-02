@@ -91,3 +91,19 @@ def test_claim_allows_one_worker_per_interval(tmp_path, monkeypatch):
     with db.get_conn() as conn:
         conn.execute("UPDATE rankit_sync_state SET last_attempt=datetime('now','-61 minutes') WHERE job_name=?", (fl.JOB_NAME,))
     assert fl._claim() is True
+
+
+def test_a_deploy_that_wiped_the_logs_does_not_wait_an_hour(tmp_path, monkeypatch):
+    from api import db
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "app.db")
+    monkeypatch.setattr(upd, "DATA_DIR", tmp_path)
+    db.init_db()
+    assert fl._claim() is True
+    with db.get_conn() as conn:
+        conn.execute("UPDATE rankit_sync_state SET last_attempt=datetime('now','-15 minutes') WHERE job_name=?", (fl.JOB_NAME,))
+    logs = tmp_path / f"{upd.SEASON}__player_gamelogs.parquet"
+    logs.write_bytes(b"x")
+    assert fl._claim(fl._wait_minutes()) is False                   # dosya duruyor: saatlik düzen
+    logs.unlink()
+    assert fl._claim(fl._wait_minutes()) is True                    # dosya yok: hemen yeniden çek
+    assert fl._claim(fl._wait_minutes()) is False                   # ama üst üste çekme
