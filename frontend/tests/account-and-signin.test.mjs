@@ -86,7 +86,7 @@ test("/app-auth: bozuk bağlantı reddi, güvenli deep_link, bekleyen yol (RankI
   assert.match(rk, /\/rankit\/mobile-auth/);
   assert.doesNotMatch(rk, /app-auth|appAuth/);
   const page = src("pages", "AppAuth.jsx");
-  assert.match(page, /onClick=\{authorize\}/);                                    // kod yalnız düğmeyle
+  assert.match(page, /onSubmit=\{authorize\}/); assert.match(page, /askAdult && !adult/);   // kod yalnız düğmeyle
   assert.doesNotMatch(page, /useEffect\([^)]*authorize/);
   assert.match(src("App.jsx"), /path="\/app-auth"\s+element=\{<AppAuth \/>\}/);
 });

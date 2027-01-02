@@ -899,6 +899,22 @@ def init_db():
         CREATE INDEX IF NOT EXISTS idx_companion_refresh_family ON companion_refresh_tokens(family);
         CREATE INDEX IF NOT EXISTS idx_companion_refresh_user ON companion_refresh_tokens(user_id, app);
 
+        -- Eşlik uygulamasındaki kişi: dış sunucuya yalnız rastgele kimlik (pid) verilir; adult_at = 18 yaş onayının zamanı. Hesap silinince CASCADE.
+        CREATE TABLE IF NOT EXISTS companion_people (
+            user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            app       TEXT NOT NULL,
+            pid       TEXT UNIQUE NOT NULL,
+            adult_at  TEXT,
+            PRIMARY KEY (user_id, app)
+        );
+        -- Tek kullanımlık giriş kartı (2 dk): uygulama alır, eşlik sunucusu siteye doğrulatır. Yalnız SHA-256 özeti.
+        CREATE TABLE IF NOT EXISTS companion_passes (
+            pass_hash  TEXT PRIMARY KEY,
+            user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            app        TEXT NOT NULL,
+            expires_at TEXT NOT NULL
+        );
+
         -- Eşlik uygulamalarında Google Play aboneliği (api/billing.py). Hesap silinince bağ kalkar, satın alma satırı kalır (abonelik Google'da sürer).
         CREATE TABLE IF NOT EXISTS billing_purchases (
             token_hash   TEXT PRIMARY KEY,

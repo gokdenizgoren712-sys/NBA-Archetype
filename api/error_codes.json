@@ -756,6 +756,13 @@
    "404"
   ]
  },
+ "companion.adult_required": {
+  "detail": "Confirm that you are 18 or older — sign in again",
+  "params": [],
+  "status": [
+   403
+  ]
+ },
  "companion.doc_limit": {
   "detail": "Document limit reached",
   "params": [
@@ -795,6 +802,13 @@
    "400"
   ]
  },
+ "companion.invalid_people": {
+  "detail": "Invalid list of people",
+  "params": [],
+  "status": [
+   400
+  ]
+ },
  "companion.rate_limited": {
   "detail": "Too many requests — slow down",
   "params": [],
@@ -827,6 +841,13 @@
   ],
   "status": [
    "413"
+  ]
+ },
+ "companion.ticket_invalid": {
+  "detail": "This sign-in ticket is no longer valid",
+  "params": [],
+  "status": [
+   401
   ]
  },
  "corrections.invalid_archetype": {

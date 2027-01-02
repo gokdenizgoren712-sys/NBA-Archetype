@@ -9,6 +9,14 @@ dört branch'in kökte ayrı `CHANGELOG.md` taşıması her birleştirmede çak�
 Sürüm çıkarken: her branch'in `changelogs/<branch>.md` "[Yayınlanmamış]" bölümü
 buraya yeni sürüm başlığı altında toplanır, branch dosyasında da sürüm başlığına taşınır.
 
+## v2.21.0 — 2027-01-02
+
+### Eklendi
+
+- **Eşlik uygulamasında 18 yaş onayı:** girişte bir kez sorulur, onaysız giriş verilmez. Hesap ve uygulama başına tutulur. RankIt etkilenmez.
+- **Kişi ve giriş bileti:** `GET /api/companion/{app}/me`, `POST /ticket`, `/ticket/check`, `/people/gone`. Dış sunucu oturum anahtarını görmez; iki dakikalık tek kullanımlık biletle yalnız rastgele kimlik ve takma ad alır.
+- Gizlilik sayfasına (TR + EN) ortak takım ve yaş onayı eklendi.
+
 ## v2.20.2 — 2027-01-02
 
 ### Değişti

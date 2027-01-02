@@ -44,7 +44,7 @@ function En() {
           <li>boards: player numbers, the player and team names you type, drawings, steps, recorded movements and notes</li>
           <li>
             your team: player names and numbers; with Premium also the calendar, attendance, player notes and goals. Even if
-            you sign in, these stay only on your device and in the backup files you make
+            you sign in, these stay only on your device and in the backup files you make, unless you share the team (section 3)
           </li>
           <li>
             your club (Premium): name, colour and the logo you choose. The logo is not sent to us; it appears only on the
@@ -78,6 +78,7 @@ function En() {
             ["Email address, username", "To create the account, sign you in and reset your password", "Until the account is deleted"],
             ["Password (only a hash; never in readable form). There is none if you use Google sign-in", "Signing in", "Until the account is deleted"],
             ["Your boards, drills, sessions and weeks, including the player names, team names and notes in them", "To keep your devices the same", "Until you delete them or the account"],
+            ["Your confirmation that you are 18 or older, and its time", "To open the app's account features to adults only", "Until the account is deleted"],
             ["The ID, version and time of change of each item", "To stop one device overwriting another", "With the item; for deleted items see below"],
             ["IP address and request logs", "Security and preventing abuse", "Standard server logging"],
           ]}
@@ -100,6 +101,15 @@ function En() {
         <p>
           <strong>Who sees it:</strong> we do not sell the data in your account. Only services working for us process it: hosting
           (Railway), account emails (Brevo) and, if you choose it, Google sign-in (Google).
+        </p>
+        <p>
+          <strong>If you share your team or join one</strong> (in versions that have it; account and age 18+ required): a
+          server of ours keeps your nickname, shirt number, position, a random ID for your account, and the boards, drills,
+          sessions, weeks and calendar days the coach opens. Everyone in that team sees them. Names the coach writes on an
+          opened board go along. Player notes, goals, attendance and the names the coach gives players in the squad are not
+          sent. Your data is deleted when you leave, when the coach takes you out or closes the team, and within a day after you
+          delete your account; if the coach deletes the account, the whole team is closed. Reports about a person are kept
+          for 180 days.
         </p>
         <p><strong>Legal basis:</strong> providing the service you asked for and keeping it secure.</p>
       </Section>
@@ -191,7 +201,7 @@ function Tr() {
           <li>tahtalar: oyuncu numaraları, yazdığın oyuncu ve takım adları, çizimler, adımlar, kaydettiğin hareketler, notlar</li>
           <li>
             takımın: oyuncu adları ve numaraları; Premium'da takvim, yoklama, oyuncu notları ve hedefleri. Hesap açsan da
-            bunlar yalnız cihazında ve aldığın yedek dosyasında durur
+            bunlar yalnız cihazında ve aldığın yedek dosyasında durur; takımını paylaşırsan 3. bölüme bak
           </li>
           <li>
             kulübün (Premium): ad, renk ve seçtiğin logo. Logo bize gönderilmez; yalnız senin paylaştığın görsel, sayfa ve
@@ -225,6 +235,7 @@ function Tr() {
             ["E-posta adresi, kullanıcı adı", "Hesabı açmak, giriş, şifre yenileme", "Hesap silinene kadar"],
             ["Şifre (yalnız karması; açık hâli saklanmaz). Google ile girersen şifre yoktur", "Giriş", "Hesap silinene kadar"],
             ["Tahtaların, egzersizlerin, antrenmanların, haftaların; içlerindeki oyuncu ve takım adları ve notlar dahil", "Cihazların arasında aynı tutmak", "Sen silene ya da hesap silinene kadar"],
+            ["18 yaşında ya da daha büyük olduğuna dair onayın ve zamanı", "Uygulamanın hesap özelliklerini yalnız yetişkinlere açmak", "Hesap silinene kadar"],
             ["Her parçanın kimliği, sürümü ve değişme zamanı", "İki cihazın birbirini ezmesini önlemek", "Parçayla birlikte; silinen parçanın izi için aşağıya bak"],
             ["IP adresi ve istek kayıtları", "Güvenlik, kötüye kullanımı önleme", "Standart sunucu günlüğü"],
           ]}
@@ -246,6 +257,14 @@ function Tr() {
         <p>
           <strong>Kim görür:</strong> hesabındaki veriyi satmayız. Yalnız bizim adımıza çalışan hizmetler işler: barındırma (Railway),
           hesap e-postaları (Brevo), seçersen Google ile giriş (Google).
+        </p>
+        <p>
+          <strong>Takımını paylaşırsan ya da bir takıma katılırsan</strong> (bu özelliğin olduğu sürümlerde; hesap ve 18 yaş
+          şartıyla): takma adın, forma numaran, mevkin, hesabın için üretilen rastgele bir kimlik ve hocanın açtığı tahtalar,
+          egzersizler, oturumlar, haftalar ve takvim günleri bir sunucumuzda durur. O takımdaki herkes bunları görür. Hocanın
+          açtığı tahtaya yazdığı adlar da gider. Oyuncu notları, hedefler, yoklama ve hocanın kadroda oyunculara verdiği adlar
+          gönderilmez. Takımdan ayrılınca, hoca seni çıkarınca ya da takımı kapatınca, hesabını silersen de bir gün içinde
+          verin silinir; hoca hesabını silerse takımın tamamı kapanır. Bir kişi hakkındaki bildirimler 180 gün saklanır.
         </p>
         <p><strong>Hukuki dayanak:</strong> istediğin hizmeti sunmak ve hizmeti güvende tutmak.</p>
       </Section>

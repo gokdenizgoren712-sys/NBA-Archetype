@@ -26,6 +26,7 @@ export const accountTr = {
   "appauth.title": "Uygulamaya devam et",
   "appauth.sub": "Primary Arch hesabını uygulamada kullan. Ayrı bir hesap açılmaz.",
   "appauth.desc": "Primary Arch hesabını bir eşlik uygulamasında kullan.",
+  "appauth.adult": "18 yaşındayım ya da daha büyüğüm.",
   "appauth.signed_as": "Giriş yapılan hesap",
   "appauth.continue": "Uygulamaya devam et",
   "appauth.busy": "Yetkilendiriliyor…",
