@@ -152,7 +152,7 @@ function ImportPanel({ file, token, onDone, onClose }) {
           <div key={r.line} className={`cs-import-row ${r.action}`}>
             <span className="act">{ACTION[r.action]}</span>
             <span>{shortDay(r.values.planned_date)}</span>
-            <span className="ttl">{r.values.title || `Line ${r.line}`}</span>
+            <span className="ttl">{r.values.title || (r.values.followers !== undefined ? `${num(r.values.followers)} followers` : `Line ${r.line}`)}</span>
             <span className="info">{[...r.errors, ...r.warnings, r.changed.length ? `Changes: ${r.changed.join(", ")}` : ""].filter(Boolean).join(" · ")}</span>
           </div>
         ))}

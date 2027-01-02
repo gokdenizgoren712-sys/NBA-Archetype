@@ -174,14 +174,47 @@ def delete_post(post_id: int, version: int, user=Depends(require_admin)):
     return _conflict(current)
 
 
-def _merged(current: dict | None, values: dict) -> tuple[dict, list[str]]:
+def _merged(current: dict | None, values: dict, extra: list[str]) -> tuple[dict, list[str]]:
     """CSV'deki dolu hücreler mevcut kaydın üstüne; boş hücre hiçbir şeyi silmez. → (tam kayıt, değişen alanlar)."""
     base = {f: current[f] for f in _FIELDS} if current else {}
+    values = dict(values)
+    if extra:                                   # mevcut (ya da CSV'deki) notun sonuna, yalnız yoksa
+        notes = values.get("notes") or base.get("notes") or ""
+        have = notes.splitlines()
+        values["notes"] = "\n".join(filter(None, [notes, *(x for x in extra if x not in have)]))
+    if not current and not values.get("title"):
+        values["title"] = pc.default_title(values)
     changed = [f for f, v in values.items() if base.get(f) != v]
     merged = {**base, **values}
     if not current and "status" not in values:
         merged["status"] = "posted" if any(values.get(f) is not None for f in pc.RESULT_FIELDS) else "idea"
     return Post(**merged).model_dump(), changed
+
+
+def _report(parsed: dict, dry_run: bool, items: list[dict]) -> dict:
+    counts = {k: sum(1 for i in items if i["action"] == k) for k in ("new", "update", "same", "error")}
+    return {"kind": parsed["kind"], "dry_run": dry_run, "counts": counts, "rows": items,
+            "columns": parsed["columns"], "ignored": parsed["ignored"]}
+
+
+def _import_followers(parsed: dict, dry_run: bool) -> dict:
+    items = []
+    with get_conn() as conn:
+        if not dry_run:
+            conn.execute("BEGIN IMMEDIATE")
+        have = {r["day"]: r["followers"] for r in conn.execute("SELECT day, followers FROM social_followers").fetchall()}
+        for row in parsed["rows"]:
+            action = "error"
+            if not row["errors"]:
+                day, n = row["values"]["planned_date"], row["values"]["followers"]
+                action = "new" if day not in have else ("same" if have[day] == n else "update")
+                have[day] = n
+                if not dry_run and action != "same":
+                    conn.execute("INSERT INTO social_followers (day, followers) VALUES (?,?) "
+                                 "ON CONFLICT(day) DO UPDATE SET followers=excluded.followers", (day, n))
+            items.append({"line": row["line"], "values": row["values"], "errors": row["errors"],
+                          "warnings": [], "action": action, "changed": [], "id": None})
+    return _report(parsed, dry_run, items)
 
 
 @router.post("/posts/import")
@@ -190,6 +223,8 @@ def import_posts(body: ImportBody, user=Depends(require_admin)):
         parsed = pc.parse(body.csv)
     except (ValueError, pc.csv.Error) as e:
         raise HTTPException(422, str(e))
+    if parsed["kind"] == "followers":
+        return _import_followers(parsed, body.dry_run)
     with get_conn() as conn:
         if not body.dry_run:
             conn.execute("BEGIN IMMEDIATE")          # eşleştirme ile yazma arasında başka yazan olmasın
@@ -202,7 +237,7 @@ def import_posts(body: ImportBody, user=Depends(require_admin)):
                     "warnings": row["warnings"], "action": "error", "changed": [], "id": pid}
             if not row["errors"]:
                 try:
-                    full, changed = _merged(by_id.get(pid), row["values"])
+                    full, changed = _merged(by_id.get(pid), row["values"], row["extra"])
                 except ValueError as e:
                     item["errors"] = [str(e)]
                 else:
@@ -213,9 +248,7 @@ def import_posts(body: ImportBody, user=Depends(require_admin)):
                     elif not body.dry_run and item["action"] == "update":
                         _update(conn, pid, full, by_id[pid]["version"], who)
             items.append(item)
-    counts = {k: sum(1 for i in items if i["action"] == k) for k in ("new", "update", "same", "error")}
-    return {"dry_run": body.dry_run, "counts": counts, "rows": items,
-            "columns": parsed["columns"], "ignored": parsed["ignored"]}
+    return _report(parsed, body.dry_run, items)
 
 
 @router.put("/followers")

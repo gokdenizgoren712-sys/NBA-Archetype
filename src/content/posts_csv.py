@@ -2,6 +2,8 @@
 """Gönderi takvimi CSV ayrıştırıcısı (SAF): ekibin Excel'i (Türkçe başlıklar) ve sayfanın kendi dışa aktarımı.
 
 parse(text) → {"rows": [{"line", "values": {alan: değer}, "errors": [..], "warnings": [..]}], "columns": [...], "ignored": [...]}
+"Post" sütunu olmayan dosya: "Tarih" + "Takipçi" varsa takipçi kaydı (kind="followers"), yoksa reddedilir.
+
 values yalnız DOLU hücreleri taşır: boş değer 0 değil, "yok" demektir (içe aktarma mevcut veriyi boşla ezmez).
 match(rows, existing) → her satırı var olan bir gönderiyle eşler (aynı dosya iki kez yüklenince çoğalmasın).
 """
@@ -34,6 +36,8 @@ HEADERS = {
     # İngilizce karşılıklar
     "date": "planned_date", "time": "planned_time", "title": "title", "status": "status", "owner": "owner",
     "caption": "caption", "notes": "notes", "instagram link": "ig_url",
+    # takipçi sayfası
+    "takipci": "followers", "followers": "followers",
 }
 _FORMAT_ALIAS = {
     "reels": "Reels", "reel": "Reels", "carousel": "Carousel", "karusel": "Carousel", "kaydirmali": "Carousel",
@@ -143,11 +147,22 @@ def parse(text: str) -> dict:
             fields.append(None)
             if cell.strip():
                 ignored.append(cell.strip())
-    if "title" not in fields and "planned_date" not in fields:
-        raise ValueError("No 'Post' or 'Tarih' column found in the header row.")
+    kind = "posts"
+    if "title" not in fields:
+        if "followers" not in fields or "planned_date" not in fields:
+            raise ValueError("No 'Post' column found in the header row.")
+        kind = "followers"
+    elif "followers" in fields:               # gönderi dosyasında takipçi sütunu kullanılmaz
+        at = fields.index("followers")
+        fields[at] = None
+        cell = rows_in[head_at][at].strip()
+        columns.remove(cell)
+        ignored.append(cell)
     body = [(i + 1, r) for i, r in enumerate(rows_in) if i > head_at and any(c.strip() for c in r)]
     if len(body) > MAX_ROWS:
         raise ValueError(f"Too many rows (limit {MAX_ROWS}).")
+    if kind == "followers":
+        return {"kind": kind, "rows": _followers(fields, body), "columns": columns, "ignored": ignored}
 
     out = []
     for line, cells in body:
@@ -182,6 +197,8 @@ def parse(text: str) -> dict:
                     if not raw.lower().startswith("https://") or len(raw) > 500:
                         raise ValueError("link must start with https://")
                     v[field] = raw
+                elif field == "followers":
+                    continue
                 elif field in INT_FIELDS or field in FLOAT_FIELDS:
                     v[field] = parse_number(field, raw)
                 else:
@@ -191,17 +208,38 @@ def parse(text: str) -> dict:
                     v[field] = raw
             except ValueError as e:
                 errors.append(f"{columns_label(fields, columns, field)}: {e} ('{raw[:40]}')")
-        if extra:
-            v["notes"] = "\n".join(filter(None, [v.get("notes", ""), *extra]))
-        if not v.get("title"):
-            if v.get("ext_no"):
-                v["title"] = f"Post {v['ext_no']}"
-            elif v.get("planned_date"):
-                v["title"] = f"Post {v['planned_date']}"
-            else:
-                errors.append("Needs a title or a date")
-        out.append({"line": line, "values": v, "errors": errors, "warnings": warnings})
-    return {"rows": out, "columns": columns, "ignored": ignored}
+        if not (v.get("title") or v.get("ext_no") or v.get("planned_date")):
+            errors.append("Needs a title or a date")
+        # extra: notlara EKLENECEK satırlar (mevcut notu ezmez). Uydurma başlık values'a girmez.
+        out.append({"line": line, "values": v, "extra": extra, "errors": errors, "warnings": warnings})
+    return {"kind": kind, "rows": out, "columns": columns, "ignored": ignored}
+
+
+def _followers(fields: list, body: list) -> list[dict]:
+    out = []
+    for line, cells in body:
+        raw = {f: c.strip() for f, c in zip(fields, cells) if f}
+        v: dict = {}
+        errors: list[str] = []
+        try:
+            v["planned_date"] = parse_date(raw.get("planned_date", ""))[0]
+        except ValueError as e:
+            errors.append(f"Tarih: {e}")
+        try:
+            if not raw.get("followers"):
+                raise ValueError("no follower count")
+            v["followers"] = parse_number("views", raw["followers"])          # tam sayı kuralı
+            if v["followers"] > 10**12:
+                raise ValueError("number too large")
+        except ValueError as e:
+            errors.append(f"Takipçi: {e}")
+        out.append({"line": line, "values": v, "extra": [], "errors": errors, "warnings": []})
+    return out
+
+
+def default_title(v: dict) -> str:
+    """Başlıksız satır YENİ kayıt olurken (ve eşleştirmede) kullanılan ad."""
+    return f"Post {v.get('ext_no') or v.get('planned_date')}"
 
 
 def columns_label(fields: list, columns: list, field: str) -> str:
@@ -213,7 +251,8 @@ def match(rows: list[dict], existing: list[dict]) -> list[int | None]:
     """Her satır için eşleşen gönderi id'si (yoksa None). Her gönderi en çok bir satırla eşleşir; dosya içi
     satırlar birbiriyle eşleşmez. Sıra: # + gün, # + başlık, gün + başlık, tarihsiz satırda yalnız başlık."""
     def keys(p: dict) -> list[tuple]:
-        no, day, title = p.get("ext_no") or "", p.get("planned_date") or "", norm(p.get("title") or "")
+        no, day = p.get("ext_no") or "", p.get("planned_date") or ""
+        title = norm(p.get("title") or default_title(p))
         out = []
         if no and day:
             out.append(("no-day", no, day))

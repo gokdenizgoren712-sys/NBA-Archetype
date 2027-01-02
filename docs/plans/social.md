@@ -87,7 +87,8 @@ cat_leaders, over, under, risers, schedule. Arayüz `sections`'ı genel tabloya 
   Test: `tests/test_social_posts.py`, `frontend/tests/posts.test.mjs` (uydurma veri; depo herkese açık).
 - Çakışma: her kayıtta `version`; düzenle/sil eski sürümle gelirse 409 + güncel kayıt.
 - CSV eşleştirme (çoğalmayı önler): `#`+tarih, sonra `#`+başlık, tarih+başlık, (tarihsiz ve `#`siz satırda) başlık. Her kayıt en çok bir
-  satırla eşleşir. Dolu hücre günceller, boş hücre silmez. Durum sütunu yoksa: sonuç rakamı olan yeni satır "posted", diğeri "idea".
+  satırla eşleşir. Dolu hücre günceller, boş hücre silmez. Başlıksız satırın "Post N" adı yalnız yeni kayıtta kullanılır. Tanınmayan format
+  mevcut notun sonuna bir kez eklenir. "Post" sütunu yoksa: "Tarih"+"Takipçi" → takipçi kaydı, aksi hâlde 422. Durum sütunu yoksa: sonuç rakamı olan yeni satır "posted", diğeri "idea".
 - Tarih gün.ay.yıl ya da yyyy-aa-gg okunur; ondalık virgül, `%`, "B/K/Mn" ekleri tanınır; Excel'in windows-1254 CSV'si de okunur.
 - Açık: ekibin gerçek Excel dosyasıyla denenmedi (ilk yüklemede önizlemeye bakılmalı). Instagram'a otomatik gönderme ve sitede herkese açık
   bölüm kapsam dışı.

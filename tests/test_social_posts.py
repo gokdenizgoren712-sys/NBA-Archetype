@@ -157,3 +157,51 @@ def test_number_and_date_parsing():
         pc.parse_number("likes", "12,5")
     assert pc.parse_date("12/25/2026 14:30") == ("2026-12-25", "14:30")
     assert pc.parse_date("3.4.26") == ("2026-04-03", None)
+
+
+URL = "/api/admin/content/posts/import"
+
+
+def test_import_blank_title_keeps_the_real_one(client):
+    client.post("/api/admin/content/posts", json={"title": "Gerçek başlık", "ext_no": "5", "planned_date": "2026-12-09"})
+    csv_text = "#,Tarih,Post,Beğeni\n5,2026-12-09,,40\n"
+    r = client.post(URL, json={"csv": csv_text, "dry_run": False}).json()
+    assert r["counts"] == {"new": 0, "update": 1, "same": 0, "error": 0} and r["rows"][0]["changed"] == ["likes"]
+    assert [(p["title"], p["likes"]) for p in _posts(client)] == [("Gerçek başlık", 40)]
+
+
+def test_import_blank_title_gets_placeholder_only_when_new(client):
+    csv_text = "#,Tarih,Post\n6,2026-12-10,\n,2026-12-11,\n7,,\n"
+    assert client.post(URL, json={"csv": csv_text, "dry_run": False}).json()["counts"]["new"] == 3
+    assert sorted(p["title"] for p in _posts(client)) == ["Post 2026-12-11", "Post 6", "Post 7"]
+    assert client.post(URL, json={"csv": csv_text, "dry_run": False}).json()["counts"]["same"] == 3
+
+
+@pytest.mark.parametrize("with_notes_column", [False, True])
+def test_import_unknown_format_appends_to_notes_once(client, with_notes_column):
+    client.post("/api/admin/content/posts", json={"title": "Notlu", "planned_date": "2026-12-09", "notes": "eski not"})
+    csv_text = ("Tarih,Post,Format,Notlar\n2026-12-09,Notlu,Canlı yayın,\n" if with_notes_column
+                else "Tarih,Post,Format\n2026-12-09,Notlu,Canlı yayın\n")
+    assert client.post(URL, json={"csv": csv_text, "dry_run": False}).json()["counts"]["update"] == 1
+    assert _posts(client)[0]["notes"] == "eski not\nFormat: Canlı yayın"
+    assert client.post(URL, json={"csv": csv_text, "dry_run": False}).json()["counts"]["same"] == 1
+    assert _posts(client)[0]["notes"] == "eski not\nFormat: Canlı yayın"
+
+
+def test_import_followers_sheet_saves_counts_not_posts(client):
+    csv_text = "Tarih;Takipçi;Artış\n06.12.2026;1.200;\n13.12.2026;1.250;50\n20.12.2026;;\n"
+    pre = client.post(URL, json={"csv": csv_text}).json()
+    assert pre["kind"] == "followers" and pre["counts"] == {"new": 2, "update": 0, "same": 0, "error": 1}
+    assert client.get("/api/admin/content/posts").json()["followers"] == []
+    client.post(URL, json={"csv": csv_text, "dry_run": False})
+    again = client.post(URL, json={"csv": csv_text.replace("1.250", "1.260"), "dry_run": False}).json()
+    assert again["counts"] == {"new": 0, "update": 1, "same": 1, "error": 1}
+    got = client.get("/api/admin/content/posts").json()
+    assert got["posts"] == [] and got["followers"] == [{"day": "2026-12-13", "followers": 1260},
+                                                       {"day": "2026-12-06", "followers": 1200}]
+
+
+def test_import_without_post_column_is_rejected(client):
+    r = client.post(URL, json={"csv": "Tarih,Artış\n2026-12-06,5\n", "dry_run": False})
+    assert r.status_code == 422 and "Post" in r.json()["detail"]
+    assert _posts(client) == []
