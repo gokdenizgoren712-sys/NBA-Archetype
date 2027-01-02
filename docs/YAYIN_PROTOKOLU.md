@@ -1,7 +1,7 @@
 # Yayın protokolü: `main`'e kod nasıl çıkar
 
 2 Ocak 2027. Kod yazan iki kişi var: Gökdeniz ve Emir. `main`'e giren kod birkaç dakika içinde canlıya çıkar
-(Railway), CI kırmızı olsa bile. Bu yüzden `main`'e doğrudan push yok.
+(Railway). Bu yüzden `main`'e doğrudan push yok.
 
 ## Kısaca
 
@@ -56,7 +56,9 @@ kendi dalın → testler → PR → CI yeşil → ana oturum denetler ve birleş
    Yalnız geri alma için geçerlidir, yeni düzeltme normal yoldan gelir.
 3. Geri alma veritabanı değişikliğini geri getirmez. Böyle bir sürümde önce Gökdeniz'e sorulur.
 
-## GitHub'da açılacak koruma (Gökdeniz)
+## GitHub koruması (2 Ocak 2027'de açıldı)
 
-Settings > Branches > `main`: PR zorunlu, CI işleri zorunlu (Backend tests / Frontend tests, builds, secret guard /
-Dependency advisories / Secret scan), force push ve silme kapalı. Onay sayısı 0 kalsın: GitHub kişiye kendi PR'ını onaylatmaz.
+`main koruması` kuralı, istisnasız herkese uygulanır: PR zorunlu, dalın güncel `main` üstünde olması zorunlu, dört CI işi
+zorunlu (Backend tests / Frontend tests, builds, secret guard / Dependency advisories / Secret scan), force push ve silme
+kapalı. Onay sayısı 0: GitHub kişiye kendi PR'ını onaylatmaz. Kimin birleştireceğini kural değil, bu belge belirler.
+CI iş adı değişirse kuraldaki ad da değişmeli, yoksa hiçbir PR birleşemez.
