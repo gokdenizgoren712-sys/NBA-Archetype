@@ -120,8 +120,8 @@ export default function FantasyAssistant() {
         <span style={{ fontSize: 15, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>
         <span className="fz-meta" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           {phone
-            ? <>{p.eligible.join(",") || "Util"} · {fmt1(v)}{avail != null && <> · {t("fz.as.at_pick", { n: nextMine })} <span style={{ color: avail >= 0.65 ? "#4ade80" : avail < 0.35 ? "#f87171" : "#e5e5e5" }}>{pct(avail)}</span></>}</>
-            : <>{p.team} · {p.eligible.join(",") || "Util"} · <span style={{ color: ARCHETYPE_COLOR[p.archetype] || "#8a8a8a" }}>{p.archetype || "—"}</span>{why ? ` · ${why}` : ""}</>}
+            ? <>{p.eligible.join(",") || "Util"} · {fmt1(v)}{avail != null && <> · {t("fz.as.at_pick", { n: nextMine })} <span style={{ color: avail >= 0.65 ? "var(--good)" : avail < 0.35 ? "var(--danger)" : "var(--text-primary)" }}>{pct(avail)}</span></>}</>
+            : <>{p.team} · {p.eligible.join(",") || "Util"} · <span style={{ color: ARCHETYPE_COLOR[p.archetype] || "var(--text-muted)" }}>{p.archetype || "—"}</span>{why ? ` · ${why}` : ""}</>}
         </span>
       </div>
       {!phone && <span className="fz-num" style={{ fontSize: 17, textAlign: "right" }}>{fmt1(v)}</span>}
@@ -135,7 +135,7 @@ export default function FantasyAssistant() {
 
   const search = (
     <label className="fz-search primary">
-      <PaIcon name="search" size={20} color="#e5e5e5" />
+      <PaIcon name="search" size={20} style={{ color: "var(--text-primary)" }} />
       <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} autoFocus={!phone}
         placeholder={phone ? t("fz.as.ph_phone") : t("fz.as.ph_desk")} aria-label={t("fz.as.search_aria")} />
     </label>
@@ -161,7 +161,7 @@ export default function FantasyAssistant() {
   const listBody = (
     <div style={{ display: "flex", flexDirection: "column" }}>
       {!phone && (
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 52px 110px 180px", gap: 10, height: 32, alignItems: "center", boxShadow: "inset 0 -1px 0 #262626", fontSize: 12, color: "#8a8a8a" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 52px 110px 180px", gap: 10, height: 32, alignItems: "center", boxShadow: "inset 0 -1px 0 var(--line)", fontSize: 12, color: "var(--text-muted)" }}>
           <span>{qq ? t("fz.as.h.matching") : t("fz.as.h.available")}</span><span style={{ textAlign: "right" }}>{t("fz.as.h.value")}</span>
           <span style={{ textAlign: "right" }}>{nextMine ? t("fz.as.h.still", { n: nextMine }) : ""}</span><span />
         </div>
@@ -184,7 +184,7 @@ export default function FantasyAssistant() {
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
               <span className="fz-meta">{pickLabel}</span>
-              <span className="fz-d" style={{ fontSize: 28, lineHeight: 1.1, color: onClock ? "#FFB11B" : "#e5e5e5" }}>{status}</span>
+              <span className="fz-d" style={{ fontSize: 28, lineHeight: 1.1, color: onClock ? "var(--accent)" : "var(--text-primary)" }}>{status}</span>
               {!done && nextMine && <span className="fz-sub" style={{ fontSize: 13 }}>{t("fz.as.next_pick", { n: nextMine })}</span>}
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
@@ -192,7 +192,7 @@ export default function FantasyAssistant() {
               {log.map((o, i) => (
                 <div key={o.id} className="fz-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 36, fontSize: 13 }}>
                   <span><span className="fz-muted" style={{ marginRight: 8 }}>{order.length - i}</span>{nameOf(o.id)}</span>
-                  <span style={{ fontSize: 12, color: o.mine ? "#e5e5e5" : "#8a8a8a" }}>{o.mine ? t("fz.as.mine") : t("fz.as.taken")}</span>
+                  <span style={{ fontSize: 12, color: o.mine ? "var(--text-primary)" : "var(--text-muted)" }}>{o.mine ? t("fz.as.mine") : t("fz.as.taken")}</span>
                 </div>
               ))}
               {!log.length && <span className="fz-sub" style={{ fontSize: 13 }}>{t("fz.as.nothing")}</span>}
@@ -239,10 +239,10 @@ export default function FantasyAssistant() {
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", minHeight: "calc(100% - 52px)" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px", boxShadow: "inset 0 -1px 0 #1a1a1a" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 16px", boxShadow: "inset 0 -1px 0 var(--raised)" }}>
             <div style={{ display: "flex", flexDirection: "column" }}>
               <span className="fz-meta">{pickLabel}{nextMine && !done ? t("fz.as.next_phone", { n: nextMine }) : ""}</span>
-              <span className="fz-d" style={{ fontSize: 22, lineHeight: 1.1, color: onClock ? "#FFB11B" : "#e5e5e5" }}>{status}</span>
+              <span className="fz-d" style={{ fontSize: 22, lineHeight: 1.1, color: onClock ? "var(--accent)" : "var(--text-primary)" }}>{status}</span>
             </div>
             <button className="fz-btn" disabled={!order.length} onClick={undoLast}>{t("fz.as.undo")}</button>
           </div>
@@ -251,12 +251,12 @@ export default function FantasyAssistant() {
             {listBody}
           </div>
           {undo && (
-            <div className="fz-notice" style={{ margin: "0 16px 8px", height: 48, borderRadius: "var(--radius-frame)", boxShadow: "0 12px 30px -10px #000" }}>
+            <div className="fz-notice" style={{ margin: "0 16px 8px", height: 48, borderRadius: "var(--radius-frame)", boxShadow: "none" }}>
               <span style={{ flex: 1, fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{undoText}</span>
               <button className="fz-link" style={{ fontSize: 14, fontWeight: 600 }} onClick={undoLast}>{t("fz.as.undo")}</button>
             </div>
           )}
-          <div style={{ position: "sticky", bottom: 0, padding: "10px 16px 20px", background: "#0b0b0b", boxShadow: "inset 0 1px 0 #1a1a1a" }}>{search}</div>
+          <div style={{ position: "sticky", bottom: 0, padding: "10px 16px 20px", background: "var(--bg-base)", boxShadow: "inset 0 1px 0 var(--raised)" }}>{search}</div>
         </div>
       )}
     </>

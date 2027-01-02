@@ -17,7 +17,7 @@ function PoList({ title, list, color, max }) {
       {list.map((r) => (
         <div key={r.t} style={{ display: "grid", gridTemplateColumns: "40px minmax(0,1fr) 24px", gap: 10, alignItems: "center" }}>
           <span className="fz-num" style={{ fontSize: 15 }}>{r.t}</span>
-          <div style={{ height: 6, borderRadius: 3, background: "#1f1f1f" }}><div style={{ height: "100%", width: `${(r.po / max) * 100}%`, borderRadius: 3, background: color }} /></div>
+          <div style={{ height: 6, borderRadius: 4, background: "var(--field)" }}><div style={{ height: "100%", width: `${(r.po / max) * 100}%`, borderRadius: 4, background: color }} /></div>
           <span className="fz-num" style={{ fontSize: 15, textAlign: "right" }}>{r.po}</span>
         </div>
       ))}
@@ -81,7 +81,7 @@ export default function FantasySchedule() {
               <span className="fz-h2">{t("fz.sch.po_sum")}</span>
               <span className="fz-sub" style={{ lineHeight: 1.55 }}>
                 {rich(t("fz.sch.po_sum_d", { an: byPo[byPo.length - 1].po, w1: first?.week, w2: last?.week, bn: byPo[0].po, avg: poAvg.toFixed(1) }), {
-                  a: <span style={{ color: "#e5e5e5" }}>{byPo[byPo.length - 1].t}</span>, b: <span style={{ color: "#e5e5e5" }}>{byPo[0].t}</span>,
+                  a: <span style={{ color: "var(--text-primary)" }}>{byPo[byPo.length - 1].t}</span>, b: <span style={{ color: "var(--text-primary)" }}>{byPo[0].t}</span>,
                 })}
               </span>
               {cupWeeks.size > 0 && (
@@ -92,9 +92,9 @@ export default function FantasySchedule() {
             </div>
           </div>
         ) : (
-          <div className="fz-card" style={{ padding: "14px 16px", fontSize: 14, lineHeight: 1.5, color: "#8a8a8a" }}>
+          <div className="fz-card" style={{ padding: "14px 16px", fontSize: 14, lineHeight: 1.5, color: "var(--text-muted)" }}>
             {rich(t("fz.sch.phone_po", { a: first?.week, b: last?.week, avg: poAvg.toFixed(1) }), {
-              x: <span style={{ color: "#e5e5e5" }}>{byPo[0].t} {byPo[0].po}</span>, y: <span style={{ color: "#e5e5e5" }}>{byPo[byPo.length - 1].t} {byPo[byPo.length - 1].po}</span>,
+              x: <span style={{ color: "var(--text-primary)" }}>{byPo[0].t} {byPo[0].po}</span>, y: <span style={{ color: "var(--text-primary)" }}>{byPo[byPo.length - 1].t} {byPo[byPo.length - 1].po}</span>,
             })}
           </div>
         )}
@@ -102,12 +102,12 @@ export default function FantasySchedule() {
         {!phone ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 3, overflowX: "auto" }}>
             <div style={{ display: "grid", gridTemplateColumns: `48px repeat(${weeks.length}, minmax(28px,1fr))`, gap: 3, height: 18 }}>
-              <span />{weeks.map((w) => <span key={w.week} className="fz-meta" style={{ textAlign: "center", color: w.is_playoff ? "#e5e5e5" : "#8a8a8a" }}>{tag(w)}</span>)}
+              <span />{weeks.map((w) => <span key={w.week} className="fz-meta" style={{ textAlign: "center", color: w.is_playoff ? "var(--text-primary)" : "var(--text-muted)" }}>{tag(w)}</span>)}
             </div>
             <div style={{ display: "grid", gridTemplateColumns: `48px repeat(${weeks.length}, minmax(28px,1fr))`, gap: 3, paddingBottom: 4 }}>
               <span />{weeks.map((w) => (
                 <span key={w.week} title={`${fmtDay(w.start)} – ${fmtDay(w.end)}`}
-                  style={{ fontSize: 12, fontWeight: 600, textAlign: "center", color: w.is_playoff ? "#e5e5e5" : "#8a8a8a" }}>{w.week}</span>
+                  style={{ fontSize: 12, fontWeight: 600, textAlign: "center", color: w.is_playoff ? "var(--text-primary)" : "var(--text-muted)" }}>{w.week}</span>
               ))}
             </div>
             {rows.map((r) => (
@@ -126,7 +126,7 @@ export default function FantasySchedule() {
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
               <div style={{ display: "grid", gridTemplateColumns: "48px repeat(6, minmax(0,1fr)) 36px", gap: 3, paddingBottom: 4 }}>
-                <span />{weeks.slice(a0, a1).map((w) => <span key={w.week} style={{ fontSize: 12, fontWeight: 600, textAlign: "center", color: w.is_playoff ? "#e5e5e5" : "#8a8a8a" }}>{w.week}</span>)}
+                <span />{weeks.slice(a0, a1).map((w) => <span key={w.week} style={{ fontSize: 12, fontWeight: 600, textAlign: "center", color: w.is_playoff ? "var(--text-primary)" : "var(--text-muted)" }}>{w.week}</span>)}
                 <span className="fz-meta" style={{ textAlign: "right" }}>PO</span>
               </div>
               {phoneRows.map((r) => (

@@ -17,7 +17,7 @@ function risk(plan, teams) {
   const [a, b] = plan.rank_p10_p90 || [0, 0];
   const spread = (b - a) / teams;
   const l = spread < 0.3 ? "Low" : spread < 0.45 ? "Medium" : "High";
-  return { l, c: l === "Low" ? GOOD : l === "High" ? BAD : "#e5e5e5" };   // l: İngilizce anahtar (fz.dp.risk.<l>)
+  return { l, c: l === "Low" ? GOOD : l === "High" ? BAD : "var(--text-primary)" };   // l: İngilizce anahtar (fz.dp.risk.<l>)
 }
 
 function RoundRow({ r, players, compact }) {
@@ -81,8 +81,8 @@ function PlanBody({ plan, data, compact }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
           <span className="fz-meta">{cats.length ? t("fz.dp.exp_cats") : t("fz.dp.exp_finish")}</span>
           <span className="fz-num" style={{ fontSize: compact ? 26 : 28, lineHeight: 1.1 }}>
-            {cats.length ? <>{plan.expected_category_wins.toFixed(1)}<span style={{ fontSize: 15, color: "#8a8a8a" }}> / {cats.length}</span></>
-              : <>{ordinal(Math.round(plan.expected_rank), lang)}<span style={{ fontSize: 15, color: "#8a8a8a" }}>{t("fz.dp.of_n", { n: data.teams })}</span></>}
+            {cats.length ? <>{plan.expected_category_wins.toFixed(1)}<span style={{ fontSize: 15, color: "var(--text-muted)" }}> / {cats.length}</span></>
+              : <>{ordinal(Math.round(plan.expected_rank), lang)}<span style={{ fontSize: 15, color: "var(--text-muted)" }}>{t("fz.dp.of_n", { n: data.teams })}</span></>}
           </span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -109,7 +109,7 @@ function PlanBody({ plan, data, compact }) {
       <div style={{ display: "flex", flexDirection: "column" }}>
         {rounds.map((r) => <RoundRow key={r.round} r={r} players={data.players} compact={compact} />)}
         {plan.rounds.length > SHOWN_ROUNDS && (
-          <button className="fz-link" style={{ alignSelf: "flex-start", marginTop: 12, fontSize: 12, color: "#8a8a8a" }} onClick={() => setAll((a) => !a)}>
+          <button className="fz-link" style={{ alignSelf: "flex-start", marginTop: 12, fontSize: 12, color: "var(--text-muted)" }} onClick={() => setAll((a) => !a)}>
             {all ? t("fz.dp.show_fewer") : t("fz.dp.show_all", { a: SHOWN_ROUNDS + 1, b: plan.rounds.length })}
           </button>
         )}
@@ -180,7 +180,7 @@ export default function FantasyDraftPlan() {
         {loading && !data && (
           <div className="fz-card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <span style={{ fontSize: 14 }}>{t("fz.dp.building", { s: f.s, extra: f.simAvailable ? t("fz.dp.on_proj", { name: projL(t, f.projection).toLowerCase() }) : "" })}</span>
-            <div style={{ height: 6, borderRadius: 3, background: "#1f1f1f", overflow: "hidden" }}><div className="fz-skel" style={{ height: "100%" }} /></div>
+            <div style={{ height: 6, borderRadius: 4, background: "var(--field)", overflow: "hidden" }}><div className="fz-skel" style={{ height: "100%" }} /></div>
             <span className="fz-meta">{f.projection !== "model" ? t("fz.dp.building_a") : t("fz.dp.building_b")}</span>
           </div>
         )}

@@ -849,7 +849,7 @@ export const fantasyEn = {
   "fz.pl.flag.trend": "{d} {sign}{n}% a season. {note}",
   "fz.pl.seo_title": "{name} fantasy",
   "fz.pl.seo_desc": "{name} 2026-27 fantasy basketball projection, ranges and schedule.",
-  "fz.pl.back": "← Rankings",
+  "fz.pl.back": "Rankings",
   "fz.pl.rookie": "Rookie",
   "fz.pl.no_card": "No card yet",
   "fz.pl.pick": "Pick {n} in {y}. ",

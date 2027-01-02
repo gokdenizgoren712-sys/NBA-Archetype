@@ -43,7 +43,7 @@ function merge(a, b) {
 
 function heat(p) {
   const i = Math.min(Math.abs(p - 0.5) / 0.35, 1);
-  return p >= 0.5 ? `rgba(74,222,128,${0.08 + 0.32 * i})` : `rgba(248,113,113,${0.08 + 0.32 * i})`;
+  return `color-mix(in srgb, var(${p >= 0.5 ? "--good" : "--danger"}) ${Math.round((0.08 + 0.32 * i) * 100)}%, transparent)`;
 }
 
 function Distribution({ dist, playoffTeams }) {
@@ -54,11 +54,11 @@ function Distribution({ dist, playoffTeams }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
         <span className="fz-h2">{t("fz.sim.dist")}</span><span className="fz-meta">{t("fz.sim.pct_seasons")}</span>
       </div>
-      <div style={{ height: 150, display: "flex", alignItems: "flex-end", gap: 5, boxShadow: "inset 0 -1px 0 #262626" }}>
+      <div style={{ height: 150, display: "flex", alignItems: "flex-end", gap: 5, boxShadow: "inset 0 -1px 0 var(--line)" }}>
         {dist.map((v, i) => (
           <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: 4, height: "100%" }}>
             <span className="fz-meta">{v >= 0.005 ? Math.round(v * 100) : ""}</span>
-            <div style={{ width: "100%", height: `${Math.max((v / top) * 100 * 0.78, v > 0 ? 2 : 0)}%`, borderRadius: "3px 3px 0 0", background: i < playoffTeams ? "#e5e5e5" : "#3a3a3a" }} />
+            <div style={{ width: "100%", height: `${Math.max((v / top) * 100 * 0.78, v > 0 ? 2 : 0)}%`, borderRadius: "4px 4px 0 0", background: i < playoffTeams ? "var(--text-primary)" : "var(--fz-faint)" }} />
           </div>
         ))}
       </div>
@@ -91,14 +91,14 @@ function WeekGrid({ agg, phone }) {
         </span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: cols, gap: 3 }}>
-        <span />{shown.map((w) => <span key={w.week} style={{ fontSize: 12, fontWeight: 600, textAlign: "center", color: w.playoff ? "#e5e5e5" : "#8a8a8a" }}>{w.week}</span>)}
+        <span />{shown.map((w) => <span key={w.week} style={{ fontSize: 12, fontWeight: 600, textAlign: "center", color: w.playoff ? "var(--text-primary)" : "var(--text-muted)" }}>{w.week}</span>)}
         <span className="fz-meta" style={{ textAlign: "right" }}>{agg.scope?.mode === "rest" ? t("fz.sim.rest") : t("fz.sim.season")}</span>
       </div>
       {rows.map((r, ri) => (
         <div key={r.label} style={{ display: "grid", gridTemplateColumns: cols, gap: 3 }}>
-          <span className="fz-num" style={{ fontSize: 14, color: "#8a8a8a", display: "flex", alignItems: "center" }}>{r.label}</span>
+          <span className="fz-num" style={{ fontSize: 14, color: "var(--text-muted)", display: "flex", alignItems: "center" }}>{r.label}</span>
           {r.cells.map((p, i) => (
-            <div key={i} style={{ height: phone ? 34 : 30, borderRadius: 5, background: heat(p), display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div key={i} style={{ height: phone ? 34 : 30, borderRadius: 4, background: heat(p), display: "flex", alignItems: "center", justifyContent: "center" }}>
               <span className="fz-num" style={{ fontSize: 13 }}>{Math.round(p * 100)}</span>
             </div>
           ))}
@@ -106,10 +106,10 @@ function WeekGrid({ agg, phone }) {
         </div>
       ))}
       {cats.length > 0 && !phone && (
-        <div style={{ display: "grid", gridTemplateColumns: cols, gap: 3, paddingTop: 6, boxShadow: "inset 0 1px 0 #262626", marginTop: 4 }}>
+        <div style={{ display: "grid", gridTemplateColumns: cols, gap: 3, paddingTop: 6, boxShadow: "inset 0 1px 0 var(--line)", marginTop: 4 }}>
           <span className="fz-meta" style={{ display: "flex", alignItems: "center" }}>{t("fz.sim.exp")}</span>
           {shown.map((w) => (
-            <span key={w.week} className="fz-num" style={{ fontSize: 13, textAlign: "center", paddingTop: 6, color: w.cats_won >= cats.length / 2 + 0.5 ? "#e5e5e5" : w.cats_won < cats.length / 2 ? BAD : "#8a8a8a" }}>{w.cats_won.toFixed(1)}</span>
+            <span key={w.week} className="fz-num" style={{ fontSize: 13, textAlign: "center", paddingTop: 6, color: w.cats_won >= cats.length / 2 + 0.5 ? "var(--text-primary)" : w.cats_won < cats.length / 2 ? BAD : "var(--text-muted)" }}>{w.cats_won.toFixed(1)}</span>
           ))}
           <span />
         </div>
@@ -132,8 +132,8 @@ function GamesChart({ weekly }) {
         {weekly.map((w) => (
           <div key={w.week} title={t("fz.sim.games.tip", { w: w.week, g: w.games.toFixed(1), l: w.league_games.toFixed(1) })}
             style={{ flex: 1, position: "relative", height: "100%", display: "flex", alignItems: "flex-end" }}>
-            <div style={{ width: "100%", height: `${(w.games / max) * 100}%`, background: w.playoff ? "#e5e5e5" : "#5a5a5a", borderRadius: "3px 3px 0 0" }} />
-            <div style={{ position: "absolute", left: -1, right: -1, bottom: `${(w.league_games / max) * 100}%`, height: 2, background: "#FFB11B" }} />
+            <div style={{ width: "100%", height: `${(w.games / max) * 100}%`, background: w.playoff ? "var(--text-primary)" : "var(--fz-faint)", borderRadius: "4px 4px 0 0" }} />
+            <div style={{ position: "absolute", left: -1, right: -1, bottom: `${(w.league_games / max) * 100}%`, height: 2, background: "var(--accent)" }} />
           </div>
         ))}
       </div>
@@ -263,10 +263,10 @@ export default function FantasySimulator() {
           <div className="fz-card" style={{ display: "flex", flexDirection: "column", gap: 10, padding: "16px 20px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
               <span style={{ fontSize: 14 }}>{t("fz.sim.running")}</span>
-              <span className="fz-num" style={{ fontSize: 16 }}>{fmtInt(done)} <span style={{ color: "#8a8a8a" }}>/ {fmtInt(n)}</span></span>
+              <span className="fz-num" style={{ fontSize: 16 }}>{fmtInt(done)} <span style={{ color: "var(--text-muted)" }}>/ {fmtInt(n)}</span></span>
             </div>
-            <div style={{ height: 6, borderRadius: 3, background: "#1f1f1f", overflow: "hidden" }}>
-              <div style={{ width: `${(done / n) * 100}%`, height: "100%", background: "#e5e5e5", transition: "width .2s" }} />
+            <div style={{ height: 6, borderRadius: 4, background: "var(--field)", overflow: "hidden" }}>
+              <div style={{ width: `${(done / n) * 100}%`, height: "100%", background: "var(--text-primary)", transition: "width .2s" }} />
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
               <span className="fz-meta">{eta ? t("fz.sim.on_servers_eta", { s: eta }) : t("fz.sim.on_servers")}</span>

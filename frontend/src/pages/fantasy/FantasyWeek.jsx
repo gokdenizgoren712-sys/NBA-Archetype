@@ -7,7 +7,7 @@ import { useLang } from "../../contexts/LanguageContext";
 import { SEO } from "../../hooks/useSEO";
 import { fz } from "./fantasyApi";
 import RosterSourceBar from "./RosterSourceBar";
-import { BAD, ErrorNote, GOOD, SkeletonList, TeamSimLabel, ValidationNotice, WarmupNote, fmt1, pct } from "./ui";
+import { BAD, ErrorNote, GOOD, LineIcon, SkeletonList, TeamSimLabel, ValidationNotice, WarmupNote, fmt1, pct } from "./ui";
 import { useAsync, useFantasy, useIsPhone } from "./useFantasy";
 import { useRosterSource } from "./useRosterSource";
 
@@ -16,7 +16,7 @@ const SEED = 3;
 const LEAGUE_SEED = 1;
 const heat = (p) => {
   const i = Math.min(Math.abs(p - 0.5) / 0.4, 1);
-  return p >= 0.5 ? `rgba(74,222,128,${0.08 + 0.3 * i})` : `rgba(248,113,113,${0.08 + 0.3 * i})`;
+  return `color-mix(in srgb, var(${p >= 0.5 ? "--good" : "--danger"}) ${Math.round((0.08 + 0.3 * i) * 100)}%, transparent)`;
 };
 const showCat = (c, v) => (c === "FG%" || c === "FT%" ? v.toFixed(3).replace(/^0/, "") : Math.round(v));
 
@@ -33,34 +33,34 @@ function MatchupCard({ a, kind, phone, opp }) {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 2, alignItems: "flex-end" }}>
           <span className="fz-meta">{kind === "categories" ? t("fz.wk.exp_cats") : t("fz.wk.exp_points")}</span>
-          <span className="fz-num" style={{ fontSize: 26 }}>
+          <span className="fz-num" style={{ fontSize: 26, color: "var(--you-text)" }}>
             {kind === "categories" ? m.exp_cats[0].toFixed(1) : fmtNumber(Math.round(m.exp_points[0]))}
-            <span style={{ color: "#8a8a8a", fontSize: 18 }}> – {kind === "categories" ? m.exp_cats[1].toFixed(1) : fmtNumber(Math.round(m.exp_points[1]))}</span>
+            <span style={{ color: "var(--opp)", fontSize: 18 }}> – {kind === "categories" ? m.exp_cats[1].toFixed(1) : fmtNumber(Math.round(m.exp_points[1]))}</span>
           </span>
         </div>
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-        <span className="fz-muted">{t("fz.wk.your_games")} <span className="fz-num" style={{ color: "#e5e5e5", fontSize: 15 }}>{a.games[0].toFixed(0)}</span> · {t("fz.wk.theirs")} <span className="fz-num" style={{ color: "#e5e5e5", fontSize: 15 }}>{a.games[1].toFixed(0)}</span></span>
+        <span className="fz-muted">{t("fz.wk.your_games")} <span className="fz-num" style={{ color: "var(--you-text)", fontSize: 15 }}>{a.games[0].toFixed(0)}</span> · {t("fz.wk.theirs")} <span className="fz-num" style={{ color: "var(--opp)", fontSize: 15 }}>{a.games[1].toFixed(0)}</span></span>
         <span className="fz-muted">{t("fz.wk.win_week")} <span className="fz-num" style={{ color: m.win_prob >= 0.5 ? GOOD : BAD, fontSize: 15 }}>{pct(m.win_prob)}</span></span>
       </div>
       {cats.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-          <div style={{ display: "grid", gridTemplateColumns: `52px repeat(2, minmax(0,1fr)) ${phone ? 64 : 110}px`, gap: 10, fontSize: 12, color: "#8a8a8a", paddingBottom: 2 }}>
-            <span /><span style={{ textAlign: "right" }}>{t("fz.wk.you")}</span><span style={{ textAlign: "right" }}>{t("fz.wk.team", { n: opp })}</span><span style={{ textAlign: "right" }}>{t("fz.wk.win_odds")}</span>
+          <div style={{ display: "grid", gridTemplateColumns: `52px repeat(2, minmax(0,1fr)) ${phone ? 64 : 110}px`, gap: 10, fontSize: 12, color: "var(--text-muted)", paddingBottom: 2 }}>
+            <span /><span style={{ textAlign: "right", color: "var(--you-text)" }}>{t("fz.wk.you")}</span><span style={{ textAlign: "right", color: "var(--opp)" }}>{t("fz.wk.team", { n: opp })}</span><span style={{ textAlign: "right" }}>{t("fz.wk.win_odds")}</span>
           </div>
           {cats.map((c) => (
             <div key={c.cat} style={{ display: "grid", gridTemplateColumns: `52px repeat(2, minmax(0,1fr)) ${phone ? 64 : 110}px`, gap: 10, alignItems: "center", minHeight: 34 }}>
-              <span className="fz-num" style={{ fontSize: 14, color: m.swing.includes(c.cat) ? "#FFB11B" : "#8a8a8a" }}>{c.cat}</span>
-              <span className="fz-num" style={{ fontSize: 15, textAlign: "right" }}>{showCat(c.cat, c.me)}</span>
-              <span className="fz-num" style={{ fontSize: 15, textAlign: "right", color: "#8a8a8a" }}>{showCat(c.cat, c.opp)}</span>
-              <div style={{ height: 26, borderRadius: 6, background: heat(c.win), display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <span className="fz-num" style={{ fontSize: 14, color: m.swing.includes(c.cat) ? "var(--accent)" : "var(--text-muted)" }}>{c.cat}</span>
+              <span className="fz-num" style={{ fontSize: 15, textAlign: "right", color: "var(--you-text)" }}>{showCat(c.cat, c.me)}</span>
+              <span className="fz-num" style={{ fontSize: 15, textAlign: "right", color: "var(--opp)" }}>{showCat(c.cat, c.opp)}</span>
+              <div style={{ height: 26, borderRadius: 4, background: heat(c.win), display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <span className="fz-num" style={{ fontSize: 14 }}>{Math.round(c.win * 100)}%</span>
               </div>
             </div>
           ))}
           <span className="fz-sub" style={{ fontSize: 13, paddingTop: 8, lineHeight: 1.5 }}>
             {m.swing.length
-              ? <>{t("fz.wk.swing_pre")} <span style={{ color: "#FFB11B" }}>{m.swing.join(", ")}</span>. {t("fz.wk.swing_post")}</>
+              ? <>{t("fz.wk.swing_pre")} <span style={{ color: "var(--accent)" }}>{m.swing.join(", ")}</span>. {t("fz.wk.swing_post")}</>
               : t("fz.wk.no_swing")}
           </span>
         </div>
@@ -95,7 +95,7 @@ function Lineup({ a, start, setStart }) {
           <button className="fz-btn sm light" onClick={() => setStart(L.best)}>{t("fz.wk.set_best")}</button>
         </div>
       ) : <span className="fz-meta">{t("fz.wk.is_best")}</span>}
-      <div style={{ display: "grid", gridTemplateColumns: "26px minmax(0,1fr) 46px 64px 78px", gap: 8, fontSize: 12, color: "#8a8a8a", paddingTop: 4 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "26px minmax(0,1fr) 46px 64px 78px", gap: 8, fontSize: 12, color: "var(--text-muted)", paddingTop: 4 }}>
         <span /><span>{t("fz.wk.h.player")}</span><span style={{ textAlign: "right" }}>{t("fz.wk.h.games")}</span><span style={{ textAlign: "right" }} title={t("fz.wk.h.ceiling_t")}>{t("fz.wk.h.ceiling")}</span><span />
       </div>
       {ranked.map((p, i) => {
@@ -107,7 +107,7 @@ function Lineup({ a, start, setStart }) {
               <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>
               <span className="fz-meta">{p.team} · {p.eligible.join(",") || "Util"}</span>
             </span>
-            <span className="fz-num" style={{ fontSize: 15, textAlign: "right", color: p.games >= 4 ? GOOD : "#e5e5e5" }}>{p.games}</span>
+            <span className="fz-num" style={{ fontSize: 15, textAlign: "right", color: p.games >= 4 ? GOOD : "var(--text-primary)" }}>{p.games}</span>
             <span className="fz-num" style={{ fontSize: 15, textAlign: "right" }}>{fmt1(p.ceiling, 0)}</span>
             <button className={`fz-btn sm${on ? " light" : ""}`} onClick={() => toggle(p.player_id)} aria-pressed={on}>{on ? t("fz.wk.start") : t("fz.wk.bench")}</button>
           </div>
@@ -129,9 +129,9 @@ function Streamers({ a, kind, fourOnly, setFourOnly }) {
           <span className="fz-h2">{t("fz.wk.stream_title")}</span>
           <span className="fz-meta">{swing.length ? t("fz.wk.stream_sub_cats", { list: swing.join(", ") }) : t("fz.wk.stream_sub")}</span>
         </div>
-        <button className={`fz-btn sm${fourOnly ? " light" : ""}`} aria-pressed={fourOnly} onClick={() => setFourOnly(!fourOnly)}>{t("fz.wk.four_only")}</button>
+        <button className={`fz-btn sm${fourOnly ? " on" : ""}`} aria-pressed={fourOnly} onClick={() => setFourOnly(!fourOnly)}>{t("fz.wk.four_only")}</button>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 46px 86px 70px", gap: 8, fontSize: 12, color: "#8a8a8a" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 46px 86px 70px", gap: 8, fontSize: 12, color: "var(--text-muted)" }}>
         <span>{t("fz.wk.h.player")}</span><span style={{ textAlign: "right" }}>{t("fz.wk.h.games")}</span>
         <span>{kind === "categories" ? t("fz.wk.helps") : ""}</span>
         <span style={{ textAlign: "right" }} title={kind === "categories" ? t("fz.wk.edge_t") : t("fz.wk.exp_t")}>{kind === "categories" ? t("fz.wk.edge") : kind === "high_score" ? t("fz.wk.h.ceiling") : t("fz.wk.exp_pts")}</span>
@@ -143,8 +143,8 @@ function Streamers({ a, kind, fourOnly, setFourOnly }) {
             <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>
             <span className="fz-meta">{p.team} · {p.eligible.join(",") || "Util"}</span>
           </span>
-          <span className="fz-num" style={{ fontSize: 15, textAlign: "right", color: p.games >= 4 ? GOOD : "#e5e5e5" }}>{p.games}</span>
-          <span className="fz-meta" style={{ color: "#e5e5e5" }}>{(p.helps || []).join(" · ")}</span>
+          <span className="fz-num" style={{ fontSize: 15, textAlign: "right", color: p.games >= 4 ? GOOD : "var(--text-primary)" }}>{p.games}</span>
+          <span className="fz-meta" style={{ color: "var(--text-primary)" }}>{(p.helps || []).join(" · ")}</span>
           <span className="fz-num" style={{ fontSize: 15, textAlign: "right" }}>{kind === "categories" ? `${p.week_value > 0 ? "+" : ""}${p.week_value.toFixed(1)}` : Math.round(p.week_value)}</span>
         </div>
       ))}
@@ -225,11 +225,11 @@ export default function FantasyWeek() {
             {f.meta?.inseason_as_of && <span className="fz-meta">{t("fz.wk.updated", { d: fmtDate(new Date(`${f.meta.inseason_as_of}T00:00:00`), { month: "short", day: "numeric" }) })}</span>}
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <button className="fz-btn sm" disabled={week <= 1} onClick={() => setWeekPick(week - 1)} aria-label={t("fz.wk.prev")}>‹</button>
+            <button className="fz-btn sm" disabled={week <= 1} onClick={() => setWeekPick(week - 1)} aria-label={t("fz.wk.prev")}><LineIcon name="left" /></button>
             <select className="fz-btn sm" value={week} onChange={(e) => setWeekPick(Number(e.target.value))} aria-label={t("fz.wk.week_aria")}>
               {Array.from({ length: maxWeek }, (_, i) => i + 1).map((w) => <option key={w} value={w}>{t("fz.wk.week_n", { n: w })}</option>)}
             </select>
-            <button className="fz-btn sm" disabled={week >= maxWeek} onClick={() => setWeekPick(week + 1)} aria-label={t("fz.wk.next")}>›</button>
+            <button className="fz-btn sm" disabled={week >= maxWeek} onClick={() => setWeekPick(week + 1)} aria-label={t("fz.wk.next")}><LineIcon name="right" /></button>
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>

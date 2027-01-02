@@ -29,7 +29,7 @@ function Records({ rs }) {
                 <span className={n === slot ? "" : "fz-muted"} style={n === slot ? { fontWeight: 600 } : undefined}>{n === slot ? t("fz.rs.you") : t("fz.rs.team_n", { n })}</span>
                 <input type="number" inputMode="decimal" min="0" max="60" step="0.5" value={draft[n] ?? ""} aria-label={t("fz.rs.wins_for", { n })}
                   onChange={(e) => setDraft((d) => ({ ...d, [n]: e.target.value }))}
-                  style={{ width: 56, background: "#111", color: "inherit", border: "1px solid #2a2a2a", borderRadius: 6, padding: "6px 8px", textAlign: "right" }} />
+                  style={{ width: 56, background: "var(--field)", color: "inherit", border: "1px solid var(--line)", borderRadius: "var(--radius)", padding: "6px 8px", textAlign: "right" }} />
               </label>
             ))}
           </div>

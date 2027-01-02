@@ -1,5 +1,6 @@
 // Tasarım 12 — takas analizi. İki tarafa da oyuncu dokun; sonuç canlı yeniden hesaplanır.
 // Sunucu (Faz 4): takas öncesi / sonrası kadroyla AYNI sezonlar oynatılır (ortak rastgele sayılar), fark verilir.
+import PaIcon from "../../components/shell/PaIcon";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
@@ -7,7 +8,7 @@ import { useLang } from "../../contexts/LanguageContext";
 import { SEO } from "../../hooks/useSEO";
 import { fz } from "./fantasyApi";
 import RosterSourceBar from "./RosterSourceBar";
-import { BAD, ErrorNote, GOOD, SkeletonList, TeamSimLabel, ValidationNotice, WarmupNote, fmt1, ordinal, pct } from "./ui";
+import { BAD, ErrorNote, GOOD, LineIcon, SkeletonList, TeamSimLabel, ValidationNotice, WarmupNote, fmt1, ordinal, pct } from "./ui";
 import { useFantasy, useIsPhone } from "./useFantasy";
 import { useRosterSource } from "./useRosterSource";
 
@@ -17,9 +18,12 @@ const LEAGUE_SEED = 1;              // "roster" kaynağında aynı simüle rakip
 const EMPTY = { key: null, give: [], get: [], partner: null, extra: {} };
 
 const sgnPct = (v) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(Math.round(v * 100))}`;
-const tone = (v, eps = 0.005) => (v > eps ? GOOD : v < -eps ? BAD : "#8a8a8a");
+const tone = (v, eps = 0.005) => (v > eps ? GOOD : v < -eps ? BAD : "var(--text-muted)");
 
-const SIG = { sell_high: { c: "#FFB11B" }, buy_low: { c: "#60a5fa" } };
+const SIG = { sell_high: { c: "var(--accent)" }, buy_low: { c: "var(--blue-text)" } };
+// Takas tarafları: verdiğin = fuşya, aldığın = turkuaz (hep birlikte, adlar yazılı).
+const GIVE = "var(--you-text)", GET = "var(--opp)";
+const picked = (c) => ({ background: `color-mix(in srgb, ${c} 10%, transparent)`, boxShadow: `inset 0 0 0 1px ${c}` });
 const rk = (v) => (v == null ? "–" : `#${v}`);
 
 function SignalChip({ s }) {
@@ -42,7 +46,7 @@ function Side({ list, tag, color, phone }) {
       {list.map((p) => (
         <span key={p.player_id} style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
           <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>
-          <span className="fz-meta" style={{ whiteSpace: "nowrap", fontSize: phone ? 11 : undefined }}>{t("fz.tr.now_ros", { a: rk(p.std_rank), b: rk(p.ros_rank) })}</span>
+          <span className="fz-meta" style={{ whiteSpace: "nowrap", fontSize: phone ? 12 : undefined }}>{t("fz.tr.now_ros", { a: rk(p.std_rank), b: rk(p.ros_rank) })}</span>
         </span>
       ))}
     </span>
@@ -86,10 +90,10 @@ function Ideas({ data, onPick, active, phone }) {
               <button key={`${i.give.join("-")}_${i.get.join("-")}`} className="fz-row" onClick={() => onPick(i)} aria-pressed={on}
                 style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 14px minmax(0,1fr)", gap: phone ? 6 : 10, alignItems: "center", textAlign: "left",
                          padding: "10px 12px", borderRadius: "var(--radius-frame)", border: 0, color: "inherit", cursor: "pointer",
-                         background: on ? "rgba(255,177,27,.09)" : "#101010", boxShadow: on ? "inset 0 0 0 1px rgba(255,177,27,.55)" : undefined }}>
-                <Side phone={phone} list={i.give_info} tag={`${shapeLabel(t, i.shape)} · ${i.kind === "sell_high" ? t("fz.tr.sig.sell_high.l") : t("fz.tr.ideas.you_give")}`} color={i.kind === "sell_high" ? SIG.sell_high.c : "#8a8a8a"} />
-                <span className="fz-muted" aria-hidden>→</span>
-                <Side phone={phone} list={i.get_info} tag={`${t("fz.tr.ideas.team", { n: i.partner })} · ${i.get_info.some((p) => p.signal === "buy_low") ? t("fz.tr.sig.buy_low.l") : t("fz.tr.ideas.you_get")}`} color={SIG.buy_low.c} />
+                         background: "var(--field)", boxShadow: on ? "inset 0 0 0 1px var(--text-muted)" : undefined }}>
+                <Side phone={phone} list={i.give_info} tag={`${shapeLabel(t, i.shape)} · ${i.kind === "sell_high" ? t("fz.tr.sig.sell_high.l") : t("fz.tr.ideas.you_give")}`} color={GIVE} />
+                <span className="fz-muted"><LineIcon name="right" size={14} /></span>
+                <Side phone={phone} list={i.get_info} tag={`${t("fz.tr.ideas.team", { n: i.partner })} · ${i.get_info.some((p) => p.signal === "buy_low") ? t("fz.tr.sig.buy_low.l") : t("fz.tr.ideas.you_get")}`} color={GET} />
               </button>
             );
           })}
@@ -100,12 +104,12 @@ function Ideas({ data, onPick, active, phone }) {
   );
 }
 
-function PlayerRow({ p, on, onClick, right, sig }) {
+function PlayerRow({ p, on, onClick, right, sig, side }) {
   return (
     <button className="fz-row" onClick={onClick} aria-pressed={on}
       style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: 10, alignItems: "center", minHeight: 48, width: "100%", textAlign: "left",
-               background: on ? "rgba(255,177,27,.09)" : "transparent", border: 0, borderRadius: "var(--radius-frame)", padding: "0 10px", cursor: "pointer",
-               boxShadow: on ? "inset 0 0 0 1px rgba(255,177,27,.55)" : undefined, color: "inherit" }}>
+               border: 0, ...(on ? picked(side) : { background: "transparent" }), borderRadius: "var(--radius-frame)", padding: "0 10px", cursor: "pointer",
+               color: "inherit" }}>
       <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
         <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>
         <span className="fz-meta" style={{ display: "flex", gap: 8, alignItems: "center" }}>{p.team} · {p.eligible.join(",") || "Util"}<SignalChip s={sig} /></span>
@@ -125,7 +129,7 @@ function Delta({ label, now, after, fmt, dfmt, higherBetter = true, eps }) {
       <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
         <span className="fz-meta">{t("fz.tr.d.from", { v: fmt(now) })}</span>
         <span className="fz-num" style={{ fontSize: 20 }}>{fmt(after)}</span>
-        <span className="fz-num" style={{ fontSize: 14, color: flat ? "#8a8a8a" : d > 0 ? GOOD : BAD, minWidth: 44, textAlign: "right" }}>
+        <span className="fz-num" style={{ fontSize: 14, color: flat ? "var(--text-muted)" : d > 0 ? GOOD : BAD, minWidth: 44, textAlign: "right" }}>
           {flat ? "±0" : `${d > 0 ? "+" : "−"}${dfmt(Math.abs(d))}`}
         </span>
       </span>
@@ -141,7 +145,7 @@ function Result({ r, f, onRetry }) {
   return (
     <div className="fz-card" style={{ padding: "22px 24px", display: "flex", flexDirection: "column", gap: 20 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <span className="fz-d" style={{ fontSize: 30, lineHeight: 1.1, color: good ? GOOD : bad ? BAD : "#e5e5e5" }}>{good ? t("fz.tr.verdict.good") : bad ? t("fz.tr.verdict.bad") : r.verdict}</span>
+        <span className="fz-d" style={{ fontSize: 30, lineHeight: 1.1, color: good ? GOOD : bad ? BAD : "var(--text-primary)" }}>{good ? t("fz.tr.verdict.good") : bad ? t("fz.tr.verdict.bad") : r.verdict}</span>
         <span className="fz-sub" style={{ lineHeight: 1.5 }}>{r.why}</span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -158,14 +162,14 @@ function Result({ r, f, onRetry }) {
       </div>
       {cats.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "48px 1fr 56px 56px", gap: 10, fontSize: 12, color: "#8a8a8a", paddingBottom: 4 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "48px 1fr 56px 56px", gap: 10, fontSize: 12, color: "var(--text-muted)", paddingBottom: 4 }}>
             <span /><span>{t("fz.tr.cat_head")}</span><span style={{ textAlign: "right" }}>{t("fz.tr.now")}</span><span style={{ textAlign: "right" }}>{t("fz.tr.after")}</span>
           </div>
           {cats.map((c) => (
             <div key={c.cat} style={{ display: "grid", gridTemplateColumns: "48px 1fr 56px 56px", gap: 10, alignItems: "center", minHeight: 30 }}>
-              <span className="fz-num" style={{ fontSize: 14, color: "#8a8a8a" }}>{c.cat}</span>
+              <span className="fz-num" style={{ fontSize: 14, color: "var(--text-muted)" }}>{c.cat}</span>
               <span className="fz-num" style={{ fontSize: 14, color: tone(c.change, 0.01) }}>{Math.abs(c.change) < 0.01 ? "±0" : sgnPct(c.change)}</span>
-              <span className="fz-num" style={{ fontSize: 14, textAlign: "right", color: "#8a8a8a" }}>{Math.round(c.now * 100)}%</span>
+              <span className="fz-num" style={{ fontSize: 14, textAlign: "right", color: "var(--text-muted)" }}>{Math.round(c.now * 100)}%</span>
               <span className="fz-num" style={{ fontSize: 15, textAlign: "right" }}>{Math.round(c.after * 100)}%</span>
             </div>
           ))}
@@ -310,7 +314,7 @@ export default function FantasyTrade() {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", paddingBottom: 4 }}>
                   <span className="fz-h2">{t("fz.tr.col_give")}</span><span className="fz-meta">{t("fz.tr.col_give_sub")}</span>
                 </div>
-                {mine.map((p) => <PlayerRow key={p.player_id} p={p} sig={sigOf(p.player_id)} on={sel.give.includes(p.player_id)} onClick={() => toggle("give", p.player_id)} />)}
+                {mine.map((p) => <PlayerRow side={GIVE} key={p.player_id} p={p} sig={sigOf(p.player_id)} on={sel.give.includes(p.player_id)} onClick={() => toggle("give", p.player_id)} />)}
               </div>
               <div style={sideStyle}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, paddingBottom: 4 }}>
@@ -319,9 +323,9 @@ export default function FantasyTrade() {
                     {others.map((tm) => <option key={tm} value={tm}>{t("fz.tr.ideas.team", { n: tm })}</option>)}
                   </select>
                 </div>
-                {theirs.map((p) => <PlayerRow key={p.player_id} p={p} sig={sigOf(p.player_id)} on={sel.get.includes(p.player_id)} onClick={() => toggle("get", p.player_id)} />)}
+                {theirs.map((p) => <PlayerRow side={GET} key={p.player_id} p={p} sig={sigOf(p.player_id)} on={sel.get.includes(p.player_id)} onClick={() => toggle("get", p.player_id)} />)}
                 {extras.map((id) => (
-                  <PlayerRow key={id} p={lookup(id)} on right="×" onClick={() => toggle("get", id)} />
+                  <PlayerRow side={GET} key={id} p={lookup(id)} on right={<PaIcon name="close" size={16} />} onClick={() => toggle("get", id)} />
                 ))}
                 <div style={{ display: "flex", flexDirection: "column", gap: 4, paddingTop: 8 }}>
                   <input className="fz-input" placeholder={t("fz.tr.search_ph")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("fz.tr.search_aria")} />

@@ -13,17 +13,17 @@ const PAGE = 100;
 const POS = ["All", "PG", "SG", "SF", "PF", "C"];
 // Metinler sözlükte: fz.adp.v.<k>.l|one|d ve fz.adp.s.<k>.l|d (burada yalnız renk).
 const VERDICTS = {
-  steal: { c: GOOD }, on_track: { c: "#8a8a8a" }, bust: { c: BAD }, undrafted: { c: "#FFB11B" }, small_sample: { c: "#8a8a8a" },
+  steal: { c: GOOD }, on_track: { c: "var(--text-muted)" }, bust: { c: BAD }, undrafted: { c: "var(--accent)" }, small_sample: { c: "var(--text-muted)" },
 };
-const SIGNALS = { sell_high: { c: "#FFB11B" }, buy_low: { c: "#60a5fa" } };
+const SIGNALS = { sell_high: { c: "var(--accent)" }, buy_low: { c: "var(--blue-text)" } };
 const SORTS = [["fz.adp.sort.draft", null], ["fz.adp.sort.steals", { key: "edge", dir: "desc" }], ["fz.adp.sort.busts", { key: "edge", dir: "asc" }],
   ["fz.adp.sort.current", { key: "std_rank", dir: "asc" }], ["fz.adp.sort.ros", { key: "ros_rank", dir: "asc" }]];
 const rk = (v) => (v == null ? "–" : Math.round(v));
 
 function diffText(p, t) {
-  if (p.adp == null || p.std_rank == null) return { t: p.gp === 0 ? t("fz.adp.no_games") : "–", c: p.gp === 0 ? BAD : "#8a8a8a" };
+  if (p.adp == null || p.std_rank == null) return { t: p.gp === 0 ? t("fz.adp.no_games") : "–", c: p.gp === 0 ? BAD : "var(--text-muted)" };
   const d = Math.round(p.adp - p.std_rank);
-  return { t: d > 0 ? `+${d}` : d < 0 ? `−${-d}` : "±0", c: (VERDICTS[p.verdict] || {}).c || "#8a8a8a" };
+  return { t: d > 0 ? `+${d}` : d < 0 ? `−${-d}` : "±0", c: (VERDICTS[p.verdict] || {}).c || "var(--text-muted)" };
 }
 
 function VerdictChip({ p }) {
@@ -47,7 +47,7 @@ function SummaryCard({ k, n, on, onPick, phone }) {
   return (
     <button className="fz-card" onClick={onPick} aria-pressed={on}
       style={{ padding: phone ? "10px 12px" : "14px 16px", display: "flex", flexDirection: "column", gap: 4, textAlign: "left", cursor: "pointer",
-        outline: on ? `1px solid ${v.c}` : "none", background: on ? "#141414" : undefined }}>
+        outline: on ? `1px solid ${v.c}` : "none", background: on ? "var(--raised)" : undefined }}>
       <span className="fz-meta" style={{ color: v.c }}>{t(`fz.adp.${pre}.${k}.l`)}</span>
       <span className="fz-num" style={{ fontSize: 26 }}>{n ?? "–"}</span>
       {!phone && <span className="fz-sub" style={{ fontSize: 12, lineHeight: 1.4 }}>{t(`fz.adp.${pre}.${k}.d`)}</span>}
@@ -174,7 +174,7 @@ export default function FantasyAdp() {
             <div className="fz-sticky">
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: phone ? "nowrap" : "wrap", overflowX: phone ? "auto" : "visible" }}>
                 <label className={`fz-search${q ? " filled" : ""}`} style={phone ? { minWidth: 150 } : undefined}>
-                  <PaIcon name="search" size={16} color="#8a8a8a" />
+                  <PaIcon name="search" size={16} style={{ color: "var(--text-muted)" }} />
                   <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("fz.rk.search")} aria-label={t("fz.rk.search")} />
                 </label>
                 <div style={{ display: "flex", gap: 2 }}>

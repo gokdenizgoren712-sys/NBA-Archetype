@@ -36,7 +36,7 @@ function Moves({ rows, good }) {
   const { t } = useLang();
   return rows.map((m) => {
     const d = Math.round(m.value_vs_adp);
-    const c = good ? GOOD : d <= -3 ? BAD : "#8a8a8a";
+    const c = good ? GOOD : d <= -3 ? BAD : "var(--text-muted)";
     return (
       <div key={m.overall} className="fz-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 48 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -90,7 +90,7 @@ function Result({ f, run, grade, onAgain }) {
         <div className="fz-cols3" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 12 }}>
           <div className="fz-card" style={{ padding: "18px 20px", display: "flex", flexDirection: "column", gap: 4 }}>
             <span className="fz-meta">{t("fz.mk.res.finish")}</span>
-            <span className="fz-num" style={{ fontSize: 36, lineHeight: 1.1 }}>{ordinal(me.projected_rank, lang)} <span style={{ fontSize: 16, color: "#8a8a8a" }}>{t("fz.mk.res.of_t", { t: f.t })}</span></span>
+            <span className="fz-num" style={{ fontSize: 36, lineHeight: 1.1 }}>{ordinal(me.projected_rank, lang)} <span style={{ fontSize: 16, color: "var(--text-muted)" }}>{t("fz.mk.res.of_t", { t: f.t })}</span></span>
             <span className="fz-meta">{me.expected_category_record ? t("fz.mk.res.record", { w: me.expected_category_record[0], l: me.expected_category_record[1] }) : t("fz.mk.res.avg_finish", { n: fmt1(me.rank_mean) })}</span>
           </div>
           <div className="fz-card" style={{ padding: "18px 20px", display: "flex", flexDirection: "column", gap: 4 }}>
@@ -124,12 +124,12 @@ function Result({ f, run, grade, onAgain }) {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
             <span className="fz-h2">{t("fz.mk.res.where")}</span><span className="fz-meta">{t("fz.mk.res.pct_seasons")}</span>
           </div>
-          <div style={{ height: 170, display: "flex", alignItems: "flex-end", gap: 5, boxShadow: "inset 0 -1px 0 #262626" }}>
+          <div style={{ height: 170, display: "flex", alignItems: "flex-end", gap: 5, boxShadow: "inset 0 -1px 0 var(--line)" }}>
             {dist.map((v, i) => (
               <div key={i} style={{ flex: 1, height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: 4 }}>
                 <span className="fz-meta">{Math.round(v * 100)}%</span>
-                <div style={{ width: "100%", height: `${(v / top) * 100}%`, borderRadius: "3px 3px 0 0",
-                              background: i + 1 === me.projected_rank ? "#e5e5e5" : i < playoffTeams ? "#8a8a8a" : "#3a3a3a" }} />
+                <div style={{ width: "100%", height: `${(v / top) * 100}%`, borderRadius: "4px 4px 0 0",
+                              background: i + 1 === me.projected_rank ? "var(--text-primary)" : i < playoffTeams ? "var(--text-muted)" : "var(--fz-faint)" }} />
               </div>
             ))}
           </div>
@@ -164,7 +164,7 @@ function Result({ f, run, grade, onAgain }) {
 }
 
 // ── Aynı ekranda çok kişilik mock (2–4 kişi) ──────────────────────────────
-const HUMAN_COLORS = ["#FFB11B", "#4ade80", "#60a5fa", "#f472b6"];
+const HUMAN_COLORS = ["#FFB11B", "#C084FC", "#60a5fa", "#f472b6"];
 const SPEEDS = { slow: 900, normal: 450, fast: 150, instant: 0 };
 const readSpeed = () => {
   try { const v = localStorage.getItem("fz_mock_speed"); return SPEEDS[v] !== undefined ? v : "normal"; } catch { return "normal"; }
@@ -228,7 +228,7 @@ function MultiResult({ f, run, state, grade, onAgain, onSetup }) {
   const phone = useIsPhone();
   const humans = run.humans;
   const label = (slot) => humans.find((h) => h.slot === slot)?.name || `T${slot}`;
-  const colorOf = (slot) => HUMAN_COLORS[humans.findIndex((h) => h.slot === slot)] || "#8a8a8a";
+  const colorOf = (slot) => HUMAN_COLORS[humans.findIndex((h) => h.slot === slot)] || "var(--text-muted)";
   const planOf = (h) => { const o = state.plan_options?.find((x) => x.key === h.plan); return o ? planLabel(t, o.key, o.label) : t("fz.mk.build.balanced"); };
   const rows = humans.map((h) => ({ h, l: grade.league.find((x) => x.slot === h.slot) })).sort((a, b) => a.l.projected_rank - b.l.projected_rank);
   const playoffTeams = Math.min(6, grade.league.length);
@@ -277,7 +277,7 @@ function MultiResult({ f, run, state, grade, onAgain, onSetup }) {
         {grade.league.map((r) => (
           <div key={r.slot} className="fz-row" style={{ display: "grid", gridTemplateColumns: "34px minmax(0,1fr) 44px 64px", alignItems: "center", minHeight: 36, gap: 8 }}>
             <span className="fz-num fz-muted" style={{ fontSize: 15 }}>{r.projected_rank}</span>
-            <span style={{ fontSize: 14, color: colorOf(r.slot) === "#8a8a8a" ? "#8a8a8a" : "#e5e5e5" }}>{label(r.slot)}</span>
+            <span style={{ fontSize: 14, color: colorOf(r.slot) === "var(--text-muted)" ? "var(--text-muted)" : "var(--text-primary)" }}>{label(r.slot)}</span>
             <span className="fz-num" style={{ fontSize: 15 }}>{r.letter.replace("-", "−")}</span>
             <span className="fz-meta" style={{ textAlign: "right" }}>{r.projected_rank <= playoffTeams ? t("fz.mk.mr.playoffs", { p: pct(r.playoff_prob) }) : pct(r.playoff_prob)}</span>
           </div>
@@ -486,7 +486,7 @@ export default function FantasyMock() {
         </div>
       )}
       {!phone && (
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 44px 92px", gap: 10, alignItems: "center", height: 26, boxShadow: "inset 0 -1px 0 #262626", fontSize: 12, color: "#8a8a8a" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 44px 92px", gap: 10, alignItems: "center", height: 26, boxShadow: "inset 0 -1px 0 var(--line)", fontSize: 12, color: "var(--text-muted)" }}>
           <span>{t("fz.mk.h.player")}</span>
           <span style={{ textAlign: "right" }} title={t("fz.mk.h.value_t")}>{t("fz.mk.h.value")}</span>
           <span style={{ textAlign: "right" }} title={t("fz.mk.h.left_t")}>
@@ -501,8 +501,8 @@ export default function FantasyMock() {
             title={phone ? undefined : t("fz.mk.draft_name", { name: r.player.name })}>
             <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
               <span style={{ fontSize: phone ? 15 : 14, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.player.name}</span>
-              <span className="fz-meta">{r.player.team} · {r.player.eligible.join(",") || "Util"} · <span style={{ color: ARCHETYPE_COLOR[r.player.archetype] || "#8a8a8a" }}>{r.player.archetype || "—"}</span>
-                {phone && state.next_pick && <> · {t("fz.mk.left_at_lc", { n: state.next_pick })} <span style={{ color: r.available_next_pick >= 0.65 ? GOOD : r.available_next_pick < 0.35 ? BAD : "#e5e5e5" }}>{pct(r.available_next_pick)}</span></>}</span>
+              <span className="fz-meta">{r.player.team} · {r.player.eligible.join(",") || "Util"} · <span style={{ color: ARCHETYPE_COLOR[r.player.archetype] || "var(--text-muted)" }}>{r.player.archetype || "—"}</span>
+                {phone && state.next_pick && <> · {t("fz.mk.left_at_lc", { n: state.next_pick })} <span style={{ color: r.available_next_pick >= 0.65 ? GOOD : r.available_next_pick < 0.35 ? BAD : "var(--text-primary)" }}>{pct(r.available_next_pick)}</span></>}</span>
             </div>
             <span className="fz-num" style={{ fontSize: 16, textAlign: "right" }}>{fmt1(r.player.value)}</span>
             {phone ? <button className="fz-btn" style={{ height: 44 }} disabled={busy} onClick={() => draft(r.player_id)}>{t("fz.mk.draft_btn")}</button>
@@ -544,7 +544,7 @@ export default function FantasyMock() {
         return (
           <div key={`${s.slot}-${i}`} className="fz-row" style={{ display: "grid", gridTemplateColumns: "60px minmax(0,1fr) auto", alignItems: "center", minHeight: 36 }}>
             <span className="fz-num fz-muted" style={{ fontSize: 14 }}>{s.slot}</span>
-            <span style={{ fontSize: 14, color: p ? "#e5e5e5" : "#8a8a8a" }}>{p ? p.name : t("fz.mk.empty")}</span>
+            <span style={{ fontSize: 14, color: p ? "var(--text-primary)" : "var(--text-muted)" }}>{p ? p.name : t("fz.mk.empty")}</span>
             <span className="fz-meta">{p ? `${p.team} · ${p.eligible.join(",") || "Util"}` : ""}</span>
           </div>
         );
@@ -554,7 +554,7 @@ export default function FantasyMock() {
         return (
           <div key={`bn-${i}`} className="fz-row" style={{ display: "grid", gridTemplateColumns: "60px minmax(0,1fr) auto", alignItems: "center", minHeight: 36 }}>
             <span className="fz-num fz-muted" style={{ fontSize: 14 }}>{t("fz.mk.bench")}</span>
-            <span style={{ fontSize: 14, color: p ? "#e5e5e5" : "#8a8a8a" }}>{p ? p.name : t("fz.mk.empty")}</span>
+            <span style={{ fontSize: 14, color: p ? "var(--text-primary)" : "var(--text-muted)" }}>{p ? p.name : t("fz.mk.empty")}</span>
             <span className="fz-meta">{p ? `${p.team} · ${p.eligible.join(",") || "Util"}` : ""}</span>
           </div>
         );
@@ -570,7 +570,7 @@ export default function FantasyMock() {
           const isHuman = humanIdx(tm) >= 0;
           return (
             <span key={tm} title={isHuman ? nameOf(tm) : t("fz.mk.bot", { style: styleLabel(t, state.bot_styles?.[tm]) })}
-              style={{ fontSize: 12, fontWeight: 600, color: isHuman ? "#e5e5e5" : "#8a8a8a", textAlign: "center", paddingBottom: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              style={{ fontSize: 12, fontWeight: 600, color: isHuman ? "var(--text-primary)" : "var(--text-muted)", textAlign: "center", paddingBottom: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               {dotFor(tm) && <span style={{ display: "inline-block", width: 7, height: 7, borderRadius: 4, background: dotFor(tm), marginRight: 4 }} />}
               {isHuman ? nameOf(tm) : `T${tm}`}
             </span>
@@ -590,8 +590,8 @@ export default function FantasyMock() {
             const isNew = pk && revealing && overall === visible;
             return (
               <div key={col} className={`fz-cell${pk ? (mineCol ? " mine" : "") : isClock ? " clock" : " empty"}${isNew ? " new" : ""}`}>
-                {pk && <span className="acc" style={{ background: ARCHETYPE_COLOR[pk.player.archetype] || "#3a3a3a" }} />}
-                <span className="n" style={{ color: pk ? "#e5e5e5" : isClock ? "#FFB11B" : "#3a3a3a" }}>
+                {pk && <span className="acc" style={{ background: ARCHETYPE_COLOR[pk.player.archetype] || "var(--fz-faint)" }} />}
+                <span className="n" style={{ color: pk ? "var(--text-primary)" : isClock ? "var(--accent)" : "var(--text-muted)" }}>
                   {pk ? shortName(pk.player.name) : isClock ? (revealing ? t("fz.mk.picking") : t("fz.mk.on_clock")) : overall}
                 </span>
                 {pk && <span className="s">{pk.player.eligible.join(",") || "Util"}</span>}
@@ -616,7 +616,7 @@ export default function FantasyMock() {
         <div key={r.overall} className="fz-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, minHeight: 34, opacity: i === 0 ? 1 : 0.75 }}>
           <span style={{ fontSize: 13, display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
             <span className="fz-num fz-muted" style={{ fontSize: 13, minWidth: 22 }}>{r.overall}</span>
-            <span style={{ color: dotFor(r.slot) || (humanIdx(r.slot) >= 0 ? "#e5e5e5" : "#8a8a8a"), whiteSpace: "nowrap" }}>{nameOf(r.slot)}</span>
+            <span style={{ color: dotFor(r.slot) || (humanIdx(r.slot) >= 0 ? "var(--text-primary)" : "var(--text-muted)"), whiteSpace: "nowrap" }}>{nameOf(r.slot)}</span>
             <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.player.name}</span>
           </span>
           <span className="fz-meta" style={{ flexShrink: 0 }}>{r.player.eligible.join(",") || "Util"}</span>
@@ -632,7 +632,7 @@ export default function FantasyMock() {
   );
 
   const header = (
-    <div className="fz-mockbar" style={{ height: phone ? 52 : 64, display: "flex", alignItems: "center", gap: phone ? 10 : 16, padding: phone ? "0 16px" : "0 36px", boxShadow: "inset 0 -1px 0 #1a1a1a" }}>
+    <div className="fz-mockbar" style={{ height: phone ? 52 : 64, display: "flex", alignItems: "center", gap: phone ? 10 : 16, padding: phone ? "0 16px" : "0 36px", boxShadow: "inset 0 -1px 0 var(--raised)" }}>
       <span className="fz-d" style={{ fontSize: phone ? 17 : 22 }}>{onClock ? t(phone ? "fz.mk.hdr_round_short" : "fz.mk.hdr_round", { r: curRound, p: onClock }) : t("fz.mk.complete")}</span>
       {yourTurn && <span className="fz-clock">{multi ? t("fz.mk.name_pick", { name: nameOf(clockSlot) }) : phone ? t("fz.mk.on_clock_phone") : t("fz.mk.on_clock_you")}</span>}
       {revealing && <span className="fz-meta">{t(phone ? "fz.mk.picking_phone" : "fz.mk.is_picking", { name: nameOf(clockSlot) })}</span>}
@@ -648,9 +648,9 @@ export default function FantasyMock() {
               {state.plan_options.map((o) => <option key={o.key} value={o.key}>{t("fz.mk.plan_name", { name: planLabel(t, o.key, o.label) })}</option>)}
             </select>
           )}
-          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#8a8a8a", cursor: "pointer" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--text-muted)", cursor: "pointer" }}>
             {t("fz.mk.pick_timer")}
-            <input type="checkbox" checked={timerOn} onChange={(e) => { setTimerOn(e.target.checked); setLeft(PICK_SECONDS); }} style={{ accentColor: "#e5e5e5" }} />
+            <input type="checkbox" checked={timerOn} onChange={(e) => { setTimerOn(e.target.checked); setLeft(PICK_SECONDS); }} style={{ accentColor: "var(--text-primary)" }} />
           </label>
           <button className="fz-btn sm" disabled={!rec || busy || revealing} onClick={() => rec && draft(rec.player_id)}>{t("fz.mk.autopick")}</button>
           <button className="fz-btn sm" onClick={() => setSetup(true)}>{multi ? t("fz.mk.change_players") : t("fz.mk.friends")}</button>
@@ -694,11 +694,11 @@ export default function FantasyMock() {
       ) : (
         <div className="fz-page" style={{ gap: 18 }}>
           {recCard}
-          <div style={{ display: "flex", gap: 22, boxShadow: "inset 0 -1px 0 #1a1a1a", height: 40, alignItems: "flex-end" }}>
+          <div style={{ display: "flex", gap: 22, boxShadow: "inset 0 -1px 0 var(--raised)", height: 40, alignItems: "flex-end" }}>
             {[["avail", t("fz.mk.tab.avail")], ["roster", t("fz.mk.tab.roster", { a: mine.length, b: rounds })], ["board", t("fz.mk.tab.board")]].map(([k, l]) => (
               <button key={k} onClick={() => setMTab(k)}
                 style={{ paddingBottom: 10, fontSize: 15, fontWeight: 500, border: 0, background: "none", cursor: "pointer",
-                         color: mTab === k ? "#e5e5e5" : "#8a8a8a", boxShadow: mTab === k ? "inset 0 -2px 0 #e5e5e5" : "none" }}>{l}</button>
+                         color: mTab === k ? "var(--text-primary)" : "var(--text-muted)", boxShadow: mTab === k ? "inset 0 -2px 0 var(--text-primary)" : "none" }}>{l}</button>
             ))}
           </div>
           {mTab === "avail" && bestList}

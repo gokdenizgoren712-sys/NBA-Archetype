@@ -38,7 +38,7 @@ export default function FantasyMethodology() {
             <nav style={{ position: "sticky", top: 96, alignSelf: "start", display: "flex", flexDirection: "column", gap: 2 }} aria-label={t("fz.mt.on_page")}>
               <span className="fz-meta" style={{ paddingBottom: 8 }}>{t("fz.mt.on_page")}</span>
               {nav.map(([id, l]) => (
-                <button key={id} onClick={() => go(id)} style={{ height: 34, display: "flex", alignItems: "center", padding: "0 10px", borderRadius: "var(--radius)", border: 0, background: "transparent", color: "#8a8a8a", fontSize: 14, cursor: "pointer", textAlign: "left" }}>{l}</button>
+                <button key={id} onClick={() => go(id)} style={{ height: 34, display: "flex", alignItems: "center", padding: "0 10px", borderRadius: "var(--radius)", border: 0, background: "transparent", color: "var(--text-muted)", fontSize: 14, cursor: "pointer", textAlign: "left" }}>{l}</button>
               ))}
             </nav>
           )}
@@ -50,10 +50,10 @@ export default function FantasyMethodology() {
             </div>
             {phone && (
               <div>
-                <button className="fz-card" onClick={() => setToc((x) => !x)} style={{ width: "100%", height: 48, padding: "0 14px", border: 0, color: "#e5e5e5", display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 14 }}>
-                  {t("fz.mt.on_page")} <PaIcon name="chevron" size={16} color="#8a8a8a" />
+                <button className="fz-card" onClick={() => setToc((x) => !x)} style={{ width: "100%", height: 48, padding: "0 14px", border: 0, color: "var(--text-primary)", display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 14 }}>
+                  {t("fz.mt.on_page")} <PaIcon name="chevron" size={16} style={{ color: "var(--text-muted)" }} />
                 </button>
-                {toc && nav.map(([id, l]) => <button key={id} className="fz-row" onClick={() => go(id)} style={{ width: "100%", height: 44, border: 0, background: "none", color: "#e5e5e5", textAlign: "left", fontSize: 14 }}>{l}</button>)}
+                {toc && nav.map(([id, l]) => <button key={id} className="fz-row" onClick={() => go(id)} style={{ width: "100%", height: 44, border: 0, background: "none", color: "var(--text-primary)", textAlign: "left", fontSize: 14 }}>{l}</button>)}
               </div>
             )}
             {SECTIONS.map(([id, n]) => (
@@ -77,11 +77,11 @@ export default function FantasyMethodology() {
                   </div>
                   <div className="fz-card" style={{ padding: "16px 18px", display: "flex", flexDirection: "column", gap: 2 }}>
                     <span className="fz-meta">{t("fz.mt.bt.band")}</span>
-                    <span className="fz-num" style={{ fontSize: 30 }}>{Math.round((sum.band_coverage_out_of_sample ?? sum.band_coverage) * 100)}% <span style={{ fontSize: 14, color: "#8a8a8a" }}>{t("fz.mt.bt.target")}</span></span>
+                    <span className="fz-num" style={{ fontSize: 30 }}>{Math.round((sum.band_coverage_out_of_sample ?? sum.band_coverage) * 100)}% <span style={{ fontSize: 14, color: "var(--text-muted)" }}>{t("fz.mt.bt.target")}</span></span>
                   </div>
                   <div className="fz-card" style={{ padding: "16px 18px", display: "flex", flexDirection: "column", gap: 2, gridColumn: phone ? "span 2" : "auto" }}>
                     <span className="fz-meta">{t("fz.mt.bt.top", { n: sum.top_n, m: sum.within_n })}</span>
-                    <span className="fz-num" style={{ fontSize: 30 }}>{sum.top50_in_top75} <span style={{ fontSize: 14, color: "#8a8a8a" }}>{t("fz.mt.bt.of", { n: sum.top_n })}</span></span>
+                    <span className="fz-num" style={{ fontSize: 30 }}>{sum.top50_in_top75} <span style={{ fontSize: 14, color: "var(--text-muted)" }}>{t("fz.mt.bt.of", { n: sum.top_n })}</span></span>
                   </div>
                 </div>
               )}
@@ -92,7 +92,7 @@ export default function FantasyMethodology() {
               )}
               {fold && (
                 <div style={{ display: "flex", flexDirection: "column" }}>
-                  <div style={{ display: "grid", gridTemplateColumns: "80px minmax(0,1fr) 60px 80px", gap: 14, height: 34, alignItems: "center", boxShadow: "inset 0 -1px 0 #262626", fontSize: 12, color: "#8a8a8a" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "80px minmax(0,1fr) 60px 80px", gap: 14, height: 34, alignItems: "center", boxShadow: "inset 0 -1px 0 var(--line)", fontSize: 12, color: "var(--text-muted)" }}>
                     <span>{t("fz.mt.col.stat")}</span><span>{t("fz.mt.col.corr")}</span><span style={{ textAlign: "right" }}>r</span><span style={{ textAlign: "right" }}>{t("fz.mt.col.mean")}</span>
                   </div>
                   {STAT_ROWS.filter(([, k]) => fold.model[k]?.corr != null).map(([l, k]) => {
@@ -101,7 +101,7 @@ export default function FantasyMethodology() {
                     return (
                       <div key={k} className="fz-row" style={{ display: "grid", gridTemplateColumns: "80px minmax(0,1fr) 60px 80px", gap: 14, minHeight: 40, alignItems: "center" }}>
                         <span className="fz-num" style={{ fontSize: 15 }}>{l === "Minutes" || l === "Games" ? t(`fz.mt.stat.${l}`) : l}</span>
-                        <div style={{ height: 6, borderRadius: 3, background: "#1f1f1f" }}><div style={{ height: "100%", width: `${Math.max(0, m.corr) * 100}%`, borderRadius: 3, background: "#8a8a8a" }} /></div>
+                        <div style={{ height: 6, borderRadius: 4, background: "var(--field)" }}><div style={{ height: "100%", width: `${Math.max(0, m.corr) * 100}%`, borderRadius: 4, background: "var(--text-muted)" }} /></div>
                         <span className="fz-num" style={{ fontSize: 15, textAlign: "right" }}>{m.corr.toFixed(2)}</span>
                         <span className="fz-sub" style={{ fontSize: 13, textAlign: "right" }}>{pctStat ? t("fz.mt.pts", { n: (m.mae * 100).toFixed(1) }) : m.mae.toFixed(2)}</span>
                       </div>
@@ -115,7 +115,7 @@ export default function FantasyMethodology() {
               <h2 className="fz-d" style={{ margin: 0, fontSize: phone ? 21 : 24 }}>{t("fz.mt.lim_h")}</h2>
               {Array.from({ length: LIMITS }, (_, i) => (
                 <div key={i} style={{ display: "flex", gap: 12 }}>
-                  <span style={{ width: 5, height: 5, borderRadius: 3, background: "#8a8a8a", marginTop: 11, flexShrink: 0 }} />
+                  <span style={{ width: 5, height: 5, borderRadius: 4, background: "var(--text-muted)", marginTop: 11, flexShrink: 0 }} />
                   <span style={{ ...pStyle }}>{t(`fz.mt.lim.${i}`)}</span>
                 </div>
               ))}

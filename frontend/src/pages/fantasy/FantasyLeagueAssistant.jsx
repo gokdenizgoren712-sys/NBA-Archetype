@@ -1,5 +1,6 @@
 // Fantasy Assistant — kullanıcının GERÇEK ligi: ekran görüntüsü → taslak kadro → onay → sohbet.
 // Hesap sunucuda deterministik; model yalnız seçer ve gerekçe yazar (api/fantasy_assistant.py).
+import PaIcon from "../../components/shell/PaIcon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useLang } from "../../contexts/LanguageContext";
@@ -8,7 +9,7 @@ import {
   suggestions, assistantNext, draftToPayload, fa, inviteUrl, isComingSoon, joinCodeFromSearch, nearLimit, quotaText, savePendingJoin,
   connectFromSearch, importSummary, savePendingConnect, startYahooConnect, syncedText, takePendingConnect, takePendingJoin, trimHistory, unmatchedCount, updatedText, validateImage, yahooReturn,
 } from "../../lib/fantasyAssistant";
-import { SignInPrompt } from "./ui";
+import { LineIcon, SignInPrompt } from "./ui";
 
 const PLATFORMS = [["espn", "ESPN"], ["yahoo", "Yahoo"], ["sleeper", "Sleeper"], ["other", "fz.la.platform.other"]];
 const SCORING = [["9-cat", "9-cat"], ["8-cat", "8-cat"], ["roto", "Roto"], ["points", "fz.la.scoring.points"]];
@@ -93,8 +94,8 @@ function DraftEditor({ leagueId, draft, onSaved, onDiscard }) {
           {rows.map((p, i) => (
             <tr key={i}>
               <td><input className="fz-input" aria-label={t("fz.la.player_n", { n: i + 1 })} value={p.raw_name} onChange={(e) => edit(i, e.target.value)} /></td>
-              <td>{p.edited ? <span className="fz-sub">{t("fz.la.will_rematch")}</span> : p.player_id != null ? p.matched_name : <span style={{ color: "var(--fz-bad, #f87171)" }}>{t("fz.la.no_match")}</span>}</td>
-              <td><button className="fz-btn quiet sm" aria-label={t("fz.la.remove_name", { name: p.raw_name })} onClick={() => setRows((r) => r.filter((_, j) => j !== i))}>✕</button></td>
+              <td>{p.edited ? <span className="fz-sub">{t("fz.la.will_rematch")}</span> : p.player_id != null ? p.matched_name : <span style={{ color: "var(--fz-bad, var(--danger))" }}>{t("fz.la.no_match")}</span>}</td>
+              <td><button className="fz-btn quiet sm" aria-label={t("fz.la.remove_name", { name: p.raw_name })} onClick={() => setRows((r) => r.filter((_, j) => j !== i))}><PaIcon name="close" size={16} /></button></td>
             </tr>
           ))}
         </tbody>
@@ -159,7 +160,7 @@ function Chat({ leagueId, ready, onQuota, onClose }) {
     <section className="fa-chat" aria-label={t("fz.la.chat")}>
       <header className="fa-chat-head">
         <strong style={{ flex: 1 }}>{t("fz.la.ask_head")}</strong>
-        {onClose && <button className="fa-chat-close" aria-label={t("fz.la.close_chat")} onClick={onClose}>✕</button>}
+        {onClose && <button className="fa-chat-close" aria-label={t("fz.la.close_chat")} onClick={onClose}><PaIcon name="close" size={20} /></button>}
       </header>
       <div className="fa-chat-msgs" aria-live="polite">
         {!ready && <span className="fz-sub" style={{ fontSize: 13 }}>
@@ -478,7 +479,7 @@ export default function FantasyLeagueAssistant() {
         <Chat leagueId={league?.id ?? null} ready={ready} onQuota={setQuota} onClose={() => setChatOpen(false)} />
       </aside>
       <button className="fa-fab" aria-label={t("fz.la.open_chat")} onClick={() => setChatOpen(true)}>
-        <span aria-hidden="true">💬</span> {t("fz.la.ask_btn")}
+        <LineIcon name="chat" size={18} /> {t("fz.la.ask_btn")}
       </button>
     </div>
   );

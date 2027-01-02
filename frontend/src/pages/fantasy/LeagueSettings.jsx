@@ -1,5 +1,6 @@
 // Lig ayarları (tasarım 2): masaüstünde modal, telefonda tam sayfa sheet.
 // Canlı doğrulama backend'in sınırlarıyla aynı (config/fantasy_formats.py LIMITS).
+import PaIcon from "../../components/shell/PaIcon";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useLang } from "../../contexts/LanguageContext";
@@ -104,7 +105,7 @@ export default function LeagueSettings() {
       <div className="fz-modal" role="dialog" aria-modal="true" aria-label={t("fz.ls.title")} onClick={(e) => e.stopPropagation()}>
         <div className="fz-modal-head">
           <span className="fz-d" style={{ fontSize: 26 }}>{t("fz.ls.title")}</span>
-          <button className="fz-close" aria-label={t("fz.ls.close")} onClick={f.closeSettings}>×</button>
+          <button className="fz-close" aria-label={t("fz.ls.close")} onClick={f.closeSettings}><PaIcon name="close" size={18} /></button>
         </div>
         <div className="fz-modal-body">
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 160px", gap: 16 }}>
@@ -130,13 +131,13 @@ export default function LeagueSettings() {
                     return (
                       <button key={c} className="fz-d" aria-pressed={on}
                         style={{ height: 36, padding: "0 13px", border: 0, borderRadius: "var(--radius-frame)", fontSize: 15, cursor: "pointer",
-                                 background: on ? "#262626" : "transparent", color: on ? "#e5e5e5" : "#8a8a8a",
-                                 boxShadow: on ? "none" : "inset 0 0 0 1px #262626" }}
+                                 background: on ? "var(--line)" : "transparent", color: on ? "var(--text-primary)" : "var(--text-muted)",
+                                 boxShadow: on ? "none" : "inset 0 0 0 1px var(--line)" }}
                         onClick={() => upd({ cats: L.cats.map((x, j) => (j === i ? !x : x)) })}>{c}</button>
                     );
                   })}
                 </div>
-                <span style={{ fontSize: 13, color: nCats < 3 ? "#f87171" : "#8a8a8a" }}>
+                <span style={{ fontSize: 13, color: nCats < 3 ? "var(--danger)" : "var(--text-muted)" }}>
                   {nCats < 3 ? t("fz.ls.cats_min") : t(L.cats[8] ? "fz.ls.cats_n_to" : "fz.ls.cats_n_no_to", { n: nCats })}
                 </span>
               </>
@@ -144,11 +145,11 @@ export default function LeagueSettings() {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: "8px 16px" }}>
                 {WEIGHT_KEYS.map(([k]) => (
                   <label key={k} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 44,
-                                          padding: "0 4px 0 12px", borderRadius: "var(--radius-frame)", background: "#0b0b0b" }}>
-                    <span className="fz-d" style={{ fontSize: 15, color: "#8a8a8a" }}>{k}</span>
+                                          padding: "0 4px 0 12px", borderRadius: "var(--radius-frame)", background: "var(--bg-base)" }}>
+                    <span className="fz-d" style={{ fontSize: 15, color: "var(--text-muted)" }}>{k}</span>
                     <input className="fz-num" inputMode="decimal" value={L.w[k]}
                       onChange={(e) => upd({ w: { ...L.w, [k]: e.target.value } })}
-                      style={{ width: 64, height: 36, border: 0, borderRadius: "var(--radius-frame)", background: "#1a1a1a", color: "#e5e5e5",
+                      style={{ width: 64, height: 36, border: 0, borderRadius: "var(--radius-frame)", background: "var(--raised)", color: "var(--text-primary)",
                                textAlign: "right", padding: "0 10px", fontSize: 17, outline: "none" }} />
                   </label>
                 ))}
@@ -159,7 +160,7 @@ export default function LeagueSettings() {
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
               <span className="fz-d" style={{ fontSize: 19 }}>{t("fz.ls.slots")}</span>
-              <span style={{ fontSize: 13, color: "#8a8a8a" }}>{t("fz.ls.slots_sum", { starters, bench: L.slots.Bench, il: L.slots.IL })}</span>
+              <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{t("fz.ls.slots_sum", { starters, bench: L.slots.Bench, il: L.slots.IL })}</span>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "0 28px" }}>
               {SLOT_KEYS.map((k) => (

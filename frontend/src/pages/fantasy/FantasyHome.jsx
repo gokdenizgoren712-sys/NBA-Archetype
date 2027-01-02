@@ -57,14 +57,14 @@ export default function FantasyHome() {
                 <span className="fz-sub" style={{ fontSize: 15 }}>
                   <span className="fz-desk-only">{t("fz.home.sub")}</span>
                   <span className="fz-phone-only">
-                    {days != null && days > 0 ? rich(t("fz.home.opening_in", { date: openingLabel(f.meta?.opening_night) }), { days: <b style={{ color: "#e5e5e5", fontWeight: 600 }}>{tp("fz.home.days", days)}</b> }) : t("fz.home.season_on")}
+                    {days != null && days > 0 ? rich(t("fz.home.opening_in", { date: openingLabel(f.meta?.opening_night) }), { days: <b style={{ color: "var(--text-primary)", fontWeight: 600 }}>{tp("fz.home.days", days)}</b> }) : t("fz.home.season_on")}
                   </span>
                 </span>
               </div>
               {days != null && days > 0 && (
                 <div className="fz-desk-only" style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
                   <span className="fz-meta">{t("fz.home.opening", { date: openingLabel(f.meta?.opening_night) })}</span>
-                  <span className="fz-num" style={{ fontSize: 40, lineHeight: 1 }}>{days} <span style={{ fontSize: 18, color: "#8a8a8a" }}>{tp("fz.home.days_word", days)}</span></span>
+                  <span className="fz-num" style={{ fontSize: 40, lineHeight: 1 }}>{days} <span style={{ fontSize: 18, color: "var(--text-muted)" }}>{tp("fz.home.days_word", days)}</span></span>
                 </div>
               )}
             </div>
@@ -100,7 +100,7 @@ export default function FantasyHome() {
                       <button key={n} className={n === f.s ? "on" : ""} aria-pressed={n === f.s} onClick={() => f.set({ s: n })}>{n}</button>
                     ))}
                   </div>
-                  <span className="fz-meta">{rich(t("fz.slots.snake"), { picks: <span style={{ color: "#e5e5e5" }}>{f.picks.slice(0, 5).join(", ")}</span> })}</span>
+                  <span className="fz-meta">{rich(t("fz.slots.snake"), { picks: <span style={{ color: "var(--text-primary)" }}>{f.picks.slice(0, 5).join(", ")}</span> })}</span>
                 </div>
               </div>
               <div className="fz-desk-only" style={{ display: "flex", gap: 10 }}>
@@ -128,7 +128,7 @@ export default function FantasyHome() {
                     <span className="fz-d" style={{ fontSize: 17 }}>{s.t}</span>
                     <span className="fz-sub" style={{ fontSize: 13 }}>{s.d}</span>
                   </span>
-                  <span style={{ transform: "rotate(-90deg)", display: "flex" }}><PaIcon name="chevron" size={16} color="#8a8a8a" /></span>
+                  <span style={{ transform: "rotate(-90deg)", display: "flex" }}><PaIcon name="chevron" size={16} style={{ color: "var(--text-muted)" }} /></span>
                 </button>
               ))}
             </div>
