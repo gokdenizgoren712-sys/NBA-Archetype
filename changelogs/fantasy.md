@@ -12,6 +12,16 @@ Format: her giriş **Eklendi / Değişti / Düzeltildi / Kaldırıldı** başlı
 
 ## [Yayınlanmamış]
 
+### Değişti — marka rehberi 2.0 (fantasy sayfaları)
+- `--fz-*` renkleri ve JSX'teki sabit griler/yeşil/kırmızı/altın ortak değişkenlere bağlandı. Altın üstü yazı `--on-accent`, altın parlamalar kalktı.
+- Takasta verdiğin taraf fuşya, aldığın turkuaz; haftalık eşleşmede sen/rakip aynı çift (adlar yazılı). Mock'ta yeşil oyuncu rengi mor oldu.
+- Beyaz dolu düğmeler çerçeveli ikincil. Emoji/metin karakterleri (💬 ✕ ▲▼ → ‹ › ⋯ ×) çizgi simge oldu.
+- Dokunma alanı 44 px, yazı en az 12 px, kontrol köşesi 4 / panel 6; mono yalnız etiket ve sayıda.
+
+### Düzeltildi
+- 390/360 px'te taşmalar: ana sayfa draft sırası ızgarası (düğmeler üst üste biniyordu), oyuncu sayfası model/simülasyon tablosu. ADP'de iki etiketli satır sütunları kaydırmıyor.
+- Soluk yazılar (mock boş pick numaraları, seçili plan satırı) 4,5 kontrastın üstüne çıkarıldı.
+
 ## v2.7.18 — 2026-12-14 (main'e çıktı)
 
 ### Eklendi — i18n (Faz 4 backend): asistan ve Yahoo `lang`

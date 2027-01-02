@@ -93,7 +93,7 @@ export default function FantasyHome() {
                   </div>
                   <span className="fz-meta">6–16</span>
                 </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 10, flex: 1, minWidth: 0 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10, flex: "1 1 284px", minWidth: 0 }}>
                   <span className="fz-sub" style={{ fontSize: 13 }}>{t("fz.slots.slot")}</span>
                   <div className="fz-slots">
                     {Array.from({ length: f.t }, (_, i) => i + 1).map((n) => (

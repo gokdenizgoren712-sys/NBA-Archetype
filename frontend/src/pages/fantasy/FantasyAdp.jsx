@@ -85,7 +85,7 @@ export default function FantasyAdp() {
   const openPlayer = (p) => p.player_id && navigate(`/basketball/fantasy/player/${p.player_id}${f.query}`);
 
   const notStarted = error && error.status === 503;
-  const cols = "minmax(0,1fr) 64px 72px 72px 72px 74px 64px minmax(150px,auto)";
+  const cols = "minmax(0,1fr) 64px 72px 72px 72px 74px 64px minmax(190px,auto)";
 
   const deskRow = (p) => {
     const d = diffText(p, t);
