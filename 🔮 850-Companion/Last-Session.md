@@ -6,5 +6,6 @@ Anlamlı çalışma sonunda sonuç, gerekçe, açık kalan adım ve kaynak bağl
 
 **Karar (Gökdeniz):** bu oturum ana/dağıtıcı oturumdur; yeni görevleri ayrı ajanlar yapar, bu oturum denetler ve düzenler. Eksik dosyaları ekip arkadaşları ekler.
 - Taşıma dosyaları okundu. Canlı sürüm v2.21.0, alan dallarında yayınlanmamış iş yok (`changelogs/`).
+**Karar (Gökdeniz):** kod tarafı yalnız Gökdeniz ve Emir'e açık; Alp ve Emir'in sitede admin hesabı var. `main`'e çıkış kuralları: [Yayın protokolü](../docs/YAYIN_PROTOKOLU.md); Emir'e panoda not bırakıldı.
 - Açık kalanlar: [Threads](Threads.md).
 
