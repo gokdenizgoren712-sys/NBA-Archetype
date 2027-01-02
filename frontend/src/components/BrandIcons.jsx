@@ -48,8 +48,9 @@ export function Logo({ size = 32, dashed = false }) {
 /* ── Tek renk logo — RankIt 4i "MONO — APPROVED" ─────────────────────
    Dolu 12-gen; dikişler ve kural (1 birim içeride) maskeyle OYULUR, çizgi
    formu değil — her zeminde ve küçük boyda okunur. Renk currentColor.
-   BUILD §7.4: RankIt ile yan yana (ortak markalama) iki işaret asla ikisi
-   birden altın değil; RankIt başlığında bu işaret kullanılır. */
+   RankIt başlığında bu işaret kullanılıyor. Güncel marka rehberi: Primary Arch
+   + RankIt yan yana geldiğinde ikisi de kendi renginde, eşit boyda, arada ince
+   gri dikey çizgi (eski "ikisi birden altın olmaz" kuralı geçersiz). */
 export function LogoMono({ size = 32, color = "currentColor", label }) {
   const maskId = `pa-mono-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (

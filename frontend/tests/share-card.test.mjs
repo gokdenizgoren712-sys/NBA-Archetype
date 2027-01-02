@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   SIZES, buildCard, fitText, wrapText, periodLabel, defaultMetric, metricColumns, topRows, groupsOf, rowName, rowSub,
-  fmtValue, playerStats,
+  fmtValue, fmtColumn, playerStats,
 } from "../src/lib/shareCard.js";
 
 // Sahte ölçüm: punto × 0.55 × harf sayısı
@@ -38,7 +38,14 @@ for (const size of Object.keys(SIZES)) {
         }
         assert.ok(card.ops.some(o => o.text === "primaryarch.net"));
         assert.equal(card.ops.some(o => o.name === "rankit"), rankit);
-        assert.ok(card.ops.some(o => o.name === (rankit ? "paMono" : "pa")));
+        const pa = card.ops.find(o => o.name === "pa");
+        assert.ok(pa);
+        if (rankit) {
+          const rk = card.ops.find(o => o.name === "rankit");
+          assert.equal(rk.h, Math.round((pa.h * 44) / 48));                       // görünen boy eşit
+          assert.equal(rk.y + rk.h / 2, pa.y + pa.h / 2);                         // aynı eksen
+          assert.ok(card.ops.some(o => o.op === "rect" && o.w === 2 && o.color === "#77736B"));
+        }
       });
     }
   }
@@ -94,4 +101,13 @@ test("tek satır kartı her boyutta istatistikleri eksiksiz çizer (kare 6, diğ
     const card = buildCard({ kind: "player-row", size, title: "Top performances", period: "Dec 12, 2026", metricLabel: "GmSc", player }, measure);
     assert.equal(card.ops.filter(o => o.text === "12-24").length, n, size);
   }
+});
+
+test("ondalıklı sütunda bütün değerler aynı basamakla; tam sayı sütunu tam kalır", () => {
+  const rows = [{ avg: 40.2, gp: 3, delta: 4.25 }, { avg: 36, gp: 4, delta: -2 }, { avg: 33.9, gp: 3, delta: 0 }];
+  assert.deepEqual(rows.map(r => fmtColumn(r.avg, "avg", rows)), ["40.2", "36.0", "33.9"]);
+  assert.deepEqual(rows.map(r => fmtColumn(r.gp, "gp", rows)), ["3", "4", "3"]);
+  assert.deepEqual(rows.map(r => fmtColumn(r.delta, "delta", rows)), ["+4.25", "-2.00", "0.00"]);
+  assert.equal(fmtColumn("12-24", "fg", [{ fg: "12-24" }]), "12-24");
+  assert.equal(fmtColumn(null, "avg", rows), "–");
 });

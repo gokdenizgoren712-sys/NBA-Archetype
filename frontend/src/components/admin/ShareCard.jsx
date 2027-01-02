@@ -6,11 +6,11 @@
 //   onPost : (link) => void — kaynak bilgisi dolu gönderi taslağı aç (yoksa düğme çizilmez)
 // Yerleşim ve çizim saf modülde: lib/shareCard.js (node --test).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Logo, LogoMono } from "../BrandIcons";
+import { Logo } from "../BrandIcons";
 import { RankItMark } from "../../rankit/redesign/BrandMark";
 import {
-  SIZES, FONT_LOADS, FONT_SAMPLE, COLORS, buildCard, paintCard, periodLabel, metricColumns, defaultMetric,
-  rowName, rowSub, fmtValue, groupsOf, topRows, playerStats,
+  SIZES, FONT_LOADS, FONT_SAMPLE, buildCard, paintCard, periodLabel, metricColumns, defaultMetric,
+  rowName, rowSub, fmtColumn, groupsOf, topRows, playerStats,
 } from "../../lib/shareCard";
 import { downloadBlob } from "../../lib/contentCsv";
 
@@ -35,9 +35,9 @@ function useAssets(marks) {
     let live = true;
     const box = marks.current;
     const fonts = Promise.all(FONT_LOADS.map(f => document.fonts.load(f, FONT_SAMPLE)));
-    const imgs = Promise.all(["pa", "paMono", "rankit"].map(n => svgImage(box?.querySelector(`[data-mark="${n}"] svg`))));
+    const imgs = Promise.all(["pa", "rankit"].map(n => svgImage(box?.querySelector(`[data-mark="${n}"] svg`))));
     Promise.all([fonts, imgs])
-      .then(([, [pa, paMono, rankit]]) => { if (live) setAssets({ pa, paMono, rankit }); })
+      .then(([, [pa, rankit]]) => { if (live) setAssets({ pa, rankit }); })
       .catch(() => { if (live) setAssets({ failed: true }); });
     return () => { live = false; };
   }, [marks]);
@@ -72,12 +72,12 @@ export default function ShareCard({ table, kind, source, onPost, onClose }) {
   const spec = useMemo(() => ({
     kind: type, size, title, period, rankit,
     metricLabel: [group, metricLabel].filter((v, i, a) => v && a.indexOf(v) === i).join(" · "),
-    rows: topRows(table, { metric, group, order }).map(r => ({ name: rowName(r), sub: rowSub(r, metric), value: fmtValue(r[metric], metric) })),
+    rows: topRows(table, { metric, group, order }).map(r => ({ name: rowName(r), sub: rowSub(r, metric), value: fmtColumn(r[metric], metric, list) })),
     player: row && {
       name: rowName(row), meta: [row.team, row.opp, row.arch].filter(Boolean).join("  ·  "),
-      value: fmtValue(row[metric], metric), tags: row.tags || row.strengths || "", stats: playerStats(table, row, metric),
+      value: fmtColumn(row[metric], metric, list), tags: row.tags || row.strengths || "", stats: playerStats(table, row, metric),
     },
-  }), [type, size, title, period, rankit, group, metric, metricLabel, order, row, table]);
+  }), [type, size, title, period, rankit, group, metric, metricLabel, order, row, list, table]);
 
   useEffect(() => {
     const c = canvas.current;
@@ -112,7 +112,6 @@ export default function ShareCard({ table, kind, source, onPost, onClose }) {
     <div className="cs-share" role="group" aria-label={`Share image for ${table.title}`}>
       <span ref={marks} hidden>
         <span data-mark="pa"><Logo size={240} /></span>
-        <span data-mark="paMono"><LogoMono size={240} color={COLORS.ink} /></span>
         <span data-mark="rankit"><RankItMark size={240} /></span>
       </span>
       <div className="cs-share-form">

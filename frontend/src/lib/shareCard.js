@@ -10,7 +10,7 @@ export const SIZES = {
 };
 
 // index.css token'larıyla aynı değerler (tuval CSS değişkeni okuyamaz)
-export const COLORS = { bg: "#0b0b0b", gold: "#FFB11B", ink: "#f2f2f4", soft: "#a8a8b2", mute: "#8a8a94", line: "#262626", brandLine: "#55555e" };
+export const COLORS = { bg: "#0b0b0b", gold: "#FFB11B", ink: "#f2f2f4", soft: "#a8a8b2", mute: "#8a8a94", line: "#262626", brandLine: "#77736B" };
 const DISPLAY = '"Rajdhani", sans-serif';
 const BODY = '"Outfit", sans-serif';
 export const font = (weight, size, family = BODY) => `${weight} ${size}px ${family}`;
@@ -67,6 +67,18 @@ export function fmtValue(v, key) {
   return signed && Number(v) > 0 ? `+${v}` : String(v);
 }
 
+// Sütunda ondalıklı değer varsa hepsi aynı basamakla yazılır (36 → 36.0); tam sayı sütunu tam kalır
+export function decimalsOf(rows, key) {
+  return Math.max(0, ...(rows || []).map(r => (/^-?\d+\.(\d+)$/.exec(String(r?.[key] ?? ""))?.[1].length || 0)));
+}
+
+export function fmtColumn(v, key, rows) {
+  const d = decimalsOf(rows, key);
+  if (!d || v === null || v === undefined || v === "" || !Number.isFinite(Number(v))) return fmtValue(v, key);
+  const s = Number(v).toFixed(d);
+  return fmtValue(Number(v) > 0 ? s : s.replace(/^-(0\.0+)$/, "$1"), key);
+}
+
 export const groupsOf = (table) => [...new Set((table?.rows || []).map(r => r.category).filter(Boolean))];
 
 // order: "table" (sunucunun sırası) | "value" (seçilen sayıya göre büyükten küçüğe)
@@ -81,7 +93,7 @@ export function topRows(table, { metric, group, order = "table", n = 5 } = {}) {
 export function playerStats(table, row, metric, max = 9) {
   const skip = new Set(["player", "arch", "team", "opp", "tags", "date", "category", "rank", "source", "strengths", metric]);
   return (table?.columns || []).filter(c => !skip.has(c.key) && row?.[c.key] !== undefined && row[c.key] !== null && row[c.key] !== "")
-    .slice(0, max).map(c => ({ label: c.label, value: fmtValue(row[c.key], c.key) }));
+    .slice(0, max).map(c => ({ label: c.label, value: fmtColumn(row[c.key], c.key, table.rows) }));
 }
 
 // ── Metin sığdırma ──────────────────────────────────────────────────────────
@@ -129,14 +141,16 @@ export function buildCard(spec, measure) {
   // Marka satırı (ortak markada iki işaret yan yana, ince gri dikey çizgiyle)
   const top = S.top;
   const mark = 60;
-  ops.push({ op: "img", name: spec.rankit ? "paMono" : "pa", x: MARGIN, y: top, w: mark, h: mark });
+  ops.push({ op: "img", name: "pa", x: MARGIN, y: top, w: mark, h: mark });
   let bx = MARGIN + mark + 18;
   text("PRIMARY ARCH", bx, top + 42, disp(36), COLORS.ink);
   bx += measure("PRIMARY ARCH", disp(36));
   if (spec.rankit) {
     rect(bx + 24, top + 6, 2, 48, COLORS.brandLine);
-    ops.push({ op: "img", name: "rankit", x: bx + 50, y: top + 4, w: 52, h: 52 });
-    text("RANKIT", bx + 114, top + 42, disp(36), COLORS.ink);
+    // Eşit görünen boy: 12-gen kutusunun 44/48'ini doldurur, RankIt kartı kutusunun tamamını
+    const rk = Math.round((mark * 44) / 48);
+    ops.push({ op: "img", name: "rankit", x: bx + 50, y: top + (mark - rk) / 2, w: rk, h: rk });
+    text("RANKIT", bx + 50 + rk + 14, top + 42, disp(36), COLORS.ink);
   }
 
   // Başlık ve dönem
